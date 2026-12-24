@@ -288,14 +288,9 @@ class GiteaAutoSync:
         # Push to Gitea
         success, output = self._run_git_command(["git", "push", "-u", "origin", "main"])
         if not success:
-            # Try force push if regular push fails (for first push or conflicts)
-            success, output = self._run_git_command(
-                ["git", "push", "-u", "origin", "main", "--force"]
-            )
-            if not success:
-                return False, f"Failed to push to Gitea: {output}"
-            else:
-                logger.warning("Used force push to resolve conflicts")
+            # Never by force: a push fails for many reasons, and one of them is
+            # that the server has commits which are not here.
+            return False, f"Failed to push to Gitea: {output}"
 
         logger.info(f"✓ Synced {self.project.name} to Gitea")
         return True, "Successfully synced to Gitea"

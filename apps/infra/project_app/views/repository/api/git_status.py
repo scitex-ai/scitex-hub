@@ -22,6 +22,8 @@ from django.views.decorators.http import require_http_methods
 from apps.infra.project_app.services import project_git
 
 from ....models import Project
+from ....services.filesystem.permissions import is_hidden_repository_path
+from ....services.hidden_files import hides_from
 from ....services.failed_answer import (
     NO_PERMISSION,
     PROJECT_FOLDER_NOT_FOUND,
@@ -188,7 +190,9 @@ def api_git_status(request, username, slug):
 
         # Parse git status output
         files = []
-        for line in result.stdout.strip().split("\n"):
+        hides = hides_from(request.user, project)
+        # Not stripped: the first line may start with a space that belongs to it.
+        for line in result.stdout.split("\n"):
             if not line:
                 continue
 
@@ -201,6 +205,9 @@ def api_git_status(request, username, slug):
             # Remove quotes if present
             if filepath.startswith('"') and filepath.endswith('"'):
                 filepath = filepath[1:-1]
+
+            if hides and any(map(is_hidden_repository_path, filepath.split(" -> "))):
+                continue
 
             # Determine status
             status, staged = _parse_git_file_status(status_code)

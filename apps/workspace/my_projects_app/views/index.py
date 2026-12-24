@@ -152,7 +152,7 @@ def index_view(request):
     return render_project_tree_ui(request, current_project)
 
 
-def render_project_tree_ui(request, current_project, url_owner=None, **tree_kwargs):
+def render_project_tree_ui(request, current_project, **tree_kwargs):
     """Render the Explorer/Finder-style Project UI inside the hub page.
 
     ONE shell for every project entry point (operator, 2026-09-14): My
@@ -161,8 +161,7 @@ def render_project_tree_ui(request, current_project, url_owner=None, **tree_kwar
     viewer — is server-rendered active; the tree pane lists the viewer's
     projects with the current one expanded; the module pane carries only the
     same list. The GitHub-style data (branch list, README, social counts) is
-    not built. ``url_owner`` is the owner segment of the URL (an org slug for
-    org-owned projects); ``tree_kwargs`` go to ``build_project_tree_context``.
+    not built. ``tree_kwargs`` go to ``build_project_tree_context``.
     """
     request.initial_pane = "editor"
     context = build_hub_context(
@@ -170,12 +169,10 @@ def render_project_tree_ui(request, current_project, url_owner=None, **tree_kwar
     )
     context.update(build_project_tree_context(request, current_project, **tree_kwargs))
     if current_project is not None:
-        from apps.infra.organizations_app.models import Organization
-
-        owner_slug = url_owner or current_project.owner.username
-        if Organization.objects.filter(slug=owner_slug).exists():
+        organization = current_project.owner_org
+        if organization is not None:
             context["is_org_context"] = True
-            context["org_slug"] = owner_slug
+            context["org_slug"] = organization.slug
     return render(request, "my_projects_app/index.html", context)
 
 
@@ -248,6 +245,7 @@ def _add_file_browser_context(request, project, context):
     """Add file browser data to context (reuses project_app helpers)."""
 
     from apps.infra.project_app.models import ProjectStar, ProjectWatch
+    from apps.infra.project_app.services.hidden_files import hides_from
     from apps.infra.project_app.services.project_filesystem import (
         get_project_filesystem_manager,
     )
@@ -261,7 +259,9 @@ def _add_file_browser_context(request, project, context):
         manager = get_project_filesystem_manager(project.owner)
         project_path = manager.get_project_root_path(project)
 
-        files, dirs = get_directory_contents(project_path)
+        files, dirs = get_directory_contents(
+            project_path, hidden=not hides_from(request.user, project)
+        )
         _, readme_html = get_readme_content(project_path, project, request.user)
         current_branch = project.current_branch or "develop"
         branches, current_branch = get_branches(project_path, current_branch)

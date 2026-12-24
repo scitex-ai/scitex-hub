@@ -56,7 +56,11 @@ from tests.e2e.playwright.content_check import (
     stuck_placeholder_problem,
     writer_content_problem,
 )
-from tests.e2e.playwright.page_ready import wait_for_page_ready
+from tests.e2e.playwright.page_ready import (
+    ChatStillLoading,
+    wait_for_chat_panel,
+    wait_for_page_ready,
+)
 from tests.e2e.playwright.test_capture_screenshots import navigate_product_page
 
 # A real, valid 1x1 PNG. Served over HTTP so the healthy fixture's image
@@ -544,6 +548,9 @@ def test_screenshot_readiness_does_not_wait_for_global_load():
         def wait_for_function(self, expression, **kwargs):
             self.calls.append(("function", expression, kwargs))
 
+        def evaluate(self, expression):
+            return False  # no agent panel is loading
+
         def wait_for_timeout(self, timeout):
             self.calls.append(("timeout", timeout))
 
@@ -552,6 +559,37 @@ def test_screenshot_readiness_does_not_wait_for_global_load():
     wait_for_page_ready(page, wait_for_load=False)
 
     assert [kind for kind, *_rest in page.calls] == ["function", "timeout"]
+
+
+CHAT_LINE_PAGE = (
+    "<body><p data-dock-chat-loading %s>Loading the assistant…</p><script>"
+    "setTimeout(() => { %s }, 700)</script></body>"
+)
+GOES_AWAY = "document.querySelector('p').hidden = true"
+
+
+@pytest.mark.parametrize(
+    "hidden, later", [("", GOES_AWAY), ("hidden", "")], ids=["goes away", "closed"]
+)
+def test_the_wait_ends_with_the_panels_loading_line(page, hidden, later):
+    # Arrange
+    page.set_content(CHAT_LINE_PAGE % (hidden, later))
+    # Act
+    wait_for_chat_panel(page, limit_ms=5_000)
+    # Assert
+    assert not page.locator("[data-dock-chat-loading]").is_visible()
+
+
+def test_a_loading_line_that_stays_fails_and_says_how_long(page):
+    # Arrange
+    page.set_content(CHAT_LINE_PAGE % ("", ""))
+    # Act
+    refusal = pytest.raises(
+        ChatStillLoading, match=r"loading after 1\.\d s \(limit 1 s"
+    )
+    # Assert
+    with refusal:
+        wait_for_chat_panel(page, limit_ms=1_000)
 
 
 def test_screenshot_context_blocks_service_worker_navigation_cache():

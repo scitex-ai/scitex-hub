@@ -17,6 +17,7 @@ from .filesystem.permissions import (
     is_vcs_metadata,
     resolve_repository_path,
 )
+from .hidden_files import hides_from, published
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +50,18 @@ def is_listed_name(name: str) -> bool:
 
 
 def build_project_file_tree(project, reader=None) -> Optional[dict]:
+    """The file tree as *reader* may see it (:func:`_whole_tree`).
+
+    Without a reader it is the whole one. Somebody who is no member of the project
+    gets no hidden names (:mod:`.hidden_files`).
+    """
+    found = _whole_tree(project, reader)
+    if found is None or reader is None or not hides_from(reader, project):
+        return found
+    return {**found, "treeData": published(found["treeData"])}
+
+
+def _whole_tree(project, reader) -> Optional[dict]:
     """Build file tree JSON for a project.
 
     Returns dict with {"success": True, "treeData": [...], "gitSummary": {...}}

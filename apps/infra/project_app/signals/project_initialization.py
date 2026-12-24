@@ -68,11 +68,9 @@ def _clone_gitea_repo_to_data_dir(project):
             logger.info(f"Project directory already exists as git repo: {project_dir}")
             return
 
-        # Remove directory if exists but not a git repo
-        if project_dir.exists():
-            import shutil
-
-            shutil.rmtree(project_dir)
+        # A folder without a repository is not rubbish: many projects are only
+        # files. They stay, and the history is added to them.
+        had_files = project_dir.is_dir() and any(project_dir.iterdir())
 
         # Clone from Gitea using HTTP. The token is supplied per-op (not
         # embedded in origin); see the clone call below.
@@ -180,9 +178,12 @@ def _clone_gitea_repo_to_data_dir(project):
 
             # Initialize scitex structure (writer + scholar + integration)
             # Skip for app projects — they don't need writer/scholar — and for
-            # a template creation, whose template step owns this clone.
-            if not project.is_app and not getattr(
-                project, "_template_scaffold_pending", False
+            # a template creation, whose template step owns this clone. Skip for a
+            # folder that had files: this step commits and pushes all it finds.
+            if (
+                not project.is_app
+                and not had_files
+                and not getattr(project, "_template_scaffold_pending", False)
             ):
                 _initialize_scitex_structure(project, project_dir)
 

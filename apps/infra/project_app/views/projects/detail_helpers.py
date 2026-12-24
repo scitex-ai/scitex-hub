@@ -18,7 +18,7 @@ from ...services.project_history import has_history
 logger = logging.getLogger(__name__)
 
 
-def get_directory_contents(project_path, skip_git=False, folder=""):
+def get_directory_contents(project_path, skip_git=False, folder="", hidden=True):
     """
     Get files and directories of one folder of a project with git info.
 
@@ -27,6 +27,7 @@ def get_directory_contents(project_path, skip_git=False, folder=""):
         skip_git: If True, skip git info lookups (for remote/trip projects)
         folder: Path of the folder below the root ("" is the root); its
             entries' paths are relative to the project
+        hidden: Whether names that start with a dot are listed (members only)
 
     Returns:
         tuple: (files_list, dirs_list)
@@ -40,7 +41,11 @@ def get_directory_contents(project_path, skip_git=False, folder=""):
 
     try:
         listed = project_path / folder
-        items = [item for item in listed.iterdir() if not is_vcs_metadata(item)]
+        items = [
+            item
+            for item in listed.iterdir()
+            if not is_vcs_metadata(item) and (hidden or not item.name.startswith("."))
+        ]
 
         # Batch-fetch git info for all items in a single subprocess call
         if skip_git:
@@ -111,7 +116,7 @@ def get_readme_content(project_path, project, user):
             from apps.user_content import render_user_markdown
 
             readme_html = render_user_markdown(
-                readme_content, extensions=["fenced_code", "tables", "nl2br"]
+                readme_content, extensions=["fenced_code", "tables"]
             )
     except Exception:
         pass

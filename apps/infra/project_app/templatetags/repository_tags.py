@@ -9,6 +9,7 @@ from django.urls import reverse
 
 from apps.infra.project_app.services import project_history
 from apps.infra.project_app.services.paper_import import paper_suffixes
+from apps.infra.project_app.services.project_paper import paper_of
 
 register = template.Library()
 
@@ -32,3 +33,10 @@ def paper_files() -> dict:
     """What of a finished paper the installed Writer takes over."""
     suffixes = paper_suffixes()
     return {"word": ".docx" in suffixes, "zip": ".zip" in suffixes}
+
+
+@register.simple_tag(takes_context=True)
+def paper_of_project(context, project) -> dict | None:
+    """The project's paper as this reader may see it (services.project_paper)."""
+    request = context.get("request")
+    return paper_of(project, request.user) if request is not None else None

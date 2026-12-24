@@ -9,6 +9,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import guest_writing
 from apps.infra.project_app.services import keys_in_changes
 from apps.infra.project_app.services.editable_text import (
     ChangedMeanwhile,
@@ -64,6 +65,9 @@ def api_save_file(request):
 
         service_manager = ProjectServiceManager(project)
         project_path = service_manager.get_project_path()
+
+        if guest_writing.refuses(request.user, project_path, file_path):
+            return JsonResponse({"error": guest_writing.REFUSED}, status=403)
 
         file_full_path = project_path / file_path
 

@@ -11,11 +11,11 @@ import logging
 
 from apps.infra.project_app.models import PullRequestCommit
 from apps.infra.project_app.services import project_git
-from apps.infra.project_app.services.file_findings import kept_from, without
 from apps.infra.project_app.services.git_ref_validation import (
     END_OF_OPTIONS,
     is_valid_git_ref,
 )
+from apps.infra.project_app.services.hidden_files import git_paths_left_out
 
 logger = logging.getLogger(__name__)
 
@@ -149,6 +149,7 @@ def get_pr_diff(project, pr, user):
         if not project_path or not project_path.exists():
             return None, []
 
+        left_out = git_paths_left_out(user, project)
         # Get full diff. Branch names are terminated with ``--end-of-options``
         # so a stored ``-``-leading ref can never be read by git as an option.
         result = project_git.run(
@@ -158,7 +159,7 @@ def get_pr_diff(project, pr, user):
                 END_OF_OPTIONS,
                 f"{pr.target_branch}...{pr.source_branch}",
                 "--",
-                *without(kept_from(user, project)),
+                *left_out,
             ],
             cwd=project_path,
             capture_output=True,
@@ -179,6 +180,8 @@ def get_pr_diff(project, pr, user):
                 "--name-status",
                 END_OF_OPTIONS,
                 f"{pr.target_branch}...{pr.source_branch}",
+                "--",
+                *left_out,
             ],
             cwd=project_path,
             capture_output=True,

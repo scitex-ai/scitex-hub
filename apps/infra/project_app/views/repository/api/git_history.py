@@ -17,10 +17,10 @@ from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.services import project_git
 
-from ....services.failed_answer import failed_json
-from ....services.file_findings import kept_from, without
+from ....services.failed_answer import FILE_NOT_FOUND, failed_json
 from ....services.git_ref_validation import END_OF_OPTIONS, is_valid_git_ref
 from ....services.git_words import git_failed, git_words
+from ....services.hidden_files import closed_to, git_paths_left_out, hidden_left_out
 from .file_ops_utils import err_json, get_project_context
 from .git_utils import run_git_command
 
@@ -66,6 +66,10 @@ def api_git_history(request, username, slug):
             return error
 
         path = request.GET.get("path", "")
+        if closed_to(request.user, project, path):
+            return JsonResponse(
+                {"success": False, "error": FILE_NOT_FOUND}, status=404
+            )
         limit = min(int(request.GET.get("limit", 20)), 100)
 
         # Build git log command
@@ -74,7 +78,7 @@ def api_git_history(request, username, slug):
         args = ["log", f"--format={log_format}", f"-{limit}"]
 
         if path:
-            args.extend(["--", path])
+            args.extend(["--", path, *hidden_left_out(request.user, project)])
 
         success, stdout, stderr = run_git_command(project_path, args)
         if not success and (answer := _why_not(stderr, project, "log")):
@@ -155,9 +159,9 @@ def api_git_diff(request, username, slug):
 
         if path:
             args.extend(["--", path])
-        if kept := kept_from(request.user, project):
+        if left_out := git_paths_left_out(request.user, project):
             args.extend([] if path else ["--"])
-            args.extend(without(kept))
+            args.extend(left_out)
 
         success, stdout, stderr = run_git_command(project_path, args, timeout=10)
         if not success and stderr:

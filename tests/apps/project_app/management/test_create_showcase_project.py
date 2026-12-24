@@ -229,6 +229,16 @@ def test_the_comparison_is_the_one_scipy_computes_from_the_table():
     )
 
 
+def test_the_report_says_that_the_interval_is_that_of_the_difference():
+    """Up to scitex-stats 1.3.0 it stood after d, as if it were that of d."""
+    # Arrange
+    report = PAYLOAD / "results/seedling_test_report.json"
+    # Act
+    sentence = json.loads(report.read_text())["formatted"]
+    # Assert
+    assert "95% CI of the mean difference [1.10, 12.66]" in sentence
+
+
 def test_the_p_value_leads_back_to_the_program_that_made_the_table():
     # Arrange
     report = json.loads((PAYLOAD / "evidence-report.json").read_text())

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from django.urls import Resolver404, resolve
 
 # ---------------------------------------------------------------------------
@@ -215,6 +217,8 @@ def guest_request_decision(request) -> Decision:
         return _project_decision(request, match)
     if (namespace, name) == ("workspace_api", "file_content"):
         return _file_content_decision(request)
+    if (namespace, name) == ("workspace_api", "save_file"):
+        return _save_file_decision(request)
     if path == _PROJECT_MENU and request.method in _SAFE_METHODS:
         # The project menu of an app's page: it lists the projects one is in.
         return Decision(True, "project_menu")
@@ -287,27 +291,52 @@ def _project_decision(request, match) -> Decision:
     return Decision(False, "not_for_guests" if more else "read_only", project)
 
 
+def _live_membership(user, project_id: int):
+    """The guest's live membership in the project with this id, else ``None``."""
+    from apps.infra.project_app.models import ProjectMembership
+    from apps.infra.project_app.models.repository.project import active_membership_q
+
+    return (
+        ProjectMembership.objects.filter(
+            active_membership_q(), user=user, project_id=project_id
+        )
+        .select_related("project")
+        .first()
+    )
+
+
+def _save_file_decision(request) -> Decision:
+    """The file editor's "Save", for a guest who may change the project's files.
+
+    Such a guest could replace every file by an upload already; the editor's own
+    button was refused. The view checks the right to change files again.
+    """
+    if request.method != "POST":
+        return Decision(False, "not_for_guests")
+    try:
+        project_id = int(json.loads(request.body)["project_id"])
+    except (KeyError, TypeError, ValueError):
+        return Decision(False, "not_invited")
+    membership = _live_membership(request.user, project_id)
+    if membership is None:
+        return Decision(False, "not_invited")
+    if _ROUTES_OF_LEVEL.get(membership.permission_level) is not PROJECT_EDIT_ROUTES:
+        return Decision(False, "read_only", membership.project)
+    return Decision(True, "project_write", membership.project)
+
+
 def _file_content_decision(request) -> Decision:
     """The read-only file viewer's one API: GET, for an invited project only.
 
     ``/api/workspace/file-content/<path>?project_id=N`` is what the project
     page's viewer pane calls; the view itself checks membership again.
     """
-    from apps.infra.project_app.models import ProjectMembership
-    from apps.infra.project_app.models.repository.project import active_membership_q
-
     if request.method not in _SAFE_METHODS:
         return Decision(False, "read_only")
     project_id = request.GET.get("project_id", "")
     if not project_id.isdigit():
         return Decision(False, "not_invited")
-    membership = (
-        ProjectMembership.objects.filter(
-            active_membership_q(), user=request.user, project_id=int(project_id)
-        )
-        .select_related("project")
-        .first()
-    )
+    membership = _live_membership(request.user, int(project_id))
     if membership is None:
         return Decision(False, "not_invited")
     return Decision(True, "project_read", membership.project)

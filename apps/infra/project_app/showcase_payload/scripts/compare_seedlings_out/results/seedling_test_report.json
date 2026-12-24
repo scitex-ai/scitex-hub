@@ -13,9 +13,10 @@
         1.1047327741499195,
         12.6552672258501
     ],
+    "ci_of": "mean difference",
     "ci_level": 0.95,
     "ci_method": "analytic",
-    "formatted": "Welch's t-test (independent): *t*(37.9367411110696) = 2.41, *p* = .021 *, *d* = 0.76, 95% CI [1.10, 12.66], *n*_x = 20, *n*_y = 20",
+    "formatted": "Welch's t-test (independent): *t*(37.9367411110696) = 2.41, *p* = .021 *, *d* = 0.76, 95% CI of the mean difference [1.10, 12.66], *n*_x = 20, *n*_y = 20",
     "missing_fields": [],
     "provenance": {
         "schema": "scitex-stats/provenance@1",
@@ -98,7 +99,7 @@
             "generator": null
         },
         "versions": {
-            "scitex-stats": "1.3.0",
+            "scitex-stats": "1.4.2",
             "numpy": "2.5.5",
             "scipy": "1.18.1",
             "pandas": "3.1.2",
@@ -108,11 +109,11 @@
             "python": "3.12.13",
             "platform": "Linux-x86_64"
         },
-        "result_sha256": "97d9a52163d07632acda7972b1d44c41187005d644842e1891110218cdf38d61",
+        "result_sha256": "655e90d66809880579bb6e4a86a294628e45d04ed6fe2dd821fd4dcd5a15a65d",
         "hash_algorithm": "sha256",
-        "timestamp_utc": "2026-12-24T16:15:50.752617Z",
+        "timestamp_utc": "2026-12-24T19:43:48.377604Z",
         "source_result_sha256": "1ae76f8c212d8d969e6334de0dd5e68f9ee487a79cd35f8f409775f6311745ba",
-        "source_receipt_sha256": "58728e57420f41980385e937d50de8dd23be325609dbd6da4bc99701aa4f010c",
-        "receipt_sha256": "1ee3b449e75aeb606495db2ddcd1e2e0de1a27bf77cdb8a9159d785c24168590"
+        "source_receipt_sha256": "e5c7a12d650b968e9c3450bb1be307a058205a9ed781839f0cdaf31f20a8016f",
+        "receipt_sha256": "4c12e9eb2eea88089ecc5223a4379cceca05af1603bac633c00b7be8678351c1"
     }
 }

@@ -8,6 +8,7 @@ was before.
 from __future__ import annotations
 
 import contextlib
+import logging
 import os
 import shutil
 import subprocess
@@ -17,6 +18,8 @@ from typing import Iterator, Optional
 
 from . import _login, _repository, _settings, address_of, run
 from ._words import RepositoryRefused
+
+logger = logging.getLogger(__name__)
 
 
 def _plain(args, *, login=None, **popen) -> subprocess.CompletedProcess:
@@ -72,20 +75,48 @@ def create(project: Path, branch: str = "") -> None:
 
 
 def clone_own(project, folder: Path, timeout: float) -> tuple[bool, str]:
-    """The project's repository of our Git server as its (new or empty) folder."""
+    """The project's repository of our Git server into its folder.
+
+    Every file that is there stays. The clone is made beside the project, so one
+    that fails changes nothing. In a folder with files it adds the history and the
+    files that are missing; a file that differs shows as changed.
+    """
     address = address_of(project)
     if not address:
         return False, "no Git server"
     folder = Path(folder)
-    with beside(folder) as new:
+    if folder.is_symlink():
+        return False, "the project's folder is a link"
+    with beside(folder) as near:
+        new = near / "new"
         done = _plain(
-            ["clone", "--no-recurse-submodules", "--", address, new / "new"],
+            ["clone", "--no-recurse-submodules", "--", address, new],
             login=_login(address),
             timeout=timeout,
         )
         if done.returncode:
             return False, done.stderr
-        os.rename(new / "new", folder)
+        if not folder.exists() or not any(folder.iterdir()):
+            os.rename(new, folder)  # in the place of an empty folder, too
+            return True, ""
+        os.rename(new / ".git", folder / ".git")
+    missing = run(
+        ["ls-files", "--deleted", "-z"], cwd=folder, capture_output=True, timeout=60
+    ).stdout
+    # Without "--force" it writes no file that exists, and not through a link.
+    added = run(
+        ["checkout-index", "-z", "--stdin"],
+        cwd=folder,
+        input=missing,
+        capture_output=True,
+        timeout=60,
+    )
+    if added.returncode:
+        logger.warning(
+            "Not every file of the repository could be added to %s: %s",
+            folder,
+            added.stderr.decode("utf-8", "replace")[:500],
+        )
     return True, ""
 
 
