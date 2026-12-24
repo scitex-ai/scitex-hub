@@ -313,7 +313,7 @@ ACTIONS = {
         run=compare_table,
         needs_edit=True,
         package="stats",
-        timeout_seconds=150,
+        timeout_seconds=200,
     ),
     request.WRITE: AssistantAction(
         name="paper_results",

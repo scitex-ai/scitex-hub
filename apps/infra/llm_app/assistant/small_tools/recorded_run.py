@@ -25,7 +25,8 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 PAYLOAD = Path(__file__).resolve().parent / "payload"
-TIMEOUT_SECONDS = 90
+#: About 8 s on a free machine; a busy one took ten times as long.
+TIMEOUT_SECONDS = 150
 #: Files the run writes to; none of them may be a link out of the project.
 WRITES = ("scripts", "results", "figures", "config")
 
