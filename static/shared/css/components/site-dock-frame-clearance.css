@@ -33,10 +33,18 @@ html.stx-site-dock-docked {
 }
 
 html.stx-site-dock .site-footer,
-html.stx-site-dock .browse-container,
 html.stx-site-dock .settings-container,
 html.stx-site-dock .create-page {
   padding-bottom: calc(var(--site-dock-room) + 8px);
+}
+
+/* A long file list is taller than its container, so the room comes after the
+   list itself; padding of the container would end above it. */
+html.stx-site-dock .browse-container::after {
+  content: "";
+  display: block;
+  flex-shrink: 0;
+  height: calc(var(--site-dock-room) + 8px);
 }
 
 /* A margin, not padding: #main-content is the flex:1 workspace frame

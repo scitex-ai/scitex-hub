@@ -153,15 +153,21 @@ def test_no_has_selector():
 
 
 @pytest.mark.parametrize(
-    "end", [".site-footer", ".browse-container", ".settings-container", ".create-page"]
+    ("end", "how"),
+    [
+        (".site-footer", "padding-bottom"),
+        (".browse-container::after", "height"),
+        (".settings-container", "padding-bottom"),
+        (".create-page", "padding-bottom"),
+    ],
 )
-def test_a_page_that_scrolls_has_room_after_its_last_line(end):
+def test_a_page_that_scrolls_has_room_after_its_last_line(end, how):
     # Arrange
     selector = f"html.stx-site-dock {end}"
     # Act
     bodies = [b for s, b in _rules() if selector in _selector_parts(s)]
     # Assert
-    assert any("padding-bottom: calc(var(--site-dock-room)" in b for b in bodies)
+    assert any(f"{how}: calc(var(--site-dock-room)" in b for b in bodies)
 
 
 def test_the_room_holds_on_every_width():

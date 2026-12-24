@@ -3,12 +3,22 @@
    ts/components/workspace-files-tree/_handlers/, ts/components/workspace-viewer/. */
 
 /* ── "Add files" above the file list ───────────────────────── */
+/* It stays while the list scrolls: the list opens scrolled to its README. */
 .ws-tree-add {
+  position: sticky;
+  top: 0;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
+  gap: 4px 6px;
+  padding: 6px 4px;
+  background: var(--workspace-bg-primary, #ffffff);
+}
+
+.ws-tree-add .ws-tree-add__btn {
+  padding: 3px 7px;
+  font-size: 0.75rem;
 }
 
 .ws-tree-add__btn,
@@ -50,6 +60,12 @@
   font-size: 0.75rem;
 }
 
+/* Pressing it leads to the other side of the file: it is no mere title. */
+button.ws-viewer-mode-toggle-btn.stx-shell-sidebar__title-full {
+  color: var(--text-primary, inherit);
+  opacity: 1;
+}
+
 /* ── The open file ─────────────────────────────────────────── */
 .ws-viewer-save {
   flex-shrink: 0;
@@ -76,7 +92,7 @@
 }
 
 .ws-viewer-binary__text {
-  flex: 1 1 16rem;
+  flex: 1 1 20rem;
 }
 
 /* ── What became of it ─────────────────────────────────────── */
