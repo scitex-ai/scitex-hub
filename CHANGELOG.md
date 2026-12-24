@@ -103,6 +103,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Who is at work in a manuscript is shown between the members of the project, also when it is public.
 - The contact and services forms tell people from programs that fill in every form: a field nobody
   sees and a signed note of when the page was opened. No puzzle, and nobody else is asked. What looks
   automated is kept and marked in the admin list, without a mail; the text stays in the form. The mail

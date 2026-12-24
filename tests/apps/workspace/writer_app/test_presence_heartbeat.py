@@ -108,3 +108,22 @@ class PresenceHeartbeatTest(TestCase):
                 content_type="application/json",
             )
         assert response.status_code == 400, response.status_code
+
+    def test_a_public_project_shows_its_members_to_members_only(self):
+        # Arrange
+        Project.objects.filter(pk=self.project.pk).update(visibility="public")
+        _heartbeat(self._authed("presence-owner"), {"project": self.project.pk})
+        # Act
+        response = _active(self._authed("presence-other"), self.project.pk)
+        # Assert
+        assert response.status_code == 404, response.content
+
+    def test_only_a_member_is_put_on_the_list_of_a_public_project(self):
+        # Arrange
+        Project.objects.filter(pk=self.project.pk).update(visibility="public")
+        # Act
+        response = _heartbeat(
+            self._authed("presence-other"), {"project": self.project.pk}
+        )
+        # Assert
+        assert response.status_code == 404, response.content
