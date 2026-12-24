@@ -27,6 +27,18 @@ def test_the_note_stands_after_the_input(chat):
     assert after.count('{% include "chat/partials/answer_note.html" %}') == 1
 
 
+def test_the_welcome_view_says_it_at_its_own_input():
+    """It covers the other input until the first question is sent."""
+    # Arrange
+    page = (ROOT / "templates/global_base_partials/workspace_chat_pane.html").read_text(
+        encoding="utf-8"
+    )
+    # Act
+    block = page[page.index("data-dock-avoid") : page.index('id="chat-welcome-input"')]
+    # Assert
+    assert block.count('{% include "chat/partials/answer_note.html" %}') == 1
+
+
 def test_the_note_is_plain_text_in_english():
     # Arrange
     with translation.override("en"):
