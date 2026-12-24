@@ -21009,11 +21009,6 @@ msgstr "最初から見る"
 msgid "also changes files, the text of the paper too, as a LaTeX file. Writer, the other apps and the AI are not open to a guest account."
 msgstr "さらに、ファイルを変更できます。論文の文章も LaTeX のファイルとして直せます。Writer などのアプリと AI は、ゲストアカウントでは使えません。"
 
-#: apps/infra/spend_app/services/gate.py
-#, python-format
-msgid "You can own at most %(limit)s projects. Delete one you no longer need, then create this one."
-msgstr "お持ちいただけるプロジェクトは %(limit)s 件までです。不要なプロジェクトを削除してから、もう一度作成してください。"
-
 #: templates/global_base_partials/workspace_worktree_tree.html
 msgid "Some working files are for the project's members only."
 msgstr "作業用のファイルの一部は、プロジェクトのメンバーだけが見られます。"
