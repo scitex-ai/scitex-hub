@@ -276,4 +276,13 @@ def test_every_screen_is_shipped(language):
     assert missing == []
 
 
+def test_the_other_order_has_no_place_for_the_failed_check(settings):
+    # Arrange
+    settings.LANDING_STORY = "labyrinth"
+    # Act
+    story = _story()
+    # Assert
+    assert ("landing-story/example-" in story, "landing-story/changed-" in story) == (True, False)
+
+
 # EOF
