@@ -42,6 +42,7 @@ import { initFavoritesMenu } from "./_site-dock/favorites-menu";
 import {
   FOCUS_AVOID_CLASS,
   FOCUS_SHIFT_VAR,
+  avoidedElement,
   focusAvoidanceShift,
   isFocusAvoidanceTarget,
 } from "./_site-dock/focus-avoid";
@@ -196,7 +197,7 @@ class SiteDock {
     }
     const shift = focusAvoidanceShift(
       this.dock.getBoundingClientRect(),
-      target.getBoundingClientRect(),
+      avoidedElement(target).getBoundingClientRect(),
     );
     if (shift <= 0) return;
     this.dock.style.setProperty(FOCUS_SHIFT_VAR, `-${shift}px`);
