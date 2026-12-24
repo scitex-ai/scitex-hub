@@ -7,6 +7,7 @@ from pathlib import Path
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext
 
@@ -190,8 +191,6 @@ def handle_add_remote_credential(request):
 
     # SECURITY: reject argument-injection-prone host/username BEFORE any
     # key generation or ORM write (SSH arg-injection → host RCE). Fail loud.
-    from django.core.exceptions import ValidationError
-
     try:
         validate_ssh_username(ssh_username)
         validate_ssh_host(ssh_host)
@@ -328,8 +327,8 @@ def handle_test_remote_credential(request):
                     ssh_did_not_work(credential.ssh_host),
                 )
 
-        except subprocess.TimeoutExpired:
-            messages.error(request, gettext("Connection timeout"))
+        except (ValidationError, subprocess.TimeoutExpired):
+            messages.error(request, ssh_did_not_work(credential.ssh_host))
         except Exception as e:
             logger.exception("handle_test_remote_credential failed")
             messages.error(request, told(e))
@@ -407,8 +406,8 @@ def handle_ssh_copy_id(request):
     except RemoteCredential.DoesNotExist:
         messages.error(request, gettext("Credential not found"))
         return False
-    except subprocess.TimeoutExpired:
-        messages.error(request, gettext("ssh-copy-id timed out"))
+    except (ValidationError, subprocess.TimeoutExpired):
+        messages.error(request, ssh_did_not_work(credential.ssh_host))
         return False
     except FileNotFoundError:
         messages.error(

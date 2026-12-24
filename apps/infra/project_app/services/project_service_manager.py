@@ -30,7 +30,13 @@ from typing import Dict, Optional, Tuple
 
 from django.conf import settings
 
-from apps.infra.project_app.ssh_safety import minimal_ssh_env, ssh_remote_target
+from apps.infra.project_app.ssh_safety import (
+    HostNotReached,
+    minimal_ssh_env,
+    ssh_remote_target,
+)
+
+from .failed_answer import ssh_did_not_work
 
 logger = logging.getLogger(__name__)
 
@@ -244,12 +250,16 @@ class ProjectServiceManager:
         # BEFORE any unrelated precondition. If the template happens to be
         # missing we must still refuse a poisoned config loudly, rather
         # than return a benign "Template not found" that hides it.
-        remote_target = (
-            ssh_remote_target(
-                config.ssh_username, config.ssh_host, config.remote_path
+        try:
+            remote_target = ssh_remote_target(
+                config.ssh_username,
+                config.ssh_host,
+                config.remote_path,
+                ssh_port=config.ssh_port,
             )
-            + "/scitex/"
-        )
+        except HostNotReached:
+            return False, {}, ssh_did_not_work(config.ssh_host)
+        remote_target += "/scitex/"
 
         # Get template directory
         template_dir = (
@@ -270,7 +280,10 @@ class ProjectServiceManager:
             "--ignore-existing",  # Don't override existing files ✅
             "--stats",  # Get statistics
             "-e",
-            f"ssh -p {config.ssh_port} -i {ssh_key_path} -o StrictHostKeyChecking=accept-new",
+            f"ssh -p {config.ssh_port} -F /dev/null -i {ssh_key_path} "
+            "-o IdentitiesOnly=yes -o IdentityAgent=none -o ConnectTimeout=15 "
+            f"-o HostKeyAlias={config.ssh_host} "
+            "-o StrictHostKeyChecking=accept-new",
             f"{template_dir}/",  # Source: SciTeX template
             remote_target,  # Target: remote/scitex/
         ]
@@ -302,16 +315,15 @@ class ProjectServiceManager:
             return True, stats, None
 
         except subprocess.CalledProcessError as e:
-            error_msg = f"Rsync failed: {e.stderr}"
-            logger.error(error_msg)
-            return False, {}, error_msg
+            logger.error("rsync for a project failed: %s", e.stderr)
+            return False, {}, ssh_did_not_work(config.ssh_host)
 
         except subprocess.TimeoutExpired:
-            return False, {}, "Rsync timeout (5 minutes)"
+            return False, {}, ssh_did_not_work(config.ssh_host)
 
         except Exception as e:
             logger.error(f"Unexpected rsync error: {str(e)}")
-            return False, {}, str(e)
+            return False, {}, ssh_did_not_work(config.ssh_host)
 
     def _parse_rsync_stats(self, output: str) -> Dict:
         """

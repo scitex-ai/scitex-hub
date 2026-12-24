@@ -102,20 +102,14 @@ def _test_ssh_connection(request, credential, remote_path):
     Returns True if successful, False otherwise.
     """
     import paramiko
+    from django.core.exceptions import ValidationError
+
+    from ...ssh_connect import connect_ssh
 
     logger.info("Testing SSH connection for remote project via paramiko")
 
     try:
-        client = paramiko.SSHClient()
-        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-
-        client.connect(
-            hostname=credential.ssh_host,
-            port=credential.ssh_port,
-            username=credential.ssh_username,
-            key_filename=credential.private_key_path,
-            timeout=10,
-        )
+        client = connect_ssh(credential)
 
         # Test if remote path exists
         stdin, stdout, stderr = client.exec_command(remote_directory_check(remote_path))
@@ -136,19 +130,7 @@ def _test_ssh_connection(request, credential, remote_path):
         client.close()
         return True
 
-    except paramiko.AuthenticationException:
-        messages.error(
-            request,
-            gettext("SSH authentication failed. Check your SSH key and credentials."),
-        )
-        return False
-    except TimeoutError:
-        messages.error(
-            request,
-            gettext("SSH connection timeout. Check your network and remote host."),
-        )
-        return False
-    except (paramiko.SSHException, OSError):
+    except (ValidationError, paramiko.SSHException, OSError):
         logger.warning("ssh for a new project failed", exc_info=True)
         messages.error(request, ssh_did_not_work(credential.ssh_host))
         return False

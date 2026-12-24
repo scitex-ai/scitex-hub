@@ -25,8 +25,13 @@ from typing import Optional, Tuple
 
 from django.utils import timezone
 
-from apps.infra.project_app.ssh_safety import minimal_ssh_env, ssh_probe_argv
+from apps.infra.project_app.ssh_safety import (
+    HostNotReached,
+    minimal_ssh_env,
+    ssh_probe_argv,
+)
 
+from .failed_answer import ssh_did_not_work
 from .remote_project_files import RemoteFilesMixin
 from .remote_project_mount import RemoteMountMixin
 
@@ -100,13 +105,17 @@ class RemoteProjectManager(RemoteMountMixin, RemoteFilesMixin):
         """
         ssh_key_path = self.config.remote_credential.private_key_path
 
-        cmd = ssh_probe_argv(
-            ssh_port=self.config.ssh_port,
-            ssh_key=ssh_key_path,
-            ssh_user=self.config.ssh_username,
-            ssh_host=self.config.ssh_host,
-            remote_command="echo OK",
-        )
+        try:
+            cmd = ssh_probe_argv(
+                ssh_port=self.config.ssh_port,
+                ssh_key=ssh_key_path,
+                ssh_user=self.config.ssh_username,
+                ssh_host=self.config.ssh_host,
+                remote_command="echo OK",
+            )
+        except HostNotReached:
+            self._update_test_result(success=False)
+            return False, ssh_did_not_work(self.config.ssh_host)
 
         try:
             runner(
@@ -121,17 +130,17 @@ class RemoteProjectManager(RemoteMountMixin, RemoteFilesMixin):
             return True, None
 
         except subprocess.CalledProcessError as e:
-            error_msg = f"SSH connection failed: {e.stderr}"
+            logger.warning("ssh for a project failed: %s", e.stderr)
             self._update_test_result(success=False)
-            return False, error_msg
+            return False, ssh_did_not_work(self.config.ssh_host)
 
         except subprocess.TimeoutExpired:
             self._update_test_result(success=False)
-            return False, "Connection timeout"
+            return False, ssh_did_not_work(self.config.ssh_host)
 
         except Exception as e:
             logger.error(f"Unexpected test error: {str(e)}")
-            return False, str(e)
+            return False, ssh_did_not_work(self.config.ssh_host)
 
     def _update_last_accessed(self):
         """Update last accessed timestamp."""
