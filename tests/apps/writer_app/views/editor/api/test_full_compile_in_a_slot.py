@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -41,10 +42,17 @@ class Leaf:
 
     def __init__(self, **answer):
         self.answer = {"success": True, "exit_code": 0, "stdout": "done", **answer}
-        self.calls = []
+        self.calls, self.person, self.people = [], None, []
+
+    @contextmanager
+    def compiling_for(self, person):
+        self.person = person
+        yield
+        self.person = None
 
     def _compile(self, doc_type, folder, pdf, project_dir, **options):
         self.calls.append((doc_type, project_dir, options))
+        self.people.append(self.person)
         if self.answer["success"]:
             made = workspace_dir(Path(project_dir)) / folder / pdf
             made.parent.mkdir(parents=True, exist_ok=True)
@@ -125,6 +133,15 @@ def test_the_leaf_is_told_dark_and_no_figures(project, slots):
     # Assert
     options = leaf.calls[0][2]
     assert (options["dark_mode"], options["no_figs"]) == (True, True)
+
+
+def test_the_paper_waits_in_the_name_of_who_asked(project, slots):
+    # Arrange
+    leaf = Leaf()
+    # Act
+    _job(project[0], leaf)
+    # Assert
+    assert leaf.people == [project[0].owner]
 
 
 def test_the_claims_never_come_from_the_servers_own_store(project, slots):

@@ -9,6 +9,8 @@ never used) is in ``test_project_store_tools.py``.
 import asyncio
 import inspect
 import json
+import os
+from types import SimpleNamespace
 
 import pytest
 from fastmcp import Client, FastMCP
@@ -19,6 +21,7 @@ from apps.infra.mcp_api.store_bound import (
     PROJECT_NOT_FOUND_MESSAGE,
     RERUN_REFUSED_MESSAGE,
     SELF_HTTP_REFUSED_MESSAGE,
+    caller_scope,
     install,
     is_always_refused,
     is_store_bound,
@@ -50,6 +53,13 @@ def _umbrella(env_store):
         """Register a claim in the PROCESS ENVIRONMENT's store."""
         _write(claim_id)
         return {"registered": claim_id}
+
+    @writer.tool
+    def writer_compile_content(latex_content: str) -> dict:
+        """Say in whose name this compile would wait."""
+        from scitex_writer._compile._slot_queue import current_person
+
+        return {"person": current_person()}
 
     @clew.tool
     def clew_rerun_dag(targets: str) -> dict:
@@ -158,6 +168,33 @@ def test_rerun_call_is_refused_with_its_message(tmp_path):
     refusal = _refusal(server, "clew_clew_rerun_dag", {"targets": "x"})
     # Assert
     assert refusal == expected
+
+
+@pytest.fixture
+def slots():
+    before = os.environ.get("SCITEX_WRITER_COMPILE_SLOTS")
+    os.environ["SCITEX_WRITER_COMPILE_SLOTS"] = "/slots/1:/slots/2"
+    yield
+    os.environ.pop("SCITEX_WRITER_COMPILE_SLOTS")
+    if before is not None:
+        os.environ["SCITEX_WRITER_COMPILE_SLOTS"] = before
+
+
+def test_a_snippet_is_compiled_in_the_name_of_the_caller(tmp_path, slots):
+    # Arrange
+    server = _umbrella(tmp_path / "env-store.json")
+
+    async def go():
+        with caller_scope(SimpleNamespace(pk=7), None):
+            async with Client(server) as client:
+                return await client.call_tool(
+                    "writer_writer_compile_content", {"latex_content": "x"}
+                )
+
+    # Act
+    answer = asyncio.run(go())
+    # Assert
+    assert answer.data == {"person": "user:7"}
 
 
 def test_call_without_a_caller_is_refused_existence_blind(tmp_path):

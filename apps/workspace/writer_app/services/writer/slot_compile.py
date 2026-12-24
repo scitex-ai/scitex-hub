@@ -14,11 +14,15 @@ Every way to compile a paper on the Hub ends in one function of scitex-writer
 With ``SCITEX_WRITER_COMPILE_SLOTS`` set that function gives the paper to a
 separate container. Without it the two in the last line run in the SciTeX
 Workspace of the project's owner, as before (``compilation_full_job``).
+
+One person holds one container at most. The editor names the person itself
+(the user of the request); every other way does it with :func:`for_person`.
 """
 
 from __future__ import annotations
 
 import os
+from contextlib import nullcontext
 from pathlib import Path
 
 SLOTS = "SCITEX_WRITER_COMPILE_SLOTS"
@@ -34,6 +38,17 @@ _OPTIONS = {
 def slots_are_named() -> bool:
     """Whether this server compiles papers in separate containers."""
     return bool(os.environ.get(SLOTS, "").strip())
+
+
+def for_person(user, compile_api=None):
+    """Compiles in this ``with`` block are *user*'s, in the queue for a container.
+
+    Without containers there is no queue, and nothing to name. *compile_api*
+    replaces ``scitex_writer.compile`` in tests.
+    """
+    if not slots_are_named():
+        return nullcontext()
+    return (compile_api or _leaf()).compiling_for(user)
 
 
 def _claims_store(user, project, compile_api):
@@ -78,13 +93,14 @@ def compile_in_slot(
     require_access(user, project)
     compile_api = leaf or _leaf()
     chosen = {name: bool(options.get(name)) for name in _OPTIONS[doc_type]}
-    answer = getattr(compile_api, doc_type)(
-        str(Path(project_dir)),
-        timeout=timeout,
-        dark_mode=options.get("color_mode") == "dark",
-        claims_store=_claims_store(user, project, compile_api),
-        **chosen,
-    )
+    with for_person(user, compile_api):
+        answer = getattr(compile_api, doc_type)(
+            str(Path(project_dir)),
+            timeout=timeout,
+            dark_mode=options.get("color_mode") == "dark",
+            claims_store=_claims_store(user, project, compile_api),
+            **chosen,
+        )
     success = bool(answer.get("success"))
     return {
         "success": success,
