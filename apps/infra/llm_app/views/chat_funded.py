@@ -97,7 +97,9 @@ async def funded_events(request, data, idempotency_key, config, destination, ask
         ctx = await sync_to_async(_action_context)(request, context)
         ctx.destination = destination.model
         with translation.override(language):
-            prepared = await sync_to_async(setup.prepare)(ctx, prompt, small=True)
+            prepared = await sync_to_async(setup.prepare)(
+                ctx, prompt, small=True, time_zone=data.get("time_zone")
+            )
         if prepared.answer:
             yield {"type": "chunk", "text": prepared.answer}
             yield {"type": "done"}

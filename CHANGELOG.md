@@ -59,6 +59,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   「日本語に直して」 rewrites it. 「rt_ms は反応時間（ミリ秒）にして」 or 「control は通常睡眠」 changes the name
   shown in the paragraph, the figure and later answers. The data file and the registered numbers stay.
   Both work in one message with another order, and without an AI.
+- Title and authors of the paper are set by one sentence (「タイトルは…。著者は…（所属）」), and as long as
+  they are the sample, the answer after a PDF says so. Only words the person wrote are used.
+- The origin of a number is said in the person's words first (which table, group and rows), with a link to
+  its place in the paper and the time on his clock; the paths stand below.
+- The conversation goes along when the assistant opens a page of a project. Before, it was empty there. A
+  file added a second time with the paper clip keeps its name.
+- A comparison always says which rows it did not use and why, and which rows have a remark, in the
+  answer, in the results file and in the paragraph. The results are also saved as a table for Excel,
+  and Japanese names are readable in the results file. Means get one more digit when a reader who
+  subtracts them would not get the difference that stands there.
+- A question about a result (which rows, which test and why, is it significant) is answered from the
+  result, without calculating again. Digits in the name of a sample, a date or 「5 % 水準」 are no longer
+  taken for a number to trace, and 「図は PNG か PDF で」 no longer opens the paper.
+- 「戻して」 brings the results paragraph back after it was removed or changed, and the answer to a removal
+  says so. When a sentence changed nothing, or a wish could not be met, the answer says that instead of
+  "I wrote this paragraph".
 - Every number of that paragraph is linked with its source in the PDF and in Live Paper. Before, the
   digits were typed, and Live Paper found none of them. A paragraph written before is linked once it is
   written again.

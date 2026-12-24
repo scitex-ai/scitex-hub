@@ -28,7 +28,20 @@ from urllib.parse import urlencode
 from django.utils.translation import gettext_noop
 
 from ..actions import ActionContext, ActionResult, AssistantAction
-from . import origin, paper, recorded_run, request, results_work, shown_names, words
+from . import (
+    front_matter,
+    front_words,
+    origin,
+    origin_words,
+    paper,
+    questions,
+    recorded_run,
+    request,
+    result_words,
+    results_work,
+    shown_names,
+    words,
+)
 from .names_step import use_names
 from .results_paragraph import NotRegistered, WordsMissing, names_in
 from .step_base import failed as _failed
@@ -65,7 +78,9 @@ def compare_table(ctx: ActionContext, arguments: dict) -> ActionResult:
     return _said(
         ctx,
         kind,
-        words.compared({**done, "result": named}, _link(ctx)),
+        words.compared(
+            {**done, "result": named}, _link(ctx), result_words.rows_used(named)
+        ),
         {"ok": True, **{k: done[k] for k in ("name", "results", "figure", "run")}},
         alone=alone,
         pictures=(done["figure"],),
@@ -102,6 +117,7 @@ def paper_results(ctx: ActionContext, arguments: dict) -> ActionResult:
         if language := shown_names.language_in(turn.message):
             shown_names.store(root, shown_names.Wish(language=language))
         done = results_work.write(ctx, root, made[0], arguments, turn.message)
+        done["asked_language"] = language
     except (NotRegistered, WordsMissing):
         return _failed(ctx, kind, words.cannot_write("not_registered"))
     except paper.CannotWrite as exc:
@@ -117,6 +133,55 @@ def paper_results(ctx: ActionContext, arguments: dict) -> ActionResult:
         {"ok": True, "file": done["file"]},
         alone=_kept_back(ctx, root, made[0]["result"].get("table") or ""),
     )
+
+
+def paper_back(ctx: ActionContext, arguments: dict) -> ActionResult:
+    """Undo the last change of the paragraphs written here."""
+    kind = request.BACK
+    root = _root(ctx)
+    if root is None:
+        return _failed(ctx, kind, words.nothing_to_undo())
+    try:
+        done = paper.put_back(root, recorded_run.project_store(ctx))
+    except paper.CannotWrite as exc:
+        return _failed(ctx, kind, words.cannot_write(str(exc)))
+    except OSError:
+        logger.exception("the paper of %s was not put back", ctx.project_ref)
+        return _failed(ctx, kind, words.nothing_to_undo())
+    if done is None:
+        return _failed(ctx, kind, words.nothing_to_undo())
+    tables = request.tables_in(root)
+    return _said(
+        ctx,
+        kind,
+        words.put_back(done, _link(ctx)),
+        {"ok": True, "file": done["file"]},
+        alone=bool(tables) and _kept_back(ctx, root, tables[0]),
+    )
+
+
+def paper_front(ctx: ActionContext, arguments: dict) -> ActionResult:
+    """Set title and authors, in the person's own words."""
+    kind = request.FRONT
+    root = _root(ctx)
+    turn = ctx.small or ctx.asked or request.SmallTurn()
+    front = turn.front or front_matter.read(turn.message)
+    front = front or front_matter.of_ai(arguments, turn.message)
+    if root is None or not front:
+        return _failed(ctx, kind, front_words.ask(["title", "authors"]))
+    said = " ".join([front.title, *(a.name + a.affiliation for a in front.authors)])
+    if shown_names.writes_japanese(said) and not paper.can_be_japanese():
+        return _failed(ctx, kind, front_words.no_japanese())
+    try:
+        refused = paper.set_front(root, front)
+        left = front_matter.still_sample(paper.workspace_of(root))
+    except paper.CannotWrite as exc:
+        return _failed(ctx, kind, words.cannot_write(str(exc)))
+    except OSError:
+        logger.exception("title or authors of %s not written", ctx.project_ref)
+        return _failed(ctx, kind, front_words.not_written())
+    answer = front_words.front_set(front, refused, left)
+    return _said(ctx, kind, answer, {"ok": not refused})
 
 
 def paper_pdf(ctx: ActionContext, arguments: dict) -> ActionResult:
@@ -141,10 +206,13 @@ def paper_pdf(ctx: ActionContext, arguments: dict) -> ActionResult:
         return _failed(ctx, kind, words.pdf_failed(str(made.data.get("error") or "")))
     pdf = Path(get_compiled_pdf_path(root))
     shown = pdf.relative_to(root).as_posix()
+    ready = words.pdf_ready(_link(ctx)(shown), _pages(pdf))
+    if left := front_matter.still_sample(paper.workspace_of(root)):
+        ready += "\n\n" + front_words.ask(left)
     return _said(
         ctx,
         kind,
-        words.pdf_ready(_link(ctx)(shown), _pages(pdf)),
+        ready,
         {"ok": True, "pdf": shown},
         open_url=f"/apps/live-paper/?{urlencode({'project': ctx.project_ref})}",
         open_label="Live Paper",
@@ -168,7 +236,7 @@ def number_origin(ctx: ActionContext, arguments: dict) -> ActionResult:
     root = _root(ctx)
     turn = ctx.small or ctx.asked or request.SmallTurn()
     asked = request.numbers_in(str(arguments.get("number") or ""))
-    said = request.numbers_in(turn.message)
+    said = questions.traceable(turn.message)
     # The number the person wrote; the model's own reading only if he wrote it.
     number = next((n for n in asked if n in said), "") or next(iter(said or asked), "")
     if not number or root is None:
@@ -178,10 +246,38 @@ def number_origin(ctx: ActionContext, arguments: dict) -> ActionResult:
     return _said(
         ctx,
         kind,
-        words.origin_of(number or "?", answer, str(root or "")),
+        origin_words.origin_of(
+            number or "?",
+            answer,
+            str(root or ""),
+            results=paper.comparisons(root) if root is not None else [],
+            zone=turn.time_zone,
+            paper=f"/apps/live-paper/?{urlencode({'project': ctx.project_ref})}",
+        ),
         {"ok": True, "known": answer["known"]},
         alone=answer["known"] and _kept_back(ctx, root, _source_of(answer)),
     )
+
+
+def about_result(ctx: ActionContext, arguments: dict) -> ActionResult:
+    """A question about the last result, answered from its file."""
+    kind = request.ABOUT
+    root = _root(ctx)
+    turn = ctx.small or ctx.asked or request.SmallTurn()
+    made = paper.comparisons(root)[:1] if root is not None else []
+    if not made:
+        return _failed(ctx, kind, words.no_table([]))
+    result = made[0]["result"]
+    table = root / str(result.get("table") or "")
+    named = turn.rows or questions.rows_named(turn.message, table)
+    topics = turn.topics or questions.topics_of(turn.message, named)
+    shown = shown_names.with_shown(shown_names.load(root), result, reads())
+    if topics:
+        answer = result_words.answer(shown, topics, named, _link(ctx))
+    else:
+        answer = result_words.cannot_answer()
+    alone = bool(topics) and _kept_back(ctx, root, result.get("table") or "")
+    return _said(ctx, kind, answer, {"ok": True}, alone=alone)
 
 
 def _source_of(answer: dict) -> str:
@@ -263,6 +359,40 @@ ACTIONS = {
         package="writer",
         timeout_seconds=200,
     ),
+    request.BACK: AssistantAction(
+        name="paper_undo",
+        app=APP,
+        title=gettext_noop("Undo the last change of the paper"),
+        description=(
+            "Brings back the results paragraph as it was before the last change "
+            "or removal."
+        ),
+        run=paper_back,
+        needs_edit=True,
+        package="writer",
+        timeout_seconds=60,
+    ),
+    request.FRONT: AssistantAction(
+        name="paper_front",
+        app=APP,
+        title=gettext_noop("Set title and authors"),
+        description=(
+            "Sets the title and the authors of the paper. Copy the user's own words; "
+            "leave out what he did not write."
+        ),
+        parameters=_object(
+            title=_TEXT,
+            authors={
+                "type": "array",
+                "items": _object(name=_TEXT, affiliation=_TEXT),
+            },
+            email=_TEXT,
+        ),
+        run=paper_front,
+        needs_edit=True,
+        package="writer",
+        timeout_seconds=60,
+    ),
     request.PDF: AssistantAction(
         name="paper_pdf",
         app=APP,
@@ -272,6 +402,17 @@ ACTIONS = {
         needs_edit=True,
         package="writer",
         timeout_seconds=300,
+    ),
+    request.ABOUT: AssistantAction(
+        name="about_result",
+        app=APP,
+        title=gettext_noop("Answer from the result"),
+        description=(
+            "Answers a question about the last comparison: which rows were used, "
+            "which test and why, means, difference. Calculates nothing."
+        ),
+        run=about_result,
+        package="stats",
     ),
     request.ORIGIN: AssistantAction(
         name="number_origin",

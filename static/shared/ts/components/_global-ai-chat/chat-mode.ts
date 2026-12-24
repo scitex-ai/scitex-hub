@@ -483,7 +483,7 @@ export class AIPanelChatMode {
       // Once the answer is saved: the page the assistant opened (Live Paper…).
       if (succeeded && ended.openUrl) {
         await kept;
-        openForUser(ended.openUrl);
+        openForUser(ended.openUrl, this.sessionsPanel?.getSessionId() ?? null);
       }
     } catch (err) {
       setChatRequestState(this.modelBadge, "failed");

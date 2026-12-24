@@ -64,6 +64,7 @@ def use_names(ctx: ActionContext, arguments: dict) -> ActionResult:
                 figure, unfinished = again.get("figure") or "", not again.get("ok")
         if request.WRITE not in turn.kinds and _is_written(root, made):
             written = results_work.write(ctx, root, made[0], arguments, turn.message)
+            written["asked_language"] = wish.language
     except (recorded_run.RunFailed, OSError):
         logger.exception("names of %s: a part was not done", ctx.project_ref)
         unfinished = True
@@ -72,7 +73,8 @@ def use_names(ctx: ActionContext, arguments: dict) -> ActionResult:
     except paper.CannotWrite as exc:
         return failed(ctx, kind, words.cannot_write(str(exc)), alone=alone)
     link = link_in(ctx)
-    parts = [words.renamed(wish, link(figure) if figure else "", unfinished)]
+    others = _without_a_name(root, made, wish)
+    parts = [words.renamed(wish, link(figure) if figure else "", unfinished, others)]
     if written is not None:
         parts.append(words.written(written, link))
     elif not parts[0]:
@@ -85,6 +87,16 @@ def use_names(ctx: ActionContext, arguments: dict) -> ActionResult:
         alone=alone,
         **({"pictures": (figure,)} if figure else {}),
     )
+
+
+def _without_a_name(root: Path, made: list[dict], wish) -> list[str]:
+    """The other groups, when he named one: a paper with one name in his language
+    and one from the table looks unfinished."""
+    groups = [g["name"] for g in made[0]["result"]["groups"]] if made else []
+    if not set(groups) & set(wish.names):
+        return []
+    kept = shown_names.load(root)
+    return [g for g in groups if not kept["names"].get(g)]
 
 
 def _is_written(root: Path, made: list[dict]) -> bool:

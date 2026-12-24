@@ -252,6 +252,10 @@ in pyproject's `addopts`) gives every run its own database:
   pytest-django's `_gw<N>` on each xdist worker, so runs, workers and agents
   never share one. `SCITEX_STORE_DSN` points at the same server, so store
   tests create their schemas there.
+- **Never a running Redis.** Cache, channels and the job queue live in the
+  test process's memory ([`_test_redis.py`](_test_redis.py)); a run whose
+  settings lead to a real server stops at once.
+  `SCITEX_HUB_TEST_REDIS=external` allows one that exists for this job alone.
 - **Never a shared database.** The suite overrides `SCITEX_HUB_DB_*_DEV`
   and `SCITEX_STORE_DSN` from your shell or `SECRET/.env.dev`; it cannot
   reach the dev, production or fleet databases. If no server can be

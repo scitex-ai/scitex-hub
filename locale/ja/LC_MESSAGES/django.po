@@ -19242,11 +19242,11 @@ msgid "I took the values as repeated measurements of the same people."
 msgstr "同じ人をくり返し測った値として計算しました。"
 
 msgid ""
-"I took the groups as different people. If the same people were measured in each "
-"group, write: “Compare again, they are the same people.”"
+"I took the groups as separate: nobody and nothing was measured in both. If "
+"the same people or things were, write: “Compare again, they are the same.”"
 msgstr ""
-"グループごとに別の人を測ったものとして計算しました。同じ人を測った場合は、「同じ人なの"
-"で比べ直して」と送ってください。"
+"グループごとに別の人や物を測ったものとして計算しました。同じ人や物を測った場合は、"
+"「同じ人なので比べ直して」と送ってください。"
 
 #, python-format
 msgid "I have not calculated anything yet: which column of %(table)s says the group? The columns are: %(columns)s."
@@ -19330,8 +19330,12 @@ msgstr "論文は変えていません。ここで計算した数字だけを書
 msgid "I did not change the paper: a file of it is a link to another place."
 msgstr "論文は変えていません。論文のファイルが別の場所へのリンクになっています。"
 
-msgid "I took the paragraph out of the paper. The results and the figure stay."
-msgstr "論文から段落を消しました。結果と図は残っています。"
+msgid ""
+"I took the paragraph out of the paper. The results and the figure stay. To "
+"bring it back, write: “Put it back.”"
+msgstr ""
+"論文から段落を消しました。結果と図は残っています。"
+"元に戻すときは「戻して」と送ってください。"
 
 msgid "The paper holds no paragraph written by me, so nothing was changed."
 msgstr "論文に私が書いた段落はないので、何も変えていません。"
@@ -20292,8 +20296,18 @@ msgid "For Japanese, write: “The paragraph in Japanese, please.”"
 msgstr "日本語にするときは「段落を日本語にして」と送ってください。"
 
 msgid ""
-"The paper cannot be set in Japanese on this site yet, so I changed nothing. "
-"The paragraph stays in English."
+"The paper cannot be set in Japanese on this site yet. The paragraph stays in "
+"English."
+msgstr "このサイトでは、まだ論文を日本語で組めません。段落は英語のままです。"
+
+msgid "Undo the last change of the paper"
+msgstr "論文の最後の変更を元に戻す"
+
+#, python-format
+msgid ""
+"I changed nothing: the paragraph in the Results of the paper (%(file)s) is "
+"already this one. I can change its language and the names of columns and "
+"groups; other wording you can change in the Writer."
 msgstr ""
 "このサイトでは、まだ論文を日本語で組めないため、何も変えていません。段落は英語のまま"
 "です。"
@@ -20690,3 +20704,271 @@ msgstr "この原稿を取り込む"
 #: apps/infra/project_app/templates/project_app/write_here.html
 msgid "Write a paper or take over a manuscript"
 msgstr "論文を書く・原稿を取り込む"
+"何も変えていません。論文の結果の章（%(file)s）の段落は、すでにこの文です。私が変え"
+"られるのは、言語と、列やグループの呼び名です。ほかの言い回しは Writer で直せます。"
+
+msgid ""
+"The paper is as it was before the last change: without my paragraph. To "
+"bring it back, write: “Put it back.”"
+msgstr ""
+"論文を、最後の変更の前に戻しました。私の段落はない状態です。もう一度入れるときは"
+"「戻して」と送ってください。"
+
+#, python-format
+msgid "The paper is as it was before the last change (%(file)s):"
+msgstr "論文を、最後の変更の前に戻しました（%(file)s）："
+
+msgid "There is no change of the paper that I could undo."
+msgstr "論文には、元に戻せる変更がありません。"
+
+msgid "no value"
+msgstr "値なし"
+
+msgid "no group"
+msgstr "グループなし"
+
+msgid "its partner has no value"
+msgstr "組になる値なし"
+
+#, python-format
+msgid "“%(text)s” is no number"
+msgstr "「%(text)s」は数値でない"
+
+#, python-format
+msgid "line %(line)s of the file"
+msgstr "ファイルの %(line)s 行目"
+
+#, python-format
+msgid "%(row)s (%(notes)s)"
+msgstr "%(row)s（%(notes)s）"
+
+#, python-format
+msgid "and %(count)d more"
+msgstr "ほか %(count)d 行"
+
+#, python-format
+msgid "Not used: %(rows)s. Used: %(used)d of %(read)d rows."
+msgstr "使わなかった行：%(rows)s。%(read)d 行のうち %(used)d 行を使いました。"
+
+#, python-format
+msgid "All %(read)d rows of the table were used."
+msgstr "表の %(read)d 行をすべて使いました。"
+
+#, python-format
+msgid "Rows with a remark: %(rows)s. They were used; tell me if they should not be."
+msgstr "備考のある行：%(rows)s。これは使いました。外すときは教えてください。"
+
+#, python-format
+msgid "- %(row)s: used."
+msgstr "- %(row)s: 使いました。"
+
+#, python-format
+msgid "- %(row)s: not used."
+msgstr "- %(row)s: 使っていません。"
+
+msgid ""
+"It compares the means of two separate groups and does not need the same "
+"spread in both. The values are spread evenly enough for a comparison of means."
+msgstr ""
+"別々の 2 グループの平均を比べる検定で、ばらつきが同じでなくても使えます。値の"
+"散らばり方に大きな偏りがないので、平均で比べました。"
+
+msgid "It compares the means of two separate groups with a similar spread."
+msgstr "ばらつきが近い、別々の 2 グループの平均を比べる検定です。"
+
+msgid "The same people were measured twice, so it compares each with himself."
+msgstr "同じ相手を 2 回測っているので、それぞれの前後を比べる検定です。"
+
+msgid ""
+"It compares the means of three or more separate groups and does not need the "
+"same spread in all."
+msgstr "別々の 3 グループ以上の平均を比べる検定で、ばらつきが同じでなくても使えます。"
+
+msgid ""
+"It compares the means of three or more separate groups with a similar spread."
+msgstr "ばらつきが近い、別々の 3 グループ以上の平均を比べる検定です。"
+
+msgid "The same people were measured under three or more conditions."
+msgstr "同じ相手を 3 つ以上の条件で測っているための検定です。"
+
+msgid ""
+"The values are not spread evenly, so it compares their ranks and not their "
+"means."
+msgstr "値の散らばり方に偏りがあるので、平均ではなく順位で比べました。"
+
+msgid "It was chosen from the table before any p value was calculated."
+msgstr "検定は、p 値を計算する前に、表の形と値から選びました。"
+
+#, python-format
+msgid "The test is %(test)s: %(numbers)s."
+msgstr "使った検定は%(test)sです：%(numbers)s。"
+
+#, python-format
+msgid "This is from the result of %(table)s. Nothing was calculated again."
+msgstr "%(table)s の計算結果からの答えです。計算はやり直していません。"
+
+msgid ""
+"About this result I can tell you: which rows were used, which test and why, "
+"the means and their spread, the difference and whether it is significant. The "
+"AI does not see your table or its results. If it may read them, right-click "
+"the file in the file list, choose “Grade” and then the lowest one."
+msgstr ""
+"この結果について答えられるのは、使った行、使った検定とその理由、平均とばらつき、差と"
+"それが有意かどうかです。AI は、あなたの表も計算結果も見ていません。AI に読ませてよい"
+"ときは、ファイル一覧でそのファイルを右クリックし、「等級」でいちばん低いものを選んで"
+"ください。"
+
+#, python-format
+msgid ""
+"Files made: the figure %(figure)s, the results as a table %(sheet)s and in "
+"full %(results)s."
+msgstr ""
+"できたファイル: 図 %(figure)s、結果の表 %(sheet)s（Excel で開けます）、結果の全部 "
+"%(results)s"
+
+msgid "Answer from the result"
+msgstr "計算結果から答える"
+
+msgid "Set title and authors"
+msgstr "タイトルと著者を入れる"
+
+msgid "The title is still the sample. Tell me yours: “The title is …”"
+msgstr "タイトルはまだ見本のままです。「タイトルは〇〇」と送ってください。"
+
+msgid ""
+"The authors are still the sample. Tell me yours: “The authors are … "
+"(institution), … (institution)”"
+msgstr ""
+"著者はまだ見本のままです。「著者は〇〇（所属）、〇〇（所属）」と送ってください。"
+
+msgid ""
+"Title and authors are still the sample. Tell me yours: “The title is …. The "
+"authors are … (institution), … (institution)”"
+msgstr ""
+"タイトルと著者はまだ見本のままです。「タイトルは〇〇。著者は〇〇（所属）、〇〇（所属）」"
+"と送ってください。"
+
+#, python-format
+msgid "The title is now “%(title)s”."
+msgstr "タイトルを「%(title)s」にしました。"
+
+#, python-format
+msgid "%(name)s (%(place)s)"
+msgstr "%(name)s（%(place)s）"
+
+#, python-format
+msgid "The authors are now: %(people)s."
+msgstr "著者を %(people)s にしました。"
+
+msgid ""
+"An institution is missing. Write it in brackets behind the name and send the "
+"authors again."
+msgstr "所属がまだない著者がいます。名前のあとに（所属）を付けて、著者をもう一度送ってください。"
+
+#, python-format
+msgid ""
+"I did not change %(files)s: it has commands of your own, which I might "
+"destroy. You can change it in the Writer."
+msgstr ""
+"%(files)s は変えていません。ご自分で書いた命令が入っていて、壊すおそれがあるためです。"
+"Writer で直せます。"
+
+msgid "To take it back, write: “Put it back.”"
+msgstr "元に戻すときは「戻して」と送ってください。"
+
+msgid ""
+"The paper cannot be set in Japanese on this site yet, so I did not change "
+"title and authors. Please write them in English letters."
+msgstr ""
+"このサイトでは、まだ論文を日本語で組めないため、タイトルと著者は変えていません。英字で"
+"書いてください。"
+
+msgid "Title and authors could not be written. Please send it once more."
+msgstr "タイトルと著者を書き込めませんでした。もう一度送ってください。"
+
+msgid "Title and authors are as they were before the last change."
+msgstr "タイトルと著者を、最後の変更の前に戻しました。"
+
+#, python-format
+msgid ""
+"%(names)s: still as in the table. For another name write for example: "
+"“%(first)s is …”"
+msgstr ""
+"%(names)s は表の名前のままです。変えるときは「%(first)s は〇〇」と送ってください。"
+
+msgid "the number of rows of “%(group)s” in your table %(table)s"
+msgstr "あなたの表 %(table)s の「%(group)s」の行数"
+
+msgid ""
+"the mean of “%(value)s” over the %(n)s rows of “%(group)s” in your table "
+"%(table)s"
+msgstr "あなたの表 %(table)s の「%(group)s」%(n)s 行の「%(value)s」の平均"
+
+msgid ""
+"the standard deviation of “%(value)s” over the %(n)s rows of “%(group)s” in "
+"your table %(table)s"
+msgstr "あなたの表 %(table)s の「%(group)s」%(n)s 行の「%(value)s」の標準偏差（ばらつき）"
+
+msgid ""
+"the median of “%(value)s” over the %(n)s rows of “%(group)s” in your table "
+"%(table)s"
+msgstr "あなたの表 %(table)s の「%(group)s」%(n)s 行の「%(value)s」の中央値"
+
+msgid " and "
+msgstr " と "
+
+msgid "the difference between the means of %(groups)s in your table %(table)s"
+msgstr "あなたの表 %(table)s の %(groups)s の平均の差"
+
+msgid "the test's statistic for %(groups)s in your table %(table)s"
+msgstr "あなたの表 %(table)s の %(groups)s を比べた検定の統計量"
+
+msgid "the p value for %(groups)s in your table %(table)s"
+msgstr "あなたの表 %(table)s の %(groups)s を比べた検定の p 値"
+
+msgid "the size of the effect between %(groups)s in your table %(table)s"
+msgstr "あなたの表 %(table)s の %(groups)s の差の大きさ（効果量）"
+
+msgid "the number of rows of your table %(table)s"
+msgstr "あなたの表 %(table)s の行数"
+
+msgid "the number of rows without a usable value in your table %(table)s"
+msgstr "あなたの表 %(table)s の、使える値のない行の数"
+
+msgid "the degrees of freedom of the test for %(groups)s in %(table)s"
+msgstr "表 %(table)s の %(groups)s を比べた検定の自由度"
+
+#, python-format
+msgid "%(number)s is %(meaning)s."
+msgstr "%(number)s は、%(meaning)sです。"
+
+msgid "[See it in the paper](%(link)s)."
+msgstr "[論文の中で見る](%(link)s)。"
+
+msgid "Checked now: it agrees with the calculated result."
+msgstr "いま確かめたところ、計算結果と一致しています。"
+
+msgid "But it does not agree with the calculated result."
+msgstr "ただし、計算結果と一致していません。"
+
+#, python-format
+msgid "The result says %(value)s."
+msgstr "計算結果は %(value)s です。"
+
+msgid "- results file: %(file)s"
+msgstr "- 結果のファイル: %(file)s"
+
+msgid "- script: %(script)s"
+msgstr "- 計算したスクリプト: %(script)s"
+
+msgid "- calculated: %(when)s"
+msgstr "- 計算した日時: %(when)s"
+
+msgid "- record: %(run)s"
+msgstr "- 計算の記録: %(run)s"
+
+msgid "- in your text: %(place)s"
+msgstr "- 文章の中の場所: %(place)s"
+
+msgid "For checking:"
+msgstr "確かめるとき："
