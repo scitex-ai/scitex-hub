@@ -9,6 +9,7 @@ from django.utils.translation import gettext
 
 from apps.infra.llm_app.services import UserLLMService
 from apps.infra.llm_app.services._usage_charts import (
+    empty_chart,
     generate_cost_chart,
     generate_model_breakdown_chart,
     generate_tokens_chart,
@@ -64,7 +65,7 @@ def api_usage_chart(request, chart_type: str):
 
     if not service.connection:
         # Return a minimal transparent placeholder rather than an error page
-        png = _empty_chart_png()
+        png = empty_chart()
         return HttpResponse(png, content_type="image/png")
 
     try:
@@ -86,36 +87,6 @@ def api_usage_chart(request, chart_type: str):
     except Exception as exc:
         logger.error("Failed to generate %s chart: %s", chart_type, exc)
         return HttpResponse(status=500)
-
-
-def _empty_chart_png() -> bytes:
-    """Return a minimal 1x1 transparent PNG for 'no connection' state."""
-    import io
-
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    fig, ax = plt.subplots(figsize=(5, 3))
-    fig.patch.set_alpha(0)
-    ax.patch.set_alpha(0)
-    ax.text(
-        0.5,
-        0.5,
-        "No LLM connection",
-        transform=ax.transAxes,
-        ha="center",
-        va="center",
-        color="#d0dce3",
-        fontsize=12,
-    )
-    ax.axis("off")
-    buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=72, transparent=True, bbox_inches="tight")
-    plt.close(fig)
-    buf.seek(0)
-    return buf.read()
 
 
 @login_required

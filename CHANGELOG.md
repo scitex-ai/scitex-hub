@@ -109,6 +109,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
+  process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.
 - The production image holds exactly the versions of our packages that a release was tested with; an
   upgrade step could lift them. FigRecipe 0.56.4 and scitex-sdk 0.5.36.
