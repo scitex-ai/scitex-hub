@@ -286,6 +286,21 @@ def test_the_pane_writes_attached_files_as_the_server_reads_them():
     assert clip.HEAD.strip() in written
 
 
+@pytest.mark.parametrize(
+    ("second", "name"), [("a,1\n", "hannou.csv"), ("a,2\n", "hannou_1.csv")]
+)
+def test_the_same_file_added_again_keeps_its_name(tmp_path, second, name):
+    # Arrange: the upload of the second one is called hannou_1.csv.
+    (tmp_path / "hannou.csv").write_text("a,1\n")
+    (tmp_path / "hannou_1.csv").write_text(second)
+    folder = tmp_path / "data"
+    folder.mkdir()
+    # Act
+    target, _there = clip._free_name(folder, tmp_path / "hannou_1.csv")
+    # Assert
+    assert target.name == name
+
+
 def test_the_persons_words_and_the_paths_are_told_apart():
     # Arrange
     prompt = f"比べて\n\n{clip.HEAD}- /srv/a.csv\n- /srv/b.csv"
