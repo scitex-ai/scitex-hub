@@ -307,6 +307,8 @@ if LANDING_STORY and LANDING_STORY not in LANDING_STORY_ORDERS:
 # The film "What is SciTeX?" in the "why-first" story, one for each language: the
 # address of its files on this site without their ending. For /media/videos/a.ja
 # there must be a.ja.mp4, a.ja.jpg (the poster, 16:9) and a.ja.vtt (the captions).
+# /media/videos/ is kept for 7 days by browsers and by the CDN: put a changed film
+# into a new folder (/media/videos/landing/20261225/...) and name that here.
 # Empty: the page has no place for a film in that language, and is complete.
 LANDING_FILMS = {
     language: (
@@ -314,6 +316,11 @@ LANDING_FILMS = {
     ).strip()
     for language in ("ja", "en")
 }
+# There is a second file with the voice, a.ja.voice.mp4: the button beside the film
+# plays it. The film that starts by itself stays silent in any case.
+LANDING_FILM_VOICE = (
+    os.environ.get("SCITEX_HUB_LANDING_FILM_VOICE", "") or ""
+).strip().lower() in ("1", "true", "yes", "on")
 for _film in filter(None, LANDING_FILMS.values()):
     if not _film.startswith("/") or _film.startswith("//"):
         raise ValueError(f"SCITEX_HUB_LANDING_FILM: {_film!r} is not on this site")

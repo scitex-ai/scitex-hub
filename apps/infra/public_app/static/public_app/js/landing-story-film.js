@@ -2,7 +2,8 @@
  * The film on the first page ("What is SciTeX?", landing_story_film.html).
  *
  * Without this file it is an ordinary player with its poster. Here it plays
- * quietly, in a loop, while it is in view, until the visitor asks for the sound
+ * quietly, in a loop, while it is in view, until the visitor watches it from the
+ * start (with its voice, when there is one: a file of its own, loaded only then)
  * or stops it. It does not start by itself when the visitor wants less motion or
  * saves data. Nothing but the poster is loaded before it plays.
  */
@@ -17,7 +18,8 @@ if (film) {
   const names = { pause: pause.getAttribute("aria-label"), resume: pause.dataset.resume };
   let stopped = false;
 
-  const withSound = () => {
+  const watch = () => {
+    if (play.dataset.voice) video.src = play.dataset.voice;
     video.controls = true;
     video.loop = false;
     video.muted = false;
@@ -37,28 +39,35 @@ if (film) {
     pause.setAttribute("aria-label", video.paused ? names.resume : names.pause);
   };
 
+  // no bar of the browser over the poster: a click on it, or the button, starts the film
+  let quiet = false;
+  video.controls = false;
+  video.addEventListener("click", () => {
+    if (video.controls) return;
+    if (quiet) toggle();
+    else watch();
+  });
   play.hidden = false;
-  play.addEventListener("click", withSound);
+  play.addEventListener("click", watch);
 
   let watcher = null;
   if (!calm && "IntersectionObserver" in window) {
-    video.controls = false;
+    quiet = true;
     video.muted = true;
     video.loop = true;
     video.tabIndex = 0;
     video.addEventListener("play", show);
     video.addEventListener("pause", show);
-    // the browser may refuse to start it: then it is an ordinary player again
+    // the browser may refuse to start it (a phone that saves power): the poster stays
     const refused = () => {
       if (!video.muted || stopped) return;
-      video.controls = true;
+      quiet = false;
       pause.hidden = true;
     };
     pause.hidden = false;
     pause.addEventListener("click", toggle);
-    video.addEventListener("click", () => { if (!video.controls) toggle(); });
     video.addEventListener("keydown", (event) => {
-      if (video.controls || ![" ", "k", "Enter"].includes(event.key)) return;
+      if (video.controls || !quiet || ![" ", "k", "Enter"].includes(event.key)) return;
       event.preventDefault();
       toggle();
     });

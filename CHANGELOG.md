@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   why a number needs its data, how Clew leads back to them (the labyrinth), a real screen of the
   example paper, the tools as one cloth, where it runs, and how to start. `labyrinth` opens with the
   labyrinth. Off by default. Prices, legal texts and the footer stay as they are.
+  `SCITEX_HUB_LANDING_FILM_JA` and `SCITEX_HUB_LANDING_FILM_EN` name a short film for the first order.
 - A first piece of research works with the free AI in the chat, asked in a person's own words: compare the
   groups of a table (with the figure), write the results into the paper, make the PDF, ask where a number
   comes from. The Hub calculates (scitex-stats, FigRecipe) in a recorded run and writes the answer from the

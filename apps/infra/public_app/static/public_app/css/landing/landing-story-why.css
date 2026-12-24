@@ -119,8 +119,10 @@
 
 /* --- the film: large, between the opening and the reason -------------------------------- */
 .story .story__film { height: auto; }
-.story__film figure { position: relative; display: flex; flex-wrap: wrap; gap: 12px; margin: 0 auto; padding: calc(20 * var(--u)) 0 calc(40 * var(--u)); width: calc(1260 * var(--u)); }
-.story__film video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #0d1117; object-fit: cover; }
+.story__film figure { margin: 0 auto; padding: calc(20 * var(--u)) 0 calc(40 * var(--u)); width: calc(1260 * var(--u)); }
+.story__film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 1px solid var(--border-default); border-radius: 12px; background: #0d1117; object-fit: cover; }
+/* The room is there before the script shows the buttons: nothing jumps. */
+.story__film-bar { display: flex; gap: 12px; min-height: 48px; margin-top: 12px; }
 .story__film-play,
 .story__film-pause { min-height: 48px; border: 0; border-radius: 99px; cursor: pointer; }
 .story__film-play { padding: 0 28px; background: var(--color-primary); color: var(--color-on-primary); font-size: max(16px, 20 * var(--u)); font-weight: 700; white-space: nowrap; }
@@ -194,7 +196,7 @@
   .story--why-first .story__words--cloth { --y: 2210; --f: 15; }
   .story--why-first .story__words--cloth .story__small { font-size: calc(13 * var(--u)); }
   .story--why-first .story__part--low .story__words h2 { font-size: calc(22.5 * var(--u)); }
-  .story--why-first .story__words--cloth h2:lang(ja) { font-size: calc(20.5 * var(--u)); }
+  .story--why-first .story__words--cloth h2:lang(ja) { font-size: calc(19.4 * var(--u)); letter-spacing: -.03em; }
   .story__words--open { --y: 2800; --f: 14; }
   .story__words--start { --y: 3250; --w: 350; --f: 14; }
   .story__places { grid-template-columns: 1fr; gap: calc(8 * var(--u)); }

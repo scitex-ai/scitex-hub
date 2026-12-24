@@ -20014,10 +20014,11 @@ msgctxt "first page story"
 msgid "Source data"
 msgstr "元のデータ"
 
+# A zero-width space after the colon: the narrow sign on a phone breaks there.
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
 msgctxt "first page story"
 msgid "Go in: record"
-msgstr "進む：記録する"
+msgstr "進む：​記録する"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
 msgctxt "first page story"
@@ -20563,3 +20564,8 @@ msgstr "本"
 msgctxt "first page story"
 msgid "Train"
 msgstr "電車"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story_film.html
+msgctxt "first page story"
+msgid "Watch from the start"
+msgstr "最初から見る"

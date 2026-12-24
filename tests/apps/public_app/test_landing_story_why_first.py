@@ -163,6 +163,23 @@ def test_the_film_has_its_poster_and_its_captions(settings):
     ]
 
 
+@pytest.mark.parametrize(
+    "voice, words, file",
+    [(False, "最初から見る", None), (True, "音声つきで見る", "/media/videos/a.ja.voice.mp4")],
+)
+def test_the_button_promises_sound_only_when_there_is_a_voice(
+    settings, voice, words, file
+):
+    # Arrange
+    settings.LANDING_FILMS = {"ja": "/media/videos/a.ja", "en": ""}
+    settings.LANDING_FILM_VOICE = voice
+    # Act
+    button = _story("ja").split("data-story-film-play", 1)[1].split("</button>")[0]
+    named = re.search(r'data-voice="([^"]+)"', button)
+    # Assert
+    assert (words in button, named and named.group(1)) == (True, file)
+
+
 def test_a_film_in_one_language_is_not_shown_in_the_other(settings):
     # Arrange
     settings.LANDING_FILMS = {"ja": "/media/videos/a.ja", "en": ""}

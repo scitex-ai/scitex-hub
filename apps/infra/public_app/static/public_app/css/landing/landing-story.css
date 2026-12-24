@@ -78,6 +78,8 @@
 
 /* Japanese breaks between phrases where the browser knows how. */
 .story:lang(ja) { word-break: auto-phrase; }
+/* The others at least leave no single letter in the last line. */
+.story :is(h2, .story__lead, .story__does) { text-wrap: balance; }
 
 /* --- the drawing ------------------------------------------------------------ */
 .s-warp { stroke: var(--story-warp); }
@@ -316,7 +318,7 @@
   .story__origin { --x: 20; --y: 762; --w: 350; --f: 13; }
   .story__origin b { display: inline; }
   .story__start { --x: 72; --y: 606; --f: 13; border-width: calc(3 * var(--u)); }
-  .story__way { border-radius: 10px; text-align: center; }
+  .story__way { border-radius: 10px; text-align: center; word-break: keep-all; }
   .story .story__way { line-height: 1.25; }
   .story__way--in { --x: 37; --y: 548; --w: 71; --f: 12; padding: .25em .2em; width: calc(var(--w) * var(--u)); white-space: normal; }
   .story__way--out { --x: 195; --y: 350; --f: 13; }
