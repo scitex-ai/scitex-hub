@@ -238,6 +238,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The notice with a new API key can be read in light mode.
 - A signed-in person whom an app refuses meets a page inside the site that says the app is not open
   for this account yet and leads back to Home, instead of a bare 403.
+- The Hub says when the code the assistant writes is not checked: at the start (log, `manage.py check`)
+  when the packages' lint rules do not load together, and in the log when a Workspace cannot run it.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
   process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.

@@ -145,8 +145,16 @@ def _warm_up_model_list():
         logger.warning("The list of LLM models was not warmed up", exc_info=True)
 
 
+def _load_the_code_check():
+    """Load the rules for the assistant's code now, and say it when they fail."""
+    from apps.infra.llm_app.assistant import code_check
+
+    code_check.say_at_start()
+
+
 _django_http_app = get_asgi_application()
 _warm_up_model_list()
+_load_the_code_check()
 
 
 async def _http_router(scope, receive, send):
