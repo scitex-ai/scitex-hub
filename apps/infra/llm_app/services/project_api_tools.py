@@ -14,6 +14,8 @@ from django.http import QueryDict
 from scitex_sdk.app.api_mcp import tool_specs
 from scitex_sdk.app.api_serve import admitted_plugins, operation_of, operation_view
 
+from apps.infra.hub_api._faults import told
+
 
 @dataclass
 class ProjectApiTools:
@@ -40,7 +42,9 @@ class ProjectApiTools:
         return {
             **schema,
             "properties": {
-                name: value for name, value in schema["properties"].items() if name != "project"
+                name: value
+                for name, value in schema["properties"].items()
+                if name != "project"
             },
             "required": [name for name in schema["required"] if name != "project"],
         }
@@ -75,7 +79,9 @@ class ProjectApiTools:
             chat_key = self.request.headers.get("Idempotency-Key", "")
             if chat_key:
                 payload = repr((chat_key, name, identifiers)).encode() + request._body
-                request.META["HTTP_IDEMPOTENCY_KEY"] = hashlib.sha256(payload).hexdigest()
+                request.META["HTTP_IDEMPOTENCY_KEY"] = hashlib.sha256(
+                    payload
+                ).hexdigest()
                 request.__dict__.pop("headers", None)
         answer = view(request, **identifiers)
         return answer.content.decode("utf-8")
@@ -89,11 +95,14 @@ def project_api_tools(request, app_name: str) -> ProjectApiTools | None:
     for ref, plugin in admitted_plugins():
         if ref.name != app_name:
             continue
-        routes = {operation_of(plugin, route).operation_id: route for route in plugin.routes}
+        routes = {
+            operation_of(plugin, route).operation_id: route for route in plugin.routes
+        }
         for spec in tool_specs(plugin):
             op = spec.operation
             if op.project_scoped:
-                entries[spec.name] = spec, operation_view(plugin, routes[op.operation_id])
+                view = operation_view(plugin, routes[op.operation_id])
+                entries[spec.name] = spec, told(view)
     if not entries:
         return None
     from apps.infra.llm_app.views.chat_prompt import request_context

@@ -29,7 +29,10 @@ OPERATIONS = (
         "validate",
         f"{__name__}:validate",
         item=False,
-        params=(ApiField("fail", "boolean", False),),
+        params=(
+            ApiField("fail", "boolean", False),
+            ApiField("crash", "boolean", False),
+        ),
         read_only=True,
         errors=(ApiError("clew.path_outside_project", 422, "Outside"),),
     ),
@@ -38,6 +41,8 @@ PLUGIN = build_plugin("clew", "Claim API", "1", OPERATIONS)
 
 
 def validate(call):
+    if call.params.get("crash"):
+        raise RuntimeError("the worker is gone")
     if call.params.get("fail"):
         raise ApiProblem(422, "clew.path_outside_project", DETAILS[3])
     return {

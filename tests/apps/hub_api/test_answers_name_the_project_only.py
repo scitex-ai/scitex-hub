@@ -114,7 +114,7 @@ def test_the_claim_operations_are_mounted_with_the_rule():
 
     # Act
     modules = {
-        p.callback.__code__.co_filename.rsplit("/", 1)[-1]
+        p.callback.__wrapped__.__code__.co_filename.rsplit("/", 1)[-1]
         for p in v1_urlpatterns()
         if str(p.pattern).startswith("api/v1/clew/")
     }

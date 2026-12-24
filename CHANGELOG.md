@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The other language is one press away in the header of every page, signed in or not.
 - An API that no app of this site ships can be kept to an audience by the name of its package
   (`manage.py app_audience grant <package>`).
+- An API call or MCP tool that fails says whose fault it was (`fault`: `server` or `caller`). When it
+  was ours, nothing is charged (`charged: false`) and `message` is a sentence to pass on. A waiting
+  time is given only where it is known. An exception answers this way too, never as an HTML page.
+- Nothing is charged or counted for what a fault of ours ended: a call that ends in a 5xx, a compute
+  job whose node or record was lost, a notebook that never started, and a PDF compile whose worker
+  stopped (its price is given back, for callers who do not ask again too).
 - A paused or expired API key is told apart from a wrong one (`api.key_paused`, `api.key_expired`).
 - `/llms.txt` and the API guide say how to withdraw a key and how to make an empty project.
 - A role between viewing and editing: comment. It may open issues, comment on issues, pull requests

@@ -1,11 +1,12 @@
-"""The Hub's hosted MCP endpoint: the SDK's, with the Hub's own two rules.
+"""The Hub's hosted MCP endpoint: the SDK's, with the Hub's own rules.
 
 REST refuses the API of an app kept to an audience in the caller hook, by the
 request's path. Every MCP call has the same path, so the rule is applied to
 the tool here: a caller outside the audience neither sees nor calls it, and
 the answer is the one for a tool that does not exist.
 
-The answers of a claim check pass :mod:`._outbound`, as they do over REST.
+The answers of a claim check pass :mod:`._outbound`, and every answer passes
+:mod:`._faults` (whose fault a failure was), as they do over REST.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import json
 from scitex_sdk.app._api_mcp_hosted._wire import INVALID_PARAMS, RpcError
 from scitex_sdk.app.api_mcp_http import HostedMcp
 
-from . import _outbound
+from . import _faults, _outbound
 
 
 class HubMcp(HostedMcp):
@@ -43,8 +44,11 @@ class HubMcp(HostedMcp):
         if package and package in self._hidden(caller):
             raise RpcError(INVALID_PARAMS, f"Unknown tool: {name}")
         result = super()._dispatch(method, params, rpc_id, caller, *rest)
-        if package in _outbound.PACKAGES:
-            body = _outbound.shown(result["structuredContent"])
+        if spec is not None:
+            body = result["structuredContent"]
+            if package in _outbound.PACKAGES:
+                body = _outbound.shown(body)
+            body = _faults.finished(body)
             result["structuredContent"] = body
             result["content"] = [
                 {"type": "text", "text": json.dumps(body, default=str)}

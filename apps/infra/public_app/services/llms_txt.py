@@ -84,6 +84,13 @@ def _preamble(catalog: dict, links: dict) -> list:
         "effect; the same key with a different body answers 409.",
         "- Responses: a success wraps the resource in `data`. Errors are RFC 9457 "
         "`application/problem+json` with `code`, `request_id` and `retryable`.",
+        "- Whose fault: every error has `fault`. `caller`: change the request. "
+        "`server`: it failed on our side (a service is off, a worker is gone, a "
+        "limit of ours); then `charged` is `false`, nothing was charged, and "
+        "`message` is a sentence to pass on to the person. `retryable` says "
+        "whether the same call may work later; `Retry-After` is sent only when "
+        "the time is known. MCP tools answer the same fields with `isError: "
+        "true`, and a job that failed has them in its `error`.",
         "- Files: `hub.files.get` answers the text of a small text file in "
         "`content` and any file's bytes at `download_url`.",
         "- A new project starts with folders and an example; send `template: "

@@ -49,6 +49,7 @@ from apps.infra.spend_app.services import gate
 from apps.user_content import user_file_response
 
 from ._common import full_address, rfc3339
+from ._faults import with_fault
 
 DOWNLOAD_TTL_SECONDS = 15 * 60
 UPLOAD_TTL_SECONDS = 60 * 60
@@ -178,7 +179,9 @@ def _problem(status: int, code: str, detail: str, **extra) -> JsonResponse:
     request_id = uuid.uuid4().hex
     problem = ApiProblem(status, code, detail, extra=extra or None)
     response = JsonResponse(
-        problem.body(request_id), status=status, content_type="application/problem+json"
+        with_fault(problem.body(request_id)),
+        status=status,
+        content_type="application/problem+json",
     )
     response["X-Request-Id"] = request_id
     return response
