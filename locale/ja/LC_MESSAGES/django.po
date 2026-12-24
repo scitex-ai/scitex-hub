@@ -4014,8 +4014,8 @@ msgid "A descriptive name to help you remember what this key is for."
 msgstr "このキーの用途がわかる名前を付けてください。"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Permissions (Scopes)"
-msgstr "権限（スコープ）"
+msgid "What may the program do with this key?"
+msgstr "このキーで、プログラムに何を許可しますか？"
 
 
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
@@ -4800,9 +4800,9 @@ msgid "MCP server not initialized"
 msgstr "MCP サーバーが初期化されていません"
 
 #: apps/infra/accounts_app/views/mcp_settings_views.py
-msgid "%(count)d tool loaded"
-msgid_plural "%(count)d tools loaded"
-msgstr[0] "%(count)d 個のツールを読み込みました"
+msgid "%(count)d tool in the Console on this site"
+msgid_plural "%(count)d tools in the Console on this site"
+msgstr[0] "このサイトのコンソールで使えるツール：%(count)d 個"
 
 #: apps/infra/accounts_app/views/mcp_settings_views.py
 msgid "MCP tool preferences saved. Changes apply next time you start Claude Code."
@@ -5396,8 +5396,8 @@ msgstr "AI エージェントを接続する："
 msgid "MCP Tools (Local)"
 msgstr "MCP ツール（ローカル）"
 
-msgid "MCP Tools (Https)"
-msgstr "MCP ツール（HTTPS）"
+msgid "Web API and MCP: connect your own AI"
+msgstr "Web API と MCP：自分の AI をつなぐ"
 
 msgid "SSH Access"
 msgstr "SSH アクセス"
@@ -5593,8 +5593,8 @@ msgid "The Agents page"
 msgstr "Agents のページ"
 
 #, python-format
-msgid "To talk to an AI assistant today, use <a href=\"%(chat_url)s\">Chat</a>. To connect your own AI agent, such as Claude Code, read the MCP Tools pages in this documentation."
-msgstr "今すぐ AI アシスタントと話すには <a href=\"%(chat_url)s\">Chat</a> を使います。Claude Code などの自分の AI エージェントをつなぐには、このドキュメントの MCP Tools のページを読んでください。"
+msgid "To talk to an AI assistant today, use <a href=\"%(chat_url)s\">Chat</a>. To connect your own AI agent, such as Claude Code, to this site, read <a href=\"%(docs_url)s#web-api\">Web API and MCP</a>."
+msgstr "AI アシスタントと話すには<a href=\"%(chat_url)s\">チャット</a>を使います。Claude Code など自分の AI エージェントをこのサイトにつなぐには、<a href=\"%(docs_url)s#web-api\">Web API と MCP</a> をお読みください。"
 
 msgid "Tips"
 msgstr "ヒント"
@@ -11056,8 +11056,8 @@ msgid "Continue with %(name)s"
 msgstr "%(name)s の作業を続ける"
 
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
-msgid "Read everything you can see (default)"
-msgstr "閲覧できるすべてを読み取る(既定)"
+msgid "Read only"
+msgstr "読み取りのみ"
 
 
 
@@ -11066,8 +11066,8 @@ msgstr "閲覧できるすべてを読み取る(既定)"
 
 
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
-msgid "Full access (every permission; use only for trusted tools)"
-msgstr "フルアクセス(すべての権限。信頼できるツールにのみ使用)"
+msgid "Everything"
+msgstr "すべて"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
 msgid "Getting Started: your first API call"
@@ -11600,8 +11600,8 @@ msgid "Read %(resource)s"
 msgstr "%(resource)sの読み取り"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Select which parts of your account this key can access. Pick only what the tool needs; hover a permission to see what it allows."
-msgstr "このキーでアクセスできる範囲を選択してください。ツールに必要な権限だけを選び、各権限にカーソルを合わせると許可される操作を確認できます。"
+msgid "The access of a key cannot be changed later: make a new key and delete the old one."
+msgstr "キーの権限はあとから変えられません。新しいキーを作り、古いキーを削除してください。"
 
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
@@ -14663,8 +14663,8 @@ msgstr "3. 実際に使う：論文を検索する"
 msgid "4. Connect an agent over MCP"
 msgstr "4. MCP でエージェントをつなぐ"
 
-msgid "<code>pip install scitex-sdk</code> gives a small client that calls any operation by its id (listed in the reference and in <code>catalog.json</code>). It reads the key from <code>$SCITEX_API_KEY</code> and adds a fresh <code>Idempotency-Key</code> to every write."
-msgstr "<code>pip install scitex-sdk</code> で、どの操作も ID で呼び出せる小さなクライアントが入ります（ID の一覧は、リファレンスと <code>catalog.json</code> にあります）。キーは <code>$SCITEX_API_KEY</code> から読み、書き込みのたびに新しい <code>Idempotency-Key</code> を付けます。"
+msgid "<code>pip install scitex-sdk</code> gives a small client that calls any operation by its id (listed in the reference and in <code>catalog.json</code>). It reads the key from <code>$SCITEX_API_KEY</code> and adds a fresh <code>Idempotency-Key</code> where one is needed."
+msgstr "<code>pip install scitex-sdk</code> で、どの操作も ID で呼び出せる小さなクライアントが入ります(ID はリファレンスと <code>catalog.json</code> にあります)。キーは <code>$SCITEX_API_KEY</code> から読み、必要な呼び出しには毎回新しい <code>Idempotency-Key</code> を付けます。"
 
 msgid "<strong>Action</strong>: a single lowercase verb, only where no method fits, always <code>POST</code>: <code>/api/v1/hub/projects/validate</code>, <code>/api/v1/hub/files/&lt;id&gt;/move</code>."
 msgstr "<strong>アクション</strong>：小文字の動詞 1 語です。合うメソッドがないときだけ使い、必ず <code>POST</code> で呼びます。例：<code>/api/v1/hub/projects/validate</code>、<code>/api/v1/hub/files/&lt;id&gt;/move</code>。"
@@ -14690,8 +14690,8 @@ msgstr "エラーは、HTTP ステータスコードと RFC 9457 の <code>appli
 msgid "Errors"
 msgstr "エラー"
 
-msgid "Every <code>POST</code>, <code>PUT</code>, <code>PATCH</code> and <code>DELETE</code> under <code>/api/v1/</code> must carry an <code>Idempotency-Key</code> header: any unique string, for example a UUID. Without it the call answers <code>400</code> <code>idempotency_key_required</code>. Sending the same key with the same body again replays the first answer with <code>Idempotent-Replayed: true</code> and does nothing a second time, so a retry after a timeout is safe. The same key with a different body answers <code>409</code>. This call needs a key with <em>Create and edit projects</em>."
-msgstr "<code>/api/v1/</code> 以下の <code>POST</code>、<code>PUT</code>、<code>PATCH</code>、<code>DELETE</code> には、必ず <code>Idempotency-Key</code> ヘッダーを付けます。値は UUID など、重複しない文字列なら何でもかまいません。付けないと <code>400</code> <code>idempotency_key_required</code> が返ります。同じキーと同じ本文をもう一度送ると、最初の応答が <code>Idempotent-Replayed: true</code> 付きで返り、処理は繰り返されません。そのため、タイムアウト後も安心して再試行できます。同じキーで本文が違うと <code>409</code> が返ります。この呼び出しには、<em>プロジェクトの作成と編集</em>の権限を持つキーが必要です。"
+msgid "A call that changes something must carry an <code>Idempotency-Key</code> header: any unique string, for example a UUID. A <code>POST</code> that only computes an answer, such as a figure or a statistical test, needs none; the reference says it for every operation. Without a needed one the call answers <code>400</code> <code>idempotency_key_required</code>. Sending the same key with the same body again replays the first answer with <code>Idempotent-Replayed: true</code> and does nothing a second time, so a retry after a timeout is safe. The same key with a different body answers <code>409</code>. This call needs a key with <em>Assistant</em> access. The new project starts with folders and an example; <code>\"template\": \"blank\"</code> makes an empty one."
+msgstr "何かを変更する呼び出しには、<code>Idempotency-Key</code> ヘッダーを付けます。値は UUID など、重複しない文字列なら何でもかまいません。図の描画や統計検定のように結果を計算するだけの <code>POST</code> には要りません。必要かどうかは、リファレンスの各操作に書いてあります。必要なのに付けないと <code>400</code> <code>idempotency_key_required</code> が返ります。同じキーと同じ本文をもう一度送ると、最初の応答が <code>Idempotent-Replayed: true</code> 付きで返り、処理は繰り返されません。そのため、タイムアウト後も安心して再試行できます。同じキーで本文が違うと <code>409</code> が返ります。この呼び出しには<em>アシスタント</em>の権限を持つキーが必要です。新しいプロジェクトには、はじめからフォルダーと例が入っています。空のプロジェクトは <code>\"template\": \"blank\"</code> で作れます。"
 
 msgid "Every operation of every SciTeX product follows one pattern, so a URL tells you what it does: <code>/api/v1/&lt;product&gt;/&lt;resource&gt;[/&lt;id&gt;][/&lt;action&gt;]</code>."
 msgstr "SciTeX のどの製品の操作も同じ形なので、URL を見れば何をするかがわかります：<code>/api/v1/&lt;product&gt;/&lt;resource&gt;[/&lt;id&gt;][/&lt;action&gt;]</code>。"
@@ -14725,8 +14725,8 @@ msgstr "公開されている文献データベースを、1 回の呼び出し�
 msgid "Send the key as a Bearer token. The answer names the account and the credential it used."
 msgstr "キーは Bearer トークンとして送ります。応答には、アカウント名と、使った認証情報が入ります。"
 
-msgid "Sign in and open <strong>Settings &gt; API keys</strong>. Name the key and keep the default scope, <em>Read everything you can see</em>. To create or change things, also tick the write permissions you need, for example <em>Create and edit projects</em>. The same key works over MCP; no extra scope is needed. The key starts with <code>scitex_</code> and is shown only once."
-msgstr "サインインして、<strong>設定 &gt; API キー</strong>を開きます。キーに名前を付け、スコープは既定の<em>閲覧できるすべてを読み取る</em>のままにします。作成や変更もするなら、<em>プロジェクトの作成と編集</em>など、必要な書き込み権限にもチェックを入れます。同じキーを MCP でも使えます。追加のスコープは要りません。キーは <code>scitex_</code> で始まり、一度しか表示されません。"
+msgid "Sign in and open <strong>Settings &gt; API keys</strong>. Name the key and keep the default choice, <em>Read only</em>. To let a program create or change things, choose <em>Assistant</em>: it is enough for every example on this page. The same key works over MCP. The key starts with <code>scitex_</code> and is shown only once. To withdraw it, delete it on the same page: it stops working at once."
+msgstr "サインインして、<strong>設定 &gt; API キー</strong>を開きます。キーに名前を付け、既定の<em>読み取りのみ</em>のままにします。プログラムに作成や変更もさせるなら<em>アシスタント</em>を選びます。このページのすべての例は、これで動きます。同じキーを MCP でも使えます。キーは <code>scitex_</code> で始まり、一度しか表示されません。取り消すには、同じページでキーを削除します。すぐに使えなくなります。"
 
 msgid "The hosted MCP endpoint serves the same operations as tools. Any API key works; its scopes decide which tools appear, so a read-only key lists only read tools."
 msgstr "Hub の MCP エンドポイントでは、同じ操作をツールとして使えます。API キーは、どれでも使えます。表示されるツールはキーのスコープで決まり、読み取り専用のキーなら、読み取りのツールだけが並びます。"
@@ -14734,8 +14734,8 @@ msgstr "Hub の MCP エンドポイントでは、同じ操作をツールとし
 msgid "The same names make the rest: the operation id is <code>&lt;product&gt;.&lt;resource&gt;.&lt;verb&gt;</code> (<code>hub.projects.list</code>), the key scope <code>&lt;product&gt;:&lt;resource&gt;:read</code> or <code>:write</code>, and the MCP tool <code>&lt;product&gt;_&lt;resource&gt;_&lt;verb&gt;</code>. The <code>grammar</code> section of <code>catalog.json</code> states these rules for programs."
 msgstr "ほかの名前も、同じ語からできています。操作 ID は <code>&lt;product&gt;.&lt;resource&gt;.&lt;verb&gt;</code>（<code>hub.projects.list</code>）、キーのスコープは <code>&lt;product&gt;:&lt;resource&gt;:read</code> または <code>:write</code>、MCP ツールは <code>&lt;product&gt;_&lt;resource&gt;_&lt;verb&gt;</code> です。プログラム向けには、<code>catalog.json</code> の <code>grammar</code> に同じルールが書かれています。"
 
-msgid "To add DOIs, abstracts and citation counts to a BibTeX list, post its text. This is a write: the key needs the <em>Enrich BibTeX</em> permission (scope <code>scholar:bibtex-entries:write</code>), and every write carries an <code>Idempotency-Key</code>. The answer keeps your cite keys."
-msgstr "BibTeX の一覧に DOI、要旨、被引用数を加えるには、その本文を送ります。これは書き込みなので、キーに <em>BibTeX エントリの作成と編集</em>の権限（スコープ <code>scholar:bibtex-entries:write</code>）が必要です。書き込みには毎回 <code>Idempotency-Key</code> を付けます。引用キーは変わりません。"
+msgid "To add DOIs, abstracts and citation counts to a BibTeX list, post its text. This is a write: the key needs <em>Assistant</em> access (scope <code>scholar:bibtex-entries:write</code>), and the call carries an <code>Idempotency-Key</code>. The answer keeps your cite keys."
+msgstr "BibTeX の文献リストに DOI、要旨、被引用数を付け足すには、そのテキストを送ります。これは書き込みです。キーには<em>アシスタント</em>の権限(スコープ <code>scholar:bibtex-entries:write</code>)が必要で、<code>Idempotency-Key</code> も付けます。引用キーはそのまま残ります。"
 
 msgid "Without a key the same request answers <code>401</code> with an <code>application/problem+json</code> body, so a script can tell \"not signed in\" from \"not found\"."
 msgstr "キーなしで同じ呼び出しをすると、<code>401</code> と <code>application/problem+json</code> の本文が返ります。スクリプトは、「サインインしていない」と「見つからない」を区別できます。"
@@ -17049,8 +17049,8 @@ msgstr "API キー「%(name)s」を無効にしました。"
 
 #: apps/infra/accounts_app/views/api_keys_views.py
 #, python-format
-msgid "API key \"%(name)s\" deleted successfully!"
-msgstr "API キー「%(name)s」を削除しました。"
+msgid "API key \"%(name)s\" deleted. It no longer works."
+msgstr "API キー「%(name)s」を削除しました。もう使えません。"
 
 #: apps/infra/accounts_app/views/remote_credentials_views.py
 #, python-format
@@ -19166,3 +19166,80 @@ msgstr "ウェブサイトから投稿"
 
 msgid "Human"
 msgstr "人"
+
+msgid "Reads everything you can see. Changes nothing."
+msgstr "見られるものをすべて読み取ります。何も変更しません。"
+
+msgid "Assistant"
+msgstr "アシスタント"
+
+msgid "Reads everything you can see, and works in your projects: creates, changes and deletes projects and files, and registers results. Nothing that costs money, and nothing in your account."
+msgstr "見られるものをすべて読み取り、あなたのプロジェクトで作業します。プロジェクトとファイルの作成・変更・削除、結果の登録ができます。料金がかかる操作と、アカウントの操作はできません。"
+
+msgid "All that you can do yourself, also with money, API keys and your account. Only for a program you trust fully."
+msgstr "あなた自身ができることのすべてです。料金、API キー、アカウントの操作も含みます。完全に信頼できるプログラムにだけ使ってください。"
+
+msgid "Single permissions"
+msgstr "個別の権限"
+
+msgid "Choose them one by one."
+msgstr "一つずつ選びます。"
+
+msgid "Choose at least one permission."
+msgstr "権限を少なくとも一つ選んでください。"
+
+msgid "These switches do not reach an AI outside this site. It connects with an <a href=\"%(api_keys_url)s\">API key</a>, and the access of that key decides which tools it gets."
+msgstr "この切り替えは、このサイトの外にある AI には効きません。外の AI は <a href=\"%(api_keys_url)s\">API キー</a>で接続し、使えるツールはそのキーの権限で決まります。"
+
+msgid "Every operation, with its parameters and examples:"
+msgstr "すべての操作と、その引数・例："
+
+msgid "Web API reference"
+msgstr "Web API リファレンス"
+
+msgctxt "API resource"
+msgid "apps that open a file"
+msgstr "ファイルを開くアプリ"
+
+msgctxt "API resource"
+msgid "monthly AI use"
+msgstr "AI の月別利用"
+
+msgctxt "API resource"
+msgid "completed BibTeX entries"
+msgstr "補完した BibTeX エントリ"
+
+msgctxt "API resource"
+msgid "downloaded dataset copies"
+msgstr "ダウンロード済みデータセット"
+
+msgctxt "API resource"
+msgid "the list of APIs on this site"
+msgstr "このサイトの API の一覧"
+
+msgctxt "API resource"
+msgid "versions of the workspace"
+msgstr "作業環境の版"
+
+msgctxt "API resource"
+msgid "devices that get notices"
+msgstr "通知を受ける端末"
+
+msgctxt "API resource"
+msgid "the monthly spending limit"
+msgstr "月の利用上限額"
+
+msgctxt "API resource"
+msgid "what starting a project over put aside"
+msgstr "プロジェクトのやり直しで取り除いたもの"
+
+msgctxt "API resource"
+msgid "API keys"
+msgstr "API キー"
+
+msgctxt "API resource"
+msgid "statistical tests"
+msgstr "統計検定"
+
+msgid "Claude Desktop and other clients: configuration file"
+msgstr "Claude Desktop などのクライアント：設定ファイル"

@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- An AI connected over MCP reads a small text file: `hub.files.get` answers its text (up to 64 KiB)
+  in `content`, or says in `content_note` why there is none. Addresses of files, uploads and exports
+  are complete now, with the site's name.
+- The form for an API key offers three ready choices, read only, assistant and everything. The single
+  permissions are one more choice, with names that say what they are.
+- The other language is one press away in the header of every page, signed in or not.
+- An API that no app of this site ships can be kept to an audience by the name of its package
+  (`manage.py app_audience grant <package>`).
+- A paused or expired API key is told apart from a wrong one (`api.key_paused`, `api.key_expired`).
+- `/llms.txt` and the API guide say how to withdraw a key and how to make an empty project.
 - A role between viewing and editing: comment. It may open issues, comment on issues, pull requests
   and the Live Paper, and write in a review. It changes no files, runs no apps and gets no AI. It is
   offered in the project settings, for members and for guests. Viewing alone no longer includes
@@ -119,6 +129,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The API documents, the key form and the MCP tools list what the caller can use. Compute jobs are
+  offered only where the deployment runs them, and an API kept to an audience is listed for that
+  audience only and answers nobody else over MCP either, as over REST.
+- The answers of a claim check name places inside the project only.
+- The API guide and `/llms.txt` no longer ask every POST for an `Idempotency-Key`: only a call that
+  changes something needs one.
+- The documentation and the search no longer offer pages that have moved. One page, "Web API and
+  MCP: connect your own AI", holds the steps with this site's own MCP address, and old links open it.
+- The MCP settings say that their switches are for the Console and lead an outside AI to the API keys.
+- The API key page shows its times in the reader's own time zone, and says when a key was deleted,
+  paused or activated.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
   process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.
