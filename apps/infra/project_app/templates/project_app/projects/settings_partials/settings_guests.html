@@ -7,6 +7,7 @@
         <p class="settings-description">
             {% trans "Someone outside SciTeX can use this project only. Access ends automatically." %}
         </p>
+        {% include 'project_app/projects/settings_partials/_who_is_who.html' %}
     </div>
     {% if guest_new_link %}
         <div class="invite-link-row" data-guest-new-link="true">

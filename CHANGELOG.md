@@ -171,6 +171,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A project's page shows its paper at the top: the title, the last PDF of the whole with its date, said to
+  be older than the text when it is, and "Open the manuscript". Guests see it too, without the way into
+  Writer, which their account does not open.
+- A guest with the role "Edit" can save in the file editor; the button was refused. The role says what such
+  a guest can change, and the sharing page says who is a collaborator and who is a guest.
 - A new project in an account that holds as many as it may: the form keeps what was typed, says in the
   reader's language what to do, and links to the list of projects.
 - An app opened in a project that is still being made goes on as soon as the project is ready. The waiting
