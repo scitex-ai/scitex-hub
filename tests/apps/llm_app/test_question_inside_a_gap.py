@@ -21,10 +21,14 @@ PIECE = {"choices": [{"delta": {"content": "2"}, "finish_reason": None}]}
 
 
 class _Gateway:
-    """Refuses the first ``refusals`` questions with ``status``, then answers."""
+    """Refuses the first ``refusals`` questions with ``status``, then answers.
 
-    def __init__(self, refusals, status=502):
+    The next ``breaks`` streamed answers end in the middle.
+    """
+
+    def __init__(self, refusals=0, status=502, breaks=0):
         self.refusals, self.status, self.asked = refusals, status, 0
+        self.breaks = breaks
 
     def __enter__(self):
         gateway = self
@@ -43,7 +47,8 @@ class _Gateway:
                     self.wfile.write(b'{"error": {"message": "no engine"}}')
                 elif body.get("stream"):
                     self.wfile.write(f"data: {json.dumps(PIECE)}\n\n".encode())
-                    self.wfile.write(b"data: [DONE]\n\n")
+                    if gateway.asked > gateway.refusals + gateway.breaks:
+                        self.wfile.write(b"data: [DONE]\n\n")
                 else:
                     self.wfile.write(json.dumps(WHOLE).encode())
 
@@ -57,10 +62,10 @@ class _Gateway:
         self.server.server_close()
 
 
-def _entry_of(gateway, seconds):
+def _entry_of(gateway, seconds, **more):
     return _entry(
         {"provider": "P", "model": "m", "api_base": gateway.base}
-        | {"wait_through_gap_seconds": seconds}
+        | {"wait_through_gap_seconds": seconds, **more}
     )
 
 
@@ -129,3 +134,20 @@ def test_stopping_ends_the_wait():
             stop.set()
     # Assert
     assert (events, gateway.asked) == (["waiting"], 1)
+
+
+@pytest.mark.parametrize(
+    "breaks, seconds, told",
+    [
+        (1, 40, ("2", 2)),  # asked again, and only the whole answer is there
+        (2, 40, ("unavailable", 2)),  # not a third time
+        (1, 0, ("unavailable", 1)),  # an AI without the setting
+    ],
+)
+def test_an_answer_cut_by_the_change_is_asked_for_once_more(breaks, seconds, told):
+    # Arrange
+    with _Gateway(breaks=breaks) as gateway:
+        # Act
+        answer = _whole(_entry_of(gateway, seconds, self_hosted=True))
+    # Assert
+    assert (answer, gateway.asked) == told

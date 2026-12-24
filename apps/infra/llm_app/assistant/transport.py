@@ -142,6 +142,24 @@ def _gap_retry(
     return min(2.0**attempt, GAP_BACKOFF_MAX_SECONDS, left)
 
 
+def _after_a_break(
+    entry: AssistantDestination,
+    exc: TransportError,
+    came: RoundStream,
+    waited: float,
+    attempt: int,
+) -> float | None:
+    """The same when the connection itself was lost, or None.
+
+    A change of the engine also cuts the answers that are being written. The text
+    of a round is shown, and its tool calls run, only when all of it is there: a
+    round that broke off can be asked for again, and nobody sees two halves.
+    """
+    if exc.category != "unavailable" or came.out_of_time:
+        return None
+    return _gap_retry(entry, NO_ENGINE[0], waited, attempt)
+
+
 def _smaller_reply(exc: ProviderError, payload: dict, smallest: int) -> bool:
     """Whether to ask again, for a reply of *smallest* tokens (set in *payload*):
     a larger limit must not fail a request that the small one lets through."""
@@ -290,7 +308,7 @@ def complete(
         payload["tool_choice"] = "auto"
     stop, came = stop or Event(), came or RoundStream()
     waited = 0.0
-    asked_again = False
+    asked_again = broke_off = False
     for attempt in range(RATE_LIMIT_ATTEMPTS):
         if stop.is_set():
             raise TransportError(category="cancelled")
@@ -314,6 +332,18 @@ def complete(
                 retry = _gap_retry(entry, exc.status, waited, attempt)
             if retry is None or last:
                 raise exc.as_transport_error() from exc
+            waited += retry
+            if on_wait is not None:
+                on_wait(retry)
+            if stop.wait(retry):
+                raise TransportError(category="cancelled") from None
+        except TransportError as exc:
+            retry = _after_a_break(entry, exc, came, waited, attempt)
+            # One long answer is written at most twice.
+            if retry is None or last or (broke_off and came.has_begun()):
+                raise
+            broke_off = broke_off or came.has_begun()
+            came.start_again()
             waited += retry
             if on_wait is not None:
                 on_wait(retry)

@@ -17,12 +17,20 @@ class RoundStream:
     """What has come of one round so far; read by another thread at any time."""
 
     def __init__(self):
-        self.reason: str | None = None
         #: The turn's time was over before the round was (turn_rounds.py).
         self.out_of_time = False
+        self.start_again()
+
+    def start_again(self) -> None:
+        """Forget what came: the round broke off and is asked for once more."""
+        self.reason: str | None = None
         self._text: list[str] = []
         self._calls: dict[int, dict] = {}
         self._usage: dict | None = None
+
+    def has_begun(self) -> bool:
+        """Whether any text or call has come."""
+        return bool(self._text or self._calls)
 
     def read(self, data: bytes) -> None:
         """One ``data:`` line of the stream; ValueError when it says it failed."""
