@@ -199,6 +199,16 @@
   overflow-wrap: anywhere;
 }
 
+/* What to know before giving a permission: a line of its own below it */
+.checkbox-group label:has(> small) {
+  flex-wrap: wrap;
+}
+
+.checkbox-group label > small {
+  flex-basis: 100%;
+  color: var(--color-fg-muted);
+}
+
 /* Settings header */
 .settings-header {
   margin-bottom: 24px;

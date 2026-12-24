@@ -123,10 +123,33 @@ def test_the_pages_say_what_calls_cost_only_when_the_words_are_approved(key, app
     assert [
         (
             "Calls are paid from your credit" in page,
-            "Nothing that costs money" in page or "only limits are the rate" in page,
+            "registers results. Nothing in your account." in page
+            or "only limits are the rate" in page,
         )
         for page in (" ".join(page.split()) for page in pages)
     ] == [(approved, not approved)] * 3
+
+
+@pytest.mark.parametrize(
+    "language, said",
+    [
+        ("en", "registers results. Nothing in your account."),
+        ("ja", "結果の登録ができます。アカウントの操作はできません。"),
+    ],
+)
+def test_the_assistant_key_promises_nothing_about_money(key, language, said):
+    """The key may calculate, and that is booked against the credit."""
+    # Arrange
+    from django.utils import translation
+
+    from apps.infra.accounts_app.services.api_key_scope_choices import access_choices
+
+    user = User.objects.get(username="second-walk")
+    # Act
+    with override_settings(MONEY_TEXTS_V2_ENABLED=False), translation.override(language):
+        words = {choice.id: choice.detail for choice in access_choices(user)}
+    # Assert
+    assert words["assistant"].endswith(said)
 
 
 def test_no_money_sentence_is_shown_unless_somebody_switches_it_on():

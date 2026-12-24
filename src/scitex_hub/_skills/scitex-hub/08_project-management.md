@@ -27,6 +27,9 @@ scitex-hub project delete <project> [--yes]
 scitex-hub project --url https://scitex.ai list      # any server
 ```
 
+Making a project public or private, creating a public one, and setting a grade need a key with
+full rights ("Everything"); any other key gets 403 `hub.full_rights_needed`. The site can do it too.
+
 `<project>` is `owner/slug`, a bare slug of your own project, or `prj_<uid>`.
 Writes (`create`, `update`, `delete`) take `--dry-run` and `--yes`, and send an
 `Idempotency-Key`. `list` follows the cursor pages to the end.

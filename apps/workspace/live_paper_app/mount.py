@@ -130,8 +130,7 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
             action_url=writer_url(view_selection.id),
         ) from None
     if view_selection is not None:
-        owner, _sep, slug = view_selection.id.rpartition("/")
-        project = {"username": owner or request.user.username, "slug": slug}
+        project = _project_kwargs(request, access.id)
         if not url_kwargs:
             request.live_paper_project_tools_url = reverse(
                 "project_app:detail", kwargs=project
@@ -149,6 +148,11 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
         if access is not None:
             project_root = Path(access.root)
             _name_project(request, access.id)
+            # Its numbers link to the project's files, like a paper opened by project.
+            request.live_paper_evidence_links = project_evidence_links(
+                _project_kwargs(request, access.id),
+                source_prefix=authored_bundle_prefix(resolved, project_root),
+            )
     return BundleContext(
         source=BundleSource.from_bundle(bundle),
         paper_state=PaperState(),
@@ -264,6 +268,12 @@ def _name_project(request, project_id: str) -> None:
     viewed = viewed_project(project_id, getattr(request.user, "username", "") or "")
     if viewed is not None:
         request.project = viewed
+
+
+def _project_kwargs(request, project_id: str) -> dict:
+    """The address parts of a project named ``owner/slug``, or ``slug`` for one's own."""
+    owner, _sep, slug = project_id.rpartition("/")
+    return {"username": owner or request.user.username, "slug": slug}
 
 
 def _authorized_project(request, bundle_dir: Path):

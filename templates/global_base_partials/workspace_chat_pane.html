@@ -22,17 +22,12 @@
                 {# page renders; an unknown allowance shows nothing and never      #}
                 {# invents a count.                                               #}
                 {% include "chat/partials/chat_allowance.html" with allowance=chat_allowance %}
+                {% comment %} Which project a question is about: the one the address names
+                     (?project=), else the current one. The chat works with the same. {% endcomment %}
                 {% if request.GET.project %}
-                {# Project scope chip: when the chat is deep-linked with ?project= #}
-                {# (beta golden path step 6) the scope is on screen, auditable   #}
-                {# in pixels — same role as the Writer project dropdown. Never   #}
-                {# invents: renders only the explicit param.                     #}
-                <div class="chat-scope-chip"
-                     data-chat-scope="{{ request.GET.project }}"
-                     title="{% trans 'This chat is scoped to this project' %}">
-                    <i class="fas fa-folder-open"></i>
-                    <span>{{ request.GET.project }}</span>
-                </div>
+                    {% include "chat/partials/chat_scope.html" with scope=request.GET.project %}
+                {% elif page_project %}
+                    {% include "chat/partials/chat_scope.html" with scope=page_project.owner.username|add:"/"|add:page_project.slug %}
                 {% endif %}
                 {# The dock keeps off this block: the note must be readable before the first question. #}
                 <div data-dock-avoid style="display:flex; flex-direction:column; gap:6px">

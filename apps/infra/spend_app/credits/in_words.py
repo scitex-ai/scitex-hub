@@ -29,11 +29,12 @@ CAP_COMES_ON_TOP = _(
 
 
 #: What a key for an assistant leaves out (the key page). It takes the place of
-#: "Nothing that costs money, and nothing in your account."
+#: "Nothing in your account."
 ASSISTANT_KEY = _(
     "Reads everything you can see, and works in your projects: creates, changes and "
-    "deletes projects and files, and registers results. It starts no PDF compiles, jobs "
-    "or web searches, and touches nothing in your account."
+    "deletes projects and files, and registers results. It makes no PDFs, "
+    "searches no web pages and changes nothing in your account. What it calculates or "
+    "fetches uses your credit."
 )
 
 

@@ -15,6 +15,7 @@ import json
 import logging
 
 from django.http import JsonResponse
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -56,6 +57,19 @@ def api_submit_jwt(request):
     DEBUG=False prod logs. Re-raises so the response surface is
     unchanged.
     """
+    from apps.infra.accounts_app.services.api_scopes import key_has_full_rights
+
+    if not key_has_full_rights(request, or_named=("publish",)):
+        return Response(
+            {
+                "success": False,
+                "error": _(
+                    "This key may not submit an app. Do it on the site, or use a "
+                    "key with full rights."
+                ),
+            },
+            status=403,
+        )
     try:
         project_name = request.data.get("project_name", "").strip()
         manifest = request.data.get("manifest", {})

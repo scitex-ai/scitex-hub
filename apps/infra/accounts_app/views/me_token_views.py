@@ -277,9 +277,18 @@ def api_me_token_list(request):
 def api_me_token_revoke(request, token_id: int):
     """DELETE /api/me/token/<id>/ — revoke a single APIKey by id.
 
-    Owner-only: a user can only revoke their own tokens. Idempotent —
+    Owner-only: a user can only revoke their own tokens; a key without
+    ``hub:tokens:write`` only itself. Idempotent —
     revoking an already-revoked token returns 204.
     """
+    from apps.infra.accounts_app.services.api_scopes import key_allows
+
+    own = getattr(request.auth, "pk", None) == token_id
+    if not own and not key_allows(request, "hub:tokens:write", ("api",)):
+        return Response(
+            {"success": False, "error": "This API key may revoke only itself."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
     deleted, _ = APIKey.objects.filter(id=token_id, user=request.user).delete()
     if deleted == 0:
         return Response(

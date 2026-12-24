@@ -44,9 +44,13 @@ def asks_for_page(request) -> bool:
     """Whether a person's browser opens this address, not a program.
 
     Browsers say so in ``Sec-Fetch-Dest``; without it the ``Accept`` header
-    decides (``fetch`` and curl send ``*/*``).
+    decides (``fetch`` and curl send ``*/*``). A page that comes through the
+    site's own service worker (static/shared/sw.js) has the destination
+    ``empty``, as a background request has, but the mode ``navigate``.
     """
     destination = request.headers.get("Sec-Fetch-Dest", "")
+    if destination == "empty" and request.headers.get("Sec-Fetch-Mode") == "navigate":
+        return True
     if destination:
         return destination in _PERSON_DESTINATIONS
     accept = request.headers.get("Accept", "")

@@ -48,7 +48,7 @@ from apps.infra.project_app.services.filesystem.permissions import (
 from apps.infra.project_app.services.placing_files import copy_new, move_new
 from apps.infra.project_app.services.project_scope import find_accessible_project
 
-from . import _transfer
+from . import _full_rights, _transfer
 from ._common import full_address, not_found, rfc3339, user_of
 from ._file_text import MAX_TEXT_BYTES, text_of
 
@@ -115,7 +115,7 @@ _OPERATIONS = (
             ApiField("content", "string", False, "UTF-8 text of a new file"),
         ),
         project_scoped=True,
-        errors=(_INVALID_PATH, _EXISTS),
+        errors=(_INVALID_PATH, _EXISTS, _full_rights.ERROR),
     ),
     ApiOperation(
         "hub",
@@ -125,7 +125,7 @@ _OPERATIONS = (
         summary=f"Replace a file's content with UTF-8 text; {_FILE_ID}",
         params=(ApiField("content", "string", True, "The new UTF-8 text"),),
         project_scoped=True,
-        errors=(_NOT_A_FILE,),
+        errors=(_NOT_A_FILE, _full_rights.ERROR),
     ),
     ApiOperation(
         "hub",
@@ -134,6 +134,7 @@ _OPERATIONS = (
         f"{_H}:delete_file",
         summary=f"Delete a file or a directory with its contents; {_FILE_ID}",
         project_scoped=True,
+        errors=(_full_rights.ERROR,),
     ),
     ApiOperation(
         "hub",
@@ -144,7 +145,7 @@ _OPERATIONS = (
         summary=f"Move a file or directory to to_path; {_FILE_ID}",
         params=_TO_PATH,
         project_scoped=True,
-        errors=(_INVALID_PATH, _EXISTS),
+        errors=(_INVALID_PATH, _EXISTS, _full_rights.ERROR),
     ),
     ApiOperation(
         "hub",
@@ -155,7 +156,7 @@ _OPERATIONS = (
         summary=f"Copy a file or directory to to_path; {_FILE_ID}",
         params=_TO_PATH,
         project_scoped=True,
-        errors=(_INVALID_PATH, _EXISTS),
+        errors=(_INVALID_PATH, _EXISTS, _full_rights.ERROR),
     ),
 )
 
@@ -193,7 +194,7 @@ def _grade_operation() -> ApiOperation:
             ),
         ),
         project_scoped=True,
-        errors=(_GRADES_BROKEN,),
+        errors=(_GRADES_BROKEN, _full_rights.ERROR),
     )
 
 
@@ -286,6 +287,13 @@ def project_of(call):
     if project is None:  # access withdrawn between checks
         raise not_found()
     return project
+
+
+def _grades_gate(call, *targets: Path) -> None:
+    """A key without full rights changes no grade (:mod:`._full_rights`)."""
+    _full_rights.grades_gate(
+        call, project_of(call), *(_relative(call, target) for target in targets)
+    )
 
 
 def serialize(call, target: Path) -> dict:
@@ -398,6 +406,7 @@ def get_file(call) -> dict:
 def create_file(call) -> dict:
     target = resolve_change(call, call.params["path"], param="path")
     _absent(target, "path")
+    _grades_gate(call, target)
     kind = call.params.get("kind") or "file"
     content = (call.params.get("content") or "").encode("utf-8")
     if kind == "directory":
@@ -436,6 +445,7 @@ def update_file(call) -> dict:
     target = _source(call)
     if target.is_dir():
         raise ApiProblem(422, "hub.not_a_file", "a directory has no content")
+    _grades_gate(call, target)
     content = call.params["content"].encode("utf-8")
     _transfer.storage_gate(user_of(call), [len(content)])
     _transfer.keys_gate(target, content)
@@ -445,6 +455,7 @@ def update_file(call) -> dict:
 
 def delete_file(call) -> None:
     target = _source(call)
+    _grades_gate(call, target)
     if target.is_dir():
         shutil.rmtree(target)
     else:
@@ -462,6 +473,7 @@ def _to(call, source: Path) -> Path:
             "to_path is inside the path being moved or copied",
             errors=[{"field": "to_path", "code": "invalid", "message": "inside"}],
         )
+    _grades_gate(call, source, target)
     target.parent.mkdir(parents=True, exist_ok=True)
     return target
 
@@ -495,6 +507,7 @@ def copy_file(call) -> dict:
 def grade_file(call) -> dict:
     """Write the path's grade into ``.scitex/grades.yaml`` (``project_app.services.grades``)."""
     target = _item(call)
+    _grades_gate(call, target)
     try:
         grades.set_grade(_root(call), _relative(call, target), call.params["grade"])
     except grades.GradesFileError as exc:
