@@ -115,7 +115,7 @@ def get_readme_content(project_path, project, user):
             from apps.user_content import render_user_markdown
 
             readme_html = render_user_markdown(
-                readme_content, extensions=["fenced_code", "tables", "nl2br"]
+                readme_content, extensions=["fenced_code", "tables"]
             )
     except Exception:
         pass
