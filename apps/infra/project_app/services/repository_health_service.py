@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from django.contrib.auth.models import User
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
@@ -22,6 +22,7 @@ from apps.infra.gitea_app.api_client import GiteaAPIError, GiteaClient
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.services.project_creation import user_project_path
+from config.data_roots import orgs_data_root
 
 logger = logging.getLogger(__name__)
 
@@ -126,7 +127,8 @@ class RepositoryHealthChecker:
 
             # Check for orphaned Gitea repos
             for gitea_name in gitea_names.keys():
-                if self._project_using(gitea_name) is None:
+                known = gitea_names[gitea_name].get("id")
+                if self._project_using(gitea_name, known) is None:
                     issue = RepositoryHealthIssue(
                         "orphaned_in_gitea",
                         gitea_name=gitea_name,
@@ -147,22 +149,21 @@ class RepositoryHealthChecker:
         """Check health of a single Django project"""
 
         # Check if Gitea repo exists
-        if (project.gitea_repo_name or project.slug) not in gitea_names:
+        names = {name.lower() for name in gitea_names}
+        if (project.gitea_repo_name or project.slug).lower() not in names:
             return RepositoryHealthIssue(
                 "missing_in_gitea",
                 project_slug=project.slug,
                 message="Django project exists but Gitea repository not found",
             )
 
-        # Check if local directory exists
-        if project.git_clone_path:
-            git_dir = Path(project.git_clone_path)
-            if not git_dir.exists():
-                return RepositoryHealthIssue(
-                    "missing_directory",
-                    project_slug=project.slug,
-                    message="Local git directory missing",
-                )
+        # Many projects are only files: their history never arrived.
+        if not (self._folder(project) / ".git").exists():
+            return RepositoryHealthIssue(
+                "missing_directory",
+                project_slug=project.slug,
+                message="Local git directory missing",
+            )
 
         # All checks passed
         return RepositoryHealthIssue(
@@ -178,13 +179,24 @@ class RepositoryHealthChecker:
         Returns:
             Tuple of (success: bool, message: str)
         """
-        using = self._project_using(gitea_name)
+        # The page may be older than a rename: ask what the name is now.
+        try:
+            repo = self._repository(gitea_name)
+        except GitServerAway:
+            return False, str(AWAY)
+        if repo is None:
+            return False, _(
+                'There is no repository "%(name)s" on the Git server.'
+            ) % {"name": gitea_name}
+        using = self._project_using(gitea_name, repo.get("id"))
         if using is not None:
             return False, _(
                 'The project "%(name)s" uses this repository; it was not deleted.'
             ) % {"name": using.name}
         try:
-            self.client.delete_repository(self.user.username, gitea_name)
+            self.client.delete_repository(
+                self.user.username, gitea_name, expected_id=repo.get("id")
+            )
             message = f"✓ Deleted Gitea repository: {self.user.username}/{gitea_name}"
             logger.info(message)
             return True, message
@@ -196,43 +208,93 @@ class RepositoryHealthChecker:
 
     def sync_repository(self, project_slug: str) -> Tuple[bool, str]:
         """
-        Sync a project's local directory with Gitea.
+        Give a project its history, and its repository when it has none.
+
+        The files that are there stay as they are.
 
         Returns:
             Tuple of (success: bool, message: str)
         """
+        from apps.infra.gitea_app.services.gitea_sync_service import (
+            ensure_gitea_user_exists,
+        )
+        from apps.infra.project_app.signals.gitea_repository import (
+            make_repository,
+            record_repository,
+        )
+        from apps.infra.project_app.signals.project_initialization import (
+            _clone_gitea_repo_to_data_dir,
+        )
+
         try:
             project = Project.objects.get(owner=self.user, slug=project_slug)
-
-            # Check if Gitea repo exists
+            folder = self._folder(project)
+            has_history = (folder / ".git").exists()
             try:
                 found = self._repository(project.gitea_repo_name or project_slug)
+                if found is not None:
+                    other = self._project_using(found["name"], found.get("id"))
+                    if other is not None and other != project:
+                        return False, _(
+                            'The repository of this name belongs to the project "%(name)s"; '
+                            "nothing was changed."
+                        ) % {"name": other.name}
+                    if has_history:
+                        return True, f"✓ Repository {project_slug} is in sync"
+                elif has_history:
+                    return False, _(
+                        "The history of this project is in its folder, but not on the "
+                        "Git server. Nothing was changed."
+                    )
+                if folder != self._usual_folder(project):
+                    return False, _(
+                        "The files of this project are not in its usual folder. "
+                        "Nothing was changed."
+                    )
+                if found is None:
+                    # Its creation failed once, or it came from another account.
+                    ensure_gitea_user_exists(self.user)
+                    make_repository(project, self.client)
+                elif project.gitea_repo_id != found.get("id"):
+                    record_repository(project, found)
             except GitServerAway:
                 return False, str(AWAY)
-            if found is None:
-                # Repo doesn't exist in Gitea - would need to recreate it
-                return (
-                    False,
-                    f"Gitea repository doesn't exist for {project_slug}. Manual intervention needed.",
-                )
+            except GiteaAPIError as e:
+                logger.warning("No repository made for %s: %s", project_slug, e)
+                return False, str(AWAY)
 
-            # Re-clone from Gitea if directory is missing
-            if not project.git_clone_path or not Path(project.git_clone_path).exists():
-                from apps.infra.project_app.signals.project_initialization import (
-                    _clone_gitea_repo_to_data_dir,
-                )
-
-                if not _clone_gitea_repo_to_data_dir(project, scaffold=False):
-                    return False, str(AWAY)
-                return True, f"✓ Re-cloned repository {project_slug}"
-
-            return True, f"✓ Repository {project_slug} is in sync"
+            if not _clone_gitea_repo_to_data_dir(project, scaffold=False):
+                if found is None:
+                    return False, _(
+                        "The project has its own repository now, but its history could "
+                        "not be fetched. Its files are as they were. Try Sync again."
+                    )
+                return False, str(AWAY)
+            return True, _(
+                'The project "%(name)s" has its history now; its files are as they were.'
+            ) % {"name": project.name}
 
         except Project.DoesNotExist:
             return False, f"Project {project_slug} not found"
         except Exception as e:
             logger.exception(f"Failed to sync repository {project_slug}")
             return False, told(e)
+
+    @staticmethod
+    def _usual_folder(project: Project) -> Path:
+        if project.org_owner_id:
+            return orgs_data_root() / project.org_owner.slug / "proj" / project.slug
+        return user_project_path(project.owner, project.slug)
+
+    def _folder(self, project: Project) -> Path:
+        """Where the project's files are: as recorded, else the usual place."""
+        usual = self._usual_folder(project)
+        recorded = Path(project.git_clone_path) if project.git_clone_path else usual
+        if not recorded.exists():
+            return usual
+        if usual.exists() and recorded.samefile(usual):
+            return usual
+        return recorded
 
     def _repository(self, name: str) -> Optional[Dict]:
         """The person's repository of this name; None when the server has none."""
@@ -243,15 +305,19 @@ class RepositoryHealthChecker:
                 return None
             raise GitServerAway from e
 
-    def _project_using(self, name: str) -> Optional[Project]:
-        """The project whose repository has this name. Gitea ignores its case."""
+    def _project_using(self, name: str, repo_id=None) -> Optional[Project]:
+        """The project whose repository has this name or id. Gitea ignores capitals."""
+        by_id = Q(gitea_repo_id=repo_id) if repo_id is not None else Q(pk__in=[])
         return (
             Project.objects.filter(owner=self.user)
             .filter(
-                Q(gitea_repo_name__iexact=name)
+                by_id
+                | Q(gitea_repo_name__iexact=name)
                 | Q(gitea_repo_name="", slug__iexact=name)
                 | Q(gitea_repo_name__isnull=True, slug__iexact=name)
             )
+            # The one with the id is its owner; a name can fit a second project.
+            .order_by(F("gitea_repo_id").asc(nulls_last=True), "pk")
             .first()
         )
 
@@ -297,7 +363,7 @@ class RepositoryHealthChecker:
                     % {"name": gitea_name},
                     None,
                 )
-            if self._project_using(gitea_name) is not None:
+            if self._project_using(gitea_name, repo.get("id")) is not None:
                 return False, _("A project uses this repository already."), None
             other = self._repository(slug)
             if other is not None and other.get("id") != repo.get("id"):
