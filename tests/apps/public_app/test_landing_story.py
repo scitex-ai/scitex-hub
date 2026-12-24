@@ -320,6 +320,15 @@ def test_the_thread_meets_the_cards_where_the_styles_put_them(layout, card):
     assert [int(value) for value in rule.groups()] == json.loads(drawn.stdout)
 
 
+def test_the_menu_in_one_row_comes_with_the_story_only():
+    # Arrange
+    menu = (STATIC / "css/landing/section-nav.css").read_text()
+    # Act
+    sideways = ["overflow-x: auto" in text for text in (menu, STYLES.read_text())]
+    # Assert
+    assert sideways == [False, True]
+
+
 def test_the_page_is_complete_without_script_and_without_motion():
     # Arrange
     condition = "@media screen and (prefers-reduced-motion: no-preference)"
