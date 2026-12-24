@@ -202,4 +202,4 @@ def test_the_welcome_tells_to_start_only_what_is_there(settings, installs, told)
     # Act
     text = welcome().decode()
     # Assert
-    assert ("Type claude" in text) is told
+    assert any(name in text for name in ("claude", "codex", "gemini")) is told

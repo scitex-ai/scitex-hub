@@ -94,8 +94,8 @@ def welcome() -> bytes:
     else:
         lines = (
             "1. Your projects are in ~/proj",
-            "2. An AI program (claude, codex, gemini) that is not there: "
-            "~/proj/dotfiles/README.md says how to install it",
+            "2. To install programs of your own, for example an AI program: "
+            "see ~/proj/dotfiles/README.md",
         )
     text = "\r\n\x1b[1;36m  Welcome to SciTeX Hub\x1b[0m\r\n\r\n"
     text += "".join(f"\x1b[0;36m  {line}\x1b[0m\r\n" for line in lines)
