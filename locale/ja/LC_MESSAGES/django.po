@@ -5390,6 +5390,18 @@ msgstr "プロジェクトを作成する"
 msgid "Open an app from <a href=\"%(home_url)s\">Home</a>."
 msgstr "<a href=\"%(home_url)s\">ホーム</a>からアプリを開く。"
 
+msgid "Put your data, code and notes into its files."
+msgstr "データ、コード、メモをプロジェクトのファイルに入れる。"
+
+msgid "Open an app from <a href=\"%(home_url)s\">Home</a>: Stats and FigRecipe for results, Scholar for literature, Writer for the manuscript."
+msgstr "<a href=\"%(home_url)s\">ホーム</a>からアプリを開く。結果には Stats と FigRecipe、文献には Scholar、原稿には Writer を使います。"
+
+msgid "Check where the numbers of the paper come from in Clew, and read the paper with its sources in Live Paper."
+msgstr "論文の数値の出どころを Clew で確かめ、出典つきの論文を Live Paper で読む。"
+
+msgid "For programs, AI agents and your own server"
+msgstr "プログラム、AI エージェント、自前のサーバーで使う方へ"
+
 msgid "Connect an AI agent:"
 msgstr "AI エージェントを接続する："
 
@@ -10430,8 +10442,8 @@ msgid "Cancel now and pay actual usage"
 msgstr "今すぐ解約して実際の利用分を支払う"
 
 #: apps/infra/spend_app/templates/spend_app/spend_settings.html
-msgid "The 30-day cancellation window has closed. You can still cancel at the end of the billing period from Payment method."
-msgstr "30日間の解約期間は終了しました。支払い方法の画面から、請求期間の終了時に解約できます。"
+msgid "The 30-day cancellation window has closed. You can still cancel at the end of the billing period on the Billing page."
+msgstr "30日間の解約期間は終了しました。「お支払い」の画面から、請求期間の終了時に解約できます。"
 
 #: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
 #, python-format

@@ -83,3 +83,12 @@ def test_documentation_surfaces_share_provider_architecture_without_legacy_examp
         "campaignToken" in html,
         "YOUR_TOKEN" in html,
     ) == (200, True, True, False, False)
+
+
+def test_the_overview_begins_with_the_way_of_a_researcher():
+    # Arrange
+    html = render_to_string(OVERVIEW_TEMPLATE, build_page_context("overview"))
+    # Act
+    order = [html.index(part) for part in ('id="start-here"', "data-interface-arch")]
+    # Assert
+    assert order == sorted(order)

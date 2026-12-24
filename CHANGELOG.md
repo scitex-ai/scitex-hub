@@ -119,6 +119,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Old addresses and the ones people type lead to the page: `/accounts/login/`, `/accounts/signup/`
+  and `/login/`, `/signup/`, `/register/` to signing in and up, `/help/` to the documentation,
+  `/support/` to the contact page. They answered "not found".
+- The first page of the documentation begins with a researcher's way through the Hub; what is for
+  programs, agents and developers comes after it.
+- The settings menu calls the billing page "Billing", as the page itself does.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
   process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.
