@@ -594,3 +594,35 @@ scitex-app / scitex-ui namespaces):
   `templates/chat/partials/context_usage.html`,
   `static/shared/ts/components/_global-ai-chat/context-usage.ts` - the context
   meter.
+
+## Whole steps for an AI with a small limit (`assistant/small_tools/`)
+
+An AI without `context_tokens` or `result_chars` in its entry runs on the budgets
+made for a provider's limit per minute (`skill_budget.small_budget`). On every page
+but those of an app with its own steps it gets the small toolbox:
+
+* `request.py` reads from the message which of four things is asked for: compare the
+  groups of a table, write the results into the paper, make the PDF, look up a
+  number. Only the tools for these are offered, with a system text of about 400
+  tokens and no earlier conversation. When none is asked for, all four are offered
+  and at most four other tools whose words fit.
+* `tools.py` holds the steps. Each runs whole on the server and writes the answer the
+  person reads (`words.py`). When everything asked for is done the turn ends without
+  asking the AI again.
+* `unfinished.py` runs a step the AI did not start (it answered with words, with
+  nothing, or its limit was reached), but only when the message asks for work.
+* `recorded_run.py` runs the Hub's own script as a recorded session, bound to the
+  project's Clew store. The script is written into the project (`scripts/`). The code
+  that runs is never the project's file, and nothing is imported from the project.
+* `paper.py` writes a paragraph of registered values only
+  (`results_paragraph.NotRegistered` otherwise).
+* `origin.py` asks `scitex_clew.origin`. While the installed Clew does not have it,
+  every number is "not known".
+
+**Material grades.** None of the steps needs the AI to read the files, so they also
+run for an AI below the file's grade. The answer then goes to the person alone: the
+AI reads that a result was shown, and the answer carries an invisible sign
+(`kept_back.py`) by which it is left out when the conversation comes back.
+
+`payload/compare_groups.py` and `results_paragraph.py` import nothing of the Hub:
+they are to move into scitex-stats and scitex-writer.

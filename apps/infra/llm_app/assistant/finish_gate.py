@@ -26,6 +26,9 @@ shown, :meth:`FinishGate.unmet` checks:
 * :data:`UNSOURCED_NUMBERS` - the reply gives numbers that stand in nothing the
   model was given (number_check.py). Asked for once; what stays is named in a
   line under the reply;
+* :data:`UNCHECKED_NUMBER` - the reply says that a number of the person was
+  confirmed or calculated and no step read or calculated anything
+  (confirmed_numbers.py). Asked for once; if it stays the reply is replaced;
 * :data:`INVENTED_DATA` - the reply presents values as read from a source, no
   tool returned any this turn, and most of them stand nowhere; or tools
   answered and not one of its dated values stands anywhere. Asked for once;
@@ -48,6 +51,7 @@ import re
 from django.conf import settings
 from django.utils.translation import gettext_noop
 
+from .confirmed_numbers import UNCHECKED_NUMBER, confirms_a_number, unchecked_line
 from .container_operations import FIGURE_GROUPS
 from .number_check import INVENTED_DATA, UNSOURCED_NUMBERS, NumberSources
 from .reply_check import (
@@ -245,6 +249,8 @@ class FinishGate:
         )
         #: Whether a step that may change something succeeded.
         self.changed = called
+        #: Every file change of the turn, for the words after a failure.
+        self.changes: list = []
         self.figure_made = False
         #: path -> finding lines of code still unaddressed.
         self.findings: dict[str, list[str]] = {}
@@ -272,6 +278,8 @@ class FinishGate:
         if self.japanese and result is not None:
             data = json.dumps(result.data, ensure_ascii=False, default=str)
             self.given.update(not_japanese(data))
+        if result is not None:
+            self.changes += result.changed
         if action is None or status != "ok":
             return
         if not only_reads(action):
@@ -321,6 +329,8 @@ class FinishGate:
             pass  # replaced as a whole; its numbers are not looked at
         elif self.numbers.invented(text):
             failed.append(INVENTED_DATA)
+        elif not self.numbers.read and confirms_a_number(text, self.numbers.question):
+            failed.append(UNCHECKED_NUMBER)
         elif self.numbers.missing(text):
             failed.append(UNSOURCED_NUMBERS)
         if self.figure_request and not self.figure_made:
@@ -339,7 +349,8 @@ class FinishGate:
     def may_refuse(self, unmet: list[str]) -> bool:
         asked = {FIGURE_WARNINGS} if self.warnings_asked else set()
         asked |= {NO_TOOL_EDIT, NO_CHANGE_MADE, UNKNOWN_VERSION} if self.edit_asked else set()
-        asked |= {UNSOURCED_NUMBERS, INVENTED_DATA} if self.numbers_asked else set()
+        if self.numbers_asked:
+            asked |= {UNSOURCED_NUMBERS, INVENTED_DATA, UNCHECKED_NUMBER}
         if set(unmet) <= asked:
             return False  # asked about once; now it is said
         return self.refusals < finish_rounds()
@@ -388,6 +399,14 @@ class FinishGate:
                 f"{', '.join(self.numbers.missing(text))}. Your earlier answers "
                 "are no source. Look them up with a tool, or leave them out; if "
                 "you calculated one, name the numbers it comes from"
+            )
+        if UNCHECKED_NUMBER in unmet:
+            self.numbers_asked = True
+            reasons.append(
+                "your reply says that a number was confirmed or calculated, but no "
+                "step of this answer read or calculated anything. The user typed "
+                "that number. Read or calculate it with a tool now, or say that you "
+                "have not checked it and offer to calculate it"
             )
         if INVENTED_DATA in unmet:
             self.numbers_asked = True
@@ -464,6 +483,8 @@ class FinishGate:
             text = no_tool_called_line(language)
         elif INVENTED_DATA in unmet:
             text = invented_data_line(language)
+        elif UNCHECKED_NUMBER in unmet:
+            text = unchecked_line(language)
         lines = [text]
         if NO_TOOL_EDIT in unmet:
             # First: a reader who sees "I edited it" may stop there.

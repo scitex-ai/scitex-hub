@@ -13,6 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A first piece of research works with the free AI in the chat, asked in a person's own words: compare the
+  groups of a table (with the figure), write the results into the paper, make the PDF, ask where a number
+  comes from. The Hub calculates (scitex-stats, FigRecipe) in a recorded run and writes the answer from the
+  result, so every number is a calculated one. The paragraph in the paper is made of registered numbers
+  only, and one sentence takes it out again. An AI with a small limit gets these steps in place of the long
+  list of tools, and a step it does not start is run all the same.
+- A file added with the paper clip becomes a file of the project (`data/`). Without an open project the
+  only or last one is used, or a private one is made. Numbers typed or pasted into the message are read as
+  a table.
+- The person's own files do not go to an AI that may not receive them, and neither do the results: the
+  person reads the answer, the AI is told only that it was shown.
+
 - A role between viewing and editing: comment. It may open issues, comment on issues, pull requests
   and the Live Paper, and write in a review. It changes no files, runs no apps and gets no AI. It is
   offered in the project settings, for members and for guests. Viewing alone no longer includes
@@ -119,6 +131,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
+  error in one line. Opening a file whose text the AI may not get is no longer shown as done.
+- The chat no longer says that a number was "confirmed" when no step read or calculated anything.
+- When the AI service stops in the middle, the steps that ran stay on the screen, with what was made.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
   process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.

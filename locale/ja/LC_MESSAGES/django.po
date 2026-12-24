@@ -19166,3 +19166,316 @@ msgstr "ウェブサイトから投稿"
 
 msgid "Human"
 msgstr "人"
+
+msgid "Welch's t-test"
+msgstr "ウェルチの t 検定"
+
+msgid "Student's t-test"
+msgstr "スチューデントの t 検定"
+
+msgid "paired t-test"
+msgstr "対応のある t 検定"
+
+msgid "Mann-Whitney U test"
+msgstr "マン・ホイットニーの U 検定"
+
+msgid "Brunner-Munzel test"
+msgstr "ブルンナー・ムンツェル検定"
+
+msgid "Wilcoxon signed-rank test"
+msgstr "ウィルコクソンの符号付順位検定"
+
+msgid "Welch's analysis of variance"
+msgstr "ウェルチの分散分析"
+
+msgid "analysis of variance"
+msgstr "分散分析"
+
+msgid "repeated-measures analysis of variance"
+msgstr "反復測定の分散分析"
+
+msgid "Kruskal-Wallis test"
+msgstr "クラスカル・ウォリス検定"
+
+msgid "Friedman test"
+msgstr "フリードマン検定"
+
+msgid "effect size"
+msgstr "効果量"
+
+msgid "the values"
+msgstr "値"
+
+#, python-format
+msgid "I compared “%(measure)s” between the %(count)d groups of %(table)s."
+msgstr "%(table)s の「%(measure)s」を %(count)d つのグループで比べました。"
+
+#, python-format
+msgid "- %(name)s: n = %(n)s, mean %(mean)s (standard deviation %(sd)s)"
+msgstr "- %(name)s: n = %(n)s、平均 %(mean)s（標準偏差 %(sd)s）"
+
+#, python-format
+msgid "Files made: the figure %(figure)s and the results %(results)s."
+msgstr "できたファイル: 図 %(figure)s、結果 %(results)s"
+
+msgid "The numbers could not be registered in this project, so I cannot put them into the paper or show later where they come from."
+msgstr "このプロジェクトに数字を登録できなかったため、論文に入れることと、あとで出どころを示すことはできません。"
+
+msgid "Next you can write: “Write the results into the paper.”"
+msgstr "次は「結果を論文に書いて」と送ってください。"
+
+#, python-format
+msgid "The mean of %(name)s is %(size)s higher than that of %(other)s."
+msgstr "「%(name)s」の平均は「%(other)s」より %(size)s 高い値でした。"
+
+#, python-format
+msgid "The mean of %(name)s is %(size)s lower than that of %(other)s."
+msgstr "「%(name)s」の平均は「%(other)s」より %(size)s 低い値でした。"
+
+msgid "The two means are equal."
+msgstr "2 つの平均は同じ値でした。"
+
+#, python-format
+msgid "The difference is statistically significant (%(test)s: %(numbers)s)."
+msgstr "この差は統計的に有意です（%(test)s: %(numbers)s）。"
+
+#, python-format
+msgid "The difference is not statistically significant (%(test)s: %(numbers)s). This does not show that the groups are equal."
+msgstr "この差は統計的に有意ではありません（%(test)s: %(numbers)s）。ただし、グループが同じだと示すものではありません。"
+
+msgid "I took the values as repeated measurements of the same people."
+msgstr "同じ人をくり返し測った値として計算しました。"
+
+msgid "I took the groups as different people. If the same people were measured in each group, tell me and I will calculate it again."
+msgstr "グループごとに別の人を測ったものとして計算しました。同じ人を測った場合は、そう書いてください。計算し直します。"
+
+#, python-format
+msgid "I have not calculated anything yet: which column of %(table)s says the group? The columns are: %(columns)s."
+msgstr "まだ計算していません。%(table)s のどの列がグループを表しますか？ 列は %(columns)s です。"
+
+#, python-format
+msgid "I have not calculated anything yet: which column of %(table)s should I compare? The columns are: %(columns)s."
+msgstr "まだ計算していません。%(table)s のどの列を比べますか？ 列は %(columns)s です。"
+
+#, python-format
+msgid "%(table)s has no column “%(column)s”. The columns are: %(columns)s."
+msgstr "%(table)s に「%(column)s」という列はありません。列は %(columns)s です。"
+
+#, python-format
+msgid "The column “%(column)s” of %(table)s holds no numbers to compare."
+msgstr "%(table)s の「%(column)s」の列には、比べられる数字がありません。"
+
+#, python-format
+msgid "I have not calculated anything: each group of %(table)s needs at least two values."
+msgstr "計算していません。%(table)s の各グループに、値が 2 つ以上必要です。"
+
+#, python-format
+msgid "%(table)s is too long for this step (more than %(most)s rows)."
+msgstr "%(table)s は長すぎて計算できません（上限は %(most)s 行です）。"
+
+#, python-format
+msgid "%(table)s cannot be read as text. Save it in Excel as “CSV UTF-8” and add it again."
+msgstr "%(table)s の文字を読めません。Excel で「CSV UTF-8」として保存し、もう一度追加してください。"
+
+#, python-format
+msgid "I could not find two or more groups to compare in %(table)s. Tell me which column says the group and which one holds the numbers."
+msgstr "%(table)s から、比べる 2 つ以上のグループを見つけられませんでした。グループを表す列と、数字の列を教えてください。"
+
+#, python-format
+msgid "Which table do you mean? This project has: %(tables)s."
+msgstr "どの表を使いますか？ このプロジェクトには %(tables)s があります。"
+
+msgid "This project has no table yet. Add your CSV or Excel file with the paper clip and send your question again."
+msgstr "このプロジェクトにはまだ表がありません。クリップのボタンで CSV か Excel のファイルを追加して、もう一度送ってください。"
+
+msgid "The calculation stopped before it was finished, so there is no result. Nothing was written into the paper. Please send the question once more."
+msgstr "計算が途中で止まったため、結果はありません。論文には何も書いていません。もう一度送ってください。"
+
+#, python-format
+msgid "I wrote this paragraph into the Results of the paper (%(file)s):"
+msgstr "論文の結果の章（%(file)s）に、この段落を書きました。"
+
+msgid "Every number in it was calculated in this project and is registered."
+msgstr "数字はすべてこのプロジェクトで計算し、登録したものです。"
+
+#, python-format
+msgid "The paper's template is in English, so I used these words: %(words)s. Tell me if one is wrong."
+msgstr "論文のひな形が英語なので、次の言葉を使いました: %(words)s。違うものがあれば教えてください。"
+
+#, python-format
+msgid "These numbers of your message are not in the calculation, so I did not write them: %(numbers)s."
+msgstr "メッセージの次の数字は計算結果にないため、書いていません: %(numbers)s"
+
+msgid "To take it out, write: “Remove the paragraph from the paper.”"
+msgstr "取り消すときは「論文からその段落を消して」と送ってください。"
+
+msgid "Next you can write: “Show me the PDF.”"
+msgstr "次は「PDFで見せて」と送ってください。"
+
+#, python-format
+msgid "I wrote your sentence into the Results of the paper (%(file)s):"
+msgstr "論文の結果の章（%(file)s）に、あなたの文を書きました。"
+
+msgid "The numbers are yours: I have not calculated or checked them, and the paper says so. With the table I can calculate them."
+msgstr "数字はあなたが書いたものです。計算も確認もしていません。論文にもそう書いてあります。表があれば計算できます。"
+
+msgid "I did not change the paper: the numbers of this project cannot be registered at the moment, and I write only registered numbers."
+msgstr "論文は変えていません。いまこのプロジェクトの数字を登録できません。登録した数字だけを論文に書きます。"
+
+msgid "I did not change the paper: a number for the paragraph is not registered. Write “Compare the groups again”, then ask again."
+msgstr "論文は変えていません。段落に必要な数字が登録されていません。「もう一度グループを比べて」と送ってから、もう一度頼んでください。"
+
+msgid "I did not change the paper: I write only numbers that were calculated here. Add the table with the paper clip and write “Compare the groups”."
+msgstr "論文は変えていません。ここで計算した数字だけを書きます。クリップのボタンで表を追加して、「グループを比べて」と送ってください。"
+
+msgid "I did not change the paper: a file of it is a link to another place."
+msgstr "論文は変えていません。論文のファイルが別の場所へのリンクになっています。"
+
+msgid "I took the paragraph out of the paper. The results and the figure stay."
+msgstr "論文から段落を消しました。結果と図は残っています。"
+
+msgid "The paper holds no paragraph written by me, so nothing was changed."
+msgstr "論文に私が書いた段落はないので、何も変えていません。"
+
+#, python-format
+msgid "The PDF is ready (%(size)s): %(link)s"
+msgstr "PDF ができました（%(size)s）: %(link)s"
+
+#, python-format
+msgid "The PDF is ready: %(link)s"
+msgstr "PDF ができました: %(link)s"
+
+#, python-format
+msgid "No PDF was made. The first error was: %(reason)s. Your text is unchanged."
+msgstr "PDF はできませんでした。最初のエラー: %(reason)s。文章はそのままです。"
+
+msgid "No PDF was made, and the program gave no reason. Your text is unchanged."
+msgstr "PDF はできませんでした。理由は記録されていません。文章はそのままです。"
+
+msgid "The PDF is still being made. Ask for it again in a minute; nothing is lost."
+msgstr "PDF はまだ作成中です。1 分ほどしてから、もう一度頼んでください。何も失われていません。"
+
+#, python-format
+msgid "It is not known where %(number)s comes from."
+msgstr "%(number)s がどこから来たかは分かりません。"
+
+#, python-format
+msgid "%(number)s is registered in %(count)d places:"
+msgstr "%(number)s は %(count)d か所に登録されています。"
+
+msgid "a file that was not recorded"
+msgstr "記録のないファイル"
+
+#, python-format
+msgid "%(number)s is registered from the file %(source)s."
+msgstr "%(number)s は、ファイル %(source)s の値として登録されています。"
+
+#, python-format
+msgid "It was calculated by the script %(script)s."
+msgstr "計算したスクリプトは %(script)s です。"
+
+#, python-format
+msgid "Record of the run: %(run)s."
+msgstr "実行の記録: %(run)s。"
+
+#, python-format
+msgid "In your text it stands at %(place)s."
+msgstr "文章の中の場所: %(place)s。"
+
+msgid "Checked now: the number agrees with that file."
+msgstr "いま確かめたところ、そのファイルの値と一致しています。"
+
+msgid "But it does not match that file."
+msgstr "ただし、そのファイルの値と一致しません。"
+
+#, python-format
+msgid "The file says %(value)s."
+msgstr "ファイルの値は %(value)s です。"
+
+msgid "The check could not confirm it."
+msgstr "一致しているかどうかは確かめられませんでした。"
+
+msgid "Compare the groups of a table"
+msgstr "表のグループを比べる"
+
+msgid "Write the results into the paper"
+msgstr "結果を論文に書く"
+
+msgid "Make the PDF of the paper"
+msgstr "論文の PDF を作る"
+
+msgid "Look up where a number comes from"
+msgstr "数字の出どころを調べる"
+
+#, python-format
+msgid "In which project should I do this? Send your question again with its name: %(names)s."
+msgstr "どのプロジェクトで行いますか？ 名前を付けて、もう一度送ってください: %(names)s"
+
+msgid "I could not make a project for your files. Please try again in a moment."
+msgstr "ファイルを入れるプロジェクトを作れませんでした。少し待って、もう一度試してください。"
+
+#, python-format
+msgid "I made a private project for you: [%(name)s](%(link)s). Your files are there."
+msgstr "あなただけが見られるプロジェクトを作りました: [%(name)s](%(link)s)。ファイルはそこにあります。"
+
+msgid "Your file could not be put into the project, so I have not started. Please add it again."
+msgstr "ファイルをプロジェクトに入れられなかったため、まだ始めていません。もう一度追加してください。"
+
+#, python-format
+msgid "With this free AI I do four things well: compare the groups of a table, write the results into your paper, make the PDF, and show where a number comes from. For everything else, [your own AI key](%(key)s) or [a plan](%(plans)s) opens the larger models."
+msgstr "この無料の AI が得意なのは 4 つです。表のグループを比べる、結果を論文に書く、PDF を作る、数字の出どころを示す。ほかのことは、[ご自分の AI のキー](%(key)s) か [プラン](%(plans)s) で使えます。"
+
+msgid "This was done before the AI service stopped:"
+msgstr "AI サービスが止まる前に、ここまで終わりました。"
+
+msgid "What was done stays; nothing else was changed."
+msgstr "終わったことは残っています。ほかは変えていません。"
+
+#, python-format
+msgid "- made: %(path)s"
+msgstr "- 作成: %(path)s"
+
+#, python-format
+msgid "- deleted: %(path)s"
+msgstr "- 削除: %(path)s"
+
+#, python-format
+msgid "- changed: %(path)s"
+msgstr "- 変更: %(path)s"
+
+#, python-format
+msgid "- and %(count)d more files"
+msgstr "- ほか %(count)d 件"
+
+#, python-format
+msgid "%(count)d page"
+msgid_plural "%(count)d pages"
+msgstr[0] "%(count)d ページ"
+
+msgid ""
+"I have not checked this number: no step of this reply read or calculated "
+"anything. Shall I calculate it from your table?"
+msgstr ""
+"この数字はまだ確かめていません。この回答では、何も読まず、計算もしていません。"
+"表から計算しましょうか？"
+
+msgid ""
+"The table has no column that names the people, so I matched the rows by their "
+"order in each group. Please check that this is right."
+msgstr ""
+"表に人を表す列がないため、各グループの行の順番で同じ人とみなしました。これで正しい"
+"か確かめてください。"
+
+#, python-format
+msgid "- %(name)s: n = %(n)s, median %(median)s (mean %(mean)s)"
+msgstr "- %(name)s: n = %(n)s、中央値 %(median)s（平均 %(mean)s）"
+
+msgid "The values are not evenly spread, so I compared their ranks."
+msgstr "値の散らばりに偏りがあるため、順位を使って比べました。"
+
+msgid ""
+"So the groups are not all equal. Which ones differ from each other was not "
+"tested."
+msgstr ""
+"つまり、すべてのグループが同じとはいえません。どのグループの間に差があるかは、まだ"
+"調べていません。"

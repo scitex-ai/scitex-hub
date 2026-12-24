@@ -28,6 +28,7 @@ from apps.infra.llm_app.assistant.history_clearance import (
 )
 from apps.infra.llm_app.assistant.serving import Serving, serving_events
 from apps.infra.llm_app.assistant.skill_budget import small_budget
+from apps.infra.llm_app.assistant.small_tools import kept_back, setup
 from apps.infra.llm_app.assistant.skill_reader import offered_reader, reader_namespaces
 from apps.infra.llm_app.assistant.tool_budget import fit_toolset
 from apps.infra.llm_app.assistant.context_text import context_text_event
@@ -59,6 +60,7 @@ async def _chat_messages(
     figures: str = "",
     facts: dict | None = None,
     earlier: str = "",
+    small_text: str = "",
 ) -> list[dict]:
     """System text, the prior turns, then the new message; the size is logged.
 
@@ -68,7 +70,8 @@ async def _chat_messages(
     figure_tools_note``), then the ones it may not run now and why
     (``unavailable``). *facts*, when given, is told how many older turns did
     not fit (``history_left_out``). *earlier* names the steps of the turns before
-    (``earlier_steps_note``).
+    (``earlier_steps_note``). *small_text* is the whole system text of an AI with
+    a small limit (``small_tools.setup``).
     """
     from apps.infra.llm_app.page_context import log_system_text
 
@@ -93,7 +96,7 @@ async def _chat_messages(
         skill_compact=small_budget(entry),
         **({"clearance": entry.clearance} if entry is not None else {}),
     )
-    if can_act:
+    if can_act and not small_text:
         system_prompt = await _inject_project_root(
             system_prompt, user, context.get("project_slug", "")
         )
@@ -109,12 +112,14 @@ async def _chat_messages(
             )
             if part
         )
+    system_prompt = small_text or system_prompt
     # The page's present state stands after the conversation, not before it.
     system_prompt, state = split_state(system_prompt)
     log_system_text(system_prompt, mode="guide" if is_guide(context) else "full")
     # Only what was exchanged with an AI cleared for no more than this one.
     entries = await sync_to_async(destinations.catalog)(user) if entry else []
-    history, withheld = allowed_history(data.get("history"), entry, entries)
+    shown = kept_back.for_history(data.get("history"), entry)
+    history, withheld = allowed_history(shown, entry, entries)
     if state:
         history = without_old_answers(history, data.get("prompt", ""))
     # The user switched the AI model mid-conversation: the new model is told so
@@ -233,7 +238,25 @@ async def _turn_events(request, data: dict, entry):
     ctx.result_budget = entry.result_budget()
     ctx.context_tokens = entry.context_tokens
     figures = ""
-    if await sync_to_async(chat_only)(request.user):
+    only_chat = await sync_to_async(chat_only)(request.user)
+    small = not only_chat and setup.is_small(entry, ctx.page)
+    if not only_chat:
+        # The files of this message go into the project; what a small AI is
+        # asked for is read from the words (small_tools).
+        with translation.override(translation.get_language()):
+            prepared = await sync_to_async(setup.prepare)(
+                ctx, str(data.get("prompt") or ""), small=small
+            )
+        if prepared.answer:
+            yield {"type": "chunk", "text": prepared.answer}
+            yield {"type": "done"}
+            return
+        data = {**data, "prompt": prepared.prompt}
+    begins = not data.get("history")  # the first question of a conversation
+    if small:
+        data["history"] = setup.recent(data.get("history"), prepared.turn)
+    small_text = ""
+    if only_chat:
         # The user chose chat only: nothing is offered, and nothing is
         # reported missing (the user knows why).
         usable, actions, unavailable = [], [], ()
@@ -245,10 +268,19 @@ async def _turn_events(request, data: dict, entry):
         actions = await sync_to_async(fit_toolset)(
             ctx, entry, usable, str(data.get("prompt") or "")
         )
+        if small:
+            # Its few whole steps instead, and no list of what is missing.
+            actions, unavailable = await sync_to_async(setup.toolbox)(
+                ctx, usable, translation.get_language()
+            ), ()
+            small_text = await sync_to_async(setup.system_text)(
+                ctx, entry, request_context(data), language=translation.get_language()
+            )
         # The skill reader reads FigRecipe's skill only beside figure tools sent.
         actions = await sync_to_async(offered_reader)(ctx, actions)
         # Figures are asked for on any page: the model is told what it has.
-        figures = await sync_to_async(figure_tools_note)(ctx, actions)
+        if not small:
+            figures = await sync_to_async(figure_tools_note)(ctx, actions)
     confirmed = None
     if actions and data.get("confirm_token"):
         # Any usable action: the confirmed call need not rank this message.
@@ -278,7 +310,8 @@ async def _turn_events(request, data: dict, entry):
         unavailable=unavailable,
         figures=figures,
         facts=facts,
-        earlier=earlier,
+        earlier="" if small else earlier,
+        small_text=small_text,
     )
     # How much context the turn uses, shown in the pane.
     meter = await sync_to_async(turn_meter)(
@@ -289,6 +322,8 @@ async def _turn_events(request, data: dict, entry):
         available=len(usable),
         history_left_out=facts.get("history_left_out", 0),
     )
+    if small and not request.user.is_staff:
+        meter = None  # tokens say nothing to a person who asks for a figure
     events = assistant_events(
         entry,
         messages,
@@ -300,6 +335,8 @@ async def _turn_events(request, data: dict, entry):
     )
     # The text the AI gets, for the user to read (context_text.py); not stored.
     given = context_text_event(messages, actions)
+    if small and not request.user.is_staff:
+        given = None  # shown with the meter, which a small AI does not show
     if given is not None:
         events = _prefixed(given, events)
     notice = await sync_to_async(unavailable_event)(
@@ -309,6 +346,8 @@ async def _turn_events(request, data: dict, entry):
         events = _prefixed(notice, events)
     async with aclosing(events):
         async for event in events:
+            if small and event["type"] == "done" and begins:
+                yield {"type": "hint", "text": setup.good_at()}
             yield event
 
 

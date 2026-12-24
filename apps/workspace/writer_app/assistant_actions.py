@@ -7,7 +7,9 @@ the Compile button, then waits for the job and reports the outcome.
 
 from __future__ import annotations
 
+import re
 import time
+from pathlib import Path
 
 from apps.infra.llm_app.assistant.actions import (
     ActionContext,
@@ -22,9 +24,46 @@ POLL_SECONDS = 2
 DOC_TYPES = ("manuscript", "supplementary", "revision")
 
 
-def _first_error(result: dict) -> str:
-    text = str(result.get("error") or result.get("message") or "")
+#: Colours and other terminal codes in the engine's output.
+_TERMINAL = re.compile(r"\x1b\[[0-9;]*m")
+#: The first line of an output that says what went wrong: LaTeX's own ("! ..."),
+#: then the engine's.
+_LATEX_ERROR = re.compile(r"^! *(.+)$", re.MULTILINE)
+_ENGINE_ERROR = re.compile(
+    r"^.*\b(?:unknown option|error|not found|no such file|failed)\b.*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def _first_error(result: dict, log: list | None = None) -> str:
+    """The first real error in one line; from the output when none is stated."""
+    text = str(result.get("error") or "")
+    if not text.strip():
+        output = "\n".join(
+            [str(result.get("stdout") or ""), str(result.get("stderr") or "")]
+            + [str(line) for line in log or []]
+        )
+        output = _TERMINAL.sub("", output)
+        found = _LATEX_ERROR.search(output) or _ENGINE_ERROR.search(output)
+        text = found[found.re.groups] if found else ""
     return " ".join(text.split())[:300]
+
+
+def _pdf_state(project) -> tuple[Path | None, float]:
+    """The manuscript's PDF as it stands now, and when it was written (0: none)."""
+    from apps.infra.project_app.services.file_changes import project_root
+    from apps.infra.project_app.services.writer_workspace_layout import (
+        get_compiled_pdf_path,
+    )
+
+    root = project_root(project)
+    if root is None:
+        return None, 0.0
+    pdf = Path(get_compiled_pdf_path(root))
+    try:
+        return pdf, pdf.stat().st_mtime if pdf.stat().st_size else 0.0
+    except OSError:
+        return pdf, 0.0
 
 
 def compile_pdf(ctx: ActionContext, arguments: dict) -> ActionResult:
@@ -38,6 +77,7 @@ def compile_pdf(ctx: ActionContext, arguments: dict) -> ActionResult:
         return ActionResult(
             {"ok": False, "error": f"doc_type must be one of {DOC_TYPES}"}
         )
+    _pdf, before = _pdf_state(ctx.project)
     status, started = call_view(
         ctx,
         compile_full_view,
@@ -60,6 +100,20 @@ def compile_pdf(ctx: ActionContext, arguments: dict) -> ActionResult:
         job = COMPILATION_JOBS.get(job_id, {})
     state = job.get("status", "unknown")
     result = job.get("result") or {}
+    # "Completed" says that the engine ended, not that it wrote a PDF: with an
+    # option it did not know it printed its help and ended well (2026-12-24).
+    made = bool(result.get("output_pdf"))
+    if doc_type == "manuscript":
+        made = made and _pdf_state(ctx.project)[1] > before
+    if state == "completed" and not made:
+        return ActionResult(
+            {
+                "ok": False,
+                "doc_type": doc_type,
+                "error": _first_error(result, job.get("log"))
+                or "The compile ended without writing a PDF.",
+            }
+        )
     if state == "completed":
         return ActionResult(
             {
@@ -83,7 +137,7 @@ def compile_pdf(ctx: ActionContext, arguments: dict) -> ActionResult:
         {
             "ok": False,
             "doc_type": doc_type,
-            "error": _first_error(result) or "The compile failed.",
+            "error": _first_error(result, job.get("log")) or "The compile failed.",
         }
     )
 
