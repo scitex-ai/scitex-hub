@@ -217,7 +217,7 @@ def _read_file_for_hub(full_path, file_ext, file_name, file_size):
             from apps.user_content import render_user_markdown
 
             html = render_user_markdown(
-                content, extensions=["fenced_code", "tables", "nl2br", "codehilite"]
+                content, extensions=["fenced_code", "tables", "codehilite"]
             )
             return "markdown", content, html, language
 

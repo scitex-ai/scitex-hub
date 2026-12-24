@@ -241,6 +241,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The notice with a new API key can be read in light mode.
 - A signed-in person whom an app refuses meets a page inside the site that says the app is not open
   for this account yet and leads back to Home, instead of a bare 403.
+- Every page and call of an organisation's project opens under the organisation's address
+  (`/<organisation>/<project>/`), the one that lists and links give: the settings, pull requests,
+  commits and the editing of files answered "not found" there. Apps and the API take the same
+  address in `?project=`, and an old name of a renamed project leads on from there, too. When two
+  members use one name in an organisation, the older project has the address.
+- Old addresses and the ones people type lead to the page: `/accounts/login/`, `/accounts/signup/`
+  and `/login/`, `/signup/`, `/register/` to signing in and up, `/help/` to the documentation,
+  `/support/` to the contact page. They answered "not found".
+- The first page of the documentation begins with a researcher's way through the Hub; what is for
+  programs, agents and developers comes after it.
+- The settings menu calls the billing page "Billing", as the page itself does.
+- The list of projects and the page of a project say whether it is private or public (a lock or a
+  globe beside the name).
+- Markdown files of a project read like on any other page: lines that were only wrapped in the
+  source are one paragraph, list item or quote again. Each line stood as a paragraph of its own.
+- The documentation about SSH says what the SSH login does: a registered key opens a shell. It
+  described passwords, `ssh-copy-id`, file copies and editor connections, which are refused, and an
+  address that means the reader's own computer. The "Code" menu of a project shows a member their
+  own name to sign in with, not the owner's.
 - The Hub says when the code the assistant writes is not checked: at the start (log, `manage.py check`)
   when the packages' lint rules do not load together, and in the log when a Workspace cannot run it.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per

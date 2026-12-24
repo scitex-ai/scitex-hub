@@ -13,45 +13,33 @@ from apps.infra.organizations_app.models import Organization
 from apps.infra.project_app.models import Project
 
 
-def get_project_by_owner_slug(owner_identifier: str, slug: str) -> Project:
+def project_at(projects, owner_identifier: str, slug: str):
+    """The one of ``projects`` at ``/<owner_identifier>/<slug>/``, or ``None``.
+
+    The owner is a user name first, then the slug of the organisation the
+    project belongs to. Two members of an organisation may use the same name
+    for a project there; the older one has the address.
     """
-    Get a project by owner identifier (username or org slug) and project slug.
+    found = projects.filter(owner__username=owner_identifier, slug=slug).first()
+    if found is not None:
+        return found
+    return (
+        projects.filter(org_owner__slug=owner_identifier, slug=slug)
+        .order_by("created_at", "pk")
+        .first()
+    )
 
-    Tries to find:
-    1. A project owned by a user with username=owner_identifier
-    2. A project associated with an organization with slug=owner_identifier
 
-    Args:
-        owner_identifier: Username or organization slug
-        slug: Project slug
-
-    Returns:
-        Project instance
+def get_project_by_owner_slug(owner_identifier: str, slug: str) -> Project:
+    """The project at ``/<owner_identifier>/<slug>/`` (see :func:`project_at`).
 
     Raises:
         Http404: If project not found
     """
-    # First, try to find by user ownership
-    try:
-        user = User.objects.get(username=owner_identifier)
-        try:
-            return Project.objects.get(owner=user, slug=slug)
-        except Project.DoesNotExist:
-            pass
-    except User.DoesNotExist:
-        pass
-
-    # Second, try to find by organization ownership (org_owner FK)
-    try:
-        org = Organization.objects.get(slug=owner_identifier)
-        try:
-            return Project.objects.get(org_owner=org, slug=slug)
-        except Project.DoesNotExist:
-            pass
-    except Organization.DoesNotExist:
-        pass
-
-    raise Http404(f"Project '{owner_identifier}/{slug}' not found")
+    project = project_at(Project.objects.all(), owner_identifier, slug)
+    if project is None:
+        raise Http404(f"Project '{owner_identifier}/{slug}' not found")
+    return project
 
 
 def get_owner_context(owner_identifier: str) -> dict:
