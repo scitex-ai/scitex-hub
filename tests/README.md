@@ -581,8 +581,8 @@ def project(user):
 
 @pytest.fixture
 def base_url():
-    """Base URL for the test server."""
-    return "http://127.0.0.1:8000"
+    """The site SCITEX_BASE_URL names; without it the test is skipped."""
+    return _live_site.required()
 
 @pytest.fixture
 def test_credentials():

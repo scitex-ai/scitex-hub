@@ -45,6 +45,8 @@ def pytest_collection_modifyitems(config, items):
 
 from playwright.sync_api import BrowserContext, Page, expect  # noqa: E402
 
+from tests import _live_site  # noqa: E402
+
 # Project paths
 PROJECT_ROOT = Path(__file__).parent.parent.parent
 ARTIFACTS_DIR = Path(__file__).parent / "artifacts"
@@ -58,7 +60,6 @@ SESSION_DIR.mkdir(parents=True, exist_ok=True)
 TEST_USER_USERNAME = os.getenv("SCITEX_HUB_TEST_USER_USERNAME", "test-user")
 # No literal default — see tests/develop/test_no_usable_secret_defaults.py.
 TEST_USER_PASSWORD = os.getenv("SCITEX_HUB_TEST_USER_PASSWORD", "")
-BASE_URL = os.getenv("SCITEX_BASE_URL", "http://127.0.0.1:8000")
 
 
 # =============================================================================
@@ -81,7 +82,7 @@ def browser_context_args(browser_context_args):
 @pytest.fixture(scope="session")
 def base_url():
     """Base URL for the application."""
-    return BASE_URL
+    return _live_site.required()
 
 
 @pytest.fixture(scope="session")
