@@ -1,3 +1,4 @@
+{% load project_role_tags %}
 {% load i18n %}
 {% load open_with_tags %}
 {# Repository Header #}
@@ -209,7 +210,7 @@
                     {% for topic in project.topics_list %}<span class="topic-tag">{{ topic }}</span>{% endfor %}
                 </div>
             {% endif %}
-            {% if request.user == project.owner %}
+            {% if project|managed_by:request.user %}
                 <button class="repo-about-edit-btn" id="repo-about-edit-btn" title="{% trans 'Edit About' %}">
                     <i class="fas fa-pencil-alt"></i>
                 </button>

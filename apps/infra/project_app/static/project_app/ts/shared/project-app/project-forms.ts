@@ -333,6 +333,15 @@ export function submitDelete() {
   actionInput.name = "action";
   actionInput.value = "delete_repository";
 
+  // The server asks for the typed name too.
+  const confirmation = document.createElement("input");
+  confirmation.type = "hidden";
+  confirmation.name = "confirmation";
+  confirmation.value =
+    document.querySelector<HTMLInputElement>("#deleteConfirmInput")?.value ||
+    "";
+  form.appendChild(confirmation);
+
   form.appendChild(csrfInput);
   form.appendChild(actionInput);
   document.body.appendChild(form);

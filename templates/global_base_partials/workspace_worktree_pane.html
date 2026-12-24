@@ -1,4 +1,4 @@
-{% load static i18n project_reset_tags %}
+{% load static i18n project_reset_tags project_role_tags %}
 
 {% comment %}
 project_tree_public_read: an anonymous visitor on a PUBLIC project gets the same
@@ -70,8 +70,8 @@ projects; no write is offered (data-read-only="true").
                         </button>
                         {% include 'global_base_partials/start_over_dialog.html' %}
                     {% endif %}
-                    {% if current_project and user.is_authenticated and current_project.owner_id == user.id %}
-                        {# Share: owner only; opens Settings > Guests (invite link / guest). #}
+                    {% if current_project|managed_by:user %}
+                        {# Share: for who manages it; opens Settings > Guests (invite link / guest). #}
                         <a class="stx-shell-ai-action-btn ws-share-btn"
                            data-project-share href="{% url 'project_app:settings' username=current_project.owner.username slug=current_project.slug %}#guests"
                            title="{% trans 'Share this project' %}">

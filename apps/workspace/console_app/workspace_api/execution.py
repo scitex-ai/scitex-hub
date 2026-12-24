@@ -40,23 +40,19 @@ def api_execute_script(request):
         if not project_id or not file_path:
             return JsonResponse({"error": "Missing required fields"}, status=400)
 
+        project = Project.objects.select_related("owner").get(id=project_id)
+
+        # Running takes the right to edit; asked before anything else is read.
+        # NOTE: the jail check below additionally requires the project directory
+        # to live under the REQUESTING user's data root, so today only the owner
+        # can actually reach execution. Same shape as api_execute_command.
+        if not project.can_edit(request.user):
+            return JsonResponse({"error": "Unauthorized"}, status=403)
+
         # ``args`` is spliced into argv — a bare string would be iterated
         # character-by-character into separate arguments. Reject it loudly.
         if not isinstance(args, list):
             return JsonResponse({"error": "'args' must be a list"}, status=400)
-
-        project = Project.objects.select_related("owner").get(id=project_id)
-
-        # Permission: must be owner or collaborator.
-        # NOTE: the jail check below additionally requires the project directory
-        # to live under the REQUESTING user's data root, so today only the owner
-        # can actually reach execution. Same shape as api_execute_command.
-        has_access = (
-            request.user == project.owner
-            or project.has_member(request.user)
-        )
-        if not has_access:
-            return JsonResponse({"error": "Unauthorized"}, status=403)
 
         from apps.infra.accounts_app.services.unix_user import (
             ensure_linux_account,
@@ -198,11 +194,8 @@ def api_execute_command(request):
 
         project = Project.objects.select_related("owner").get(id=project_id)
 
-        # Permission: must be owner or collaborator
-        has_access = (
-            request.user == project.owner or project.has_member(request.user)
-        )
-        if not has_access:
+        # Running takes the right to edit; asked before anything else is read.
+        if not project.can_edit(request.user):
             return JsonResponse({"error": "Unauthorized"}, status=403)
 
         from apps.infra.accounts_app.services.unix_user import (

@@ -191,7 +191,7 @@ def can_modify_project(user: User, project: Project) -> bool:
 
 def can_delete_project(user: User, project: Project) -> bool:
     """Check if user can delete a project."""
-    return project.owner == user
+    return project.can_manage(user)
 
 
 def validate_path_in_project(project_path: Path, target_path: Path) -> bool:

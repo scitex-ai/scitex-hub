@@ -96,7 +96,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Get all submit buttons with name="action"
     const submitButtons = form.querySelectorAll(
-      'button[type="submit"][name="action"]',
+      'button[type="submit"][name="action"], button[name="cancel_invitation"]',
     );
 
     submitButtons.forEach((button) => {
@@ -200,6 +200,15 @@ document.addEventListener("DOMContentLoaded", () => {
     actionInput.type = "hidden";
     actionInput.name = "action";
     actionInput.value = "delete_repository";
+
+    // The server asks for the typed name too.
+    const confirmation = document.createElement("input");
+    confirmation.type = "hidden";
+    confirmation.name = "confirmation";
+    confirmation.value =
+      document.querySelector<HTMLInputElement>("#deleteConfirmInput")?.value ||
+      "";
+    form.appendChild(confirmation);
 
     form.appendChild(csrfInput);
     form.appendChild(actionInput);
