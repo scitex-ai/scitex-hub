@@ -8,6 +8,7 @@ import os
 import stat
 from pathlib import Path
 
+from .ai_programs import follow_setting
 from .dotfiles import create_dotfiles_repo, create_dotfiles_symlinks
 
 logger = logging.getLogger(__name__)
@@ -97,8 +98,14 @@ def ensure_workspace_sync(user_data_dir: Path, username: str, project_slug: str)
         # and the PS1 prompt is never set.
         _ensure_dotfiles_symlinks(user_data_dir, dotfiles_dir)
 
-    # Patch existing bashrc with AI CLI tools section if missing
+    # Regenerate a broken bashrc
     _patch_bashrc_ai_tools(dotfiles_dir)
+    # One written earlier may still install AI programs at the first login
+    for bashrc in (dotfiles_dir / "bashrc", user_data_dir / ".bashrc"):
+        try:
+            follow_setting(bashrc)
+        except OSError:
+            logger.exception("%s could not be made to follow the setting", bashrc)
 
     # Clean up legacy ~/proj/home -> .. symlink (replaced by dotfiles project)
     home_link = user_data_dir / "proj" / "home"
@@ -204,7 +211,6 @@ def _patch_bashrc_ai_tools(dotfiles_dir: Path):
     has_all_sections = all(
         marker in content
         for marker in [
-            ".ai-cli-installed",
             "agents sync",
             "# Aliases",
         ]

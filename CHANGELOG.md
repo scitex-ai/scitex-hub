@@ -190,6 +190,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The first login in the terminal downloads nothing any more. It installed Node.js, Claude Code, Codex,
+  Gemini and `agents` into the person's home. In a home made earlier the step is switched off, and nothing
+  that was installed is removed. Whoever wants such a program installs it (documentation: Agents). A Hub
+  can keep the old way with `SCITEX_HUB_TERMINAL_INSTALLS_AI_PROGRAMS=true`.
 - AI chat with a model of our own: an answer that was only thinking is asked for once more, and the
   pane says so. If nothing comes again, the sentence no longer blames the length of the question.
 - An answer of an assistant model of our own may be 16384 tokens long instead of 8192:
