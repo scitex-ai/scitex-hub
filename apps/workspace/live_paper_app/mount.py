@@ -66,8 +66,13 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
         _name_project(request, access.id)
         if "endpoint" not in url_kwargs:
             # The page (not its API calls) brings the built bundle up to date.
-            _refresh_project_bundle(request, access)
-        raw = str(bundle_directory(access.root))
+            try:
+                _refresh_project_bundle(request, access)
+            except BundleNotFound:
+                # Nothing compiled in Writer; an app may have handed over a paper.
+                if not readable_bundle(Path(access.root)):
+                    raise
+        raw = str(readable_bundle(Path(access.root)) or access.root)
         view_selection = ProjectSelection("project", access.id)
         project_root = Path(access.root)
     candidate = Path(raw)
@@ -377,8 +382,22 @@ def _refresh_project_bundle(request, access) -> None:
         ) from None
 
 
+def readable_bundle(root: Path) -> Path | None:
+    """The paper a signed-in reader of the project gets, or ``None``.
+
+    The one rule of the package, the same as for its API and CLI: papers an app
+    registered (SERI's articles) come first, the most recent one first.
+    """
+    from scitex_live_paper.project_bundle import project_bundle_dir
+
+    return project_bundle_dir(root)
+
+
 def bundle_directory(root: Path) -> Path:
-    """The project's bundle directory: the first location with ``claims.json``.
+    """The bundle of a PUBLIC page: the first location with ``claims.json``.
+
+    Only where the author or the Hub placed a paper. One that an app registered
+    may be a draft and is never published by being found here.
 
     Falls back to the project root, so a project without any bundle still
     resolves to a directory and gets the viewer's "no bundle" empty state.
