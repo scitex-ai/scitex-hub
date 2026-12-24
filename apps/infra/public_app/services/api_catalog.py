@@ -12,6 +12,10 @@ to the page's app (manifest ``actions[].operation``, then the API package
 named like the app); a page with none shows no API control (API-P003).
 Examples use this deployment's canonical public address (``SITE_URL``),
 not whichever host name a request came in on (API-P005).
+
+An API kept to an audience (``apps_app.services.app_audience``) is listed only
+for the people it is for. Every function takes the ``user`` it lists for;
+without one it lists what anybody may see.
 """
 
 from __future__ import annotations
@@ -40,8 +44,8 @@ def base_url() -> str:
     return str(getattr(settings, "SITE_URL", "") or "").rstrip("/")
 
 
-def catalog() -> dict:
-    """The SDK catalogue of this Hub (cached per process)."""
+def _everything() -> dict:
+    """The SDK catalogue of all this Hub serves (cached per process)."""
     base = base_url()
     if base not in _CATALOGS:
         from scitex_sdk.app.api_catalog import build_catalog
@@ -50,19 +54,38 @@ def catalog() -> dict:
     return _CATALOGS[base]
 
 
-def packages() -> list:
+def _hidden(names, user) -> frozenset:
+    from apps.workspace.apps_app.services.app_audience import hidden_api_packages
+
+    return hidden_api_packages(names, user)
+
+
+def catalog(user=None) -> dict:
+    """The SDK catalogue of what ``user`` can reach (anybody, when ``None``).
+
+    ``grammar.packages`` names the packages listed here; the SDK's own list
+    has every package name there is, served or not.
+    """
+    full = _everything()
+    hidden = _hidden([p["package"] for p in full["packages"]], user)
+    listed = [p for p in full["packages"] if p["package"] not in hidden]
+    grammar = {**full["grammar"], "packages": [p["package"] for p in listed]}
+    return {**full, "grammar": grammar, "packages": listed}
+
+
+def packages(user=None) -> list:
     """Every section (one per providing distribution), sorted by package."""
-    return catalog()["packages"]
+    return catalog(user)["packages"]
 
 
-def package(distribution: str) -> dict | None:
+def package(distribution: str, user=None) -> dict | None:
     """The section of ``distribution``; ``None`` if it provides no operations."""
-    return next((p for p in packages() if p["distribution"] == distribution), None)
+    return next((p for p in packages(user) if p["distribution"] == distribution), None)
 
 
-def entry(distribution: str, operation_id: str) -> dict | None:
+def entry(distribution: str, operation_id: str, user=None) -> dict | None:
     """One operation of ``distribution``'s section, or ``None``."""
-    section = package(distribution)
+    section = package(distribution, user)
     if section is None:
         return None
     return next(
@@ -70,21 +93,21 @@ def entry(distribution: str, operation_id: str) -> dict | None:
     )
 
 
-def served_distributions() -> set:
-    return {p["distribution"] for p in packages()}
+def served_distributions(user=None) -> set:
+    return {p["distribution"] for p in packages(user)}
 
 
-def docs_url_for(distribution: str) -> str:
+def docs_url_for(distribution: str, user=None) -> str:
     """Where a distribution is documented: its API section when it provides
     operations, else its skills (never an empty page)."""
     from scitex_sdk.app.api_catalog import api_docs_path, skill_docs_path
 
-    if distribution in served_distributions():
+    if distribution in served_distributions(user):
         return api_docs_path(distribution)
     return skill_docs_path(distribution)
 
 
-def page_entries(path: str) -> list:
+def page_entries(path: str, user=None) -> list:
     """The catalogue entries of the page at ``path`` (empty: show nothing)."""
     from scitex_sdk.app.api_catalog import (
         declared_operations,
@@ -103,18 +126,24 @@ def page_entries(path: str) -> list:
     key = (base_url(), module.name)
     if key not in _PAGES:
         _PAGES[key] = page_operations(
-            entries_by_id(catalog()),
+            entries_by_id(_everything()),
             app=module.name,
             declared=declared_operations(module.actions),
         )
-    return _PAGES[key]
+    entries = _PAGES[key]
+    if not entries:
+        return []
+    hidden = _hidden({e["package"] for e in entries}, user)
+    return [e for e in entries if e["package"] not in hidden]
 
 
-def page_docs_url(path: str) -> str:
+def page_docs_url(path: str, user=None) -> str:
     """The docs page the SDK ``AppHeader`` "API" action links to on ``path``:
     the section of the page's first operation, or ``""`` (no action)."""
-    entries = page_entries(path)
-    return package(entries[0]["distribution"])["docs_path"] if entries else ""
+    from scitex_sdk.app.api_catalog import api_docs_path
+
+    entries = page_entries(path, user)
+    return api_docs_path(entries[0]["distribution"]) if entries else ""
 
 
 def reset() -> None:

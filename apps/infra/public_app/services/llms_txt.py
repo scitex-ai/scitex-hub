@@ -74,12 +74,20 @@ def _preamble(catalog: dict, links: dict) -> list:
         f"starts with `scitex_`) at {links['api_keys']}. Scopes are "
         "`<package>:<resource>:<read|write>`; a key reaches only the "
         "operations its scopes name (403 `insufficient_scope` otherwise).",
-        f"- Writes: every POST, PUT, PATCH and DELETE needs an `{idem}` header "
-        "(any unique string, e.g. a UUID). Retrying with the same key and body "
+        "  Withdraw a key on the same page: Delete ends it at once, Deactivate "
+        "pauses it (401 `api.key_paused`).",
+        f"- Writes: an operation that changes something needs an `{idem}` header "
+        f"(any unique string, e.g. a UUID); its line below says so (needs `{idem}`). "
+        "A POST that only computes an answer, such as a figure or a statistical "
+        "test, needs none. Retrying with the same key and body "
         "replays the first answer with `Idempotent-Replayed: true` and no second "
         "effect; the same key with a different body answers 409.",
         "- Responses: a success wraps the resource in `data`. Errors are RFC 9457 "
         "`application/problem+json` with `code`, `request_id` and `retryable`.",
+        "- Files: `hub.files.get` answers the text of a small text file in "
+        "`content` and any file's bytes at `download_url`.",
+        "- A new project starts with folders and an example; send `template: "
+        "blank` to `hub.projects.create` for an empty one.",
         "- Lists: cursor-paginated; pass `limit` (at most 200) and the `cursor` "
         "the previous page returned.",
         "- Rate limits: responses carry `RateLimit-Policy` and `RateLimit` "

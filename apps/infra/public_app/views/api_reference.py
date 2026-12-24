@@ -34,12 +34,12 @@ def _distribution(value: str) -> str:
         raise Http404("Invalid package identifier") from exc
 
 
-def _base_context(current=None):
+def _base_context(request, current=None):
     from scitex_sdk.app.api_catalog import KEY_ENV
 
     from apps.infra.public_app.services import api_catalog
 
-    catalog = api_catalog.catalog()
+    catalog = api_catalog.catalog(request.user)
     return {
         "api_sections": catalog["packages"],
         "api_key_env": KEY_ENV,
@@ -54,7 +54,7 @@ def api_index(request):
     return render(
         request,
         "public_app/pages/api_reference.html",
-        {**_base_context(), "mode": "index"},
+        {**_base_context(request), "mode": "index"},
     )
 
 
@@ -67,14 +67,14 @@ def api_section(request, distribution):
     name = _distribution(distribution)
     if name != distribution:
         return redirect("public_app:api_section", distribution=name, permanent=True)
-    section = api_catalog.package(name)
+    section = api_catalog.package(name, request.user)
     if section is None:
         return redirect(skill_docs_path(name))
     return render(
         request,
         "public_app/pages/api_reference.html",
         {
-            **_base_context(name),
+            **_base_context(request, name),
             "mode": "section",
             "section": section,
             "skills_path": skill_docs_path(name),
@@ -89,16 +89,16 @@ def api_operation(request, distribution, operation_id):
     from apps.infra.public_app.services import api_catalog
 
     name = _distribution(distribution)
-    found = api_catalog.entry(name, operation_id)
+    found = api_catalog.entry(name, operation_id, request.user)
     if found is None:
         raise Http404("No such operation")
     return render(
         request,
         "public_app/pages/api_reference.html",
         {
-            **_base_context(name),
+            **_base_context(request, name),
             "mode": "operation",
-            "section": api_catalog.package(name),
+            "section": api_catalog.package(name, request.user),
             "op": found,
             "skills_path": skill_docs_path(name),
         },
@@ -116,9 +116,9 @@ def api_catalog_json(request, distribution=None):
         )
         response["Allow"] = "GET"
         return response
-    document = dict(api_catalog.catalog())
+    document = dict(api_catalog.catalog(request.user))
     if distribution is not None:
-        section = api_catalog.package(_distribution(distribution))
+        section = api_catalog.package(_distribution(distribution), request.user)
         if section is None:
             raise Http404("This package provides no Web API operations")
         document["packages"] = [section]
@@ -138,14 +138,14 @@ def skills_index(request, distribution):
     if name != distribution:
         return redirect("public_app:skills_index", distribution=name, permanent=True)
     guides = installed_skill_guides(name)
-    served = api_catalog.package(name) is not None
+    served = api_catalog.package(name, request.user) is not None
     if guides["state"] != "available" or not (guides["entries"] or served):
         raise Http404("No installed skills for this package")
     return render(
         request,
         "public_app/pages/skills_reference.html",
         {
-            **_base_context(name),
+            **_base_context(request, name),
             "guides": guides["entries"],
             "api_path": api_docs_path(name) if served else "",
         },
@@ -199,7 +199,7 @@ def api_deprecations(request):
     return render(
         request,
         "public_app/pages/api_reference.html",
-        {**_base_context(), "mode": "deprecations", "deprecations": rows},
+        {**_base_context(request), "mode": "deprecations", "deprecations": rows},
     )
 
 
@@ -247,7 +247,7 @@ def legacy_package_redirect(request):
     from apps.infra.public_app.services import api_catalog
 
     return redirect(
-        api_catalog.docs_url_for(_distribution(request.GET["package"])),
+        api_catalog.docs_url_for(_distribution(request.GET["package"]), request.user),
         permanent=True,
     )
 

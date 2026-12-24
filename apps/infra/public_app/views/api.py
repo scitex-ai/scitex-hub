@@ -34,13 +34,13 @@ def _interface_docs_context(request):
         raise Http404("Invalid package identifier") from exc
 
 
-def _operations_context():
+def _operations_context(user):
     """Every provider's section, for the landing's operations index."""
     from scitex_sdk.app.api_catalog import KEY_ENV
 
     from apps.infra.public_app.services import api_catalog
 
-    return {"api_sections": api_catalog.packages(), "api_key_env": KEY_ENV}
+    return {"api_sections": api_catalog.packages(user), "api_key_env": KEY_ENV}
 
 
 def _hub_version():
@@ -134,7 +134,7 @@ def _render_api_docs(request, section=None):
             "debug": settings.DEBUG,
             "legacy_reference": legacy,
             **interface,
-            **_operations_context(),
+            **_operations_context(request.user),
         },
     )
 
