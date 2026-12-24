@@ -48,7 +48,7 @@ class HubMcp(HostedMcp):
             body = result["structuredContent"]
             if package in _outbound.PACKAGES:
                 body = _outbound.shown(body)
-            body = _faults.finished(body)
+            body = _faults.finished(body, package)
             result["structuredContent"] = body
             result["content"] = [
                 {"type": "text", "text": json.dumps(body, default=str)}

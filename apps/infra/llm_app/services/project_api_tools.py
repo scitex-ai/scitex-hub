@@ -102,7 +102,7 @@ def project_api_tools(request, app_name: str) -> ProjectApiTools | None:
             op = spec.operation
             if op.project_scoped:
                 view = operation_view(plugin, routes[op.operation_id])
-                entries[spec.name] = spec, told(view)
+                entries[spec.name] = spec, told(view, plugin.id)
     if not entries:
         return None
     from apps.infra.llm_app.views.chat_prompt import request_context

@@ -16,6 +16,8 @@ from apps.infra.hub_api._hosted_mcp import HubMcp
 from ._quoting_leaf import PLUGIN
 from .test_answers_name_the_project_only import _caller
 
+pytestmark = pytest.mark.django_db
+
 OURS = {"fault": "server", "charged": False, "message": _faults.MESSAGE}
 
 
@@ -58,10 +60,37 @@ def test_a_mistake_of_the_caller_is_not_called_ours():
     # Act
     body = _ask(view).json()
     # Assert
-    assert (body["fault"], body["retryable"], "message" in body) == (
+    assert (body["fault"], body["retryable"], body["charged"], "message" in body) == (
         "caller",
         False,
         False,
+        False,
+    )
+
+
+def test_a_refused_call_that_cost_something_says_how_much(django_user_model):
+    # Arrange
+    from apps.infra.spend_app.credits import meter
+
+    user = django_user_model.objects.create_user("pays-for-seconds")
+    meter.record_event(
+        {
+            "request_id": "r1",
+            "operation_id": "stats.tests.run",
+            "status": 422,
+            "payer": "caller",
+            "user_id": user.pk,
+            "cpu_seconds": 3600,
+        }
+    )
+    view = _view(ApiProblem(422, "stats.bad_data", "the groups are too small"))
+    # Act
+    body = _ask(view).json()
+    # Assert
+    assert (body["fault"], body["charged"], body["charged_usd"]) == (
+        "caller",
+        True,
+        "0.05",
     )
 
 
@@ -107,7 +136,6 @@ def test_the_error_inside_a_finished_job_says_it_as_well():
     assert {k: body["data"]["error"][k] for k in OURS} == OURS
 
 
-@pytest.mark.django_db
 def test_an_mcp_tool_answers_the_same_fields():
     # Arrange
     message = {
@@ -135,7 +163,6 @@ def test_an_mcp_tool_answers_the_same_fields():
     ) == (True, OURS, True)
 
 
-@pytest.mark.django_db
 @pytest.mark.parametrize("path", ["/api/v1/hub/projects", "/api/v1/no/such"])
 def test_every_mounted_address_answers_in_this_form(path):
     # Arrange
@@ -146,7 +173,6 @@ def test_every_mounted_address_answers_in_this_form(path):
     assert body["fault"] == "caller"
 
 
-@pytest.mark.django_db
 @pytest.mark.parametrize("path", ["/llms.txt", "/docs/web-api/"])
 def test_the_documents_say_what_the_fields_mean(path):
     # Arrange

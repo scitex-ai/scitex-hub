@@ -22,7 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An API that no app of this site ships can be kept to an audience by the name of its package
   (`manage.py app_audience grant <package>`).
 - An API call or MCP tool that fails says whose fault it was (`fault`: `server` or `caller`). When it
-  was ours, nothing is charged (`charged: false`) and `message` is a sentence to pass on. A waiting
+  was ours, nothing is charged and `message` is a sentence to pass on. `charged` says for every error,
+  and for every finished compute job, whether it cost something, and `charged_usd` how much. A PDF
+  compile over its time and one over its size have a code each. A waiting
   time is given only where it is known. An exception answers this way too, never as an HTML page.
 - Nothing is charged or counted for what a fault of ours ended: a call that ends in a 5xx, a compute
   job whose node or record was lost, a notebook that never started, and a PDF compile whose worker

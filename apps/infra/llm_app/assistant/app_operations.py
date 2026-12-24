@@ -40,7 +40,7 @@ from urllib.parse import quote
 from django.conf import settings
 from django.http import QueryDict
 
-from apps.infra.hub_api._faults import SERVER, fault_of
+from apps.infra.hub_api._faults import SERVER, fault_of, told
 
 from . import grade_gate
 from .actions import (
@@ -199,7 +199,7 @@ def plugin_actions(
         op = spec.operation
         if op.operation_id not in routes or not wanted(op):
             continue
-        view = operation_view(plugin, routes[op.operation_id])
+        view = told(operation_view(plugin, routes[op.operation_id]), plugin.id)
         actions.append(
             AssistantAction(
                 name=spec.name,
@@ -487,12 +487,9 @@ def run_operation(op, view, ctx: ActionContext, arguments: dict) -> ActionResult
                 "This was not done because of a fault on our side. "
                 "Nothing was charged."
             )
-            answer |= {
-                "error": f"{said} {error}",
-                "fault": SERVER,
-                "charged": False,
-                "retryable": bool(body.get("retryable")),
-            }
+            answer["error"] = f"{said} {error}"
+        said_by = ("fault", "charged", "charged_usd", "retryable")
+        answer |= {name: body[name] for name in said_by if name in body}
         return ActionResult(answer)
     data = body.get("data", body.get("job", body))
     return ActionResult(

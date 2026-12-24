@@ -76,6 +76,8 @@ def project_actions(ctx: ActionContext) -> list[AssistantAction]:
     from scitex_sdk.app.api_mcp import tool_specs
     from scitex_sdk.app.api_serve import operation_of, operation_view
 
+    from apps.infra.hub_api._faults import told
+
     from apps.infra.hub_api import PLUGIN
 
     routes = {operation_of(PLUGIN, r).operation_id: r for r in PLUGIN.routes}
@@ -84,7 +86,7 @@ def project_actions(ctx: ActionContext) -> list[AssistantAction]:
         op = spec.operation
         if op.operation_id not in wanted:
             continue
-        view = operation_view(PLUGIN, routes[op.operation_id])
+        view = told(operation_view(PLUGIN, routes[op.operation_id]), PLUGIN.id)
         question = None
         if op.operation_id in _RESET_TITLES:
             run = partial(_reset, op, view)

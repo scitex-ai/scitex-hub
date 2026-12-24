@@ -8,15 +8,18 @@ as an MCP tool result, therefore says it:
 * ``fault``: ``"server"`` when the call failed on our side (a service is off, a
   worker is gone, a limit of ours, an upstream service), else ``"caller"``;
 * ``retryable``: whether the same call may succeed later;
-* and, for a fault on our side only, ``charged: false`` and ``message``, one
-  sentence an assistant can pass on. ``detail`` stays the technical reason.
+* ``charged``: whether it cost something, as the ledger has it
+  (``spend_app.credits.charged``), with the amount in ``charged_usd``;
+* ``message``, for a fault on our side only: one sentence an assistant can pass
+  on. ``detail`` stays the technical reason.
 
-That nothing is charged is kept by the ledger (``spend_app.credits.meter``
-books a call that ended in a 5xx at zero, ``credits.give_back`` returns the
-price of an accepted job that a fault of ours ended), not by this text.
+A fault on our side is never charged: ``spend_app.credits.meter`` books a call
+that ended in a 5xx at zero, and ``credits.give_back`` returns the price of an
+accepted job that a fault of ours ended.
 
 The error inside a finished job (``job.error``, ``data.error``) is a problem
-too and gets the same fields. ``Retry-After`` stands on an answer about our own
+too and gets the same fields. A PDF compile over its time and one over its size
+come with one code; they get one each here, by the ``limit`` they name. ``Retry-After`` stands on an answer about our own
 fault only where the time is known.
 """
 
@@ -26,6 +29,7 @@ import functools
 import json
 import logging
 import uuid
+from decimal import Decimal
 
 from django.http import HttpResponse
 
@@ -53,13 +57,28 @@ def fault_of(problem: dict) -> str:
     return SERVER if ours else CALLER
 
 
-def with_fault(problem: dict) -> dict:
-    """*problem* with the fields above (a leaf's own ``retryable`` is kept)."""
+def with_fault(problem: dict, usd=0) -> dict:
+    """*problem* with the fields above (a leaf's own ``retryable`` is kept).
+
+    ``usd`` is what the caller paid; a fault on our side is never paid.
+    """
+    from apps.infra.spend_app.credits import charged
+
     fault = fault_of(problem)
     out = {**problem, "fault": fault, "retryable": bool(problem.get("retryable"))}
     if fault == SERVER:
-        out.update(charged=False, message=MESSAGE)
-    return out
+        return {**out, **charged.told(0), "message": MESSAGE}
+    return {**out, **charged.told(usd)}
+
+
+def _two_causes(error: dict) -> dict:
+    """A compile over a limit: our time or its size, each with its own code."""
+    if error["code"] != "writer.limits_exceeded":
+        return error
+    size = str(error.get("limit") or "").startswith("max_")
+    code = "writer.document_too_large" if size else "writer.time_limit_reached"
+    kind = str(error.get("type") or "").rsplit("/", 1)[0]
+    return {**error, "code": code, **({"type": f"{kind}/{code}"} if kind else {})}
 
 
 def _job_error(holder: dict) -> dict:
@@ -67,22 +86,43 @@ def _job_error(holder: dict) -> dict:
     error = holder.get("error")
     if not is_problem(error):
         return holder
+    from apps.infra.spend_app.credits import give_back
+
+    job_id = holder.get("job_id") or holder.get("id")
     if fault_of(error) == SERVER:
-        from apps.infra.spend_app.credits import give_back
-
         # Before the answer says that nothing was charged.
-        give_back.settle_compile(holder.get("job_id") or holder.get("id"))
-    return {**holder, "error": with_fault(error)}
+        give_back.settle_compile(job_id)
+    usd = give_back.price_of_compile(job_id)
+    return {**holder, "error": with_fault(_two_causes(error), usd)}
 
 
-def finished(body):
-    """The JSON *body* of an answer, as it goes out."""
+def _compute_job(job: dict) -> dict:
+    """A finished compute job with what it cost and what ended it."""
+    from apps.workspace.console_app.services import light_jobs
+
+    if job.get("state") not in ("succeeded", "failed", "canceled"):
+        return job
+    said = light_jobs.outcome(job.get("id"))
+    if "error" in said:
+        usd = Decimal(said.get("charged_usd", "0"))
+        said["error"] = with_fault(said["error"], usd)
+    return {**job, **said}
+
+
+def finished(body, package: str = ""):
+    """The JSON *body* of an answer of an operation of ``package``, as it goes out."""
     if is_problem(body):
-        return with_fault(body)
+        from apps.infra.spend_app.credits import charged
+
+        return with_fault(body, charged.for_call(body.get("request_id")))
     if isinstance(body, dict):
+        about = _compute_job if package == "compute" else _job_error
         for name in ("job", "data"):
-            if isinstance(body.get(name), dict):
-                body = {**body, name: _job_error(body[name])}
+            value = body.get(name)
+            if isinstance(value, dict):
+                body = {**body, name: about(value)}
+            elif isinstance(value, list) and package == "compute":
+                body = {**body, name: [about(job) for job in value]}
     return body
 
 
@@ -102,7 +142,7 @@ def _crashed(request) -> HttpResponse:
     return response
 
 
-def told(view):
+def told(view, package: str = ""):
     """*view* of an operation, its answers in the form above."""
 
     @functools.wraps(view)
@@ -112,7 +152,7 @@ def told(view):
             if "json" not in response.get("Content-Type", "") or not response.content:
                 return response
             before = json.loads(response.content)
-            body = finished(before)
+            body = finished(before, package)
         except Exception:  # noqa: BLE001 - a caller gets a problem, never a page
             return _crashed(request)
         if body is not before:
@@ -131,7 +171,8 @@ def told(view):
 
 def guarded(pattern):
     """The URL *pattern* of an operation with :func:`told` around its view."""
-    pattern.callback = told(pattern.callback)
+    package = str(pattern.pattern).removeprefix("api/v1/").partition("/")[0]
+    pattern.callback = told(pattern.callback, package)
     return pattern
 
 
