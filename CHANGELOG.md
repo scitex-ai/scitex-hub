@@ -24,6 +24,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- When the month's computing time is used up, the message says since when, until which day and what still
+  works, in the reader's language and by plan: a person on the free plan was told to raise a cap that the free
+  plan does not have. A program gets the day as `starts_again` and need not ask again before it.
+- At that point files inside the included storage can still be saved: only new sessions and runs wait. Text
+  that somebody was writing could not be saved before.
+- Administrators of a site, and the accounts named in `SCITEX_HUB_SPEND_NEVER_STOPPED_ACCOUNTS`, are counted
+  but never stopped by its monthly limits. Their Spend controls page says so.
+- On the free plan the warnings come at 50 and 80 % of the free computing time, not only when it is used up.
+- When somebody else's plan stops a run, the hint names what lifts it on that plan, and when.
+- A service or a job whose end was never recorded no longer counts on until the end of the month.
+- The chat says where a question goes for every listed AI that runs outside the Hub, not only for free
+  messages, and a free message says that an outside company answers it. The label beside an AI is about
+  files now ("may get public files only"): the bare "[public]" read as if the chat were public.
+- The status page says how many days were measured and how much of that time the site could be reached,
+  and no longer claims that no incidents were reported: nobody kept such a list.
+- A large AI in the chat gets a few tools, the same in every message, and `find_tools` for the others: it
+  says what it wants to do and reads the 3 to 8 tools that fit, then runs one with `use_tool`. It was sent 57 to
+  96 descriptions before, another choice for every message, so nothing of a request could be cached.
+  Permissions, confirmations and the log are those of the real tool. An AI with a small limit keeps its four
+  steps. `SCITEX_HUB_ASSISTANT_FIND_TOOLS=false` brings the old choice back.
+- The same for AI assistants over MCP, at `/api/v1/mcp/few`: a few tools, `find_tools`, `use_reading_tool`
+  (it refuses a tool that changes something) and `use_tool`. `/api/v1/mcp` lists every tool as before.
+- An assistant that signs in with OAuth gets the short list of tools too, at `/api/v1/mcp/few/auth`.
+- The chat keeps how much of each request the AI provider read from its prompt cache, where the provider
+  says so; `hub.assistant-months.get` sums it (`cached_tokens` of `cache_known_for_tokens`).
+- Every operation says what it is about, what it needs and makes (claim, file, run, script, figure ...: the
+  words of Clew's graph), whom a change reaches, whether it can be undone and what it costs: in
+  `catalog.json`, `/llms.txt` and the API reference. The search reads the same facts.
+- The landing page can open as one story, in one of two orders. `SCITEX_HUB_LANDING_STORY=why-first`:
+  why a number needs its data, how Clew leads back to them (the labyrinth), a real screen of the
+  example paper, the tools as one cloth, where it runs, and how to start. `labyrinth` opens with the
+  labyrinth. Off by default. Prices, legal texts and the footer stay as they are.
+- The page of an organisation lists the organisation's projects and those of its members that the viewer
+  can open. The page of starred projects and the numbers of projects beside people's names follow the same
+  rule (`Project.objects.for_user`), and so does starring.
+  `SCITEX_HUB_LANDING_FILM_JA` and `SCITEX_HUB_LANDING_FILM_EN` name a short film for the first order.
 - An app is told what the person is in the project (view, comment, edit, manage or owner) and whether
   the account is a guest. An app can show guests less than members, for example no drafts. Who may
   write is decided as before.
@@ -34,6 +70,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   only, and one sentence takes it out again. This works with the free messages (one message per request,
   whatever happens inside) and with a listed AI that has a small limit. A clear order needs no AI, so nothing
   is sent to one, and it works while the AI service is busy.
+- The results paragraph is Japanese for a person who writes Japanese, and 「段落を英語にして」 or
+  「日本語に直して」 rewrites it. 「rt_ms は反応時間（ミリ秒）にして」 or 「control は通常睡眠」 changes the name
+  shown in the paragraph, the figure and later answers. The data file and the registered numbers stay.
+  Both work in one message with another order, and without an AI.
+- Title and authors of the paper are set by one sentence (「タイトルは…。著者は…（所属）」), and as long as
+  they are the sample, the answer after a PDF says so. Only words the person wrote are used.
+- The origin of a number is said in the person's words first (which table, group and rows), with a link to
+  its place in the paper and the time on his clock; the paths stand below.
+- The conversation goes along when the assistant opens a page of a project. Before, it was empty there. A
+  file added a second time with the paper clip keeps its name.
+- A comparison always says which rows it did not use and why, and which rows have a remark, in the
+  answer, in the results file and in the paragraph. The results are also saved as a table for Excel,
+  and Japanese names are readable in the results file. Means get one more digit when a reader who
+  subtracts them would not get the difference that stands there.
+- A question about a result (which rows, which test and why, is it significant) is answered from the
+  result, without calculating again. Digits in the name of a sample, a date or 「5 % 水準」 are no longer
+  taken for a number to trace, and 「図は PNG か PDF で」 no longer opens the paper.
+- 「戻して」 brings the results paragraph back after it was removed or changed, and the answer to a removal
+  says so. When a sentence changed nothing, or a wish could not be met, the answer says that instead of
+  "I wrote this paragraph".
+- Every number of that paragraph is linked with its source in the PDF and in Live Paper. Before, the
+  digits were typed, and Live Paper found none of them. A paragraph written before is linked once it is
+  written again.
+- An AI without tools for the page is no longer told to call one, and an answer refused for that or for
+  the provider's limit is asked for once more by itself. A page without a project means the last one used.
 - A file added with the paper clip becomes a file of the project (`data/`). Without an open project the
   only or last one is used, or a private one is made. Numbers typed or pasted into the message are read as
   a table.
@@ -77,6 +138,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   default). A large project says its size first, and where there is no ZIP the page says why.
 - The new-project page says that an existing paper can be brought in. `/new/bring/` leads there, in
   one place, and the project's first page offers it, too.
+- The public example paper compares two groups with a statistical test: made-up seedlings under two
+  lamps, Welch's t test, the difference with its confidence interval, and a figure. A reader can
+  follow the p-value from the text to the table and to the script that made the table up.
+  `/demo/` now says that the highlighted numbers are registered, not that every number is.
+  Run `manage.py create_showcase_project` once to bring the project up to date.
 - A role between viewing and editing: comment. It may open issues, comment on issues, pull requests
   and the Live Paper, and write in a review. It changes no files, runs no apps and gets no AI. It is
   offered in the project settings, for members and for guests. Viewing alone no longer includes
@@ -155,6 +221,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The first login in the terminal downloads nothing any more. It installed Node.js, Claude Code, Codex,
+  Gemini and `agents` into the person's home. In a home made earlier the step is switched off, and nothing
+  that was installed is removed. Whoever wants such a program installs it (documentation: Agents). A Hub
+  can keep the old way with `SCITEX_HUB_TERMINAL_INSTALLS_AI_PROGRAMS=true`.
 - AI chat with a model of our own: an answer that was only thinking is asked for once more, and the
   pane says so. If nothing comes again, the sentence no longer blames the length of the question.
 - An answer of an assistant model of our own may be 16384 tokens long instead of 8192:
@@ -185,6 +255,69 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The test report of the example paper says that the interval is that of the difference of the means. It stood
+  after Cohen's d, as if it were that of d. The analysis ran again with scitex-stats 1.4.2, all numbers are the same.
+- The list of changed files names the first file in full. Its first letter was cut off.
+- Committing without a message, or without staged files, says what is missing. It ended in an error.
+- Files and folders whose name starts with a dot are for the members of a project, guests included, in every
+  place: the file list, folder pages, the ZIP, comparisons, commits and histories. A visitor of a public
+  project saw names in some of them that led nowhere. One line says that there are such files.
+- A guest who may edit changes no hidden files, however it is done (saving, uploading, renaming, moving,
+  copying, deleting, discarding), except the text, the references and the figures of the paper.
+- The address of a file without `blob/`, as a link in a README has it, leads to the file. It ended in an
+  error page.
+- A project's page shows its paper at the top: the title, the last PDF of the whole with its date, said to
+  be older than the text when it is, and "Open the manuscript". The members of the project see it, guests
+  too, but a guest account without the way into Writer, which it does not open.
+- A guest with the role "Edit" can save in the file editor; the button was refused. The role says what such
+  a guest can change, and the sharing page says who is a collaborator and who is a guest.
+- With a spending cap of $0, calls stopped at once on a plan billed by use, although the month's credit was
+  not used up. They run while credit is left; then the answer names the cap. `charged_usd` counts what a call
+  takes from the credit and, up to the cap, on top of it.
+- The terminal starts again for a person whose `bashrc` holds a character that is not UTF-8.
+- The monthly spending cap limits only what comes on top of the credit. On a plan billed by use, a cap of
+  $0 stopped every call at once, although the month's credit was not used up. Calls now run while credit is
+  left and then stop with a sentence that names the cap. A call that began with the last of the credit runs
+  to its end; what it costs beyond credit and cap is not charged, and `charged_usd` no longer counts it.
+- A tool group switched off on the MCP Tools page is off in the terminal's Claude Code too. It was left
+  out of the configuration, which means on. The switch for plotting covers FigRecipe's tools.
+- `cap_reached` is true only when the spending cap stops calls, no longer for every free account. New
+  sentences about what calls cost and what the cap limits wait behind `SCITEX_HUB_MONEY_TEXTS_V2_ENABLED`
+  (off); until then every page says what it said before.
+- The API and MCP answer programs in the language of `Accept-Language`, in English without it. On a
+  Japanese deployment plan names and descriptions came in Japanese to everybody.
+- An MCP call without the id it needs names the missing argument instead of "not found". A mistyped key
+  over MCP is told where keys are made.
+- `hub.capabilities.get` says why it gives less text than was asked for, and leaves out only the topic that
+  may not be shown. Lines are cut at a word.
+- A search for papers of certain years answers no paper known to be of another year, whichever
+  database found it.
+- The answer about a claim holds no web address of a machine inside the service.
+- What a `file_id` is, the second step of an upload (`PUT` the bytes) and which grade counts for a file in
+  a folder are said where they are needed. The API guide has a statistics example that runs, and a BibTeX
+  example that comes back with its abstract.
+- Japanese: a claim of a paper is 「主張」 everywhere. Two places called it 「クレーム」, a complaint.
+- A new project in an account that holds as many as it may: the form keeps what was typed, says in the
+  reader's language what to do, and links to the list of projects.
+- An app opened in a project that is still being made goes on as soon as the project is ready. The waiting
+  page had the whole page of the app made only to ask, and waited for ever for an answer that did not come.
+  After 20 seconds it says what is going on.
+- The file list of a project names the last change of folders, of files with a Japanese name and of
+  everything inside a folder. They said "No commit message". A file in no commit is said to be so, the date
+  is in the reader's language, and a project without a history has no empty columns.
+- A name in backticks in a README is shown as it is written: `analyze_sample_out` lost its underscores.
+- A public project offers a visitor no tab that leads to the sign-in page: "Review" is for people with an
+  account, "Settings" for those who manage the project. The marks that say which AI may receive a file are
+  for the people who work in the project; to a visitor they looked like locks.
+- Where files are chosen, the page says what becomes of a manuscript: Word files, LaTeX files and a ZIP
+  cannot be read in yet, their text can be pasted into Writer, and a button leads there. The same is said
+  beside a Word file that is there already. As soon as the installed Writer takes such files over
+  (`scitex_writer.migration.PAPER_SUFFIXES`), the import is offered instead.
+- A project's page has a button "Write a paper", also after files were added.
+- The Hub asks for scitex-stats 1.4.2, and production names that version exactly instead of taking the newest of
+  the day. Versions up to 1.3.0 gave some wrong p-values and stars: Tukey and Games-Howell after an ANOVA, the
+  two-way ANOVA with groups of different size, the repeated-measures ANOVA with three or more conditions, and
+  the normality test an AI can call.
 - The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
   error in one line. Opening a file whose text the AI may not get is no longer shown as done.
 - The chat no longer says that a number was "confirmed" when no step read or calculated anything.
@@ -252,6 +385,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The notice with a new API key can be read in light mode.
 - A signed-in person whom an app refuses meets a page inside the site that says the app is not open
   for this account yet and leads back to Home, instead of a bare 403.
+- Every page and call of an organisation's project opens under the organisation's address
+  (`/<organisation>/<project>/`), the one that lists and links give: the settings, pull requests,
+  commits and the editing of files answered "not found" there. Apps and the API take the same
+  address in `?project=`, and an old name of a renamed project leads on from there, too. When two
+  members use one name in an organisation, the older project has the address.
+- Old addresses and the ones people type lead to the page: `/accounts/login/`, `/accounts/signup/`
+  and `/login/`, `/signup/`, `/register/` to signing in and up, `/help/` to the documentation,
+  `/support/` to the contact page. They answered "not found".
+- The first page of the documentation begins with a researcher's way through the Hub; what is for
+  programs, agents and developers comes after it.
+- The settings menu calls the billing page "Billing", as the page itself does.
+- The list of projects and the page of a project say whether it is private or public (a lock or a
+  globe beside the name).
+- Markdown files of a project read like on any other page: lines that were only wrapped in the
+  source are one paragraph, list item or quote again. Each line stood as a paragraph of its own.
+- The documentation about SSH says what the SSH login does: a registered key opens a shell. It
+  described passwords, `ssh-copy-id`, file copies and editor connections, which are refused, and an
+  address that means the reader's own computer. The "Code" menu of a project shows a member their
+  own name to sign in with, not the owner's.
 - The Hub says when the code the assistant writes is not checked: at the start (log, `manage.py check`)
   when the packages' lint rules do not load together, and in the log when a Workspace cannot run it.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per

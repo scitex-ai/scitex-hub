@@ -6,16 +6,24 @@ import io
 import json
 import re
 import shutil
+import subprocess
+import sys
+import types
 import uuid
 import zipfile
 
 import pytest
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.template.loader import render_to_string
 from django.test import Client
+from django.utils import translation
 
 from apps.infra.project_app.models import Project, ProjectMembership
-from apps.infra.project_app.services import guest_access, project_archive
+from apps.infra.project_app.services import (
+    guest_access,
+    project_archive,
+)
 from apps.infra.project_app.services.filesystem.paths import get_user_base_path
 from apps.infra.project_app.views.projects import archive
 
@@ -303,3 +311,154 @@ def test_a_project_one_may_only_read_takes_no_paper(private):
     answer = client.get(f"/new/bring/?project={private.owner.username}/p")
     # Assert
     assert answer["Location"].startswith("/new/")
+
+
+@pytest.mark.parametrize("page", ["/new/", "/{owner}/p/upload/"])
+def test_what_a_word_file_can_do_is_said_before_it_is_chosen(private, page):
+    # Arrange
+    client = private.person("owner")
+    address = page.format(owner=private.owner.username)
+    # Act
+    text = client.get(address).content.decode()
+    # Assert
+    assert ("data-which-files" in text, "Word file" in text) == (True, True)
+
+
+def test_the_page_where_files_are_chosen_has_a_way_to_writer(private):
+    # Arrange
+    name = private.owner.username
+    # Act
+    page = private.person("owner").get(f"/{name}/p/upload/").content.decode()
+    # Assert
+    assert f'href="/apps/writer/?project={name}/p"' in page
+
+
+@pytest.mark.parametrize("view", ["", "?view=repository", "data/?view=repository"])
+@pytest.mark.parametrize("who, said", [("owner", True), ("member", False)])
+def test_the_projects_page_says_that_one_can_write_a_paper(private, view, who, said):
+    # Arrange
+    client = private.person(who)
+    # Act
+    page = client.get(f"/{private.owner.username}/p/{view}").content.decode()
+    # Assert
+    assert ("data-write-a-paper" in page) is said
+
+
+class _Writer:
+    """A module in the place of the installed Writer's import."""
+
+    def __init__(self, **names):
+        self.module = types.ModuleType("scitex_writer.migration")
+        vars(self.module).update(names)
+
+    def __enter__(self):
+        self.before = sys.modules.get(self.module.__name__)
+        sys.modules[self.module.__name__] = self.module
+
+    def __exit__(self, *_):
+        sys.modules.pop(self.module.__name__)
+        if self.before is not None:
+            sys.modules[self.module.__name__] = self.before
+
+
+@pytest.mark.parametrize(
+    "names, words",
+    [
+        ({}, ["Word files cannot be read in yet", "LaTeX files and a ZIP cannot"]),
+        (
+            {"PAPER_SUFFIXES": (".zip",)},
+            ["Word files cannot be read in yet", "from a ZIP file"],
+        ),
+        (
+            {"PAPER_SUFFIXES": (".zip", ".docx")},
+            ["Writer can take over a Word file", "from a ZIP file"],
+        ),
+    ],
+)
+def test_the_sentence_follows_the_installed_writer(names, words):
+    # Arrange
+    name = "project_app/projects/create_partials/which_files_become_a_paper.html"
+    # Act
+    with _Writer(**names), translation.override("en"):
+        text = render_to_string(name)
+    # Assert
+    assert [word in text for word in words] == [True, True]
+
+
+def test_the_import_is_offered_as_soon_as_writer_has_it(private):
+    # Arrange
+    client = private.person("owner")
+    # Act
+    with _Writer(PAPER_SUFFIXES=(".docx",)):
+        page = client.get(f"/{private.owner.username}/p/upload/").content.decode()
+    # Assert
+    assert "Take over this manuscript" in page
+
+
+# --- keeping a version -----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "message, words",
+    [("", "Write a commit message first."), ("mine", "No changes are staged.")],
+)
+def test_what_is_missing_for_a_version_is_said(private, message, words):
+    # Arrange
+    folder = private.root
+    subprocess.run(["git", "init", "-q"], cwd=folder, check=True, capture_output=True)
+    # Act
+    answer = private.person("owner").post(
+        f"/{private.owner.username}/p/api/git/commit/",
+        json.dumps({"message": message}),
+        content_type="application/json",
+    )
+    # Assert
+    assert (answer.status_code, words in answer.json()["error"]) == (400, True)
+
+
+# --- the address of a file without "blob" --------------------------------------
+
+
+@pytest.mark.parametrize("who", ["owner", "member", "guest"])
+@pytest.mark.parametrize("end", ["", "/"])
+def test_a_files_plain_address_leads_to_the_file(private, who, end):
+    # Arrange
+    start = f"/{private.owner.username}/p"
+    # Act
+    answer = private.person(who).get(f"{start}/data/sample.csv{end}", follow=True)
+    # Assert
+    assert (answer.status_code, answer.redirect_chain[-1][0]) == (
+        200,
+        f"{start}/blob/data/sample.csv",
+    )
+
+
+def test_a_visitor_reads_a_file_of_a_public_project_at_its_plain_address(public):
+    # Arrange
+    start = f"/{public.owner.username}/p"
+    # Act
+    answer = public.person("visitor").get(f"{start}/data/sample.csv/")
+    # Assert
+    assert answer["Location"] == f"{start}/blob/data/sample.csv"
+
+
+@pytest.mark.parametrize(
+    "name", ["data/none.csv/", "data/sample.csv/more/", ".git/config/"]
+)
+def test_what_is_not_there_is_not_found(private, name):
+    # Arrange
+    (private.root / ".git").mkdir()
+    (private.root / ".git/config").write_text("[core]")
+    # Act
+    answer = private.person("owner").get(f"/{private.owner.username}/p/{name}")
+    # Assert
+    assert answer.status_code == 404
+
+
+def test_somebody_else_does_not_reach_a_private_file_that_way(private):
+    # Arrange
+    address = f"/{private.owner.username}/p/data/sample.csv/"
+    # Act
+    answer = private.person("stranger").get(address)
+    # Assert
+    assert "blob" not in answer.get("Location", "")

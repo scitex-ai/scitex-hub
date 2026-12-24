@@ -69,6 +69,9 @@ class ActionContext:
     #: What a question to an AI with a small limit asks for and what was done
     #: (``small_tools.request.SmallTurn``); None = any other AI.
     small: Any = None
+    #: The same for any other AI: the message's words and files, for the whole steps
+    #: it may call (``tool_search``). The AI words the answer itself.
+    asked: Any = None
 
     @property
     def project_ref(self) -> str:
@@ -98,6 +101,9 @@ class ActionResult:
     result_chars: int | None = None
     #: Pictures of the project the step made, shown under its tag.
     pictures: tuple = ()
+    #: Shown to the user after the answer, and not told to the model: what holds
+    #: the user's own material that this AI may not receive (``small_tools``).
+    for_user: str = ""
 
     @property
     def ok(self) -> bool:
@@ -232,9 +238,17 @@ class AssistantAction:
     #: offered by relevance within the destination's budget (:mod:`.tool_budget`),
     #: unlike the page's own actions.
     container: bool = False
+    #: What it is about, needs, makes, changes and costs (``hub_api.tool_facts``);
+    #: None = derived from the operation or the name.
+    facts: Any = None
+    #: The definition sent, where it must be the same on every page
+    #: (``tool_search``); None = made of the fields above.
+    definition: dict | None = None
 
     def tool(self) -> dict:
         """The OpenAI-style tool definition the model sees."""
+        if self.definition is not None:
+            return self.definition
         return {
             "type": "function",
             "function": {

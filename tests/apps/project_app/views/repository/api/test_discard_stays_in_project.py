@@ -84,3 +84,80 @@ def test_a_new_file_folder_or_link_is_discarded(lab):
     left = [p.name for p in repo.iterdir() if p.name in NEW]
     kept = (beside / "kept.txt").exists()
     assert (answers, left, kept) == ([True] * 3, [], True)
+
+
+def _git(repo, *args):
+    who = ["-c", "user.name=O", "-c", "user.email=o@example.org"]
+    subprocess.run(["git", *who, *args], cwd=repo, check=True, capture_output=True)
+
+
+@pytest.fixture
+def with_work(lab):
+    """A commit, and work on top of it that is not saved anywhere else."""
+    owner, repo, _ = lab
+    (repo / "a.txt").write_text("saved")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "first")
+    (repo / "a.txt").write_text("my work")
+    (repo / "new.txt").write_text("my new file")
+    return owner, repo
+
+
+def _busy(repo):
+    (repo / ".git/index.lock").write_text("")
+
+
+def _damaged_index(repo):
+    (repo / ".git/index").write_text("nonsense")
+
+
+def _damaged_head(repo):
+    (repo / ".git/HEAD").write_text("ref: refs/heads/nowhere\n")
+
+
+def _unreadable_settings(repo):
+    (repo / ".git/config").write_text("[core\n")
+
+
+def _no_repository(repo):
+    (repo / ".git").rename(repo.parent / "moved-away")
+
+
+@pytest.mark.parametrize("name", ["a.txt", "new.txt"])
+@pytest.mark.parametrize(
+    "trouble",
+    [_busy, _damaged_index, _damaged_head, _unreadable_settings, _no_repository],
+    ids=lambda f: f.__name__.strip("_"),
+)
+def test_when_git_fails_nothing_is_deleted_and_the_answer_says_so(
+    with_work, trouble, name
+):
+    """Every failure once meant "a new file", and the file was deleted."""
+    # Arrange
+    owner, repo = with_work
+    before = (repo / name).read_text()
+    trouble(repo)
+    # Act
+    answer = _discard(owner, name)
+    # Assert
+    file = repo / name
+    kept = file.read_text() if file.exists() else "deleted"
+    assert (kept, answer["success"], bool(answer.get("error"))) == (before, False, True)
+
+
+def test_a_changed_file_comes_back_as_it_was_saved(with_work):
+    # Arrange
+    owner, repo = with_work
+    # Act
+    answer = _discard(owner, "a.txt")
+    # Assert
+    assert (answer["success"], (repo / "a.txt").read_text()) == (True, "saved")
+
+
+def test_a_new_file_beside_saved_ones_is_discarded(with_work):
+    # Arrange
+    owner, repo = with_work
+    # Act
+    answer = _discard(owner, "new.txt")
+    # Assert
+    assert (answer["success"], (repo / "new.txt").exists()) == (True, False)

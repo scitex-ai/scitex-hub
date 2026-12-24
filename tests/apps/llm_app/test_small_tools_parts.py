@@ -9,9 +9,11 @@ from django.utils import translation
 from apps.infra.llm_app.assistant.small_tools import (
     clip,
     kept_back,
+    origin_words,
     request,
     results_paragraph,
     typed_data,
+    undo,
     words,
 )
 from apps.infra.llm_app.assistant.small_tools.english import word_for
@@ -21,6 +23,7 @@ RESULT = {
     "table": "times.csv",
     "value": "反応時間",
     "paired": False,
+    "difference": 70.2,
     "groups": [{"id": "g1", "name": "統制"}, {"id": "g2", "name": "睡眠不足"}],
     "test": {"name": "Welch's t-test", "symbol": "t", "effect_name": "Cohen's d"},
 }
@@ -103,12 +106,12 @@ def test_the_paragraph_is_made_of_registered_numbers():
     # Act
     text, _used = results_paragraph.paragraph("times", RESULT, CLAIMS, WORDS)
     # Assert
-    assert text == (
-        "Reaction time was compared between the groups control ($n = 20$, "
-        "$M = 518.9$, $SD = 52.1$) and sleep-deprived ($n = 20$, $M = 589.1$, "
-        "$SD = 63.3$) with Welch's t-test. The mean of sleep-deprived was 70.2 "
+    assert results_paragraph.as_read(text, CLAIMS) == (
+        "Reaction time was compared between the groups control ($n$ = 20, "
+        "$M$ = 518.9, $SD$ = 52.1) and sleep-deprived ($n$ = 20, $M$ = 589.1, "
+        "$SD$ = 63.3) with Welch's t-test. The mean of sleep-deprived was 70.2 "
         "higher than that of control, a statistically significant difference "
-        "($t(36.66) = 3.83$, $p < .001$, $d = 1.21$)."
+        "($t$(36.66) = 3.83, $p$ < .001, $d$ = 1.21)."
     )
 
 
@@ -173,6 +176,74 @@ def test_taking_the_paragraph_out_leaves_the_authors_text():
     assert after.split() == section.split()
 
 
+@pytest.mark.parametrize(
+    ("message", "asked"),
+    [
+        ("やっぱり戻して", True),
+        ("元に戻して", True),
+        ("put it back", True),
+        ("さっきのファイルを戻して", False),
+        ("結果を論文に書いて", False),
+    ],
+)
+def test_a_wish_to_have_it_back_is_understood(message, asked):
+    # Arrange
+    # Act
+    found = undo.asked_for(message)
+    # Assert
+    assert found is asked
+
+
+def test_a_removed_paragraph_comes_back_and_the_authors_text_stays():
+    # Arrange
+    section = "\\section{Results}\n\nMine.\n\n%%%% EOF\n"
+    whole = results_paragraph.with_block(
+        section, "t", results_paragraph.block("t", "Ours.", ["t_p"])
+    )
+    kept = results_paragraph.blocks(whole)
+    since = results_paragraph.without_block(whole, "t").replace("Mine.", "Mine, longer.")
+    # Act
+    back = undo.as_before(since, kept)
+    # Assert
+    assert ("Ours." in back, "Mine, longer." in back, back.count("% >>>")) == (
+        True,
+        True,
+        1,
+    )
+
+
+def test_undoing_the_first_paragraph_takes_it_out():
+    # Arrange
+    whole = results_paragraph.with_block(
+        "\\section{Results}\n", "t", results_paragraph.block("t", "Ours.")
+    )
+    # Act
+    back = undo.as_before(whole, {})
+    # Assert
+    assert "Ours." not in back
+
+
+def test_an_answer_does_not_claim_a_change_that_did_not_happen():
+    # Arrange
+    done = {
+        "file": "results.tex",
+        "text": "The same.",
+        "values": [],
+        "language": "en",
+        "changed": False,
+        "asked_language": "ja",
+    }
+    # Act
+    with translation.override("ja"):
+        said = words.written(done, str)
+    # Assert
+    assert (
+        said.startswith("このサイトでは、まだ論文を日本語で組めません。"),
+        "何も変えていません" in said,
+        "書きました" in said,
+    ) == (True, True, False)
+
+
 def test_typed_groups_are_read_digit_by_digit():
     # Arrange
     message = "反応時間(ms)。統制 20人: 562 568 419 睡眠不足 20人: 588 685 675 で比べて"
@@ -213,6 +284,21 @@ def test_the_pane_writes_attached_files_as_the_server_reads_them():
     written = (Path(__file__).parents[3] / source).read_text(encoding="utf-8")
     # Assert
     assert clip.HEAD.strip() in written
+
+
+@pytest.mark.parametrize(
+    ("second", "name"), [("a,1\n", "hannou.csv"), ("a,2\n", "hannou_1.csv")]
+)
+def test_the_same_file_added_again_keeps_its_name(tmp_path, second, name):
+    # Arrange: the upload of the second one is called hannou_1.csv.
+    (tmp_path / "hannou.csv").write_text("a,1\n")
+    (tmp_path / "hannou_1.csv").write_text(second)
+    folder = tmp_path / "data"
+    folder.mkdir()
+    # Act
+    target, _there = clip._free_name(folder, tmp_path / "hannou_1.csv")
+    # Assert
+    assert target.name == name
 
 
 def test_the_persons_words_and_the_paths_are_told_apart():
@@ -282,13 +368,37 @@ def test_the_origin_names_file_script_and_check():
     answer = {"known": True, "matches": [_match()]}
     # Act
     with translation.override("en"):
-        text = words.origin_of("589.1", answer)
+        text = origin_words.origin_of("589.1", answer)
     # Assert
     assert text.replace("\\", "") == (
-        "589.1 is registered from the file results/times.json (/groups/1/mean). It "
-        "was calculated by the script scripts/compare_groups.py. Record of the run: "
-        "2026Y_x. In your text it stands at results.tex:7. Checked now: the number "
-        "agrees with that file."
+        "589.1 is registered from the file results/times.json. Checked now: it "
+        "agrees with the calculated result.\n\nFor checking:\n"
+        "- results file: results/times.json (/groups/1/mean)\n"
+        "- script: scripts/compare_groups.py\n- record: 2026Y_x\n"
+        "- in your text: results.tex:7"
+    )
+
+
+def test_the_origin_says_first_what_the_number_is():
+    # Arrange: a run at 16:28 UTC is 1:28 of the next day for her.
+    match = _match(run="2026Y-12M-24D-16h28m26s_G2HY")
+    groups = [{"name": "control", "n": 20}, {"name": "sleep_loss", "n": 20}]
+    result = {"table": "data/hannou.csv", "value": "rt_ms", "groups": groups}
+    # Act
+    with translation.override("ja"):
+        text = origin_words.origin_of(
+            "589.1",
+            {"known": True, "matches": [match]},
+            results=[{"name": "times", "result": result}],
+            zone="Asia/Tokyo",
+            paper="/apps/live-paper/?project=a%2Fb",
+        ).replace("\\", "")
+    # Assert
+    assert (text.splitlines()[0], "- 計算した日時: 2026-12-25 01:28" in text) == (
+        "589.1 は、あなたの表 hannou.csv の「sleep_loss」20 行の「rt_ms」の平均です。いま"
+        "確かめたところ、計算結果と一致しています。[論文の中で見る]"
+        "(/apps/live-paper/?project=a%2Fb#claim-times_g2_mean)。",
+        True,
     )
 
 
@@ -298,13 +408,13 @@ def test_a_wrong_number_is_said_to_be_registered_and_wrong():
     wrong = _match(state="not_supported", source=source)
     # Act
     with translation.override("en"):
-        text = words.origin_of("589.1", {"known": True, "matches": [wrong]})
+        text = origin_words.origin_of("589.1", {"known": True, "matches": [wrong]})
     # Assert
     assert (
         "registered from the file" in text,
-        "does not match" in text,
-        "The file says 554.0" in text,
-        "agrees" in text,
+        "does not agree" in text,
+        "The result says 554.0" in text,
+        "it agrees" in text,
     ) == (True, True, True, False)
 
 
@@ -313,7 +423,7 @@ def test_a_number_registered_twice_lists_both():
     answer = {"known": True, "matches": [_match(), _match(claim_id="other")]}
     # Act
     with translation.override("en"):
-        text = words.origin_of("20", answer)
+        text = origin_words.origin_of("20", answer)
     # Assert
     assert text.count("- 20 is registered from") == 2
 
@@ -323,7 +433,7 @@ def test_an_unknown_number_gets_one_sentence_and_nothing_else():
     answer = {"known": False, "matches": []}
     # Act
     with translation.override("ja"):
-        text = words.origin_of("589.1", answer)
+        text = origin_words.origin_of("589.1", answer)
     # Assert
     assert text == "589.1 がどこから来たかは分かりません。"
 
@@ -369,7 +479,7 @@ def test_a_compile_with_its_pdf_is_done():
 def test_the_two_movable_parts_know_nothing_of_the_hub():
     # Arrange
     folder = Path(results_paragraph.__file__).parent
-    parts = [folder / "results_paragraph.py", folder / "payload/compare_groups.py"]
+    parts = [folder / "results_paragraph.py", *(folder / "payload").glob("*.py")]
     # Act
     text = json.dumps([p.read_text(encoding="utf-8") for p in parts])
     # Assert

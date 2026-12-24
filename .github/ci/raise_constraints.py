@@ -37,7 +37,6 @@ _LATER_LAYER = (
 NOT_FOLLOWED = {
     "scitex": _LATER_LAYER,
     "scitex-io": _LATER_LAYER,
-    "scitex-stats": _LATER_LAYER,
     "scitex-plt": _LATER_LAYER,
     "scitex-linter": _LATER_LAYER,
     "scitex-ui": _LATER_LAYER,

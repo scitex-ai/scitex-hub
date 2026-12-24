@@ -125,6 +125,7 @@ def _collect_services(status_data):
     except Exception as e:  # the database may be the thing that is down
         logger.warning("Public status: uptime history unavailable: %s", e)
         site_days, site_pct = ["unknown"] * UPTIME_DAYS, None
+    measured = sum(day != "unknown" for day in site_days)
     for svc in services:
         today = svc["status"]
         if svc["name"] == "Web Application":
@@ -133,6 +134,7 @@ def _collect_services(status_data):
                 days[-1] = today
             svc["uptime_days"] = days
             svc["uptime_pct"] = site_pct
+            svc["uptime_measured_days"] = measured
         else:
             svc["uptime_days"] = ["unknown"] * (UPTIME_DAYS - 1) + [today]
             svc["uptime_pct"] = None

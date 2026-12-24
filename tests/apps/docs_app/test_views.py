@@ -91,7 +91,7 @@ def test_the_api_page_holds_the_steps_with_this_site_s_mcp_address():
     html = client.get("/apps/docs/content/web-api/").content.decode()
     # Assert
     assert (
-        "http://testserver/api/v1/mcp" in html,
+        "http://testserver/api/v1/mcp/few" in html,
         "data-getting-started" in html,
         "This page has moved" in html,
     ) == (True, True, False)
@@ -159,3 +159,12 @@ def test_the_menu_says_which_old_links_the_api_page_opens():
     item = html.split('data-doc-slug="web-api"')[1].split(">")[0]
     # Assert
     assert [slug for slug in OLD_PAGES if slug not in item] == []
+
+
+def test_the_overview_begins_with_the_way_of_a_researcher():
+    # Arrange
+    html = render_to_string(OVERVIEW_TEMPLATE, build_page_context("overview"))
+    # Act
+    order = [html.index(part) for part in ('id="start-here"', "data-interface-arch")]
+    # Assert
+    assert order == sorted(order)

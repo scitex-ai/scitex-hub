@@ -64,7 +64,8 @@ def serialize(user) -> dict:
         "max_cap_usd": str(terms.max_cap_usd),
         # Metered API usage beyond the balance this month (UTC).
         "overage_usd": str(overage.quantize(Decimal("0.000001"))),
-        "cap_reached": overage >= cap,
+        # A prepaid plan stops at its balance; this cap stops nothing there.
+        "cap_reached": spend_cap.cap_reached(user),
         # Whether usage past the balance is billed up to the cap ("metered"),
         # or the account stops at a zero balance (prepaid).
         "overage_metered": plan.overage_metered(user),

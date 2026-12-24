@@ -9,7 +9,10 @@ sees what the whole conversation needs. ``mood`` is how it answers:
 * ``"plain"``: a harmless sentence;
 * ``"words"``: it says it did the work and calls nothing;
 * ``"empty"``: an empty answer; ``"cut"``: only thinking, stopped at the limit;
-* ``"down"``: 429 with an hour to wait.
+* ``"down"``: 429 with an hour to wait;
+* ``"busy"``: 429 with one second to wait, once, then as ``"plain"``;
+* ``"toolish"``: it calls a tool nobody offered, which the provider refuses
+  (Groq's ``tool_use_failed``), once, then as ``"plain"``.
 """
 
 from __future__ import annotations
@@ -39,6 +42,14 @@ class SmallModel:
         asked = cost + body["max_tokens"]
         self.requests.append(body)
         self.costs.append(cost)
+        first = len(self.requests) == 1
+        if self.mood == "busy" and first:
+            message = "Rate limit reached. Please try again in 1s."
+            error = {"message": message, "code": "rate_limit_exceeded"}
+            return 429, {"error": error}
+        if self.mood == "toolish" and first:
+            message = "Tool choice is none, but model called a tool"
+            return 400, {"error": {"message": message, "code": "tool_use_failed"}}
         if self.mood == "down" or self.used + asked > LIMIT:
             message = (
                 f"Rate limit reached: Limit {LIMIT}, Used {self.used}, Requested "
@@ -50,7 +61,7 @@ class SmallModel:
         message, finish = {"role": "assistant", "content": ""}, "stop"
         if self.mood == "words":
             message["content"] = CLAIM
-        elif self.mood == "plain":
+        elif self.mood in ("plain", "busy", "toolish"):
             message["content"] = "まず、平均とばらつきの本から始めるといいです。"
         elif self.mood == "cut":
             finish = "length"
@@ -92,7 +103,25 @@ class SmallModel:
 
             def do_POST(self):
                 size = int(self.headers["Content-Length"])
-                self._send(*model.answer(json.loads(self.rfile.read(size))))
+                body = json.loads(self.rfile.read(size))
+                status, answer = model.answer(body)
+                if status == 200 and body.get("stream"):
+                    self._stream(answer["choices"][0])
+                else:
+                    self._send(status, answer)
+
+            def _stream(self, choice: dict):
+                said = {"content": choice["message"].get("content") or ""}
+                events = [
+                    {"choices": [{"delta": said}]},
+                    {"choices": [{"delta": {}, "finish_reason": choice["finish_reason"]}]},
+                ]
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                for event in events:
+                    self.wfile.write(f"data: {json.dumps(event)}\n\n".encode())
+                self.wfile.write(b"data: [DONE]\n\n")
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.thread = Thread(target=self.server.serve_forever, daemon=True)

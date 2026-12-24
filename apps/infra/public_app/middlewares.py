@@ -33,15 +33,27 @@ class EnglishDefaultLanguageMiddleware:
     """Pin to the deployment's default language until the user picks one.
 
     The default is English unless the deployment sets
-    ``SCITEX_HUB_DEFAULT_LANGUAGE`` (a Japanese deployment: "ja"). The
+    ``SCITEX_HUB_DEFAULT_LANGUAGE`` (a Japanese deployment: "ja"). A
     browser's Accept-Language is never used; the footer's explicit choice
-    (the ``django_language`` cookie) always wins.
+    (the ``django_language`` cookie) always wins. Only a program that calls the
+    API gets the language it asks for.
     """
 
     def __init__(self, get_response):
         self.get_response = get_response
 
+    @staticmethod
+    def _is_outside_call(request: HttpRequest) -> bool:
+        """A program that calls the API, not a page of this site that does."""
+        return request.path.startswith("/api/v1/") and (
+            request.headers.get("Sec-Fetch-Site") != "same-origin"
+        )
+
     def __call__(self, request: HttpRequest) -> HttpResponse:
+        if self._is_outside_call(request):
+            # It says what it wants in Accept-Language and has no page to choose
+            # on. Without the header: English, whatever the deployment's pages are.
+            return self.get_response(request)
         chosen = request.COOKIES.get(LANGUAGE_COOKIE)
         if not chosen:
             # No explicit choice: replace the browser preference with the

@@ -279,7 +279,7 @@ def project_file_view(request, username, slug, file_path):
 
                         file_html = render_user_markdown(
                             file_content,
-                            extensions=["fenced_code", "tables", "nl2br", "codehilite"],
+                            extensions=["fenced_code", "tables", "codehilite"],
                         )
                         render_type = "markdown"
                     elif language:

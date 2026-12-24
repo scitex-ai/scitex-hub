@@ -46,3 +46,12 @@ as a Django message, or as the SDK's `host.<code>` problem.
 | Failed API keys per IP | 30 per 15 min (`SCITEX_HUB_RATE_FAILED_KEY_*`) | `accounts_app/auth.resolve_api_key` |
 | Signup verification resends | 3 per address per hour (`SCITEX_HUB_RATE_SIGNUP_RESENDS`) | `pending_signup.consume_resend_budget` |
 | OTP attempts | 5 per code | `auth_app/models.py` |
+
+The monthly limit itself has a switch, `SCITEX_HUB_SPEND_CONTROLS_MODE`: `enforce`
+(also when it is not set) refuses and stops; `shadow` computes, alerts and logs
+(`spend[shadow]: would refuse ...`) but never refuses. It is read at start, so a
+change needs a restart of the web, worker and beat containers, and `shadow` is the
+way back. Administrators of the site (`is_staff`, `is_superuser`) and the accounts in
+`SCITEX_HUB_SPEND_NEVER_STOPPED_ACCOUNTS` (exact usernames, comma-separated, empty by
+default, read at start) are counted and never stopped. The quotas in the table above
+are enforced in both modes.

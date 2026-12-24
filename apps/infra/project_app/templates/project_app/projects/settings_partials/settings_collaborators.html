@@ -4,6 +4,7 @@
     <div class="settings-section-header">
         <h2 class="settings-title">{% trans "Manage access" %}</h2>
         <p class="settings-description">{% trans "Control who has access to this repository" %}</p>
+        {% include 'project_app/projects/settings_partials/_who_is_who.html' %}
     </div>
     {# Pending Invitations #}
     {% if project.invitations.all %}

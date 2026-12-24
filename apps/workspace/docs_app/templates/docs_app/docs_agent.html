@@ -27,8 +27,10 @@
                 <i class="fas fa-users"></i> Supported Agents
             </h2>
             <p>
-                Three AI coding agents are supported out of the box.
-                All are installed automatically on first terminal login.
+                Three AI coding agents work in the terminal. None is installed for you:
+                install the one you want with <code>npm install -g</code>, for example
+                <code>npm install -g @anthropic-ai/claude-code</code>, after
+                <code>nvm install --lts</code> where Node.js is missing.
             </p>
             <table class="table table-bordered mt-3">
                 <thead class="table-dark">
@@ -82,8 +84,7 @@
                 <i class="fas fa-download"></i> Agent Sources
             </h2>
             <p>
-                Agents are installed as global npm packages inside the Apptainer container.
-                Installation happens automatically on first login via <code>.bashrc</code>.
+                What you install with <code>npm install -g</code> lies in your home.
             </p>
             <div class="card mt-3">
                 <div class="card-header">
@@ -97,30 +98,6 @@
     codex                 # @openai/codex
     gemini                # @google/gemini-cli
     agents                # agents CLI (ywatanabe1989/agents fork)</code></pre>
-                </div>
-            </div>
-            <div class="card mt-3">
-                <div class="card-header">
-                    <strong>Auto-Install Mechanism</strong>
-                </div>
-                <div class="card-body">
-                    <p>
-                        On first login, <code>.bashrc</code> checks if <code>claude</code>
-                        is available. If not:
-                    </p>
-                    <ol>
-                        <li>Installs nvm + Node.js 20 LTS</li>
-                        <li>
-                            Sets npm global prefix to <code>~/.npm-global</code>
-                        </li>
-                        <li>
-                            Runs <code>npm install -g</code> for all four packages
-                        </li>
-                        <li>
-                            Creates <code>~/.ai-cli-installed</code> sentinel
-                        </li>
-                    </ol>
-                    <p class="text-muted small mt-2">Subsequent logins skip installation entirely.</p>
                 </div>
             </div>
         </section>

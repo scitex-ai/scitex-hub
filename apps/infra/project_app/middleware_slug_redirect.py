@@ -33,19 +33,17 @@ def renamed_location(request) -> str | None:
     # a username: its 404s are not old project URLs and must not touch the DB.
     if match["owner"] in RESERVED_PATHS:
         return None
-    from django.contrib.auth.models import User
-
     from .models import Project, ProjectSlugHistory
+    from .utils.project_lookup import project_at
 
-    owner = User.objects.filter(username=match["owner"]).first()
-    if owner is None:
+    if project_at(Project.objects.all(), match["owner"], match["slug"]) is not None:
         return None
-    if Project.objects.filter(owner=owner, slug=match["slug"]).exists():
-        return None
+    history = ProjectSlugHistory.objects.select_related("project__owner").filter(
+        old_slug=match["slug"]
+    )
     row = (
-        ProjectSlugHistory.objects.select_related("project__owner")
-        .filter(owner=owner, old_slug=match["slug"])
-        .first()
+        history.filter(owner__username=match["owner"]).first()
+        or history.filter(project__org_owner__slug=match["owner"]).first()
     )
     if row is None or not row.project.can_view(getattr(request, "user", None)):
         return None

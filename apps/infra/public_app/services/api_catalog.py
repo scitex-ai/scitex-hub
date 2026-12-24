@@ -44,13 +44,32 @@ def base_url() -> str:
     return str(getattr(settings, "SITE_URL", "") or "").rstrip("/")
 
 
+def _with_facts(document: dict, sources: list) -> dict:
+    """*document* with what each operation is about, needs, makes, changes and
+    costs (:mod:`apps.infra.hub_api.tool_facts`), and what the words mean."""
+    from scitex_sdk.app.api_ops import operations
+
+    from apps.infra.hub_api import tool_facts
+
+    facts = {
+        op.operation_id: tool_facts.of_operation(op).as_dict()
+        for _distribution, plugin in sources
+        for op in operations(plugin)
+    }
+    for section in document["packages"]:
+        for entry in section["operations"]:
+            entry["facts"] = facts[entry["operation_id"]]
+    return {**document, "fact_words": dict(tool_facts.WORDS)}
+
+
 def _everything() -> dict:
     """The SDK catalogue of all this Hub serves (cached per process)."""
     base = base_url()
     if base not in _CATALOGS:
         from scitex_sdk.app.api_catalog import build_catalog
 
-        _CATALOGS[base] = build_catalog(_sources(), base_url=base)
+        sources = _sources()
+        _CATALOGS[base] = _with_facts(build_catalog(sources, base_url=base), sources)
     return _CATALOGS[base]
 
 

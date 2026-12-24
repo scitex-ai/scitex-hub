@@ -1,6 +1,6 @@
 {% extends 'global_base.html' %}
 
-{% load static i18n %}
+{% load static i18n plan_facts %}
 
 {% block title %}{% trans "API Keys - Settings - SciTeX Hub" %}{% endblock %}
 {% block extra_css %}
@@ -120,6 +120,7 @@
                                         {% endfor %}
                                     </div>
                                 </fieldset>
+                                {% calls_use_credit as calls_cost %}{% if calls_cost %}<small>{{ calls_cost }}</small>{% endif %}
                                 <small>{% trans "The access of a key cannot be changed later: make a new key and delete the old one." %}</small>
                             </div>
                             <button type="submit" class="btn btn-primary">{% trans "Generate API key" %}</button>

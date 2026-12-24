@@ -87,6 +87,20 @@ def finished_api_compiles(job_id: str = "") -> list:
     return found
 
 
+def compile_port():
+    """``scitex_writer.compile``, for papers that are made in separate containers.
+
+    An older scitex-writer does not know the setting that names the containers
+    and would start the engine in this process: it is refused. 2.60.0 is the
+    first that knows it; ``compiling_for`` came with it.
+    """
+    from scitex_writer import compile as port
+
+    if not hasattr(port, "compiling_for"):
+        raise RuntimeError("compiling in containers needs scitex-writer 2.60.0")
+    return port
+
+
 class CompilerService:
     """Service for managing LaTeX manuscript compilation."""
 

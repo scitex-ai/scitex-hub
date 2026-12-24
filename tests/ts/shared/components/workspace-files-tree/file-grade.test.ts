@@ -102,7 +102,7 @@ describe("file grade menu", () => {
       "Public: any AI may receive it",
       "Public: everything inside is public",
       "Confidential: only an AI cleared for confidential material receives it",
-      "Holds confidential material",
+      "The highest grade inside is confidential. What counts is the grade of each file.",
     ]);
   });
 

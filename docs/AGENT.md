@@ -10,12 +10,14 @@
 | OpenAI Codex | `@openai/codex` | `codex` |
 | Google Gemini | `@google/gemini-cli` | `gemini` |
 
-All three are installed automatically on first terminal login via nvm + npm
-(see [HOME Directory > .bashrc](#bashrc)).
+None of them is installed for you. Install the one you want in your terminal:
+`npm install -g @anthropic-ai/claude-code`, after `nvm install --lts` where Node.js
+is missing. (A Hub of your own can bring back the installation at the first login
+with `SCITEX_HUB_TERMINAL_INSTALLS_AI_PROGRAMS=true`.)
 
 ## Agent Sources
 
-Agents are installed as global npm packages inside the Apptainer container:
+What you install with `npm install -g` lies in your home:
 
 ```
 ~/.nvm/           # Node Version Manager (v0.40.1)
@@ -26,9 +28,6 @@ Agents are installed as global npm packages inside the Apptainer container:
     gemini        # @google/gemini-cli
     agents        # agents CLI (ywatanabe1989/agents fork)
 ```
-
-Installation is one-time per user. The `.ai-cli-installed` sentinel file
-prevents re-running on subsequent logins.
 
 ## Agent Configs
 
