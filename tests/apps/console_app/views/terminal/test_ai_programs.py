@@ -8,7 +8,10 @@ import subprocess
 import pytest
 from django.contrib.auth.models import User
 
-from apps.workspace.console_app.views.terminal.ai_programs import follow_setting
+from apps.workspace.console_app.views.terminal.ai_programs import (
+    follow_setting,
+    welcome,
+)
 from apps.workspace.console_app.views.terminal.dotfiles import create_dotfiles_repo
 from apps.workspace.console_app.views.terminal.workspace import ensure_workspace_sync
 
@@ -190,3 +193,13 @@ def test_the_file_says_how_to_install_one(tmp_path):
     create_dotfiles_repo(folder, "ann")
     # Assert
     assert "npm install -g" in (folder / "README.md").read_text()
+
+
+@pytest.mark.parametrize("installs, told", [(False, False), (True, True)])
+def test_the_welcome_tells_to_start_only_what_is_there(settings, installs, told):
+    # Arrange
+    setattr(settings, SETTING, installs)
+    # Act
+    text = welcome().decode()
+    # Assert
+    assert ("Type claude" in text) is told

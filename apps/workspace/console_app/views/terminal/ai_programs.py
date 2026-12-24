@@ -80,3 +80,24 @@ def follow_setting(bashrc: Path) -> bool:
         file.write(after)
     logger.info("The install step in %s follows the setting now", bashrc)
     return True
+
+
+def welcome() -> bytes:
+    """What a new terminal shows first; names no program that is not there."""
+    if installs_by_itself():
+        lines = (
+            "1. Type claude, codex, or gemini and hit Enter",
+            "2. Subscribe to and sign in to their services",
+            "3. Ask agents anything about research, "
+            "including SciTeX usage and app creation",
+        )
+    else:
+        lines = (
+            "1. Your projects are in ~/proj",
+            "2. AI programs (claude, codex, gemini) are yours to install: "
+            "~/proj/dotfiles/README.md says how",
+        )
+    text = "\r\n\x1b[1;36m  Welcome to SciTeX Hub\x1b[0m\r\n\r\n"
+    text += "".join(f"\x1b[0;36m  {line}\x1b[0m\r\n" for line in lines)
+    hide = "To hide this message: set SCITEX_HUB_SHOW_MOTD=false in config"
+    return f"{text}\r\n\x1b[0;90m  {hide}\x1b[0m\r\n\r\n".encode()

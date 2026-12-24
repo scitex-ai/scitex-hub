@@ -199,6 +199,7 @@ def handle_spawn_shared(broker, msg: dict, client: socket.socket) -> dict:
     send_state(broker, client, shell_id, "running")
 
     # Inject cd and MOTD after shell initializes
+    from apps.workspace.console_app.views.terminal.ai_programs import welcome
     from apps.workspace.console_app.views.terminal.config import SHOW_MOTD
 
     def _inject_init():
@@ -214,22 +215,7 @@ def handle_spawn_shared(broker, msg: dict, client: socket.socket) -> dict:
         if not SHOW_MOTD:
             return
         # Send MOTD directly to client (not through shell)
-        motd = (
-            "\r\n"
-            "\x1b[1;36m  Welcome to SciTeX Hub\x1b[0m\r\n"
-            "\r\n"
-            "\x1b[0;36m  1. Type \x1b[1mclaude\x1b[0;36m, "
-            "\x1b[1mcodex\x1b[0;36m, or "
-            "\x1b[1mgemini\x1b[0;36m and hit Enter\x1b[0m\r\n"
-            "\x1b[0;36m  2. Subscribe to and sign in to "
-            "their services\x1b[0m\r\n"
-            "\x1b[0;36m  3. Ask agents anything about research, "
-            "including SciTeX usage and app creation\x1b[0m\r\n"
-            "\r\n"
-            "\x1b[0;90m  To hide this message: "
-            "set SCITEX_HUB_SHOW_MOTD=false in config\x1b[0m"
-            "\r\n\r\n"
-        ).encode()
+        motd = welcome()
         try:
             broker._send_message(
                 client,
