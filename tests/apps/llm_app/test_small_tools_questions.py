@@ -203,6 +203,7 @@ def test_rows_left_out_and_rows_with_a_remark_are_always_said():
     )
 
 
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("visibility", ["public", "private"])
 @pytest.mark.parametrize(
     "text", ["PDFにして", "2群を比べて図にして", "結果を論文に書いて"]
