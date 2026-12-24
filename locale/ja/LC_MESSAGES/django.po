@@ -19298,8 +19298,8 @@ msgid "Every number in it was calculated in this project and is registered."
 msgstr "数字はすべてこのプロジェクトで計算し、登録したものです。"
 
 #, python-format
-msgid "The paper's template is in English, so I used these words: %(words)s. Tell me if one is wrong."
-msgstr "論文のひな形が英語なので、次の言葉を使いました: %(words)s。違うものがあれば教えてください。"
+msgid "The paragraph is in English, so I used these words: %(words)s. Tell me if one is wrong."
+msgstr "段落が英語なので、次の言葉を使いました: %(words)s。違うものがあれば教えてください。"
 
 #, python-format
 msgid "These numbers of your message are not in the calculation, so I did not write them: %(numbers)s."
@@ -19484,14 +19484,14 @@ msgid ""
 "All users share this AI's limit per minute, and it is used up. Send your "
 "question again in about %(seconds)d seconds."
 msgstr ""
-"この AI には、全員で共有する 1 分あたりの上限があり、いまは使い切っています。約 "
+"この AI は混んでいます（全員で共有する 1 分あたりの上限を使い切りました）。約 "
 "%(seconds)d 秒後にもう一度送ってください。"
 
 msgid ""
 "All users share this AI's limit per minute, and it is used up. Send your "
-"question again in a minute."
+"question again a little later."
 msgstr ""
-"この AI には、全員で共有する 1 分あたりの上限があり、いまは使い切っています。1 分ほど"
+"この AI は混んでいます（全員で共有する 1 分あたりの上限を使い切りました）。少し"
 "してから、もう一度送ってください。"
 
 msgid ""
@@ -19967,3 +19967,54 @@ msgstr "すべてのツールの一覧（プログラム向け）"
 
 msgid "This address lists every tool your key may use, with its full description. That is long: an AI assistant reads all of it before your first question."
 msgstr "このアドレスは、キーで使えるすべてのツールを、説明の全文とともに返します。長いため、AI アシスタントは最初の質問の前に全部を読むことになります。"
+
+msgid "Use your names and your language"
+msgstr "呼び名と言語を変える"
+
+#, python-format
+msgid "I call “%(name)s” “%(to)s” from now on."
+msgstr "これからは「%(name)s」を「%(to)s」と書きます。"
+
+msgid "Your data file is unchanged."
+msgstr "データのファイルは変えていません。"
+
+#, python-format
+msgid "I drew the figure again: %(figure)s."
+msgstr "図も描き直しました: %(figure)s。"
+
+msgid "The figure or the paper could not be changed yet. Please ask once more."
+msgstr "図か論文は、まだ直せていません。もう一度送ってください。"
+
+#, python-format
+msgid ""
+"I did not take %(names)s: a new name may not bring a number into the paper "
+"that was not calculated."
+msgstr ""
+"%(names)s は使いませんでした。計算していない数字を論文に入れないため、数字の入った"
+"呼び名は使えません。"
+
+msgid ""
+"Which name should I change? Write the name in the table and the new one, for "
+"example: “Write rt_ms as reaction time (ms).”"
+msgstr ""
+"どの名前を変えますか？ 表にある名前と新しい名前を書いてください。例：「rt_ms は"
+"反応時間（ミリ秒）にして」"
+
+msgid "I write the paper in Japanese from now on."
+msgstr "これからは論文を日本語で書きます。"
+
+msgid "I write the paper in English from now on."
+msgstr "これからは論文を英語で書きます。"
+
+msgid "For English, write: “The paragraph in English, please.”"
+msgstr "英語にするときは「段落を英語にして」と送ってください。"
+
+msgid "For Japanese, write: “The paragraph in Japanese, please.”"
+msgstr "日本語にするときは「段落を日本語にして」と送ってください。"
+
+msgid ""
+"The paper cannot be set in Japanese on this site yet, so I changed nothing. "
+"The paragraph stays in English."
+msgstr ""
+"このサイトでは、まだ論文を日本語で組めないため、何も変えていません。段落は英語のまま"
+"です。"

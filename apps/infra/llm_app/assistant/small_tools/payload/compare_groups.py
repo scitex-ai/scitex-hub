@@ -224,6 +224,8 @@ def compare(groups, paired):
     if len(groups) == 2:
         first, second = (pd.Series(v).dropna().mean() for v in groups.values())
         result["difference"] = round(float(second - first), digits)
+        # A text says "higher" or "lower", and quotes the size.
+        result["difference_size"] = abs(result["difference"])
     return result, test
 
 
@@ -252,6 +254,14 @@ def _test_numbers(test):
     }
 
 
+def shown_name(names, name, language):
+    """The person's own name for a column or group, else the one in the table."""
+    given = names.get(name) or {}
+    if language == "ja":
+        return given.get("ja") or given.get("en") or name
+    return given.get("en") or name
+
+
 def draw(groups, test, value_label):
     """Points, box and 95 % interval of each group, with the test's p."""
     import scitex_stats as ss
@@ -277,8 +287,12 @@ def slug_of(table_path):
     return "table_" + hashlib.sha256(stem.encode()).hexdigest()[:6]
 
 
+#: Tests of ranks: a text gives the medians; the others go with the means.
+RANK_TESTS = {"mannwhitneyu", "brunner_munzel", "wilcoxon", "kruskal", "friedman"}
+
+
 def claims_of(slug, result, source):
-    """Every number a text may quote, each pointing at its place in the results."""
+    """Every number a text quotes, each pointing at its place in the results."""
     claims = []
 
     def add(name, value, pointer, context, template=None):
@@ -297,14 +311,14 @@ def claims_of(slug, result, source):
         )
 
     for index, group in enumerate(result["groups"]):
-        for key in ("n", "mean", "sd", "median"):
+        ranks = result["test"]["id"] in RANK_TESTS
+        for key in ("n", "mean", "median") if ranks else ("n", "mean", "sd"):
             context = f"{key} of {group['name']}"
             pointer = f"/groups/{index}/{key}"
             add(f"{group['id']}_{key}", group[key], pointer, context)
-    if "difference" in result:
-        add(
-            "difference", result["difference"], "/difference", "difference of the means"
-        )
+    if "difference_size" in result:
+        size = result["difference_size"]
+        add("difference", size, "/difference_size", "difference of the means")
     test = result["test"]
     add("statistic", test["statistic"], "/test/statistic", test["name"])
     if not isinstance(test["df"], list):
@@ -338,6 +352,8 @@ def main(
     value: str = "",
     paired: bool = False,
     workspace: str = "",
+    names: str = "",
+    language: str = "en",
     CONFIG=sess.INJECTED,
     plt=sess.INJECTED,
     COLORS=sess.INJECTED,
@@ -357,7 +373,11 @@ def main(
     results_path, figure_path = f"./results/{slug}.json", f"./figures/{slug}.png"
     result = {"table": table, **chosen, **result}
     sio.save(result, results_path, symlink_from_cwd=True)
-    figure = draw(groups, test, chosen["value"])
+    own = (sio.load(names) if names else {}).get("names") or {}
+    drawn = {shown_name(own, name, language): v for name, v in groups.items()}
+    if len(drawn) < len(groups):  # one name for two groups
+        drawn = groups
+    figure = draw(drawn, test, shown_name(own, chosen["value"], language))
     sio.save(figure.figure, figure_path, symlink_from_cwd=True)
     claims = claims_of(slug, result, results_path.removeprefix("./"))
     if workspace:

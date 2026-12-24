@@ -1,9 +1,11 @@
-"""The four steps a small model may ask for, each done as a whole by the server.
+"""The steps a small model may ask for, each done as a whole by the server.
 
 * ``compare_table``: test, figure, results file, registered numbers
   (scitex-stats and FigRecipe in one recorded run, :mod:`.recorded_run`);
 * ``paper_results``: a paragraph of exactly these numbers in the paper
   (scitex-writer, :mod:`.paper`), or taking it out again;
+* ``shown_names``: the person's own names for columns and groups, and the
+  language of the paper (:mod:`.names_step`);
 * ``paper_pdf``: the PDF, shown to the person;
 * ``number_origin``: where a number comes from (scitex-clew, :mod:`.origin`).
 
@@ -21,114 +23,27 @@ from __future__ import annotations
 import dataclasses
 import logging
 from pathlib import Path
-from urllib.parse import quote, urlencode
+from urllib.parse import urlencode
 
 from django.utils.translation import gettext_noop
 
-from .. import grade_gate
 from ..actions import ActionContext, ActionResult, AssistantAction
-from . import kept_back, origin, paper, recorded_run, request, words
-from .english import word_for
+from . import origin, paper, recorded_run, request, results_work, shown_names, words
+from .names_step import use_names
 from .results_paragraph import NotRegistered, WordsMissing, names_in
+from .step_base import failed as _failed
+from .step_base import kept_from_ai as _kept_back
+from .step_base import link_in as _link
+from .step_base import project_root_of as _root
+from .step_base import reads
+from .step_base import said as _said
 
 logger = logging.getLogger(__name__)
 
 APP = "SciTeX"
-SCRIPT = "compare_groups.py"
-MARK = "SCITEX_COMPARE_RESULT "
-
-
-@dataclasses.dataclass(frozen=True)
-class _Op:
-    """What the grade gate reads of an operation."""
-
-    package: str
-    verb: str
-
-
-def _root(ctx: ActionContext) -> Path | None:
-    from apps.infra.project_app.services.file_changes import project_root
-
-    root = project_root(ctx.project)
-    return Path(root) if root is not None and Path(root).is_dir() else None
-
-
-def _link(ctx: ActionContext):
-    """``path -> [path](its page)``: the file as the person can open it."""
-
-    def link(path: str) -> str:
-        owner, slug = ctx.project.owner.username, ctx.project.slug
-        return (
-            f"[{words.plain(path)}](/{quote(owner)}/{quote(slug)}/blob/{quote(path)})"
-        )
-
-    return link
-
-
-def _kept_back(ctx: ActionContext, root: Path | None, path: str) -> bool:
-    """Whether the AI of this turn may not receive what *path* holds."""
-    if root is None or not path:
-        return False
-    op = _Op("stats", "read")
-    return grade_gate.refusal(ctx, op, {"path": path}) is not None
-
-
-def _said(
-    ctx: ActionContext, kind: str, answer: str, data: dict, *, alone=False, **more
-) -> ActionResult:
-    """The step's result, and its answer for the person (*alone*: not for the AI)."""
-    shown = kept_back.signed(answer) if alone else answer
-    if ctx.small is None and ctx.asked is not None:
-        # A large AI words the reply itself, from the answer it may read.
-        if alone:
-            told = {"ok": data.get("ok", True), "note": kept_back.NOTE}
-            return ActionResult(told, for_user=shown, **more)
-        return ActionResult({**data, "answer": answer}, **more)
-    if ctx.small is not None:
-        ctx.small.say(kind, shown)
-        ctx.small.kept_back = ctx.small.kept_back or alone
-    if alone:
-        told = {"ok": data.get("ok", True), "note": kept_back.NOTE}
-    else:
-        told = {**data, "answer_shown_to_user": answer}
-    told["shown_to_user"] = True  # so the step's tag does not repeat it
-    return ActionResult(told, **more)
-
-
-def _failed(ctx: ActionContext, kind: str, answer: str, *, alone=False) -> ActionResult:
-    return _said(ctx, kind, answer, {"ok": False}, alone=alone)
 
 
 # ------------------------------------------------------------------ compare
-
-
-def _compare(ctx: ActionContext, root: Path, arguments: dict) -> tuple[str, dict]:
-    """Run the comparison: the table's path, and what the run reports."""
-    turn = ctx.small or ctx.asked or request.SmallTurn()
-    table, choices = turn.table(root, str(arguments.get("table") or ""))
-    if not table:
-        return "", {"ok": False, "reason": "table", "tables": choices}
-    store = recorded_run.project_store(ctx)
-    given = ["--table", table]
-    for name in ("group", "value"):
-        chosen = arguments.get(f"{name}_column")
-        # Only a column the person named: the AI has not seen the table.
-        if isinstance(chosen, str) and chosen.strip() and chosen in turn.message:
-            given.append(f"--{name}={chosen.strip()}")
-    if request.says_same_people(turn.message):  # changes the test: his words only
-        given.append("--paired")
-    if store is not None:
-        try:
-            workspace = paper.workspace_of(root)
-            given += ["--workspace", str(workspace.relative_to(root))]
-        except paper.CannotWrite:
-            pass  # calculated all the same; the answer says it is not registered
-    done = recorded_run.run(root, SCRIPT, given, store, mark=MARK)
-    if done.get("reason") == "no_column":
-        # The model named a column the table does not have: found from the table.
-        kept = [a for a in given if not a.startswith(("--group=", "--value="))]
-        done = recorded_run.run(root, SCRIPT, kept, store, mark=MARK)
-    return table, done
 
 
 def compare_table(ctx: ActionContext, arguments: dict) -> ActionResult:
@@ -137,7 +52,7 @@ def compare_table(ctx: ActionContext, arguments: dict) -> ActionResult:
     if root is None:
         return _failed(ctx, kind, words.no_table([]))
     try:
-        table, done = _compare(ctx, root, arguments)
+        table, done = results_work.compare(ctx, root, arguments)
     except (recorded_run.RunFailed, paper.CannotWrite, OSError):
         logger.exception("comparison failed in project %s", ctx.project_ref)
         return _failed(ctx, kind, words.failed_step())
@@ -146,10 +61,11 @@ def compare_table(ctx: ActionContext, arguments: dict) -> ActionResult:
     alone = _kept_back(ctx, root, table)
     if not done.get("ok"):
         return _failed(ctx, kind, words.cannot_compare(done, table), alone=alone)
+    named = shown_names.with_shown(shown_names.load(root), done["result"], reads())
     return _said(
         ctx,
         kind,
-        words.compared(done, _link(ctx)),
+        words.compared({**done, "result": named}, _link(ctx)),
         {"ok": True, **{k: done[k] for k in ("name", "results", "figure", "run")}},
         alone=alone,
         pictures=(done["figure"],),
@@ -183,9 +99,9 @@ def paper_results(ctx: ActionContext, arguments: dict) -> ActionResult:
             made = paper.comparisons(root)
         if not made:
             return _failed(ctx, kind, words.no_table(turn.table(root)[1]))
-        store = recorded_run.project_store(ctx)
-        given = _words(arguments, made[0]["result"], turn.message)
-        done = paper.write_results(root, store, made[0], given)
+        if language := shown_names.language_in(turn.message):
+            shown_names.store(root, shown_names.Wish(language=language))
+        done = results_work.write(ctx, root, made[0], arguments, turn.message)
     except (NotRegistered, WordsMissing):
         return _failed(ctx, kind, words.cannot_write("not_registered"))
     except paper.CannotWrite as exc:
@@ -201,26 +117,6 @@ def paper_results(ctx: ActionContext, arguments: dict) -> ActionResult:
         {"ok": True, "file": done["file"]},
         alone=_kept_back(ctx, root, made[0]["result"].get("table") or ""),
     )
-
-
-def _words(arguments: dict, result: dict, message: str) -> dict:
-    """An English word for every name of the result that needs one.
-
-    The model's, when it was given the names; else a common word this module
-    knows, else "group 1". The person reads which word stands for which name.
-    """
-    given = arguments.get("english_words")
-    pairs = {}
-    for item in given if isinstance(given, list) else []:
-        if isinstance(item, dict):
-            pairs[str(item.get("name") or "")] = str(item.get("english") or "")
-    groups = [g["name"] for g in result["groups"]]
-    for name in names_in(result):
-        if name.isascii():
-            continue
-        spare = f"group {groups.index(name) + 1}" if name in groups else "measured value"
-        pairs[name] = word_for(name, pairs.get(name, ""), message) or spare
-    return pairs
 
 
 def paper_pdf(ctx: ActionContext, arguments: dict) -> ActionResult:
@@ -307,6 +203,23 @@ def _object(**properties) -> dict:
 _TEXT = {"type": "string"}
 
 ACTIONS = {
+    request.NAMES: AssistantAction(
+        name="shown_names",
+        app=APP,
+        title=gettext_noop("Use your names and your language"),
+        description=(
+            "Shows a column or a group under the name the user wants, and writes "
+            "the paper in Japanese or English. The figure and the paragraph follow."
+        ),
+        parameters=_object(
+            names={"type": "array", "items": _object(name=_TEXT, shown=_TEXT)},
+            language={"type": "string", "enum": ["ja", "en"]},
+        ),
+        run=use_names,
+        needs_edit=True,
+        package="writer",
+        timeout_seconds=300,
+    ),
     request.COMPARE: AssistantAction(
         name="compare_table",
         app=APP,

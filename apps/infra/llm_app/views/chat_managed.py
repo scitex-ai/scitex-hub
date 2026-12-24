@@ -294,6 +294,9 @@ async def _turn_events(request, data: dict, entry):
                 entry.label,
                 request_context(data),
                 language=translation.get_language(),
+                # Told of tools it does not have, a model calls one, and its
+                # provider refuses the whole answer.
+                tools=bool(actions),
             )
         if down and not unfinished.may_go_on(ctx, actions):
             yield refusal  # only a whole step runs without the model

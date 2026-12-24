@@ -21,7 +21,7 @@ def _sentence(category: str, retry_after: float | None) -> str:
             ) % {"seconds": max(1, round(retry_after))}
         return _(
             "All users share this AI's limit per minute, and it is used up. Send "
-            "your question again in a minute."
+            "your question again a little later."
         )
     if category == "too_large":
         return _(

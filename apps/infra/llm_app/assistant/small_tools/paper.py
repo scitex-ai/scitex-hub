@@ -81,6 +81,61 @@ def workspace_of(root: Path) -> Path:
     return workspace
 
 
+#: Parts of the paper the person writes himself.
+_CHAPTERS = ("abstract", "introduction", "methods", "results", "discussion")
+_OURS = re.compile(r"% >>> results:.*?% <<< results:[^\n]*", re.DOTALL)
+_COMMAND = re.compile(r"\\[A-Za-z]+\*?(?:\[[^\]]*\])?(?:\{[^{}]*\})?")
+#: More English words than a heading or a formula has: a text.
+_A_TEXT = 8
+
+
+def can_be_japanese() -> bool:
+    from apps.infra.project_app.services.writer_workspace_layout import (
+        typesets_japanese,
+    )
+
+    return typesets_japanese()
+
+
+def has_english_text(root: Path) -> bool:
+    """Whether the person's paper already holds English text of his own: not the
+    template's stubs, not the paragraphs written here."""
+    from apps.infra.project_app.services.writer_workspace_layout import (
+        get_writer_workspace_path,
+    )
+
+    folder = (get_writer_workspace_path(root) / SECTION).parent
+    english = japanese = 0
+    for name in _CHAPTERS:
+        path = folder / f"{name}.tex"
+        try:
+            if not path.resolve().is_relative_to(root.resolve()):
+                continue
+            text = _OURS.sub("", path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            continue
+        text = re.sub(r"(?<!\\)%.*", "", text)
+        text = re.sub(r"^\s*Replace (?:this|with) .*$", "", text, flags=re.MULTILINE)
+        text = _COMMAND.sub(" ", text)
+        english += len(re.findall(r"\b[A-Za-z]{2,}\b", text))
+        japanese += len(re.findall(r"[ぁ-んァ-ヶ一-龯]", text))
+    return english >= _A_TEXT and english > japanese
+
+
+def stands(root: Path, name: str) -> bool:
+    """Whether the paragraph of the comparison *name* is in the paper now."""
+    from apps.infra.project_app.services.writer_workspace_layout import (
+        get_writer_workspace_path,
+    )
+
+    section = get_writer_workspace_path(root) / SECTION
+    try:
+        text = section.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+    return text_of.without_block(text, name) != text
+
+
 def _replace(path: Path, content: bytes) -> None:
     from apps.infra.hub_api._files import write_atomically
 
@@ -99,7 +154,35 @@ def _figure_name(folder: Path, slug: str) -> str:
     return f"{max((int(m[1]) for m in taken), default=0) + 1:02d}_{slug}"
 
 
-def _add_figure(root: Path, workspace: Path, slug: str, result: dict, words) -> str:
+#: "95 %" belongs to the method. It is marked as no result where the paper's
+#: style knows the mark, so that nobody is asked to register it.
+_CONSTANT = r"\ifdefined\noclaim\noclaim{95\%}\else 95\%\fi{}"
+
+
+def _caption(result: dict, words: dict, language: str) -> str:
+    if language == "ja":
+        measure = text_of.escaped(words.get(result.get("value") or "", "") or "値")
+        groups = text_of.escaped("、".join(words[g["name"]] for g in result["groups"]))
+        return (
+            f"\\caption{{\\textbf{{群ごとの{measure}。}}\\\\\n"
+            f"\\smallskip\n点：各群（{groups}）の個々の値。箱：中央値と四分位範囲。"
+            "黒：平均とその" + _CONSTANT + "信頼区間。\n}\n"
+        )
+    measure = words.get(result.get("value") or "", "") or "values"
+    if measure != result.get("value"):
+        measure = measure[0].upper() + measure[1:]
+    groups = text_of.escaped(", ".join(words[g["name"]] for g in result["groups"]))
+    return (
+        f"\\caption{{\\textbf{{{text_of.escaped(measure)} by group.}}\\\\\n"
+        f"\\smallskip\nPoints: single values of each group ({groups}). Box: median "
+        "and quartiles. Black: mean with its " + _CONSTANT + " confidence "
+        "interval.\n}\n"
+    )
+
+
+def _add_figure(
+    root: Path, workspace: Path, slug: str, result: dict, words, language: str
+) -> str:
     """Put the comparison's figure into the paper; its LaTeX label ("" = none)."""
     image = root / "figures" / f"{slug}.png"
     if not image.is_file() or not image.resolve().is_relative_to(root.resolve()):
@@ -108,35 +191,30 @@ def _add_figure(root: Path, workspace: Path, slug: str, result: dict, words) -> 
     folder.mkdir(parents=True, exist_ok=True)
     name = _figure_name(folder, slug)
     _replace(folder / f"{name}.png", image.read_bytes())
-    measure = text_of.escaped(words.get(result.get("value") or "", "") or "values")
-    groups = text_of.escaped(", ".join(words[g["name"]] for g in result["groups"]))
-    caption = (
-        f"\\caption{{\\textbf{{{measure[0].upper() + measure[1:]} by group.}}\\\\\n"
-        f"\\smallskip\nPoints: single values of each group ({groups}). Box: median "
-        "and quartiles. Black: mean with its 95\\% confidence interval.\n}\n"
-        f"\\label{{fig:{name}}}\n"
-    )
+    caption = f"{_caption(result, words, language)}\\label{{fig:{name}}}\n"
     _replace(folder / f"{name}.tex", caption.encode("utf-8"))
     return f"fig:{name}"
 
 
-def write_results(root: Path, store, comparison: dict, given_words: dict) -> dict:
+def write_results(
+    root: Path, store, comparison: dict, given_words: dict, language: str = "en"
+) -> dict:
     """Write the comparison's paragraph and figure into the paper's Results."""
     from apps.workspace.writer_app.services.compiler import get_paper_claims
 
     if store is None:
         raise CannotWrite("no_store")
     slug, result = comparison["name"], comparison["result"]
-    words = text_of.words_for(result, given_words)
+    words = text_of.words_for(result, given_words, language)
     workspace = workspace_of(root)
     section = workspace / SECTION
     with claims_of_project(root, store):
         paper_claims = get_paper_claims()
         claims = paper_claims.load(workspace)
         # First without the figure: a missing claim must leave no figure behind.
-        text_of.paragraph(slug, result, claims, words)
-        label = _add_figure(root, workspace, slug, result, words)
-        text, used = text_of.paragraph(slug, result, claims, words, label)
+        text_of.paragraph(slug, result, claims, words, "", language)
+        label = _add_figure(root, workspace, slug, result, words, language)
+        text, used = text_of.paragraph(slug, result, claims, words, label, language)
         block = text_of.block(slug, text, used)
         after = text_of.with_block(section.read_text(encoding="utf-8"), slug, block)
         _replace(section, after.encode("utf-8"))
@@ -144,8 +222,8 @@ def write_results(root: Path, store, comparison: dict, given_words: dict) -> dic
         _say_where(paper_claims, workspace, claims, used, line)
         paper_claims.render(str(workspace))
     return {
-        "text": text,
-        "words": {k: v for k, v in words.items() if k != v},
+        "text": text_of.as_read(text, claims),
+        "language": language,
         "file": section.relative_to(root).as_posix(),
         "values": [str(claims[c]["value"]["value"]) for c in used],
     }
@@ -170,6 +248,7 @@ def _say_where(
             "claim_id": claim_id,
             "claim_type": claims[claim_id].get("type") or "value",
             **{k: claims[claim_id][k] for k in _KEPT if claims[claim_id].get(k)},
+            "value": text_of.typeset(claims[claim_id]["value"]),
             "tex_file": SECTION,
             "line_number": line,
         }

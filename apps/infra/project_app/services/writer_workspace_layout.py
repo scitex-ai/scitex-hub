@@ -88,6 +88,20 @@ def ensure_writer_workspace_at(project_root, **options) -> Path:
     return Path(ensure_workspace(project_root, **options))
 
 
+def typesets_japanese() -> bool:
+    """Whether the installed Writer sets Japanese text (2.58 and later do).
+
+    An older one sets the paper with pdfTeX, which leaves every Japanese letter
+    out of the PDF and reports nothing.
+    """
+    from scitex_writer.workspace_layout import engine_root
+
+    try:
+        return (Path(engine_root()) / "scripts/tex/cjk.tex").is_file()
+    except (OSError, RuntimeError):
+        return False
+
+
 def is_writer_initialized(project_root) -> bool:
     """True when the Writer workspace has its manuscript directory."""
     return get_manuscript_path(project_root).exists()
