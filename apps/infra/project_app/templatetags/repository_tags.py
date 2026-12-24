@@ -8,6 +8,7 @@ from django import template
 from django.urls import reverse
 
 from apps.infra.project_app.services import project_history
+from apps.infra.project_app.services.paper_import import paper_suffixes
 
 register = template.Library()
 
@@ -24,3 +25,10 @@ def repository_of(context, project) -> dict:
         "clone": project_history.clone_addresses(project),
         "zip": None if remote else reverse("project_app:archive_zip", kwargs=address),
     }
+
+
+@register.simple_tag
+def paper_files() -> dict:
+    """What of a finished paper the installed Writer takes over."""
+    suffixes = paper_suffixes()
+    return {"word": ".docx" in suffixes, "zip": ".zip" in suffixes}

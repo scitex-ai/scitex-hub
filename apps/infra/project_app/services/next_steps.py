@@ -21,7 +21,7 @@ from django.utils.translation import gettext_lazy as _
 
 #: (key, label, icon, app path). Keys are stable for tests and JS.
 _APP_STEPS = (
-    ("open-manuscript", _("Open manuscript"), "fas fa-file-lines", "/apps/writer/"),
+    ("open-manuscript", _("Write a paper"), "fas fa-file-lines", "/apps/writer/"),
     ("make-figure", _("Make a figure"), "fas fa-chart-line", "/apps/figrecipe/"),
     (
         "live-paper",

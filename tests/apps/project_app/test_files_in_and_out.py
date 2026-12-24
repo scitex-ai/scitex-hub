@@ -6,6 +6,8 @@ import io
 import json
 import re
 import shutil
+import sys
+import types
 import uuid
 import zipfile
 
@@ -19,7 +21,6 @@ from django.utils import translation
 from apps.infra.project_app.models import Project, ProjectMembership
 from apps.infra.project_app.services import (
     guest_access,
-    paper_import,
     project_archive,
 )
 from apps.infra.project_app.services.filesystem.paths import get_user_base_path
@@ -299,7 +300,7 @@ def test_bringing_a_paper_to_a_project_adds_files_there(private):
     # Act
     answer = client.get(f"/new/bring/?project={name}/p")
     # Assert
-    assert answer["Location"] == f"/{name}/p/upload/?paper=1"
+    assert answer["Location"] == f"/{name}/p/upload/"
 
 
 def test_a_project_one_may_only_read_takes_no_paper(private):
@@ -311,51 +312,83 @@ def test_a_project_one_may_only_read_takes_no_paper(private):
     assert answer["Location"].startswith("/new/")
 
 
-def test_the_new_project_page_says_what_becomes_a_paper(private):
+@pytest.mark.parametrize("page", ["/new/", "/{owner}/p/upload/"])
+def test_what_a_word_file_can_do_is_said_before_it_is_chosen(private, page):
     # Arrange
     client = private.person("owner")
+    address = page.format(owner=private.owner.username)
     # Act
-    page = client.get("/new/").content.decode()
+    text = client.get(address).content.decode()
     # Assert
-    assert ("ZIP file" in page, "data-which-files" in page) == (True, True)
+    assert ("data-which-files" in text, "Word file" in text) == (True, True)
 
 
-@pytest.mark.parametrize("query, said", [("?paper=1", True), ("", False)])
-def test_adding_the_files_of_a_paper_says_it_again(private, query, said):
+def test_the_page_where_files_are_chosen_has_a_way_to_writer(private):
     # Arrange
-    client = private.person("owner")
+    name = private.owner.username
     # Act
-    page = client.get(f"/{private.owner.username}/p/upload/{query}").content.decode()
+    page = private.person("owner").get(f"/{name}/p/upload/").content.decode()
     # Assert
-    assert ("data-which-files" in page) is said
+    assert f'href="/apps/writer/?project={name}/p"' in page
+
+
+@pytest.mark.parametrize("view", ["", "?view=repository", "data/?view=repository"])
+@pytest.mark.parametrize("who, said", [("owner", True), ("member", False)])
+def test_the_projects_page_says_that_one_can_write_a_paper(private, view, who, said):
+    # Arrange
+    client = private.person(who)
+    # Act
+    page = client.get(f"/{private.owner.username}/p/{view}").content.decode()
+    # Assert
+    assert ("data-write-a-paper" in page) is said
+
+
+class _Writer:
+    """A module in the place of the installed Writer's import."""
+
+    def __init__(self, **names):
+        self.module = types.ModuleType("scitex_writer.migration")
+        vars(self.module).update(names)
+
+    def __enter__(self):
+        self.before = sys.modules.get(self.module.__name__)
+        sys.modules[self.module.__name__] = self.module
+
+    def __exit__(self, *_):
+        sys.modules.pop(self.module.__name__)
+        if self.before is not None:
+            sys.modules[self.module.__name__] = self.before
 
 
 @pytest.mark.parametrize(
-    "takes, words",
-    [(True, "from Overleaf"), (False, "does not make a paper of them yet")],
+    "names, words",
+    [
+        ({}, ["Word files cannot be read in yet", "LaTeX files and a ZIP cannot"]),
+        (
+            {"PAPER_SUFFIXES": (".zip",)},
+            ["Word files cannot be read in yet", "from a ZIP file"],
+        ),
+        (
+            {"PAPER_SUFFIXES": (".zip", ".docx")},
+            ["Writer can take over a Word file", "from a ZIP file"],
+        ),
+    ],
 )
-def test_the_sentence_follows_the_installed_writer(takes, words):
+def test_the_sentence_follows_the_installed_writer(names, words):
     # Arrange
     name = "project_app/projects/create_partials/which_files_become_a_paper.html"
     # Act
-    with translation.override("en"):
-        text = render_to_string(name, {"writer_takes_a_zip": takes})
+    with _Writer(**names), translation.override("en"):
+        text = render_to_string(name)
     # Assert
-    assert words in text
+    assert [word in text for word in words] == [True, True]
 
 
-@pytest.mark.parametrize(
-    "module, there",
-    [
-        ("scitex_writer.compile", True),
-        ("scitex_writer.no_such_part", False),
-        ("no_such_package.import_paper", False),
-    ],
-)
-def test_the_installed_package_is_asked(module, there):
+def test_the_import_is_offered_as_soon_as_writer_has_it(private):
     # Arrange
-    ask = paper_import.writer_takes_a_zip
+    client = private.person("owner")
     # Act
-    answer = ask(module)
+    with _Writer(PAPER_SUFFIXES=(".docx",)):
+        page = client.get(f"/{private.owner.username}/p/upload/").content.decode()
     # Assert
-    assert answer is there
+    assert "Take over this manuscript" in page

@@ -1,16 +1,17 @@
-"""Which files of a finished paper Writer turns into a paper, asked of Writer."""
+"""Which files of a finished paper Writer takes over, asked of the installed Writer.
+
+``scitex_writer.migration.PAPER_SUFFIXES`` names the endings of the files its
+import takes, ``(".zip", ".docx")`` for example. A Writer without that name
+takes over none, and the pages say so; with it they offer the import by
+themselves.
+"""
 
 from __future__ import annotations
 
-from importlib.util import find_spec
 
-#: Writer's part that takes a LaTeX paper (a ZIP) into a project.
-_IMPORT = "scitex_writer._django.handlers.paper_import"
-
-
-def writer_takes_a_zip(module: str = _IMPORT) -> bool:
-    """Whether the installed scitex-writer brings a ZIP in as a paper."""
+def paper_suffixes() -> tuple[str, ...]:
     try:
-        return find_spec(module) is not None
-    except ImportError:  # no Writer, or one without the package above it
-        return False
+        from scitex_writer.migration import PAPER_SUFFIXES
+    except ImportError:
+        return ()
+    return tuple(PAPER_SUFFIXES)

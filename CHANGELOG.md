@@ -183,9 +183,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A public project offers a visitor no tab that leads to the sign-in page: "Review" is for people with an
   account, "Settings" for those who manage the project. The marks that say which AI may receive a file are
   for the people who work in the project; to a visitor they looked like locks.
-- "Bring its files and folders with you" says which files become a paper. Today none does by itself:
-  the text is pasted into Writer, which takes over pictures and a .bib file. As soon as the installed
-  Writer can import a ZIP, the sentence says that instead.
+- Where files are chosen, the page says what becomes of a manuscript: Word files, LaTeX files and a ZIP
+  cannot be read in yet, their text can be pasted into Writer, and a button leads there. The same is said
+  beside a Word file that is there already. As soon as the installed Writer takes such files over
+  (`scitex_writer.migration.PAPER_SUFFIXES`), the import is offered instead.
+- A project's page has a button "Write a paper", also after files were added.
 - The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
   error in one line. Opening a file whose text the AI may not get is no longer shown as done.
 - The chat no longer says that a number was "confirmed" when no step read or calculated anything.

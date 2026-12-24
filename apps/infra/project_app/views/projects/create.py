@@ -33,7 +33,6 @@ from ...services.project_creation import (
 from ...services.project_readiness import is_preparing
 from ...services.project_setup_background import finish_setup
 from ...services.project_utils import set_current_project
-from ...services.paper_import import writer_takes_a_zip
 from ...services.return_to_app import (
     NEXT_PARAM,
     is_app_path,
@@ -109,7 +108,6 @@ def _render_form(request, values, status=200):
     context = {
         "template_map": get_template_map(),
         "brings_paper": brings_paper(values.get("next_url", "")),
-        "writer_takes_a_zip": writer_takes_a_zip(),
         "remote_credentials": RemoteCredential.objects.filter(
             user=request.user, is_active=True
         ).order_by("name"),
@@ -389,7 +387,6 @@ def project_create(request):
         "remote_credentials": remote_credentials,
         "next_url": next_url,
         **next_app_context(next_url),
-        "writer_takes_a_zip": writer_takes_a_zip(),
         "brings_paper": brings_paper(next_url),
     }
 
