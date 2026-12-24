@@ -249,6 +249,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The first page of the documentation begins with a researcher's way through the Hub; what is for
   programs, agents and developers comes after it.
 - The settings menu calls the billing page "Billing", as the page itself does.
+- The list of projects and the page of a project say whether it is private or public (a lock or a
+  globe beside the name).
+- Markdown files of a project read like on any other page: lines that were only wrapped in the
+  source are one paragraph, list item or quote again. Each line stood as a paragraph of its own.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
   process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.

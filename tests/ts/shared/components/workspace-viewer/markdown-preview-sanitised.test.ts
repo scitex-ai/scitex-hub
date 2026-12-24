@@ -46,4 +46,29 @@ describe("markdown preview", () => {
     // Assert
     expect(html).not.toContain("<script>");
   });
+
+  it.each([
+    ["a wrapped paragraph", "one\ntwo\n\nthree", "<p>one two</p>\n\n<p>three</p>"],
+    ["a wrapped list item", "- one\n  two", '<li class="md-list-item">one two</li>'],
+    ["a wrapped quote", "> one\n> two", '<blockquote class="md-blockquote">one two</blockquote>'],
+    ["bold text over a line end", "**one\ntwo**", "<p><strong>one two</strong></p>"],
+    ["a wanted line break", "one  \ntwo", "<p>one<br>two</p>"],
+    ["Windows line ends", "one\r\ntwo", "<p>one two</p>"],
+  ])("renders %s as one", (_name, source, expected) => {
+    // Arrange
+    const projectId = "1";
+    // Act
+    const html = renderMarkdown(source, projectId);
+    // Assert
+    expect(html).toBe(expected);
+  });
+
+  it("writes a paragraph before the table that follows it", () => {
+    // Arrange
+    const source = "one\n| a | b |\n|---|---|\n| 1 | 2 |";
+    // Act
+    const html = renderMarkdown(source, "1");
+    // Assert
+    expect(html).toMatch(/^<p>one<\/p>\n<table/);
+  });
 });

@@ -34,6 +34,7 @@ Parameters (all optional except projects):
                     {% if show_owner or project.owner_id != user.id %}<span class="ws-project-row__owner">{{ project.effective_owner_slug }} /</span>{% endif %}
                     {{ project.name }}
                 </span>
+                {% if not show_meta %}{% include 'global_base_partials/project_visibility_badge.html' %}{% endif %}
             </a>
             <div class="wft-children expanded ws-project-row__tree" role="group">
                 {% include 'global_base_partials/workspace_worktree_tree.html' %}
@@ -51,6 +52,7 @@ Parameters (all optional except projects):
                         {% if show_owner or project.owner_id != user.id %}<span class="ws-project-row__owner">{{ project.effective_owner_slug }} /</span>{% endif %}
                         {{ project.name }}
                     </span>
+                    {% if not show_meta %}{% include 'global_base_partials/project_visibility_badge.html' %}{% endif %}
                     {% if show_meta %}
                         {% if project.is_app %}
                             <span class="ws-project-row__badge" title="{% trans 'SciTeX App' %}"><i class="fas fa-puzzle-piece"></i></span>
