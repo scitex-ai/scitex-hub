@@ -34,6 +34,13 @@ _LAST = "assistant:last-project:{}"
 LAST_SECONDS = 12 * 3600
 
 
+def is_on() -> bool:
+    """``SCITEX_HUB_ASSISTANT_SMALL_TOOLS`` (default on)."""
+    from django.conf import settings
+
+    return bool(getattr(settings, "SCITEX_HUB_ASSISTANT_SMALL_TOOLS", True))
+
+
 def is_small(entry, page: str = "") -> bool:
     """Whether *entry* gets the small toolbox on *page*."""
     from django.conf import settings
@@ -41,7 +48,7 @@ def is_small(entry, page: str = "") -> bool:
     from ..app_operations import page_package
     from ..skill_budget import small_budget
 
-    if entry is None or not entry.tools or not small_budget(entry):
+    if not is_on() or entry is None or not entry.tools or not small_budget(entry):
         return False
     return page_package(page) not in settings.SCITEX_HUB_CHAT_PROJECT_API_PACKAGES
 
@@ -221,13 +228,12 @@ def recent(history, turn: SmallTurn) -> list:
     return kept[::-1]
 
 
-def rescue(ctx, actions: list):
-    """The next step the message asks for and the AI did not run: ``(step, its
-    arguments)``, or None.
+def next_step(ctx, actions: list):
+    """The next step the message clearly orders and that has not run, or None.
 
-    A small AI answers with nothing, with words only, or not at all when its
-    limit is reached. The steps find the table and the number themselves, so
-    the server can go on with what the person asked for and nothing is guessed.
+    The steps find the table, the columns and the number themselves, in the
+    project and in the person's words, so nothing is guessed. A message that only
+    asks about these things (「論文の書き方を教えて」) orders none.
     """
     turn = getattr(ctx, "small", None)
     if turn is None:
@@ -236,16 +242,17 @@ def rescue(ctx, actions: list):
         return None
     for kind in turn.kinds:
         action = next((a for a in actions if a.name == ACTIONS[kind].name), None)
-        if kind in turn.done or action is None:
-            continue
-        return action, {}
+        if kind not in turn.done and action is not None:
+            return action
     return None
 
 
 # --------------------------------------------------------------- the texts
 
 
-def system_text(ctx, entry, context: dict, *, language: str | None) -> str:
+def system_text(
+    ctx, label: str, context: dict, *, language: str | None, tools: bool = True
+) -> str:
     """The whole system text of a small AI (about 350 tokens)."""
     from apps.infra.llm_app.page_context import (
         _clean,
@@ -254,11 +261,11 @@ def system_text(ctx, entry, context: dict, *, language: str | None) -> str:
         page_controls,
     )
 
-    label = guide_parts(_clean(context.get("ctx_path"), 200) or "/")[0]
+    page = guide_parts(_clean(context.get("ctx_path"), 200) or "/")[0]
     lines = [
-        f"You are SciTeX Cloud Agent, a research assistant. You run on {entry.label}.",
+        f"You are SciTeX Cloud Agent, a research assistant. You run on {label}.",
         language_line(language),
-        f"The user is on the page: {label}." if label else "",
+        f"The user is on the page: {page}." if page else "",
     ]
     if ctx.project is not None:
         lines.append(f"Open project: {ctx.project.name}.")
@@ -266,7 +273,12 @@ def system_text(ctx, entry, context: dict, *, language: str | None) -> str:
         "Your tools do whole steps: compare the groups of a table (with the "
         "figure), write the results into the paper, make the PDF, look up where a "
         "number comes from. When the user asks for one, call its tool at once; "
-        "leave out what he did not say. The server then writes the answer.",
+        "leave out what he did not say. The server then writes the answer."
+        if tools
+        else "You have no tools in this chat, but the server does four things by "
+        "itself when the user sends such a sentence: 「この表をグループで比べて」, "
+        "「結果を論文に書いて」, 「PDFで見せて」, 「この589.1はどこから来た数字？」. If he "
+        "wants one of them, tell him the sentence to send.",
         "Never calculate or estimate numbers yourself, and never say that you did, "
         "checked or saved something without a tool result of this answer.",
         "If you cannot do what is asked, say so in one sentence and name one thing "
@@ -282,17 +294,33 @@ def system_text(ctx, entry, context: dict, *, language: str | None) -> str:
         if names
         else "Name no other button."
     )
-    lines.append(allowance_line(ctx.user))
+    lines.append(allowance_line(free_messages=not tools))
     return "\n".join(line for line in lines if line)
 
 
-def allowance_line(user) -> str:
+def allowance_line(*, free_messages: bool) -> str:
     """What is true about how often this AI may be asked."""
+    if free_messages:
+        return (
+            "If asked how often you can be asked for free: a fixed number of messages "
+            "a day; how many are left stands beside the message box."
+        )
     return (
         "If asked how often you can be asked for free: there is no fixed number per "
         "person for this AI. All users share one limit per minute and per day, so "
         "it can be busy. You do not know how much is left today."
     )
+
+
+def lines_under(turn: SmallTurn, *, begins: bool) -> str:
+    """The small print under an answer: the person's data stayed here, and once
+    per conversation what this AI does well. "" = nothing to say."""
+    lines = []
+    if turn.kept_back:
+        lines.append(_("The contents of this table were not sent to an outside AI."))
+    if begins:
+        lines.append(good_at())
+    return "\n\n".join(lines)
 
 
 def good_at() -> str:

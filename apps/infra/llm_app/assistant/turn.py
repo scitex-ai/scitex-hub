@@ -248,8 +248,6 @@ async def assistant_events(
     deadline = time.monotonic() + whole
 
     def left() -> float:
-        if unfinished.may_go_on(ctx, actions):
-            return unfinished.PATIENCE_SECONDS  # the server can do the step itself
         return max(min(CLOSING_SECONDS, whole), deadline - time.monotonic())
 
     steps = 0
@@ -263,11 +261,19 @@ async def assistant_events(
     notes: list[str] = unfinished.notes_of(ctx)
 
     def go_on():
-        """The steps the message asks for and the AI did not run (small_tools)."""
+        """The steps the message asks for (small_tools)."""
         run = partial(_run_step, ctx=ctx, entry=entry, language=language)
         return unfinished.steps(ctx, actions, run, gate, language)
 
     try:
+        if confirmed is None and unfinished.may_go_on(ctx, actions):
+            # A clear order for whole steps needs no AI: none is asked.
+            async for event in go_on():
+                yield event
+            own = unfinished.answer(ctx) or ""
+            yield {"type": "chunk", "text": user_notes.followed_by(own, notes)}
+            yield {"type": "done"}
+            return
         if confirmed is not None:
             action, arguments = confirmed
             label = shown_title(action, language)
@@ -334,8 +340,6 @@ async def assistant_events(
             cut = message.get("cut_off")
             why = cut["why"] if cut else LIMIT
             if not calls:
-                async for event in go_on():
-                    yield event
                 if (own := unfinished.answer(ctx)) is not None:
                     yield {"type": "chunk", "text": user_notes.followed_by(own, notes)}
                     yield {"type": "done"}
@@ -504,8 +508,6 @@ async def assistant_events(
             yield cut_off_event(language, visible=True, why=why)
         yield {"type": "done"}
     except transport.TransportError as exc:
-        async for event in go_on():
-            yield event
         error = error_event(exc, language)
         done = unfinished.after_failure(ctx, gate, error["message"], language)
         if done is None:

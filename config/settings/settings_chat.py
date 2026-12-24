@@ -156,6 +156,12 @@ SCITEX_HUB_ASSISTANT_SKILL_READS_PER_TURN = int(
 SCITEX_HUB_ASSISTANT_SKILL_RESULT_CHARS = int(
     _getenv_alias("SCITEX_HUB_ASSISTANT_SKILL_RESULT_CHARS", "6500") or "6500"
 )
+# An AI with a small limit per minute (an entry without context_tokens or
+# result_chars) gets four whole steps in place of the long list of tools
+# (llm_app/assistant/small_tools). "false" gives it the list again.
+SCITEX_HUB_ASSISTANT_SMALL_TOOLS = (
+    _getenv_alias("SCITEX_HUB_ASSISTANT_SMALL_TOOLS", "true") or "true"
+).lower() in ("1", "true", "yes", "on")
 # Limits of one assistant turn that runs app actions: actions per turn, the
 # wait for one action, and the whole turn (seconds). An app page's scitex.apis
 # operations are offered too when SCITEX_HUB_CHAT_PROJECT_API_PACKAGES lists

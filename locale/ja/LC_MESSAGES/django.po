@@ -19483,3 +19483,6 @@ msgid ""
 msgstr ""
 "この AI が一度に受け取れる文章は少なく、今回の回答には足りませんでした。質問に問題は"
 "ありません。新しい会話で送り直すか、別の AI を選んでください。"
+
+msgid "The contents of this table were not sent to an outside AI."
+msgstr "この表の中身は、外の AI に送られていません。"

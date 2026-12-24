@@ -599,7 +599,8 @@ scitex-app / scitex-ui namespaces):
 
 An AI without `context_tokens` or `result_chars` in its entry runs on the budgets
 made for a provider's limit per minute (`skill_budget.small_budget`). On every page
-but those of an app with its own steps it gets the small toolbox:
+but those of an app with its own steps it gets the small toolbox
+(`SCITEX_HUB_ASSISTANT_SMALL_TOOLS=false` switches it off):
 
 * `request.py` reads from the message which of four things is asked for: compare the
   groups of a table, write the results into the paper, make the PDF, look up a

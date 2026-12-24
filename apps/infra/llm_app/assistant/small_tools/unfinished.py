@@ -1,9 +1,10 @@
 """How a question ends: with the steps' own answers, whatever the AI did.
 
-* The steps' answers are the reply: when everything asked for is done, the AI
-  is not asked again, which saves a round of the limit and an invented sentence.
-* When the AI answered with words, with nothing, or not at all, the steps the
-  message asks for are run all the same (:func:`.setup.rescue`).
+* A clear order for the whole steps (:func:`.setup.next_step`) needs no AI: the
+  steps find the table and the number in the project and in the person's words, so
+  none is asked, and a provider's limit does not matter.
+* The steps' answers are the reply, also when an AI called them: it is not asked
+  again, which saves a round of the limit and an invented sentence.
 * After a failure the person reads what was done before it: the files made or
   changed, and one next step.
 """
@@ -13,13 +14,11 @@ from __future__ import annotations
 from django.utils import translation
 from django.utils.translation import gettext as _
 
-from .setup import rescue
+from .setup import next_step
 from .words import plain
 
 #: Files named after a failure; the others are counted.
 MAX_NAMED = 8
-#: How long an AI at its limit is waited for when the step can run without it.
-PATIENCE_SECONDS = 20.0
 
 
 def _turn(ctx):
@@ -44,7 +43,7 @@ def over(ctx) -> bool:
 
 def may_go_on(ctx, actions) -> bool:
     """Whether a step is asked for that needs no answer of the AI."""
-    return rescue(ctx, actions) is not None
+    return next_step(ctx, actions) is not None
 
 
 async def steps(ctx, actions, run, gate, language):
@@ -52,12 +51,11 @@ async def steps(ctx, actions, run, gate, language):
     from ..step_events import _start_event, _step_events
     from ..step_titles import shown_title
 
-    while (found := rescue(ctx, actions)) is not None:
-        action, arguments = found
+    while (action := next_step(ctx, actions)) is not None:
         before = len(_turn(ctx).done)
         label = shown_title(action, language)
         yield _start_event(label, action)
-        async for event in run(action, arguments=arguments):
+        async for event in run(action, arguments={}):
             if not isinstance(event, tuple):
                 yield event
                 continue

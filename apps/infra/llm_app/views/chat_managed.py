@@ -274,7 +274,10 @@ async def _turn_events(request, data: dict, entry):
                 ctx, usable, translation.get_language()
             ), ()
             small_text = await sync_to_async(setup.system_text)(
-                ctx, entry, request_context(data), language=translation.get_language()
+                ctx,
+                entry.label,
+                request_context(data),
+                language=translation.get_language(),
             )
         # The skill reader reads FigRecipe's skill only beside figure tools sent.
         actions = await sync_to_async(offered_reader)(ctx, actions)
@@ -346,8 +349,9 @@ async def _turn_events(request, data: dict, entry):
         events = _prefixed(notice, events)
     async with aclosing(events):
         async for event in events:
-            if small and event["type"] == "done" and begins:
-                yield {"type": "hint", "text": setup.good_at()}
+            if small and event["type"] == "done":
+                if hint := setup.lines_under(prepared.turn, begins=begins):
+                    yield {"type": "hint", "text": hint}
             yield event
 
 

@@ -80,6 +80,7 @@ def _said(
     shown = kept_back.signed(answer) if alone else answer
     if ctx.small is not None:
         ctx.small.say(kind, shown)
+        ctx.small.kept_back = ctx.small.kept_back or alone
     if alone:
         told = {"ok": data.get("ok", True), "note": kept_back.NOTE}
     else:

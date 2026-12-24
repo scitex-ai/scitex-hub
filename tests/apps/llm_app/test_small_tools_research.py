@@ -5,6 +5,10 @@ get through, and so is the table (2 x 20 rows). The right numbers were calculate
 apart from this code: 518.9 (52.14) and 589.1 (63.29), Welch t(36.657) = 3.83,
 p = .000486, d = 1.21.
 
+Two ways lead to the free AI, and the tests of the four requests take both: the
+FREE MESSAGES (what a new person has on scitex.ai: ten a day, one call each) and
+an AI of the deployment's list.
+
 Real pieces: the chat's own address, a provider with a limit of 8,000 tokens a
 minute (small_model.py), the recorded run in a process of its own, a real Clew
 store in the run's own PostgreSQL. The AI may receive the lowest grade only, as
@@ -12,14 +16,22 @@ on the free plan; the person's file has no mark, so it may not go to it.
 """
 
 import json
+from contextlib import contextmanager
+from functools import partial
 from uuid import uuid4
 
 import pytest
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.test import Client, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
+from apps.infra.auth_app.models import EmailVerification
 from apps.infra.llm_app.assistant.small_tools import kept_back
+from apps.infra.llm_app.models import FundedChatDailyQuota
+from apps.infra.project_app.models import Project
+from apps.infra.project_app.services.file_changes import project_root
 from tests.apps.llm_app.small_model import CLAIM, LIMIT, SmallModel
 from tests.apps.llm_app.test_assistant_app_operations import _user_project
 from tests.apps.llm_app.test_assistant_pane_switch_and_actions import _stream
@@ -54,6 +66,11 @@ class Person:
         self.user, self.project, self.root = _user_project(base, name, "sleep")
         self.client = Client()
         self.client.force_login(self.user)
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "ja"
+        email = f"{name}@example.com"
+        User.objects.filter(pk=self.user.pk).update(email=email)
+        self.user.refresh_from_db()
+        EmailVerification.objects.create(user=self.user, email=email, is_verified=True)
         self.said = []
         if table:
             (self.root / "hannou_jikan.csv").write_text(table_text(), encoding="utf-8")
@@ -76,7 +93,6 @@ class Person:
                 reverse("llm_app:api_chat_stream"),
                 body,
                 content_type="application/json",
-                headers={"accept-language": "ja"},
             )
         )
         answer = "".join(e["text"] for e in self.events if e["type"] == "chunk")
@@ -102,32 +118,59 @@ def _tenants(users) -> dict:
     }
 
 
+LISTED = {
+    "SCITEX_HUB_MANAGED_ASSISTANT_ENABLED": True,
+    "SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS": True,
+    "SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE": "public",
+}
+FREE_MESSAGES = {
+    "SCITEX_HUB_MANAGED_ASSISTANT_ENABLED": False,
+    "SCITEX_FUNDED_CHAT_ENABLED": True,
+    "SCITEX_FUNDED_CHAT_PROVIDER": "openai",
+    "SCITEX_FUNDED_CHAT_MODEL": "gpt-4o-mini",
+    "SCITEX_FUNDED_CHAT_API_KEY": "not-a-real-key",
+    "SCITEX_FUNDED_CHAT_GLOBAL_DAILY_CAP_USD": "5",
+    "SCITEX_FUNDED_CHAT_PROVIDER_DAILY_CAP_USD": "3",
+    "SCITEX_FUNDED_CHAT_MAX_REQUEST_COST_USD": "0.05",
+    "SCITEX_FUNDED_CHAT_REQUESTS_PER_MINUTE": 100,
+}
+
+
+@contextmanager
+def _fresh(tmp_path, default_destination, way, mood="calls", *, table=True):
+    """A provider, and a fresh person with a fresh project who reaches it."""
+    with (
+        SmallModel(mood) as model,
+        override_settings(
+            BASE_DIR=tmp_path,
+            SCITEX_HUB_ASSISTANT_SMALL_TOOLS=True,
+            SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED=False,
+            SCITEX_HUB_CHAT_PROJECT_API_PACKAGES=(),
+            SCITEX_HUB_ASSISTANT_RATE_LIMIT_WAIT_SECONDS=1,
+            SCITEX_HUB_AI_CHAT_ENDPOINTS={"openai": model.base},
+            **way,
+        ),
+    ):
+        default_destination(model.base)
+        person = Person(tmp_path, table=table)
+        with override_settings(SCITEX_STORE_TENANT_SECRETS=_tenants([person])):
+            yield model, person
+
+
+@pytest.fixture(params=[FREE_MESSAGES, LISTED], ids=["free-messages", "listed"])
+def free_ai(request, tmp_path, default_destination):
+    """``with free_ai(mood) as (model, person)``, on both ways to the free AI."""
+    return partial(_fresh, tmp_path, default_destination, request.param)
+
+
 @pytest.fixture
-def free_ai(tmp_path, default_destination):
-    """``with free_ai(mood) as (model, person)``: a fresh person and project."""
-    from contextlib import contextmanager
+def listed_ai(tmp_path, default_destination):
+    return partial(_fresh, tmp_path, default_destination, LISTED)
 
-    @contextmanager
-    def make(mood="calls", *, table=True):
-        with (
-            SmallModel(mood) as model,
-            override_settings(
-                BASE_DIR=tmp_path,
-                LANGUAGE_CODE="ja",
-                SCITEX_HUB_MANAGED_ASSISTANT_ENABLED=True,
-                SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS=True,
-                SCITEX_HUB_ASSISTANT_DEFAULT_CLEARANCE="public",
-                SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED=False,
-                SCITEX_HUB_CHAT_PROJECT_API_PACKAGES=(),
-                SCITEX_HUB_ASSISTANT_RATE_LIMIT_WAIT_SECONDS=1,
-            ),
-        ):
-            default_destination(model.base)
-            person = Person(tmp_path, table=table)
-            with override_settings(SCITEX_STORE_TENANT_SECRETS=_tenants([person])):
-                yield model, person
 
-    return make
+@pytest.fixture
+def free_messages(tmp_path, default_destination):
+    return partial(_fresh, tmp_path, default_destination, FREE_MESSAGES)
 
 
 def _numbers_of_truth(answer: str) -> list[str]:
@@ -178,43 +221,6 @@ def test_the_figure_is_shown_in_the_chat(free_ai):
     assert shown == ["figures/hannou_jikan.png"]
 
 
-def test_the_request_stays_under_a_third_of_the_limit(free_ai):
-    # Arrange
-    with free_ai() as (model, person):
-        # Act
-        person.ask(COMPARE)
-    # Assert
-    assert max(model.costs) < LIMIT / 3
-
-
-def test_one_round_of_the_ai_is_enough(free_ai):
-    # Arrange
-    with free_ai() as (model, person):
-        # Act
-        person.ask(COMPARE)
-    # Assert
-    assert len(model.requests) == 1
-
-
-@pytest.mark.parametrize("mood", ["words", "empty", "cut", "down"])
-def test_an_ai_that_does_nothing_does_not_stop_the_comparison(free_ai, mood):
-    # Arrange
-    with free_ai(mood) as (_model, person):
-        # Act
-        answer = person.ask(COMPARE)
-    # Assert
-    assert _numbers_of_truth(answer) == [], answer
-
-
-def test_a_made_up_confirmation_is_not_shown(free_ai):
-    # Arrange
-    with free_ai("words") as (_model, person):
-        # Act
-        answer = person.ask(ORIGIN)
-    # Assert
-    assert CLAIM not in answer
-
-
 def test_the_paragraph_holds_the_calculated_numbers(free_ai):
     # Arrange
     with free_ai() as (_model, person):
@@ -240,7 +246,7 @@ def test_results_asked_for_first_are_calculated_and_written(free_ai):
 
 def test_the_paragraph_can_be_taken_out_again(free_ai):
     # Arrange
-    with free_ai("empty") as (_model, person):
+    with free_ai() as (_model, person):
         person.ask(WRITE)
         # Act
         person.ask("論文からその段落を消して")
@@ -279,28 +285,6 @@ def test_a_number_nobody_registered_is_not_known(free_ai):
         answer = person.ask("この777.7ってどこから来た数字？")
     # Assert
     assert answer == "777.7 がどこから来たかは分かりません。"
-
-
-def test_the_persons_values_never_reach_the_outside_ai(free_ai):
-    # Arrange
-    with free_ai() as (model, person):
-        person.ask(COMPARE)
-        person.ask("ありがとう。ところで天気は？")
-    # Act
-    sent = json.dumps(model.requests, ensure_ascii=False)
-    # Assert
-    assert [w for w in ("518.9", "反応時間", "統制") if w in sent] == []
-
-
-def test_the_ai_is_told_that_a_result_was_shown(free_ai):
-    # Arrange
-    with free_ai() as (model, person):
-        person.ask(COMPARE)
-        person.ask("ありがとう。ところで天気は？")
-    # Act
-    sent = [m["content"] for m in model.requests[-1]["messages"]]
-    # Assert
-    assert kept_back.NOTE in sent
 
 
 def test_values_typed_into_the_message_are_compared(free_ai):
@@ -352,15 +336,6 @@ def test_a_file_of_the_paper_clip_is_the_one_compared(free_ai):
     assert _numbers_of_truth(answer) == [], answer
 
 
-def test_the_ai_reads_no_path_of_the_server(free_ai):
-    # Arrange
-    with free_ai(table=False) as (model, person):
-        # Act
-        person.ask(_clip(person))
-    # Assert
-    assert str(settings.BASE_DIR) not in json.dumps(model.requests)
-
-
 def test_a_page_without_a_project_uses_the_only_one(free_ai):
     # Arrange
     with free_ai() as (_model, person):
@@ -370,13 +345,18 @@ def test_a_page_without_a_project_uses_the_only_one(free_ai):
     assert _numbers_of_truth(answer) == [], answer
 
 
-def test_no_count_of_tokens_is_shown(free_ai):
+def test_a_person_without_a_project_gets_one_with_the_file_in_it(free_ai):
     # Arrange
-    with free_ai() as (_model, person):
+    with free_ai(table=False) as (_model, person):
+        message = _clip(person)
+        person.project.delete()
         # Act
-        person.ask(COMPARE)
+        answer = person.ask(message, project=False)
+        made = Project.objects.filter(owner=person.user, is_home=False).first()
+        root = project_root(made) if made else None
+        there = root is not None and (root / "data/hannou_jikan.csv").is_file()
     # Assert
-    assert "context_usage" not in {e["type"] for e in person.events}
+    assert (there, made and made.visibility) == (True, "private"), answer
 
 
 def test_what_this_ai_does_well_is_said_once(free_ai):
@@ -389,6 +369,147 @@ def test_what_this_ai_does_well_is_said_once(free_ai):
     second = [e for e in person.events if e["type"] == "hint"]
     # Assert
     assert (len(first), len(second)) == (1, 0)
+
+
+def _left(person) -> int:
+    taken = FundedChatDailyQuota.objects.filter(user=person.user).first()
+    return 10 - (taken.claimed_count if taken else 0)
+
+
+def test_each_of_the_four_requests_takes_one_free_message(free_messages):
+    # Arrange
+    left = []
+    with free_messages() as (_model, person):
+        # Act
+        for text in (COMPARE, WRITE, SHOW_PDF, ORIGIN):
+            person.ask(text)
+            left.append(_left(person))
+    # Assert
+    assert left == [9, 8, 7, 6]
+
+
+def test_without_a_free_message_nothing_is_calculated(free_messages):
+    # Arrange
+    with free_messages() as (_model, person):
+        day = FundedChatDailyQuota.objects.create
+        day(user=person.user, day=timezone.now().date(), claimed_count=10)
+        # Act
+        person.ask(COMPARE)
+        made = (person.root / "results").exists()
+    # Assert
+    assert ([e["category"] for e in person.events if e["type"] == "error"], made) == (
+        ["quota_reached"],
+        False,
+    )
+
+
+def test_a_general_question_is_answered_by_the_ai(free_messages):
+    # Arrange
+    with free_messages("plain") as (model, person):
+        # Act
+        person.ask("天気の話をしよう")
+    # Assert
+    assert (len(model.requests), _left_said(person)) == (1, True)
+
+
+def _left_said(person) -> bool:
+    return any(e["type"] == "chunk" and e["text"] for e in person.events)
+
+
+@pytest.mark.parametrize("mood", ["words", "empty", "cut", "down"])
+def test_the_state_of_the_ai_does_not_matter_for_a_step(free_ai, mood):
+    # Arrange
+    with free_ai(mood) as (_model, person):
+        # Act
+        answer = person.ask(COMPARE)
+    # Assert
+    assert _numbers_of_truth(answer) == [], answer
+
+
+#: Every value and every name of the table, and the file's own name aside.
+SECRETS = sorted({*CONTROL.split(), *SLEEP.split(), "統制", "睡眠不足", "反応時間", "参加者"})
+CALCULATED = ["518.9", "589.1", "52.1", "63.3", "70.2", "3.83", "36.66", "1.21"]
+
+
+def test_no_request_to_the_provider_holds_anything_of_the_file(free_ai):
+    # Arrange
+    question = "ありがとう。ところで統計の勉強は何から始めるのがいい？"
+    with free_ai("plain") as (model, person):
+        # Act: each step, and after each a question that goes to the AI.
+        for text in (COMPARE, WRITE, SHOW_PDF, "この777.7ってどこから来た数字？"):
+            person.ask(text)
+            person.ask(question)
+        sent = json.dumps(model.requests, ensure_ascii=False)
+        found = [w for w in [*SECRETS, *CALCULATED] if w in sent]
+    # Assert
+    assert (len(model.requests), found) == (4, [])
+
+
+def test_the_ai_is_told_that_a_result_was_shown(free_ai):
+    # Arrange
+    with free_ai("plain") as (model, person):
+        person.ask(COMPARE)
+        # Act
+        person.ask("ありがとう。ところで天気は？")
+    # Assert
+    assert kept_back.NOTE in [m["content"] for m in model.requests[-1]["messages"]]
+
+
+def test_the_person_reads_that_the_table_stayed_here(free_ai):
+    # Arrange
+    with free_ai() as (_model, person):
+        # Act
+        person.ask(COMPARE)
+    said = "".join(e["text"] for e in person.events if e["type"] == "hint")
+    # Assert
+    assert "この表の中身は、外の AI に送られていません" in said
+
+
+def test_a_question_to_the_ai_stays_under_a_third_of_the_limit(free_ai):
+    # Arrange
+    with free_ai("plain") as (model, person):
+        person.ask(COMPARE)
+        # Act
+        person.ask("ありがとう。ところで何ができる？")
+    # Assert
+    assert max(model.costs) < LIMIT / 3
+
+
+def test_a_made_up_confirmation_is_not_shown(listed_ai):
+    # Arrange
+    with listed_ai("words") as (_model, person):
+        # Act
+        answer = person.ask("平均は 589.1 で合ってる？")
+    # Assert
+    assert CLAIM not in answer
+
+
+def test_a_tool_the_ai_calls_gives_the_whole_answer(listed_ai):
+    # Arrange
+    with listed_ai("calls") as (model, person):
+        # Act: no clear order, so the AI decides; it calls the first tool.
+        answer = person.ask("グループの差が気になる。どうだろう")
+    # Assert
+    assert (len(model.requests), _numbers_of_truth(answer)) == (1, []), answer
+
+
+def test_no_count_of_tokens_is_shown(listed_ai):
+    # Arrange
+    with listed_ai() as (_model, person):
+        # Act
+        person.ask("ところで何ができる？")
+    # Assert
+    assert "context_usage" not in {e["type"] for e in person.events}
+
+
+def test_several_projects_are_asked_about(free_ai):
+    # Arrange
+    with free_ai() as (_model, person):
+        Project.objects.create(name="other", slug="other", owner=person.user)
+        # Act
+        answer = person.ask(COMPARE, project=False)
+    # Assert
+    assert ("other" in answer, "sleep" in answer) == (True, True)
 
 
 # EOF

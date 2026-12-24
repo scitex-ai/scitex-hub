@@ -25,19 +25,30 @@ _KINDS = {
     ),
     WRITE: re.compile(
         r"(?:論文|原稿|本文|結果の(?:ところ|章|節|部分|セクション))[^。？?\n]{0,20}?"
-        r"(?:書|入れ|載せ|追加|まとめ|足し|消|取り消)"
+        r"(?:書(?!いてあ|いてい|いた|かれ|き方|く)|入れ|載せ|追加し|足し|消し|取り消)"
         r"|(?:書|入れ|載せ|追加し)[^。？?\n]{0,12}(?:論文|原稿)"
         r"|段落[^。？?\n]{0,12}(?:書|入れ|消|取り消)"
         r"|\b(?:write|put|add|remove)\b[^.?\n]{0,40}\b(?:paper|manuscript|results section)\b",
         re.IGNORECASE,
     ),
-    PDF: re.compile(r"(?<![A-Za-z])PDF(?![A-Za-z])|ＰＤＦ", re.IGNORECASE),
+    PDF: re.compile(r"(?<![A-Za-z.])PDF(?![A-Za-z])|ＰＤＦ", re.IGNORECASE),
     ORIGIN: re.compile(
         r"どこから|どこの数|どうやって(?:出|計算)|出どころ|出所|由来|根拠|証拠"
         r"|\bwhere\b[^.?\n]{0,40}\b(?:from|get|got)\b|\bsource of\b|\bevidence\b|\borigin\b",
         re.IGNORECASE,
     ),
 }
+#: 「比べて」 alone may mean two papers: the message, or its files, name data too.
+_DATA = re.compile(
+    r"表|グループ|群|csv|xlsx?|エクセル|excel|データ|ファイル|検定|平均|有意|値|結果"
+    r"|\btables?\b|\bgroups?\b|\bdata\b|\bt[- ]?test\b|\bmeans?\b",
+    re.IGNORECASE,
+)
+#: Somebody else's text to be read, not the person's paper to be made.
+_READING = re.compile(
+    r"要約|翻訳|読んで|読み取|先行研究|文献|参考論文|他の論文|\bsummar|\btranslat|\bread\b",
+    re.IGNORECASE,
+)
 #: The message asks to do it, and does not only ask about it.
 _DO_IT = re.compile(
     r"お願い|(?<!教え)(?:て|で)(?:ください|くださ|下さ|くれ|ほしい|欲しい|もらえ|よ|ね)?"
@@ -65,7 +76,11 @@ MAX_LOOKED_AT = 3000
 def kinds_of(message: str) -> list[str]:
     """Which of the four things *message* asks for, in the order they are done."""
     text = message or ""
+    if _READING.search(text):
+        return []
     found = [kind for kind, words in _KINDS.items() if words.search(text)]
+    if COMPARE in found and not (_DATA.search(text) or typed_data.rows_of(text)):
+        found.remove(COMPARE)
     if ORIGIN in found:
         # "Where does this 589.1 come from?" names what it asks about.
         if numbers_in(text):
@@ -129,6 +144,8 @@ class SmallTurn:
     attached: list[str] = field(default_factory=list)
     done: set = field(default_factory=set)
     said: list[str] = field(default_factory=list)
+    #: The answer holds the person's own material, which no outside AI got.
+    kept_back: bool = False
     #: Said after the answer, whoever wrote it (a project was made).
     note: str = ""
 

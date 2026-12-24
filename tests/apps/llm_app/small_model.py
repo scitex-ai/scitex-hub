@@ -6,6 +6,7 @@ or 429 like Groq when a request does not fit; the minute never ends, so a test
 sees what the whole conversation needs. ``mood`` is how it answers:
 
 * ``"calls"``: it calls the first tool it is offered, without arguments;
+* ``"plain"``: a harmless sentence;
 * ``"words"``: it says it did the work and calls nothing;
 * ``"empty"``: an empty answer; ``"cut"``: only thinking, stopped at the limit;
 * ``"down"``: 429 with an hour to wait.
@@ -18,6 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 
 LIMIT = 8_000
+#: What the free model wrote on 2026-12-24, more or less.
 CLAIM = "確認しました。平均は 589.1 で、完了しました。"
 
 
@@ -48,6 +50,8 @@ class SmallModel:
         message, finish = {"role": "assistant", "content": ""}, "stop"
         if self.mood == "words":
             message["content"] = CLAIM
+        elif self.mood == "plain":
+            message["content"] = "まず、平均とばらつきの本から始めるといいです。"
         elif self.mood == "cut":
             finish = "length"
         elif self.mood == "calls" and body.get("tools"):
