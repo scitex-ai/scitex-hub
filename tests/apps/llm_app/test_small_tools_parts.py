@@ -15,7 +15,7 @@ from apps.infra.llm_app.assistant.small_tools import (
     words,
 )
 from apps.infra.llm_app.assistant.small_tools.english import word_for
-from apps.workspace.writer_app.assistant_actions import _first_error
+from apps.workspace.writer_app.assistant_actions import _first_error, _outcome
 
 RESULT = {
     "table": "times.csv",
@@ -346,6 +346,24 @@ def test_latex_says_its_own_error_first():
     said = _first_error({}, log)
     # Assert
     assert said == "Undefined control sequence."
+
+
+def test_a_compile_without_a_pdf_has_failed():
+    # Arrange
+    result = {"success": True, "stdout": "Unknown option: --color-mode\nUsage: ..."}
+    # Act
+    told = _outcome("completed", result, [], made=False)
+    # Assert
+    assert told == {"ok": False, "error": "Unknown option: --color-mode"}
+
+
+def test_a_compile_with_its_pdf_is_done():
+    # Arrange
+    result = {"success": True, "output_pdf": "/apps/writer/x.pdf"}
+    # Act
+    told = _outcome("completed", result, [], made=True)
+    # Assert
+    assert (told["ok"], told["pdf"]) == (True, "/apps/writer/x.pdf")
 
 
 def test_the_two_movable_parts_know_nothing_of_the_hub():

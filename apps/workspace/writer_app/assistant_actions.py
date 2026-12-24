@@ -100,46 +100,50 @@ def compile_pdf(ctx: ActionContext, arguments: dict) -> ActionResult:
         job = COMPILATION_JOBS.get(job_id, {})
     state = job.get("status", "unknown")
     result = job.get("result") or {}
-    # "Completed" says that the engine ended, not that it wrote a PDF: with an
-    # option it did not know it printed its help and ended well (2026-12-24).
     made = bool(result.get("output_pdf"))
     if doc_type == "manuscript":
-        made = made and _pdf_state(ctx.project)[1] > before
-    if state == "completed" and not made:
-        return ActionResult(
-            {
-                "ok": False,
-                "doc_type": doc_type,
-                "error": _first_error(result, job.get("log"))
-                or "The compile ended without writing a PDF.",
-            }
-        )
-    if state == "completed":
-        return ActionResult(
-            {
-                "ok": True,
-                "project": ctx.project_ref,
-                "doc_type": doc_type,
-                "pdf": result.get("output_pdf") or "",
-                "next": "live_paper_open shows this PDF with its claims.",
-            }
-        )
-    if state in ("pending", "running"):
-        return ActionResult(
-            {
-                "ok": False,
-                "status": "still running",
-                "doc_type": doc_type,
-                "note": "The compile continues; Writer shows it when it finishes.",
-            }
-        )
-    return ActionResult(
-        {
-            "ok": False,
-            "doc_type": doc_type,
-            "error": _first_error(result, job.get("log")) or "The compile failed.",
+        made = made and _is_new(ctx.project, before)
+    outcome = _outcome(state, result, job.get("log"), made=made)
+    if outcome["ok"]:
+        outcome["project"] = ctx.project_ref
+    return ActionResult({**outcome, "doc_type": doc_type})
+
+
+def _is_new(project, before: float) -> bool:
+    """Whether the PDF holds the text as it is: written by this compile, or not
+    older than any part of the manuscript (nothing had changed)."""
+    pdf, written = _pdf_state(project)
+    if pdf is None or not written:
+        return False
+    if written > before:
+        return True
+    parts = (pdf.parent / "contents").rglob("*")
+    return written >= max((p.stat().st_mtime for p in parts if p.is_file()), default=0)
+
+
+def _outcome(state: str, result: dict, log: list | None, *, made: bool) -> dict:
+    """What the assistant is told of a compile that ended as *state*.
+
+    "Completed" says that the engine ended, not that it wrote a PDF: with an
+    option it did not know it printed its help and ended well (2026-12-24, "PDF ·
+    done" over no PDF). *made* says whether the PDF is really there.
+    """
+    if state == "completed" and made:
+        return {
+            "ok": True,
+            "pdf": result.get("output_pdf") or "",
+            "next": "live_paper_open shows this PDF with its claims.",
         }
-    )
+    if state in ("pending", "running"):
+        return {
+            "ok": False,
+            "status": "still running",
+            "note": "The compile continues; Writer shows it when it finishes.",
+        }
+    spare = "The compile failed."
+    if state == "completed":
+        spare = "The compile ended without writing a PDF."
+    return {"ok": False, "error": _first_error(result, log) or spare}
 
 
 ACTIONS = [
