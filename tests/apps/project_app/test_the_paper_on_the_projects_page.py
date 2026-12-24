@@ -5,9 +5,12 @@ from __future__ import annotations
 import json
 import os
 import sys
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import timezone
 
 from apps.infra.project_app.services import guest_access
 from apps.infra.project_app.services.member_roles import GUEST_ROLES
@@ -157,8 +160,8 @@ def guest_of(place):
     return client_of
 
 
-def _save(client, project_id):
-    body = {"project_id": project_id, "path": "README.md", "content": "changed"}
+def _save(client, project_id, path="README.md"):
+    body = {"project_id": project_id, "path": path, "content": "changed"}
     return client.post(
         "/api/workspace/save-file/", json.dumps(body), content_type="application/json"
     )
@@ -192,6 +195,67 @@ def test_a_guest_saves_nothing_in_another_project(guest_of, project_id):
     answer = _save(client, project_id)
     # Assert
     assert answer.status_code == 403
+
+
+@pytest.mark.parametrize("whose", ["owner", "stranger"])
+def test_a_guest_saves_nothing_in_a_project_it_is_not_invited_to(
+    place, guest_of, whose
+):
+    # Arrange
+    client = guest_of("editor")
+    other = Place("private")
+    if whose == "owner":
+        type(other.project).objects.filter(pk=other.project.pk).update(
+            owner=place.owner, slug="q"
+        )
+    # Act
+    try:
+        answer = _save(client, other.project.pk)
+        text = (other.root / "README.md").read_text()
+    finally:
+        other.end()
+    # Assert
+    assert (answer.status_code, text) == (403, "# p\n")
+
+
+def test_an_invitation_that_has_ended_saves_nothing(place, guest_of):
+    # Arrange
+    client = guest_of("editor")
+    place.project.memberships.update(expires_at=timezone.now() - timedelta(minutes=1))
+    # Act
+    answer = _save(client, place.project.pk)
+    # Assert
+    assert (answer.status_code, (place.root / "README.md").read_text()) == (
+        403,
+        "# p\n",
+    )
+
+
+@pytest.mark.parametrize(
+    "path, taken",
+    [
+        ("notes.txt", True),
+        (f"{WRITER}/01_manuscript/contents/results.tex", True),
+        (".github/workflows/run.yml", True),
+        (".git/hooks/pre-commit", False),
+        ("../outside.txt", False),
+    ],
+)
+def test_saving_takes_a_guest_where_the_upload_does(place, guest_of, path, taken):
+    # Arrange: the same place, once by an upload and once by the editor.
+    client = guest_of("editor")
+    folder, name = path.rsplit("/", 1) if "/" in path else ("", path)
+    target = place.root / path
+    # Act
+    client.post(
+        f"/{place.owner.username}/p/api/files/upload/",
+        {"file": SimpleUploadedFile(name, b"uploaded"), "path": path},
+    )
+    uploaded = target.is_file()
+    target.unlink(missing_ok=True)
+    _save(client, place.project.pk, path)
+    # Assert
+    assert (uploaded, target.is_file()) == (taken, taken), folder
 
 
 def test_a_guest_account_gets_no_way_into_writer_even_when_it_edits(paper, guest_of):
