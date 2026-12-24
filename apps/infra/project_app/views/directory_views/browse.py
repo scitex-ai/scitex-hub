@@ -111,16 +111,6 @@ def project_directory_dynamic(request, username, slug, directory_path):
         # it never existed or was never published.
         raise Http404("Directory not found")
 
-    # The address of a file without "blob", as a link in a README has it. The
-    # file's own page decides whether this reader gets it.
-    if not full_directory_path.is_dir():
-        return redirect(
-            "project_app:file_view",
-            username=username,
-            slug=slug,
-            file_path=directory_path.strip("/"),
-        )
-
     # Get directory contents
     contents = []
     try:
@@ -170,6 +160,15 @@ def project_directory_dynamic(request, username, slug, directory_path):
                         "symlink_target": symlink_target,
                     }
                 )
+    except NotADirectoryError:
+        # The address of a file without "blob", as a link in a README has it. The
+        # file's own page decides whether this reader gets it.
+        return redirect(
+            "project_app:file_view",
+            username=username,
+            slug=slug,
+            file_path=directory_path.strip("/"),
+        )
     except PermissionError:
         messages.error(request, _("Permission denied accessing directory."))
         return redirect("project_app:detail", username=username, slug=slug)
