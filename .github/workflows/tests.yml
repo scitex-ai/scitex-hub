@@ -264,8 +264,8 @@ jobs:
           || fromJSON('["scitex-docker"]') }}
     container:
       image: >-
-        ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
-            && '' || 'buildpack-deps:noble' }}
+        ${{ !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+            && 'buildpack-deps:noble' || '' }}
       options: --user 1000:1000 --cpus 4 --memory 8g --memory-swap 8g
 
     # terminal_broker/test_alloc_workload.py records WorkloadSession rows, so
@@ -395,8 +395,8 @@ jobs:
           || fromJSON('["scitex-docker"]') }}
     container:
       image: >-
-        ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
-            && '' || 'buildpack-deps:noble' }}
+        ${{ !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+            && 'buildpack-deps:noble' || '' }}
       options: --user 1000:1000 --cpus 4 --memory 8g --memory-swap 8g
 
     # The behavioural gates here build real tenants and execute real views
