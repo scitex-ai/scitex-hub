@@ -13,6 +13,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop, ngettext
 
 from .origin import NOT_SUPPORTED, SUPPORTED
+from .paper import can_be_japanese
 from .results_paragraph import EFFECTS, RANK_TESTS
 
 _MARKDOWN = re.compile(r"([\\`*_\[\]<>|#])")
@@ -225,6 +226,55 @@ def failed_step() -> str:
     )
 
 
+def renamed(wish, figure: str, unfinished: bool) -> str:
+    """What is called otherwise from now on; "" when only the language changed."""
+    lines = [
+        _("I call “%(name)s” “%(to)s” from now on.")
+        % {"name": plain(name), "to": plain(to)}
+        for name, to in wish.names.items()
+    ]
+    if wish.names:
+        lines.append(_("Your data file is unchanged."))
+    if figure:
+        lines.append(_("I drew the figure again: %(figure)s.") % {"figure": figure})
+    if unfinished:
+        lines.append(
+            _("The figure or the paper could not be changed yet. Please ask once more.")
+        )
+    if wish.refused:
+        lines.append(_no_number(wish.refused))
+    return joined(lines)
+
+
+def _no_number(names) -> str:
+    return _(
+        "I did not take %(names)s: a new name may not bring a number into the paper "
+        "that was not calculated."
+    ) % {"names": listed(names)}
+
+
+def no_names(refused) -> str:
+    if refused:
+        return _no_number(refused)
+    return _(
+        "Which name should I change? Write the name in the table and the new one, "
+        "for example: “Write rt_ms as reaction time (ms).”"
+    )
+
+
+def no_japanese() -> str:
+    return _(
+        "The paper cannot be set in Japanese on this site yet, so I changed nothing. "
+        "The paragraph stays in English."
+    )
+
+
+def language_kept(language: str) -> str:
+    if language == "ja":
+        return _("I write the paper in Japanese from now on.")
+    return _("I write the paper in English from now on.")
+
+
 def written(done: dict, link, message_numbers=()) -> str:
     """What stands in the paper now, word by word, and how to take it out."""
     lines = [
@@ -233,7 +283,7 @@ def written(done: dict, link, message_numbers=()) -> str:
         "",
         "> " + readable(done["text"]),
         "",
-        _("Every number in it was calculated in this project and is registered."),
+        _("The numbers in it were calculated in this project and are registered."),
     ]
     if done.get("words"):
         pairs = _(", ").join(
@@ -241,7 +291,7 @@ def written(done: dict, link, message_numbers=()) -> str:
         )
         lines.append(
             _(
-                "The paper's template is in English, so I used these words: %(words)s. "
+                "The paragraph is in English, so I used these words: %(words)s. "
                 "Tell me if one is wrong."
             )
             % {"words": pairs}
@@ -255,7 +305,15 @@ def written(done: dict, link, message_numbers=()) -> str:
             )
             % {"numbers": listed(other)}
         )
+    if done.get("language") == "ja":
+        other_way = _("For English, write: “The paragraph in English, please.”")
+    else:
+        other_way = _("For Japanese, write: “The paragraph in Japanese, please.”")
+        if not can_be_japanese():
+            other_way = ""
     lines += [
+        "",
+        other_way,
         "",
         _("To take it out, write: “Remove the paragraph from the paper.”"),
         "",
@@ -316,6 +374,7 @@ def removed(was_there: bool) -> str:
 def readable(latex: str) -> str:
     """The paragraph as a reader sees it, without its LaTeX signs."""
     text = re.sub(r"Figure~\\ref\{[^}]*\}", "The figure", latex)
+    text = re.sub(r"図~\\ref\{[^}]*\}", "図", text)
     text = text.replace("$", "").replace("--", "-").replace("~", " ")
     text = re.sub(r"\\([&%#_{}])", r"\1", text)
     return (

@@ -111,12 +111,7 @@ def _build_agents_json(
     Uses local stdio transport (``scitex mcp start``) which works inside the
     Apptainer container without network access or API tokens.
     """
-    env = {}
-    if mcp_env:
-        env = mcp_env
-    else:
-        for group in DEFAULT_MCP_GROUPS:
-            env[f"SCITEX_MCP_USE_{group}"] = "1"
+    env = dict(mcp_env or mcp_group_env())
 
     # Disable local capture inside containers (no X11 display);
     # agents use cloud_on_site_capture_page instead (via CLOUD group)
@@ -291,18 +286,32 @@ DEFAULT_MCP_GROUPS = [
 ]
 
 
+#: The namespaces of ``scitex mcp start`` a switch covers beyond its own name: the
+#: figure tools are FigRecipe's.
+MCP_NAMESPACES = {"PLT": ("PLT", "FIGRECIPE")}
+
+
+def mcp_group_env(preferences: dict | None = None) -> dict[str, str]:
+    """``SCITEX_MCP_USE_<NAMESPACE>`` of every group, as the user switched it.
+
+    ``scitex mcp start`` mounts what is not ``0``, so a group that is off has to be
+    named: it was only left out, and stayed on.
+    """
+    chosen = preferences or {}
+    return {
+        f"SCITEX_MCP_USE_{namespace}": "0" if chosen.get(group) is False else "1"
+        for group in DEFAULT_MCP_GROUPS
+        for namespace in MCP_NAMESPACES.get(group, (group,))
+    }
+
+
 def _build_mcp_json(mcp_env: dict[str, str] | None = None, username: str = "") -> dict:
     """Build project-level .mcp.json for Claude Code.
 
     Claude Code reads MCP servers from ``.mcp.json`` (project-level) or
     ``~/.claude.json`` (user-level).  We use project-level to keep it clean.
     """
-    env = {}
-    if mcp_env:
-        env = mcp_env
-    else:
-        for group in DEFAULT_MCP_GROUPS:
-            env[f"SCITEX_MCP_USE_{group}"] = "1"
+    env = dict(mcp_env or mcp_group_env())
 
     # Disable local capture inside containers (no X11 display);
     # agents use cloud_on_site_capture_page instead (via CLOUD group)

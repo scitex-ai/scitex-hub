@@ -892,14 +892,19 @@ msgstr "SciTeX Cloud の従量課金は、料金確定後に別ページでご�
 
 msgid "These prices are indicative. Contact us to adjust them to your budget and circumstances."
 msgstr "上記はいずれも目安です。ご予算や状況に合わせて調整できますので、気楽にご相談ください。"
+
 msgid "Academic"
 msgstr "学術"
+
 msgid "General"
 msgstr "一般"
+
 msgid "Plan variant"
 msgstr "プラン種別"
+
 msgid "Services & add-ons"
 msgstr "サービス・追加オプション"
+
 msgid "Contents of the free tier will be listed here."
 msgstr "無料プランの内容はここに掲載予定です。"
 
@@ -908,178 +913,265 @@ msgstr "無料プランの内容はここに掲載予定です。"
 # /services/ page EN-sourced 2026-09-12 (card services-page-i18n-20260911)
 msgid "Services & Pricing | Services - SciTeX"
 msgstr "サービス・料金 | Services - SciTeX"
+
 msgid "SciTeX is an open research platform that ties together literature, analysis, figures, writing, data management, and the compute environment across your research workflow. It builds on the PCs, NAS, servers, and HPC you already have, connecting and automating only the parts you need. Start with a free 30-minute first consultation."
 msgstr "SciTeX は、文献、解析、Figure、執筆、データ管理、計算環境を横断して、研究者と研究組織のワークフローを整えるオープンな研究基盤です。既存の PC・NAS・サーバー・HPC を活かしながら、必要な部分だけを接続・自動化します。まずは初回相談 30 分無料から。"
+
 msgid "An environment where you can focus on your research, built from the ground up."
 msgstr "研究に集中できる環境を、仕組みから。"
+
 msgid "SciTeX is an open research platform that ties together literature, analysis, figures, writing, data management, and the compute environment across your research workflow. It builds on the PCs, NAS, servers, and HPC you already have, connecting and automating only the parts you need."
 msgstr "SciTeX は、文献、解析、Figure、執筆、データ管理、計算環境を横断して、研究者と研究組織のワークフローを整えるオープンな研究基盤です。既存の PC、NAS、サーバー、HPC を活かしながら、必要な部分だけを接続・自動化します。"
+
 msgid "Organize your consultation"
 msgstr "相談内容を整理する"
+
 msgid "See pricing"
 msgstr "料金を見る"
+
 msgid "First consultation: 30 minutes free. Without any commitment to a contract, we'll walk through what you can handle yourself and where SciTeX can help."
 msgstr "初回相談 30 分無料。契約を前提とせず、自分でできること・SciTeX が支援できることを分けてご案内します。"
+
 msgid "Take stock"
 msgstr "現状を整理"
+
 msgid "We confirm your code, data, equipment, and operational constraints."
 msgstr "コード、データ、設備、運用上の制約を確認します。"
+
 msgid "Connect a little"
 msgstr "小さく接続"
+
 msgid "A pilot on a single task or research step."
 msgstr "一つの作業や研究工程から試験導入します。"
+
 msgid "Make it reproducible"
 msgstr "再現可能にする"
+
 msgid "We shape the environment, code, data, and figures so they can be regenerated."
 msgstr "環境、コード、データ、Figure を再生成できる形に整えます。"
+
 msgid "Leave it to the researchers"
 msgstr "研究者に残す"
+
 msgid "Data and settings stay with you, and you can keep using them after our support ends."
 msgstr "データや設定は手元に残り、支援後も継続利用できます。"
+
 msgid "From individuals to research organizations — only the scope you need."
 msgstr "個人から研究組織まで、必要な範囲だけ。"
+
 msgid "We don't assume a large-scale rollout from day one. We design the scope of support to fit the size of your problem and your organization."
 msgstr "最初から大規模な導入を前提にせず、課題の大きさと組織の状況に合わせて支援範囲を設計します。"
+
 msgid "Rate"
 msgstr "料金"
+
 msgid "By request"
 msgstr "応相談"
+
 msgid "In preparation — we'll publish it once confirmed."
 msgstr "準備中 — 確定後に掲載します。"
+
 msgid "Inquire here"
 msgstr "問い合わせはこちら"
+
 msgid "Bring order to your research workflow — as a flow, not in pieces."
 msgstr "研究ワークフローを、部分ではなく流れで整える。"
+
 msgid "From a one-off code fix to the data and compute environment of an entire lab. We build on your existing assets and support only what you need."
 msgstr "単発のコード修正から、研究室全体のデータ・計算環境まで。既存資産を活かしながら、必要な部分だけを支援します。"
+
 msgid "We bring analysis, figures, literature, and writing into a reproducible flow."
 msgstr "解析、Figure、文献、執筆を再現可能な流れにまとめます。"
+
 msgid "Analysis consultation & code review"
 msgstr "解析相談・コードレビュー"
+
 msgid "We review Python/R code, analysis design, reproducibility, and runtime."
 msgstr "Python／R コード、解析設計、再現性、処理速度を確認します。"
+
 msgid "Automating routine analysis"
 msgstr "定型解析の自動化"
+
 msgid "We automate preprocessing, aggregation, statistical analysis, and report generation."
 msgstr "前処理、集計、統計解析、レポート生成を自動化します。"
+
 msgid "Regenerable figures"
 msgstr "再生成できる Figure"
+
 msgid "We build paper-ready figures that can be corrected and regenerated from the original data and code."
 msgstr "元データとコードから修正・再生成できる論文用 Figure を構築します。"
+
 msgid "Literature & writing environment"
 msgstr "文献・執筆環境"
+
 msgid "We set up the flow for search, citation management, drafting, and collaborative editing."
 msgstr "検索、引用管理、原稿作成、共同編集の流れを整えます。"
+
 msgid "From your desktop PC to HPC, we build a safe, reproducible compute environment."
 msgstr "手元の PC から HPC まで、安全で再現可能な計算環境を構築します。"
+
 msgid "Linux, Docker, Apptainer"
 msgstr "Linux・Docker・Apptainer"
+
 msgid "We package your research code into an environment that runs on other PCs and servers."
 msgstr "研究コードを別の PC やサーバーでも動かせる環境にまとめます。"
+
 msgid "SSH, HPC, remote compute"
 msgstr "SSH・HPC・リモート計算"
+
 msgid "We securely connect university compute resources, lab servers, and your own PC."
 msgstr "大学の計算資源、研究室サーバー、手元の PC を安全につなぎます。"
+
 msgid "NAS & backup"
 msgstr "NAS・バックアップ"
+
 msgid "We design storage, migration, monitoring, and backup policy for your research data."
 msgstr "研究データの保存、移行、監視、バックアップ方針を設計します。"
+
 msgid "SciTeX Station"
 msgstr "SciTeX Station"
+
 msgid "We prepare a small computer with the software you need, ready to use."
 msgstr "必要なソフトウェアを導入した小型計算機を、すぐ使える状態に整えます。"
+
 msgid "We introduce generative AI and automation while weighing confidentiality and operating cost."
 msgstr "機密性と運用コストを見ながら、生成 AI と自動化を導入します。"
+
 msgid "Generative AI & coding agents"
 msgstr "生成 AI・コーディングエージェント"
+
 msgid "We bring in ChatGPT, Claude Code, Codex, local models, and more."
 msgstr "ChatGPT、Claude Code、Codex、ローカルモデル等を導入します。"
+
 msgid "Local / on-prem AI"
 msgstr "ローカル・オンプレミス AI"
+
 msgid "We build an environment where your research data stays in-house."
 msgstr "研究データを外部へ出さずに利用できる環境を構築します。"
+
 msgid "OCR & auto-organizing paper materials"
 msgstr "紙資料の OCR・自動整理"
+
 msgid "We automate scanning, classification, naming, and archiving."
 msgstr "スキャン、分類、命名、保存までを自動化します。"
+
 msgid "Research data & file organization"
 msgstr "研究データ・ファイル整理"
+
 msgid "We redesign where things live, based on size, update date, duplication, and usage."
 msgstr "容量、更新日、重複、使用頻度に応じて保存先を再設計します。"
+
 msgid "We match the real operation of your lab or organization, rolling out in a small, sustainable way."
 msgstr "研究室や組織の実際の運用に合わせて、小さく導入し、継続できる形にします。"
+
 msgid "Small-scale proof & PoC"
 msgstr "小規模実証・PoC"
+
 msgid "We start with one research step to confirm the effect and operational load."
 msgstr "まず一つの研究工程を対象に、効果と運用負荷を確認します。"
+
 msgid "Dedicated tools & plugin development"
 msgstr "専用ツール・プラグイン開発"
+
 msgid "We combine Scholar, Writer, FigRecipe, Storage, Tasks, and more."
 msgstr "Scholar、Writer、FigRecipe、Storage、Tasks 等を組み合わせます。"
+
 msgid "NDA & on-site support"
 msgstr "NDA・オンサイト対応"
+
 msgid "For confidential data and research equipment, we also support on-site deployment."
 msgstr "機密データや研究設備を扱う場合は、現地導入にも対応します。"
+
 msgid "Ongoing technical support"
 msgstr "継続的な技術支援"
+
 msgid "For organizations that don't need a dedicated engineer, we walk alongside as your point of contact."
 msgstr "専任技術者を置くほどではない組織に、相談先として伴走します。"
+
 msgid "Even after support, it stays with the researchers."
 msgstr "支援後も、研究者の手元に残る。"
+
 msgid "SciTeX does not assume lock-in to a particular vendor or opaque external charges."
 msgstr "SciTeX は、特定ベンダーへの囲い込みや、不透明な外部利用料を前提にしません。"
+
 msgid "Use your existing assets"
 msgstr "既存資産を活かす"
+
 msgid "Before adding new contracts or equipment, we put your current PCs, NAS, servers, and HPC to work."
 msgstr "新しい契約や機器を増やす前に、現在の PC、NAS、サーバー、HPC を活用します。"
+
 msgid "Where free or open-source tools solve the problem, we tell you exactly how."
 msgstr "無料・オープンソースで解決できる部分は、その方法を明確にお伝えします。"
+
 msgid "We don't assume lock-in to a specific AI, cloud, or file format."
 msgstr "特定の AI、クラウド、ファイル形式へのロックインを前提にしません。"
+
 msgid "Your data is yours"
 msgstr "データはお客様のもの"
+
 msgid "You keep the data, code, and configuration files even after support ends."
 msgstr "データ、コード、設定ファイルは、支援終了後もお客様が保持できます。"
+
 msgid "Start small"
 msgstr "小さく始める"
+
 msgid "Rather than a large contract, we start with a small consultation or a single-step pilot."
 msgstr "大規模契約ではなく、小さな相談や一工程の試験導入から始めます。"
+
 msgid "Clarify scope up front"
 msgstr "事前に範囲を明確化"
+
 msgid "Before formal work begins, we confirm the scope, cost, and any external charges."
 msgstr "正式な作業開始前に、対応範囲、費用、外部利用料を確認します。"
+
 msgid "Indicative pricing"
 msgstr "料金の目安"
+
 msgid "We present the scope and the price before any formal work begins."
 msgstr "正式な作業前に対応範囲と金額をご提示します。"
+
 msgid "Contents"
 msgstr "内容"
+
 msgid "It's fine even if you're not sure what to ask for."
 msgstr "何を頼めばよいか分からない段階でも大丈夫です。"
+
 msgid "We've received your inquiry. Thank you — a member of our team will be in touch."
 msgstr "お問い合わせを受け付けました。ありがとうございます。担当より折り返しご連絡します。"
+
 msgid "We hear about how you work today and where you're stuck, then walk you through what SciTeX can handle, what you can do for free yourself, and where another service is the better fit."
 msgstr "現在の作業方法や困っていることを伺い、SciTeX が対応できること、ご自身で無料でできること、別のサービスを利用した方がよいことを分けてお伝えします。"
+
 msgid "First consultation: 30 minutes free"
 msgstr "初回相談 30 分無料"
+
 msgid "Problem scoping with no contract commitment"
 msgstr "契約を前提としない課題整理"
+
 msgid "Pricing and scope presented before work begins"
 msgstr "作業開始前に料金と対応範囲を提示"
+
 msgid "Name"
 msgstr "お名前"
+
 msgid "Required"
 msgstr "必須"
+
 msgid "Affiliation (optional)"
 msgstr "ご所属（任意）"
+
 msgid "Indicative budget (optional)"
 msgstr "ご予算感（任意）"
+
 msgid "What you'd like to discuss"
 msgstr "ご相談内容"
+
 msgid "Send inquiry"
 msgstr "相談を送信する"
+
 msgid "Inquiring does not lead to a contract — no obligation is assumed from reaching out."
 msgstr "ご相談いただいたからといって、契約を前提に話を進めることはありません。"
+
 msgid "Please enter your name."
 msgstr "お名前をご記入ください。"
 
@@ -9053,7 +9145,7 @@ msgstr "完成した SciTeX プロジェクトを閲覧のみで公開してい�
 #: apps/infra/public_app/templates/public_app/demo.html
 #, python-format
 msgid "<strong>%(name)s</strong> is a public SciTeX project. Each highlighted number in its paper was registered as a claim and traces back to the data, code and run that produced it. The analysis does not run again here: you read the recorded result, and the paper compares its source files with their recorded hashes."
-msgstr "<strong>%(name)s</strong> は公開された SciTeX プロジェクトです。論文中で印の付いた数値はどれも登録されていて、それを生んだデータ、コード、実行までたどれます。ここで解析が再び実行されることはありません。記録済みの結果を表示し、元のファイルを記録時のハッシュと照合します。"
+msgstr "<strong>%(name)s</strong> は公開された SciTeX プロジェクトです。論文中で印の付いた数値はどれも主張として登録されていて、それを生んだデータ、コード、実行までたどれます。ここで解析が再び実行されることはありません。記録済みの結果を表示し、元のファイルを記録時のハッシュと照合します。"
 
 #: apps/infra/public_app/templates/public_app/demo.html
 msgid "Demo steps"
@@ -9539,6 +9631,7 @@ msgstr "研究成果ではない計算済み MNIST デモの主張と PDF。2026
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_modules.html
 msgid "Actual development captures with account/project controls hidden for privacy, then resized and compressed. Example data is labeled; screenshots do not prove complete feature coverage or production availability."
 msgstr "開発環境の実際の画面です。プライバシー保護のためアカウント・プロジェクト操作部を隠し、サイズ変更と圧縮を行っています。サンプルデータであることを明示しています。画面画像は全機能の検証や本番環境での提供状況を証明するものではありません。"
+
 #: templates/global_base_partials/global_header.html apps/infra/public_app/templates/public_app/landing_partials/landing_section_nav.html
 msgid "SciTeX® Cloud is in alpha. Features may change. Keep separate backups of important work."
 msgstr "SciTeX® Cloud はアルファ版です。機能は変更される場合があります。重要な作業のバックアップは別に保管してください。"
@@ -10159,6 +10252,7 @@ msgstr "インストール済みパッケージのスキルを ~/.scitex/dev/ski
 
 msgid "With newer scitex-dev releases:"
 msgstr "新しい scitex-dev では："
+
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_app_gallery.html
 msgid "Screenshot categories"
 msgstr "画面のカテゴリ"
@@ -11650,7 +11744,7 @@ msgstr "引用"
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
 msgid "claims"
-msgstr "クレーム"
+msgstr "主張"
 
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
@@ -14317,6 +14411,7 @@ msgstr "コードは 30 秒ごとに変わります。アプリに SciTeX を追
 
 msgid "If no app opens, use the setup key"
 msgstr "アプリが開かないときは、登録キーを使う"
+
 msgid "Tenant isolation"
 msgstr "利用者ごとの分離"
 
@@ -14927,6 +15022,7 @@ msgstr "SciTeX Hub:2025年6月から2026年2月まで"
 
 msgid "This part is an archive. Newer changes are in the changelog of the repository:"
 msgstr "ここは過去の記録です。新しい変更はリポジトリの変更履歴にあります。"
+
 #: apps/infra/project_app/services/file_findings.py
 msgid "A virus scan found something in this file. Only the members of the project can open it."
 msgstr "ウイルス検査で、このファイルから検出がありました。開けるのはプロジェクトのメンバーだけです。"
@@ -17007,6 +17103,7 @@ msgstr "フォルダ「%(name)s」が書き込み禁止のため、一部を戻�
 #, python-format
 msgid "The folder “%(name)s” is write-protected, so nothing was taken away. Allow changes to this folder, or leave it out, and try again."
 msgstr "フォルダ「%(name)s」が書き込み禁止のため、何も取り除いていません。このフォルダへの書き込みを許可するか、対象から外して、もう一度お試しください。"
+
 #: apps/infra/accounts_app/views/ai_providers_views.py
 #, python-format
 msgid "%(name)s is already connected. Delete it first."
@@ -18839,6 +18936,7 @@ msgstr "図を 1 つ以上加えてください。"
 #: apps/workspace/console_app/views/visualization_views.py
 msgid "Add at least one section."
 msgstr "節を 1 つ以上加えてください。"
+
 #: apps/infra/public_app/templates/public_app/demo.html
 msgid "It is an example: the data are made up, and nothing was measured."
 msgstr "これは例です。データは作りもので、何も測定していません。"
@@ -18869,6 +18967,7 @@ msgstr "少しお待ちください"
 #, python-format
 msgid "Too many requests came from your network in a short time. Please try again in %(seconds)s seconds."
 msgstr "同じネットワークから短い時間に多くのアクセスがありました。%(seconds)s 秒後にもう一度お試しください。"
+
 msgid "Press this for you?"
 msgstr "代わりに押しますか？"
 
@@ -18999,6 +19098,7 @@ msgstr "がマイルストーン %(milestone)s を外しました"
 
 msgid "The job queue cannot be reached right now."
 msgstr "ジョブの待ち行列に、いま接続できません。"
+
 msgid "Results per request"
 msgstr "1 回に取る件数"
 
@@ -19294,12 +19394,12 @@ msgstr "計算が途中で止まったため、結果はありません。論文
 msgid "I wrote this paragraph into the Results of the paper (%(file)s):"
 msgstr "論文の結果の章（%(file)s）に、この段落を書きました。"
 
-msgid "Every number in it was calculated in this project and is registered."
-msgstr "数字はすべてこのプロジェクトで計算し、登録したものです。"
+msgid "The numbers in it were calculated in this project and are registered."
+msgstr "この段落の数値は、このプロジェクトで計算し、登録したものです。"
 
 #, python-format
-msgid "The paper's template is in English, so I used these words: %(words)s. Tell me if one is wrong."
-msgstr "論文のひな形が英語なので、次の言葉を使いました: %(words)s。違うものがあれば教えてください。"
+msgid "The paragraph is in English, so I used these words: %(words)s. Tell me if one is wrong."
+msgstr "段落が英語なので、次の言葉を使いました: %(words)s。違うものがあれば教えてください。"
 
 #, python-format
 msgid "These numbers of your message are not in the calculation, so I did not write them: %(numbers)s."
@@ -19484,14 +19584,14 @@ msgid ""
 "All users share this AI's limit per minute, and it is used up. Send your "
 "question again in about %(seconds)d seconds."
 msgstr ""
-"この AI には、全員で共有する 1 分あたりの上限があり、いまは使い切っています。約 "
+"この AI は混んでいます（全員で共有する 1 分あたりの上限を使い切りました）。約 "
 "%(seconds)d 秒後にもう一度送ってください。"
 
 msgid ""
 "All users share this AI's limit per minute, and it is used up. Send your "
-"question again in a minute."
+"question again a little later."
 msgstr ""
-"この AI には、全員で共有する 1 分あたりの上限があり、いまは使い切っています。1 分ほど"
+"この AI は混んでいます（全員で共有する 1 分あたりの上限を使い切りました）。少し"
 "してから、もう一度送ってください。"
 
 msgid ""
@@ -19600,6 +19700,7 @@ msgstr "SciTeX の確認コード: %(code)s"
 
 msgid "Confirm the code"
 msgstr "コードを確認する"
+
 #: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
 msgid "Only the owner may change or remove somebody who manages."
 msgstr "管理する人の変更と削除ができるのは、所有者だけです。"
@@ -19690,6 +19791,7 @@ msgstr "SciTeX：プロジェクトが削除されました"
 #: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
 msgid "SciTeX: who can see your project was changed"
 msgstr "SciTeX：プロジェクトの公開範囲が変更されました"
+
 msgid "The input data."
 msgstr "入力データです。"
 
@@ -19717,6 +19819,7 @@ msgstr "このプロジェクトには、クローンできる Git リポジト�
 
 msgid "Sign in to download a ZIP"
 msgstr "サインインして ZIP をダウンロード"
+
 msgid "Reads everything you can see. Changes nothing."
 msgstr "見られるものをすべて読み取ります。何も変更しません。"
 
@@ -19799,6 +19902,7 @@ msgstr "<code>fault</code> は、どちらの側の問題かを示します。<c
 
 msgid "This was not done because of a fault on our side. Nothing was charged."
 msgstr "こちら側の障害のため、処理できませんでした。料金はかかっていません。"
+
 #: apps/infra/project_app/templatetags/page_words.py
 msgid "Add files"
 msgstr "ファイルを追加"
@@ -19944,6 +20048,7 @@ msgstr "渡せるファイル：%(name)sのみ"
 #, python-format
 msgid "may get files up to %(name)s"
 msgstr "渡せるファイルの上限：%(name)s"
+
 msgid "Look for a tool"
 msgstr "ツールを探す"
 
@@ -19967,6 +20072,7 @@ msgstr "すべてのツールの一覧（プログラム向け）"
 
 msgid "This address lists every tool your key may use, with its full description. That is long: an AI assistant reads all of it before your first question."
 msgstr "このアドレスは、キーで使えるすべてのツールを、説明の全文とともに返します。長いため、AI アシスタントは最初の質問の前に全部を読むことになります。"
+
 msgid "Calls are paid from your credit, the free credit of each month first. When it is used up, calls that calculate something stop (on a plan billed by use they go on up to your own spending limit); reading your projects and files still works."
 msgstr "呼び出しの利用料は、あなたのクレジットから支払われます。毎月の無料クレジットが先に使われます。クレジットがなくなると、計算を伴う呼び出しは止まります（従量課金のプランでは、自分で決めた上限額まで続きます）。プロジェクトやファイルの読み取りは、そのまま使えます。"
 
@@ -19986,6 +20092,7 @@ msgstr "2 つのグループを比べるには、それぞれの数値を送り�
 #, python-format
 msgid "The highest grade inside is %(name)s. What counts is the grade of each file."
 msgstr "中にあるファイルで最も高い等級は「%(name)s」です。実際に効くのは、ファイルごとの等級です。"
+
 # The first page as one story (operator, 2026-12-24). In a context of their own,
 # so that short words such as "Data" keep their other translations elsewhere.
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
@@ -20243,3 +20350,57 @@ msgstr "お支払いが完了していないため、アカウントが制限さ
 #: apps/infra/spend_app/services/gate.py
 msgid "This action is not available on your account right now."
 msgstr "この操作は、いまこのアカウントではできません。"
+
+msgid "The cap limits only what comes on top of your credit. While credit is left, everything runs, also with a cap of $0. Besides your plan and the credit you buy, you never pay more than this cap: work that has begun is finished, and what it costs beyond the cap is not charged."
+msgstr "上限は、クレジットを超えた分だけにかかります。クレジットが残っている間は、上限が 0 ドルでもすべて使えます。プランの料金と購入したクレジットのほかに、この上限を超えてお支払いいただくことはありません。始まった処理は最後まで実行され、上限を超えた分は請求しません。"
+
+msgid "Use your names and your language"
+msgstr "呼び名と言語を変える"
+
+#, python-format
+msgid "I call “%(name)s” “%(to)s” from now on."
+msgstr "これからは「%(name)s」を「%(to)s」と書きます。"
+
+msgid "Your data file is unchanged."
+msgstr "データのファイルは変えていません。"
+
+#, python-format
+msgid "I drew the figure again: %(figure)s."
+msgstr "図も描き直しました: %(figure)s。"
+
+msgid "The figure or the paper could not be changed yet. Please ask once more."
+msgstr "図か論文は、まだ直せていません。もう一度送ってください。"
+
+#, python-format
+msgid ""
+"I did not take %(names)s: a new name may not bring a number into the paper "
+"that was not calculated."
+msgstr ""
+"%(names)s は使いませんでした。計算していない数字を論文に入れないため、数字の入った"
+"呼び名は使えません。"
+
+msgid ""
+"Which name should I change? Write the name in the table and the new one, for "
+"example: “Write rt_ms as reaction time (ms).”"
+msgstr ""
+"どの名前を変えますか？ 表にある名前と新しい名前を書いてください。例：「rt_ms は"
+"反応時間（ミリ秒）にして」"
+
+msgid "I write the paper in Japanese from now on."
+msgstr "これからは論文を日本語で書きます。"
+
+msgid "I write the paper in English from now on."
+msgstr "これからは論文を英語で書きます。"
+
+msgid "For English, write: “The paragraph in English, please.”"
+msgstr "英語にするときは「段落を英語にして」と送ってください。"
+
+msgid "For Japanese, write: “The paragraph in Japanese, please.”"
+msgstr "日本語にするときは「段落を日本語にして」と送ってください。"
+
+msgid ""
+"The paper cannot be set in Japanese on this site yet, so I changed nothing. "
+"The paragraph stays in English."
+msgstr ""
+"このサイトでは、まだ論文を日本語で組めないため、何も変えていません。段落は英語のまま"
+"です。"

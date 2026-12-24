@@ -628,12 +628,19 @@ made for a provider's limit per minute (`skill_budget.small_budget`). On every p
 but those of an app with its own steps it gets the small toolbox
 (`SCITEX_HUB_ASSISTANT_SMALL_TOOLS=false` switches it off):
 
+* `shown_names.py` reads the person's own names for columns and groups
+  (「rt_ms は反応時間（ミリ秒）にして」) and the language he wants for the paper
+  (「段落を日本語に」), and keeps them for the project in `config/shown_names.json`.
+  `names_step.py` applies them at once to the figure and the paragraph that are there.
+  The data file and the claims stay as they are. Without a wish the paragraph is
+  Japanese for a person who writes Japanese, unless the paper already holds English
+  text of his own. A new name with a number in it is refused.
 * `request.py` reads from the message which of four things is asked for: compare the
   groups of a table, write the results into the paper, make the PDF, look up a
   number. Only the tools for these are offered, with a system text of about 400
   tokens and no earlier conversation. When none is asked for, all four are offered
   and at most four other tools whose words fit.
-* `tools.py` holds the steps. Each runs whole on the server and writes the answer the
+* `tools.py` holds the steps (`results_work.py` the work behind them). Each runs whole on the server and writes the answer the
   person reads (`words.py`).
 * `unfinished.py` runs the steps of a clear order (`setup.next_step`) without asking
   any AI: what they need stands in the person's words and in the project. An AI is
@@ -643,9 +650,17 @@ but those of an app with its own steps it gets the small toolbox
   project's Clew store. The script is written into the project (`scripts/`). The code
   that runs is never the project's file, and nothing is imported from the project.
 * `paper.py` writes a paragraph of registered values only
-  (`results_paragraph.NotRegistered` otherwise).
+  (`results_paragraph.NotRegistered` otherwise). Every number stands as
+  `\vclaim{id}`, never as typed digits: the compile prints the registered value and
+  marks its place, and Live Paper opens the source from there. Digits outside a
+  `\vclaim` are a fault (`test_every_number_is_printed_from_its_claim`).
 * `origin.py` asks `scitex_clew.origin`. While the installed Clew does not have it,
   every number is "not known".
+
+A page that names no project means the project of the person's last question. An AI
+that gets no tools is told so in its system text: told of tools it does not have, it
+calls one, and its provider refuses the whole answer. Such an answer, and one refused
+for the provider's limit, is asked for once more by itself.
 
 **Free messages** (`views/chat_funded.py`). A person without a list of AIs and without
 an own key has a few free messages a day, each one plain call of a provider. The steps

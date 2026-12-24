@@ -16,5 +16,13 @@ CALLS_USE_CREDIT = _(
     "up to your own spending limit); reading your projects and files still works."
 )
 
+#: What the spending cap is about; said where it is set.
+CAP_COMES_ON_TOP = _(
+    "The cap limits only what comes on top of your credit. While credit is left, "
+    "everything runs, also with a cap of $0. Besides your plan and the credit you buy, "
+    "you never pay more than this cap: work that has begun is finished, and what it "
+    "costs beyond the cap is not charged."
+)
+
 
 # EOF

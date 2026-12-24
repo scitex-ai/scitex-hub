@@ -364,7 +364,10 @@ the prefix hits on ≥80% of rounds after the first).
 **Built 2026-12-24** (`assistant/tool_search.py`): a large AI is sent one short list of
 tools that does not depend on the page or the message, and finds every other tool with
 `find_tools`. (1) and the tools of (2) and (3) are therefore the same bytes for the whole
-conversation. Open: `cached_prompt_tokens` is not read yet, so the hit rate is not known.
+conversation. What the provider
+read from its cache is kept per round (`AssistantStep.cached_tokens`) and summed in
+`hub.assistant-months.get`; a provider that does not say leaves it empty (vLLM says it only
+with `--enable-prompt-tokens-details`).
 
 ### D5 — UI (req. 2, 3)
 

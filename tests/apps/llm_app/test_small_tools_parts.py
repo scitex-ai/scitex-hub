@@ -21,6 +21,7 @@ RESULT = {
     "table": "times.csv",
     "value": "反応時間",
     "paired": False,
+    "difference": 70.2,
     "groups": [{"id": "g1", "name": "統制"}, {"id": "g2", "name": "睡眠不足"}],
     "test": {"name": "Welch's t-test", "symbol": "t", "effect_name": "Cohen's d"},
 }
@@ -103,12 +104,12 @@ def test_the_paragraph_is_made_of_registered_numbers():
     # Act
     text, _used = results_paragraph.paragraph("times", RESULT, CLAIMS, WORDS)
     # Assert
-    assert text == (
-        "Reaction time was compared between the groups control ($n = 20$, "
-        "$M = 518.9$, $SD = 52.1$) and sleep-deprived ($n = 20$, $M = 589.1$, "
-        "$SD = 63.3$) with Welch's t-test. The mean of sleep-deprived was 70.2 "
+    assert results_paragraph.as_read(text, CLAIMS) == (
+        "Reaction time was compared between the groups control ($n$ = 20, "
+        "$M$ = 518.9, $SD$ = 52.1) and sleep-deprived ($n$ = 20, $M$ = 589.1, "
+        "$SD$ = 63.3) with Welch's t-test. The mean of sleep-deprived was 70.2 "
         "higher than that of control, a statistically significant difference "
-        "($t(36.66) = 3.83$, $p < .001$, $d = 1.21$)."
+        "($t$(36.66) = 3.83, $p$ < .001, $d$ = 1.21)."
     )
 
 

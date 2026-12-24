@@ -17,6 +17,7 @@ from asgiref.sync import sync_to_async
 
 from . import reply_end, transport
 from .actions import ActionContext
+from .cached_tokens import cached_tokens
 from .errors import error_event, waiting_event
 from .reply_limit import (  # noqa: F401  (re-exported)
     DEFAULT_MAX_REPLY_TOKENS,
@@ -130,6 +131,7 @@ async def _complete(
                 duration_ms=int((time.monotonic() - started) * 1000),
                 input_tokens=_count(usage.get("prompt_tokens")),
                 output_tokens=_count(usage.get("completion_tokens")),
+                cached_tokens=cached_tokens(usage),
             )
 
 

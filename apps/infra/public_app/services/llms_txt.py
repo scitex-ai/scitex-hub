@@ -313,6 +313,8 @@ def mcp_server_card() -> dict:
         "description": SUMMARY,
         "endpoint": mcp_few_url(),
         "endpoint_with_every_tool": mcp_url(),
+        # Asks for a sign-in instead of a key (OAuth 2.1, RFC 9728).
+        "endpoint_with_sign_in": mcp_few_url() + "/auth",
         "transport": "streamable-http",
         "auth": {
             "scheme": "bearer",

@@ -60,6 +60,12 @@ MALFORMED_CALL_NOTE = {
     ),
 }
 
+#: Sent with the one repeat of an answer that called a tool where there is none.
+NO_TOOLS_NOTE = {
+    "role": "system",
+    "content": "There are no tools in this chat. Call none; answer in plain words.",
+}
+
 logger = logging.getLogger(__name__)
 
 
@@ -444,7 +450,7 @@ def stream(
     }
     payload = _streamed(entry, payload)
     stop = stop or Event()
-    waited = 0.0
+    waited, asked_again = 0.0, False
     for attempt in range(RATE_LIMIT_ATTEMPTS):
         if stop.is_set():
             return
@@ -454,6 +460,10 @@ def stream(
             break
         except HTTPError as exc:
             failure = _provider_error(entry, exc)
+            if failure.is_malformed_tool_call() and not asked_again:
+                asked_again = True
+                payload["messages"] = [*messages, NO_TOOLS_NOTE]
+                continue
             if _smaller_reply(failure, payload, smallest):
                 continue
             if failure.is_beyond_context():
