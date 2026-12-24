@@ -85,7 +85,6 @@ def project_file_view(request, username, slug, file_path):
         return render_project_tree(
             request,
             project,
-            username,
             open_file=file_path,
             repository_view_url=f"/{username}/{slug}/blob/{file_path}?view=repository",
         )
