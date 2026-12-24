@@ -11,7 +11,6 @@ import os
 import stat
 import subprocess
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 
@@ -50,8 +49,7 @@ class TestCreateDotfilesRepoFiles:
     @pytest.fixture(autouse=True)
     def _run(self, tmp_path):
         self.dotfiles_dir = _make_dotfiles_dir(tmp_path)
-        with patch("subprocess.run"):
-            create_dotfiles_repo(self.dotfiles_dir, USERNAME)
+        create_dotfiles_repo(self.dotfiles_dir, USERNAME)
 
     def test_bashrc_created(self):
         assert (self.dotfiles_dir / "bashrc").is_file()
@@ -92,8 +90,7 @@ class TestCreateDotfilesRepoContent:
     @pytest.fixture(autouse=True)
     def _run(self, tmp_path):
         self.dotfiles_dir = _make_dotfiles_dir(tmp_path)
-        with patch("subprocess.run"):
-            create_dotfiles_repo(self.dotfiles_dir, USERNAME)
+        create_dotfiles_repo(self.dotfiles_dir, USERNAME)
 
     # bashrc
 
