@@ -133,7 +133,7 @@
                             {% endif %}
                             <p id="write-to-us" hidden>
                                 {% trans "Still nothing?" %}
-                                <a href="{% url 'public_app:contact' %}?about=sign-up-code&amp;email={{ email|urlencode:'' }}">{% trans "Write to us" %}</a>
+                                <a class="text-link" href="{% url 'public_app:contact' %}?about=sign-up-code&amp;email={{ email|urlencode:'' }}">{% trans "Write to us" %}</a>
                             </p>
                         </section>
                     </div>
