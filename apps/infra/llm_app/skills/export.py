@@ -85,7 +85,6 @@ def export_claude_skill() -> str:
             "### Pre-installed",
             "- **Python 3.11** with numpy, scipy, pandas, matplotlib, seaborn, "
             "plotly, scikit-learn, torch, transformers, jupyter",
-            "- **Node.js 20** with claude-code, codex, gemini-cli, agents-dev",
             "- **System**: git, cmake, graphviz, screen, vim, nano, curl, wget",
             "- **Whisper.cpp** at /opt/whisper for speech-to-text",
             "",

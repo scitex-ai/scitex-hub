@@ -210,6 +210,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The first login in the terminal downloads nothing any more. It installed Node.js, Claude Code, Codex,
+  Gemini and `agents` into the person's home. In a home made earlier the step is switched off, and nothing
+  that was installed is removed. Whoever wants such a program installs it (documentation: Agents). A Hub
+  can keep the old way with `SCITEX_HUB_TERMINAL_INSTALLS_AI_PROGRAMS=true`.
 - AI chat with a model of our own: an answer that was only thinking is asked for once more, and the
   pane says so. If nothing comes again, the sentence no longer blames the length of the question.
 - An answer of an assistant model of our own may be 16384 tokens long instead of 8192:
@@ -259,6 +263,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With a spending cap of $0, calls stopped at once on a plan billed by use, although the month's credit was
   not used up. They run while credit is left; then the answer names the cap. `charged_usd` counts what a call
   takes from the credit and, up to the cap, on top of it.
+- The terminal starts again for a person whose `bashrc` holds a character that is not UTF-8.
+- The monthly spending cap limits only what comes on top of the credit. On a plan billed by use, a cap of
+  $0 stopped every call at once, although the month's credit was not used up. Calls now run while credit is
+  left and then stop with a sentence that names the cap. A call that began with the last of the credit runs
+  to its end; what it costs beyond credit and cap is not charged, and `charged_usd` no longer counts it.
 - A tool group switched off on the MCP Tools page is off in the terminal's Claude Code too. It was left
   out of the configuration, which means on. The switch for plotting covers FigRecipe's tools.
 - `cap_reached` is true only when the spending cap stops calls, no longer for every free account. New

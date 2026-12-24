@@ -26,6 +26,10 @@ TITLE = "Harbour Tides Quarterly"
 WORDS = "Measurements nobody else has seen"
 #: Long numbers, so that they are found again in an answer.
 THERE, ABSENT = 73_190_042, 73_190_977
+#: No word of any text holds it: "nil" was found, and replaced, in "Tournilhac".
+NO_NAME = "zq7x"
+#: Whether a search was answered from memory: the second question always is.
+_FROM_MEMORY = re.compile(r'"cached": (true|false)')
 
 #: How an address names the owner, the project and its number.
 OWNER = {"username", "owner", "owner_username", "user", "project_owner"}
@@ -110,7 +114,8 @@ def _ask(client, method, address, slug, number, asking=None):
     """Status, where it leads and what a program reads, without the names asked for."""
 
     def plain(text):
-        return text.replace(slug, "SLUG").replace(str(number), "NUMBER")
+        text = text.replace(slug, "SLUG").replace(str(number), "NUMBER")
+        return _FROM_MEMORY.sub('"cached": -', text)
 
     kind = {"content_type": "application/json"} if asking and method == "post" else {}
     response = getattr(client, method)(address, asking or {}, **kind)
@@ -143,10 +148,10 @@ def _told(world, viewer, method, address_for, asking_for=lambda slug, number: No
             transaction.set_rollback(True)
         return answer
 
-    there, absent = ask("htq", THERE), ask("nil", ABSENT)
+    there, absent = ask("htq", THERE), ask(NO_NAME, ABSENT)
     if there == absent and not there[3]:
         return ""
-    if there[0] == absent[0] and not there[3] and absent != ask("nil", ABSENT):
+    if there[0] == absent[0] and not there[3] and absent != ask(NO_NAME, ABSENT):
         return ""  # the answer holds a time or a number of its own
     return f"{there} != {absent}"[:600]
 

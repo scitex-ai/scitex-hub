@@ -7,7 +7,7 @@ jjj
 
 The [agents CLI](https://github.com/ywatanabe1989/agents) (fork of [amtiYo/agents](https://github.com/amtiYo/agents)) provides one `.agents/` directory as a single source of truth, syncing MCP servers, skills, and instructions to every AI coding tool automatically.
 
-It is pre-installed in SciTeX containers and auto-runs `agents sync --quiet` on every terminal login via `.bashrc`.
+Where you have installed it, `agents sync --quiet` runs on every terminal login via `.bashrc`.
 
 ### Key Commands
 
