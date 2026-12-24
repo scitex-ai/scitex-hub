@@ -1,7 +1,7 @@
 """The page of a person's app: data to the Hub, in a frame of its own.
 
-An app's ``index_partial.html`` is written by a person, and other people open
-it. Three things follow, for private (``dev__…``) and published apps alike:
+An app's page (``frame.html`` of the starter of ``scitex-sdk``, else
+``index_partial.html``) is written by a person, and other people open it. Three things follow, for private (``dev__…``) and published apps alike:
 
 * **It is not run here.** :func:`fill` puts values in the place of
   ``{{ name }}`` and does nothing else: no template engine, no tags, no
@@ -40,6 +40,8 @@ logger = logging.getLogger(__name__)
 
 #: Template names of apps that are people's files, never the Hub's templates.
 TEMPLATE_PREFIX = "apps_app/user_apps/"
+#: The page made for the frame first; the other may be a template of a package.
+PAGES = ("frame.html", "index_partial.html")
 MAX_BYTES = 1024 * 1024
 
 #: No ``allow-same-origin``: with it the frame would be the Hub again. The page
@@ -76,7 +78,7 @@ class UserApp:
     project_dir: Optional[Path] = None
     template: Optional[Path] = None
     install: Optional[Any] = None
-    # a published app: repository owner and name, approved commit, page
+    # a published app: repository owner and name, approved commit, its module
     approved: Optional[tuple[str, str, str, str]] = None
 
 
@@ -92,10 +94,10 @@ def find_app(user, module_name: str) -> Optional[UserApp]:
 
 
 def _private_app(user, module_name: str) -> Optional[UserApp]:
-    from scitex_sdk.app.paths import parse_dev_module_name
+    from scitex_sdk.app.paths import find_partial_template, parse_dev_module_name
 
     from ..models import DevInstallation
-    from .dev_app_loader import resolve_dev_project_dir, resolve_dev_template
+    from .dev_app_loader import app_package_dir, resolve_dev_project_dir
 
     # Whose app it is comes before any reading: a private app is seen only by
     # the person who installed it.
@@ -109,7 +111,11 @@ def _private_app(user, module_name: str) -> Optional[UserApp]:
     if install is None:
         return None
     project_dir = resolve_dev_project_dir(owner, repo)
-    template = resolve_dev_template(module_name) if project_dir else None
+    if project_dir is None:
+        return None
+    templates = app_package_dir(project_dir) / "templates"
+    found = (find_partial_template(templates, name) for name in PAGES)
+    template = next((page for page in found if page), None)
     if template is None:
         return None
     return UserApp(install.label or repo, project_dir, template, install)
@@ -127,11 +133,10 @@ def _published_app(module_name: str) -> Optional[UserApp]:
     )
     if row is None:
         return None
-    path = f"templates/{row.module_name}/index_partial.html"
     owner, repo = row.project.owner.username, row.project.slug
     return UserApp(
         row.label or module_name,
-        approved=(owner, repo, row.approved_commit, path),
+        approved=(owner, repo, row.approved_commit, row.module_name),
     )
 
 
@@ -142,11 +147,23 @@ def read_page(app: UserApp) -> str:
     return _own_page(app)
 
 
-def _approved_page(owner: str, repo: str, commit: str, path: str) -> str:
-    from apps.infra.gitea_app.api_client import GiteaClient
+def _approved_page(owner: str, repo: str, commit: str, module: str) -> str:
 
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise PageUnavailable(gettext("This app has no approved page."))
+    # The starter keeps its package in a folder of its own; older apps do not.
+    folders = (f"{module}/templates/{module}", f"templates/{module}")
+    for name in PAGES:
+        for folder in folders:
+            page = _file_at(owner, repo, commit, f"{folder}/{name}")
+            if page is not None:
+                return page
+    raise PageUnavailable(gettext("This app's page cannot be read."))
+
+
+def _file_at(owner: str, repo: str, commit: str, path: str) -> Optional[str]:
+    from apps.infra.gitea_app.api_client import GiteaClient
+
     try:
         found = GiteaClient().get_file_contents(owner, repo, path, ref=commit)
         # A link is no page: what it points to was not looked at as one.
@@ -154,8 +171,8 @@ def _approved_page(owner: str, repo: str, commit: str, path: str) -> str:
             raise ValueError("not a page")
         return base64.b64decode(found["content"]).decode("utf-8")
     except Exception as exc:  # the git server, its answer, or the file
-        logger.warning("approved page of %s/%s not readable: %s", owner, repo, exc)
-        raise PageUnavailable(gettext("This app's page cannot be read.")) from exc
+        logger.info("no page at %s/%s %s %s: %s", owner, repo, commit, path, exc)
+        return None
 
 
 def _own_page(app: UserApp) -> str:

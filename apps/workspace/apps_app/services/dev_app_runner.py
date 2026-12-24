@@ -146,7 +146,7 @@ def run_dev_context(
         )
 
     payload = {
-        "function": _infer_function_name(dev_install),
+        "function": _function_name(dev_install, project_dir, app_dir),
         "username": username,
         "project_id": project_id,
         "project_slug": project_slug,
@@ -220,11 +220,12 @@ def _generate_api_token(username: str) -> str:
         return ""
 
 
-def _infer_function_name(dev_install) -> str:
-    """Infer the context builder function name from the module name."""
-    # module_name: dev__owner__repo → repo → repo_name → build_repo_name_context
-    repo = dev_install.source_repo.replace("-", "_").replace(" ", "_").lower()
-    return f"build_{repo}_context"
+def _function_name(dev_install, project_dir: Path, app_dir: Path) -> str:
+    """The app's context builder: ``build_<package>_context``, as the starter of
+    ``scitex-sdk`` names it; an app without a package folder has its
+    repository's name."""
+    name = app_dir.name if app_dir != project_dir else dev_install.source_repo
+    return f"build_{name.replace('-', '_').replace(' ', '_').lower()}_context"
 
 
 # EOF

@@ -248,6 +248,18 @@ def test_a_page_is_read_through_no_link(linked, base, viewer, client):
     assert "behind-a-link" not in html
 
 
+def test_the_page_made_for_the_frame_comes_first(base, viewer, client):
+    # Arrange
+    client.force_login(viewer)
+    name = _private(base, viewer, "{% load static %}a package's template")
+    folder = base / "data/users" / VIEWER / "proj/myapp/templates"
+    (folder / "frame.html").write_text("for-the-frame")
+    # Act
+    html = client.get(_frame_address(name)).content.decode()
+    # Assert
+    assert html == "for-the-frame"
+
+
 # --- published: the approved file ----------------------------------------------
 
 

@@ -65,6 +65,12 @@ def _runtime_payload(envelope: dict) -> dict:
     return payload
 
 
+def _plain(value):
+    """What JSON does not know: our own proxies as dictionaries, the rest as
+    text, so that one such value does not lose the others."""
+    return vars(value) if isinstance(value, types.SimpleNamespace) else str(value)
+
+
 def _make_request_proxy(data: dict) -> types.SimpleNamespace:
     """Build a minimal request proxy from serialized input."""
     proxy = types.SimpleNamespace()
@@ -133,7 +139,7 @@ def main() -> int:
         # Ensure result is JSON-serialisable
         if not isinstance(result, dict):
             result = {}
-        print(json.dumps({"success": True, "context": result}))
+        print(json.dumps({"success": True, "context": result}, default=_plain))
         return 0
     except Exception as exc:
         print(json.dumps({"success": False, "error": f"Context builder error: {exc}"}))

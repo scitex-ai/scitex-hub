@@ -343,3 +343,40 @@ def test_an_app_without_a_program_needs_no_workspace(runtime):
     values = runtime.invoke()
     # Assert
     assert (values, runtime.calls) == ({}, [])
+
+
+def test_the_program_of_a_starter_app_is_found_by_its_package(runtime):
+    # Arrange
+    package = runtime.project / "trial_logger_app"
+    package.mkdir()
+    # Act
+    name = runtime.runner._function_name(runtime.install, runtime.project, package)
+    # Assert
+    assert name == "build_trial_logger_app_context"
+
+
+def test_a_value_json_does_not_know_does_not_lose_the_others(tmp_path):
+    # Arrange
+    (tmp_path / "views.py").write_text(
+        "import datetime\n"
+        "def build_x_context(request, project):\n"
+        "    return {'day': datetime.date(2026, 1, 2), 'project': project, 'n': 1}\n"
+    )
+    helper = tmp_path / SCRIPT.name
+    helper.write_text(SCRIPT.read_text())
+    keys = ("SCITEX_CURRENT_APP", "SCITEX_API_TOKEN", "SCITEX_API_URL")
+    payload = {"function": "build_x_context", "project_id": 7, "project_slug": "p"}
+    # Act
+    done = subprocess.run(
+        [sys.executable, "-B", str(helper)],
+        input=json.dumps({"payload": payload, "app_env": dict.fromkeys(keys, "x")}),
+        text=True,
+        capture_output=True,
+        timeout=20,
+    )
+    # Assert
+    assert json.loads(done.stdout)["context"] == {
+        "day": "2026-01-02",
+        "project": {"id": 7, "slug": "p"},
+        "n": 1,
+    }

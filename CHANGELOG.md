@@ -13,11 +13,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A terminal has a network of its own: its `localhost` is its own, and it reaches the public internet through
-  the machine's rules for user programs. A machine needs `slirp4netns` and
-  `deployment/host-setup/user-egress-guard` for it (install them BEFORE this release); without them a terminal
-  is refused. `SCITEX_HUB_TERMINAL_NETWORK=none` gives terminals without internet. Terminals that run during
-  the update must be started again.
 - The page of a person's app is shown in a frame of its own, as data: `{{ name }}` becomes the value the app's
   program returned, template tags are not run. The program runs in its author's workspace, for its author
   only. A published app shows the page of its approved commit. Belongs together with the `scitex-sdk` version
