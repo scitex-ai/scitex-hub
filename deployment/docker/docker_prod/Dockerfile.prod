@@ -439,6 +439,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     chromium \
     fonts-liberation \
     fontconfig \
+    # `dot` draws claim graphs (FigRecipe, FIGRECIPE_PROGRAMS); it brings no TeX.
+    graphviz \
     # --- Playwright shared libraries (minimal set for headless Chromium) ---
     libglib2.0-0 \
     libnspr4 \
