@@ -16,6 +16,7 @@ from apps.infra.project_app.services.failed_answer import (
     NO_PERMISSION,
     NOT_FOUND,
     PATH_NOT_ALLOWED,
+    PROJECT_NOT_FOUND,
     failed_json,
 )
 from apps.infra.project_app.services.filesystem.permissions import (
@@ -46,7 +47,9 @@ def api_create_file(request):
         if names_vcs_metadata(file_path):
             return JsonResponse({"error": PATH_NOT_ALLOWED}, status=400)
 
-        project = Project.objects.select_related("owner").get(id=project_id)
+        project = Project.objects.for_user(request.user).filter(id=project_id).first()
+        if project is None:  # not there, or not for this person: one answer
+            return JsonResponse({"error": PROJECT_NOT_FOUND}, status=404)
 
         # Write access: owner or collaborator with write/admin permission_level
         if not project.can_edit(request.user):
@@ -143,7 +146,9 @@ def api_delete_file(request):
         if names_vcs_metadata(file_path):
             return JsonResponse({"error": PATH_NOT_ALLOWED}, status=400)
 
-        project = Project.objects.select_related("owner").get(id=project_id)
+        project = Project.objects.for_user(request.user).filter(id=project_id).first()
+        if project is None:  # not there, or not for this person: one answer
+            return JsonResponse({"error": PROJECT_NOT_FOUND}, status=404)
 
         # Write access: owner or collaborator with write/admin permission_level
         if not project.can_edit(request.user):

@@ -48,17 +48,16 @@ def api_capture_request(request):
     try:
         # Accept both numeric ID and slug string
         if str(project_id).isdigit():
-            project = Project.objects.get(id=int(project_id))
+            project = Project.objects.for_user(request.user).get(
+                id=int(project_id)
+            )
         else:
             project = Project.objects.get(slug=project_id, owner=request.user)
     except Project.DoesNotExist:
         return JsonResponse({"error": PROJECT_NOT_FOUND}, status=404)
 
-    # Check access
-    if (
-        project.owner != request.user
-        and not project.has_member(request.user)
-    ):
+    # A public project can be opened by everybody; this is for its members.
+    if project.owner != request.user and not project.has_member(request.user):
         return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     # Check permission

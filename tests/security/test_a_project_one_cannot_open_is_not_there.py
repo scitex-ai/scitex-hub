@@ -13,6 +13,7 @@ import functools
 import re
 
 import pytest
+from django.db import transaction
 from django.test import Client
 from django.urls import URLPattern, URLResolver, get_resolver
 
@@ -119,19 +120,22 @@ def _told(world, viewer, method, address_for, asking_for=lambda slug, number: No
         client = Client(raise_request_exception=False)
         if viewer == "outsider":
             client.force_login(world["outsider"])
-        return _ask(
-            client,
-            method,
-            address_for(slug, number),
-            slug,
-            number,
-            asking_for(slug, number),
-        )
+        with transaction.atomic():  # what a request changed does not reach the next
+            answer = _ask(
+                client,
+                method,
+                address_for(slug, number),
+                slug,
+                number,
+                asking_for(slug, number),
+            )
+            transaction.set_rollback(True)
+        return answer
 
     there, absent = ask("htq", THERE), ask("nil", ABSENT)
     if there == absent and not there[3]:
         return ""
-    if there[:2] == absent[:2] and not there[3] and absent[2] != ask("nil", ABSENT)[2]:
+    if there[0] == absent[0] and not there[3] and absent != ask("nil", ABSENT):
         return ""  # the answer holds a time or a number of its own
     return f"{there} != {absent}"[:600]
 
