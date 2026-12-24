@@ -17,7 +17,12 @@ function whenSeen(node, action) {
   const watcher = new IntersectionObserver((entries) => {
     if (!entries.some((entry) => entry.isIntersecting)) return;
     watcher.disconnect();
-    action();
+    try {
+      action();
+    } catch (error) {
+      complete(); // better without movement than with parts that never appear
+      throw error;
+    }
   }, { rootMargin: "0px 0px -25% 0px" });
   watcher.observe(node);
 }
@@ -29,9 +34,17 @@ function strokes(art, name) {
   return [...art.querySelectorAll(`#${thread.getAttribute("mask").slice(5, -1)} path`)];
 }
 
+/** From where to where a stroke goes down the page. (Firefox gives no box inside a mask.) */
+function reach(path) {
+  const length = path.getTotalLength();
+  const heights = [0, 0.25, 0.5, 0.75, 1].map((part) => path.getPointAtLength(length * part).y);
+  const y = Math.min(...heights);
+  return { y, height: Math.max(...heights) - y };
+}
+
 /** Uncover the strokes one after the other. */
 function lay(paths, duration, delay = 0) {
-  const lengths = paths.map((path) => path.getBBox()).map((box) => box.width + box.height);
+  const lengths = paths.map((path) => path.getTotalLength());
   const whole = lengths.reduce((sum, length) => sum + length, 0);
   let start = delay;
   paths.forEach((path, index) => {
@@ -44,7 +57,7 @@ function lay(paths, duration, delay = 0) {
 function growWhileScrolling(art) {
   const threads = LONG_THREADS.map((name) => {
     const paths = strokes(art, name);
-    const boxes = paths.map((path) => path.getBBox());
+    const boxes = paths.map(reach);
     return { paths, boxes };
   });
   let furthest = 0;

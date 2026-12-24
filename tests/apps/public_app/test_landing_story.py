@@ -384,6 +384,16 @@ def test_the_thread_meets_the_cards_where_the_styles_put_them(layout, card):
     assert [int(value) for value in rule.groups()] == json.loads(drawn.stdout)
 
 
+def test_the_movement_asks_no_box_of_a_mask():
+    """Firefox answers 0 for it: the movement broke and parts stayed hidden."""
+    # Arrange
+    script = (STATIC / "js/landing-story.js").read_text()
+    # Act
+    asked = "getBBox(" in script
+    # Assert
+    assert not asked
+
+
 def test_the_menu_in_one_row_comes_with_the_story_only():
     # Arrange
     menu = (STATIC / "css/landing/section-nav.css").read_text()

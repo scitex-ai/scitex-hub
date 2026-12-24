@@ -190,7 +190,11 @@ def _household() -> dict:
 def _film() -> dict:
     """The film in the language of the page, if this deployment has one."""
     language = "ja" if (get_language() or "").startswith("ja") else "en"
-    return {"film": settings.LANDING_FILMS[language], "film_language": language}
+    return {
+        "film": settings.LANDING_FILMS[language],
+        "film_language": language,
+        "film_voice": settings.LANDING_FILM_VOICE,
+    }
 
 
 def landing_story() -> dict | None:
