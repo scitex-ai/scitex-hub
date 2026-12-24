@@ -103,6 +103,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The contact and services forms tell people from programs that fill in every form: a field nobody
+  sees and a signed note of when the page was opened. No puzzle, nobody else is asked, and a refused
+  text stays in the form.
 - Live Paper opens the papers that apps registered, the newest first, for readers of the project
   who may open the app that made them. Public pages and guests still get only a placed paper.
 - The AI that opens a small text file gets its text, after the file's grade is checked, instead of a

@@ -134,6 +134,11 @@ def services(request):
             errors["name"] = _("Please enter your name.")
         if not form["request"]:
             errors["request"] = _("Please enter what you would like to discuss.")
+        from ..services.inquiry_screening import refused_as_automated
+
+        automated = refused_as_automated(request.POST, source="services")
+        if automated and not errors:
+            errors["send"] = automated
         if not errors:
             from ..models import ServiceInquiry
 
@@ -153,6 +158,7 @@ def services(request):
 
     from ..pricing import load_pricing, published_price_rows
     from ..pricing_pages import pricing_page_context
+    from ..services.inquiry_screening import form_context
 
     return render(
         request,
@@ -161,6 +167,7 @@ def services(request):
             "submitted": submitted,
             "errors": errors,
             "form": form,
+            **form_context(),
             # Prices come from data/pricing.json — the single source of truth
             # (SSOT Provisional v1.0, USD). /pricing/ calls the same
             # pricing_page_context(), so the two pages cannot drift apart. Do

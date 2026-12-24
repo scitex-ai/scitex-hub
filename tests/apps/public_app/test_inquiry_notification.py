@@ -19,6 +19,8 @@ from django.contrib.auth.models import User
 from django.urls import reverse
 
 from apps.infra.public_app.models import ServiceInquiry
+
+from ._inquiry_forms import opened
 from tests.mfa_session import force_login_with_mfa
 
 from ._smtp_server import TestSMTPServer
@@ -61,7 +63,7 @@ def _point_at(settings, smtp):
 
 def _post(client, url, data, capture):
     with capture(execute=True):
-        return client.post(url, data)
+        return client.post(url, {**data, **opened()})
 
 
 @pytest.fixture
