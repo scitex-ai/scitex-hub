@@ -87,6 +87,11 @@ class ModuleConfig:
     # the active Hub project in their launch URL; user-scoped apps do not.
     scope: str = "user"
 
+    # The app's own manifest says it cannot open without a project
+    # (registry.manifest_needs_project). A person without one is asked for it
+    # before the app opens (apps_app.services.plugin_project_picker).
+    needs_project: bool = False
+
     # Launcher-grid visibility. Some registered modules are workspace
     # panes / nav items, not standalone launcher apps — e.g. Clew (opens
     # within a manuscript) and comms (reached from the workspace, not the

@@ -7,6 +7,8 @@ while every other app led to the sign-in page.
 import pytest
 from django.contrib.auth import get_user_model
 
+from apps.infra.project_app.models import Project
+
 pytest.importorskip("scitex_clew")
 
 pytestmark = pytest.mark.django_db
@@ -23,14 +25,15 @@ def test_a_visitor_who_opens_clew_is_sent_to_sign_in(client):
     assert (response.status_code, response["Location"]) == (302, sign_in)
 
 
-def test_a_signed_in_user_still_opens_clew(client):
+def test_a_signed_in_user_opens_clew_with_a_project(client):
     # Arrange
     user = get_user_model().objects.create_user(
         username="clew-reader", email="clew-reader@example.com", password="x"
     )
+    Project.objects.create(slug="study", name="study", owner=user)
     client.force_login(user)
     # Act
-    response = client.get(CLEW)
+    response = client.get(CLEW, {"project": "clew-reader/study"})
     # Assert
     assert response.status_code == 200
 

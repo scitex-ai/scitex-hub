@@ -577,6 +577,9 @@ services:
       --without-heartbeat
 
     volumes:
+      # Finished PDF compiles, read only: the price of one that a fault of ours
+      # ended is given back (spend_app.credits.give_back).
+      - writer_compile_spool:/var/spool/scitex-writer-compiles:ro
       - static_volume:/app/staticfiles
       # Key for notifications on devices (P-256 PEM). Default /dev/null = no
       # key = notifications off. See docs/ops/push-notifications.md.
@@ -614,6 +617,7 @@ services:
       - ../envs/.env.prod
 
     environment:
+      - SCITEX_WRITER_COMPILE_SPOOL=/var/spool/scitex-writer-compiles
       - DJANGO_SETTINGS_MODULE=config.settings.settings_prod
       - SCITEX_HUB_DJANGO_SETTINGS_MODULE=config.settings.settings_prod
       - SCITEX_HUB_ENV=prod

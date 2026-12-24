@@ -16,7 +16,6 @@ from django.contrib.auth import get_user_model
 from django.test import Client
 
 from apps.infra.project_app.models import Project
-from apps.workspace.apps_app.services.plugin_guards import policy_from_manifest
 
 User = get_user_model()
 PASSWORD = "TestPass123!"  # pragma: allowlist secret
@@ -73,17 +72,29 @@ def test_picker_offers_create_project_that_returns_here(unchosen_client):
     assert expected in response.content.decode()
 
 
-def test_picker_replaces_unreachable_project_and_keeps_other_params(
-    unchosen_client,
-):
+def test_picker_keeps_the_other_params(unchosen_client):
     # Arrange
-    url = "/apps/writer/?doc=main&project=someone%2Felse"
+    url = "/apps/writer/?doc=main"
     # Act
     response = unchosen_client.get(url, HTTP_ACCEPT=HTML)
     # Assert
     assert (
         "/apps/writer/?doc=main&amp;project=picker-owner%2Fpicker-study"
         in response.content.decode()
+    )
+
+
+def test_an_unreachable_project_in_the_address_is_not_replaced_by_a_choice(
+    unchosen_client,
+):
+    # Arrange
+    url = "/apps/writer/?project=someone%2Felse"
+    # Act
+    response = unchosen_client.get(url, HTTP_ACCEPT=HTML)
+    # Assert
+    assert (response.status_code, b"data-pick-project" in response.content) == (
+        404,
+        False,
     )
 
 
@@ -121,30 +132,3 @@ def test_user_without_any_project_goes_to_create_and_back():
         302,
         "/new/?next=%2Fapps%2Ffigrecipe%2F",
     )
-
-
-def test_project_scope_manifest_requires_project():
-    # Arrange
-    manifest = {"scope": "project", "mount_policy": {"login_required": True}}
-    # Act
-    policy = policy_from_manifest(manifest)
-    # Assert
-    assert policy == {"login_required": True, "requires_project": True}
-
-
-def test_user_scope_manifest_does_not_require_project():
-    # Arrange
-    manifest = {"scope": "user", "mount_policy": {"login_required": True}}
-    # Act
-    policy = policy_from_manifest(manifest)
-    # Assert
-    assert policy == {"login_required": True}
-
-
-def test_manifest_without_policy_stays_ungoverned():
-    # Arrange
-    manifest = {"scope": "project"}
-    # Act
-    policy = policy_from_manifest(manifest)
-    # Assert
-    assert policy == {}

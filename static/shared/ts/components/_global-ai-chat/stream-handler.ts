@@ -27,6 +27,8 @@ import {
 } from "./markdown-render";
 import { appendReturnedFiles } from "./returned-files";
 import { asCutOff, type CutOff } from "./cut-off-note";
+import { showHint } from "./hint-note";
+import { showMessagesLeft } from "./messages-left";
 import { showUnavailable } from "./unavailable-note";
 import {
   asContextUsage,
@@ -143,6 +145,7 @@ export async function processStream(
   let fullText = "";
   let failed = false;
   let completed = false;
+  let hint: unknown;
   let pendingOpen: string | null = null;
   let contextUsage: ContextUsage | undefined;
   let cutOff: CutOff | undefined;
@@ -288,6 +291,12 @@ export async function processStream(
           msgEl,
           typeof event.text === "string" ? event.text : "",
         );
+      } else if (event.type === "allowance") {
+        // The free messages left now: the line was written when the page opened.
+        showMessagesLeft(event);
+      } else if (event.type === "hint") {
+        // Not a part of the answer: added under it, once it is complete.
+        hint = event.text;
       } else if (event.type === "cut_off") {
         // Not a part of the answer: chat-mode.ts shows it under the bubble.
         cutOff = asCutOff(event);
@@ -341,7 +350,8 @@ export async function processStream(
       } else if (event.type === "error") {
         failed = true;
         finalizeTextSegment();
-        msgEl.remove();
+        // The steps that ran, and what they said, stay on the screen.
+        if (toolsUsed.length === 0 && !fullText) msgEl.remove();
         const errEl = document.createElement("div");
         errEl.className = "stx-shell-ai-msg error";
         ctx.messagesEl.appendChild(errEl);
@@ -366,6 +376,7 @@ export async function processStream(
   // Files the steps made (a PDF) are linked under the answer when the answer
   // text itself does not link them (rehearsal 6: 「記事の PDF」 was not a link).
   appendReturnedFiles(msgEl, returnedUrls);
+  if (!failed) showHint(msgEl, hint);
 
   // Refresh file tree if AI wrote files
   const fileTools = [

@@ -39,6 +39,7 @@ from apps.infra.llm_app.views.chat_destination import (  # noqa: F401 (re-export
     managed_entry,
     managed_listing,
 )
+from apps.infra.llm_app.views.chat_funded import funded_answer, funded_events
 from apps.infra.llm_app.views.chat_managed import (  # noqa: E402,F401 (re-exported)
     CONFIRM_WINDOW_SECONDS,
     _action_context,
@@ -292,6 +293,11 @@ async def api_chat_stream(request):
     use_funded = funded_config is not None
     if entry is not None:
         managed_events = await _managed_turn(request, data, entry)
+    elif use_funded:
+        ask = partial(_execute_funded_chat, request.user)
+        free_events = funded_events(
+            request, data, idempotency_key, funded_config, destination, ask
+        )
     else:
         messages = await _chat_messages(data, request.user, can_act=use_connection)
 
@@ -328,12 +334,9 @@ async def api_chat_stream(request):
             )
         try:
             if use_funded:
-                result = await sync_to_async(
-                    _execute_funded_chat, thread_sensitive=True
-                )(request.user, messages, idempotency_key, funded_config, destination)
-                yield f"data: {_json.dumps({'type': 'chunk', 'text': result.text})}\n\n"
-                if result.cut_off is not None:
-                    yield f"data: {_json.dumps(result.cut_off)}\n\n"
+                async with aclosing(with_keepalive(free_events)) as stream:
+                    async for event in stream:
+                        yield event
             elif entry is not None:
                 async with aclosing(with_keepalive(managed_events)) as stream:
                     async for event in stream:
@@ -398,22 +401,22 @@ async def api_chat(request):
     if not destination.matches(data.get("destination_id")):
         return _destination_changed()
 
-    messages = await _chat_messages(data, request.user, can_act=use_connection)
     if funded_config is not None:
         try:
             import time
 
             t0 = time.monotonic()
-            result = await sync_to_async(_execute_funded_chat, thread_sensitive=True)(
-                request.user, messages, idempotency_key, funded_config, destination
+            ask = partial(_execute_funded_chat, request.user)
+            result = await funded_answer(
+                request, data, idempotency_key, funded_config, destination, ask
             )
             elapsed = int((time.monotonic() - t0) * 1000)
             return JsonResponse(
                 {
                     "success": True,
-                    "text": result.text,
-                    "cut_off": result.cut_off,
-                    "tools_used": [],
+                    "text": result["text"],
+                    "cut_off": result["cut_off"],
+                    "tools_used": result["tools_used"],
                     "response_time_ms": elapsed,
                     "funded": True,
                 }
@@ -432,6 +435,7 @@ async def api_chat(request):
             payload = _sanitized_provider_payload(exc, model=FUNDED_MODEL_LABEL)
             return JsonResponse({"success": False, **payload}, status=502)
 
+    messages = await _chat_messages(data, request.user, can_act=use_connection)
     try:
         result = await service.complete_with_tools(
             messages=messages,

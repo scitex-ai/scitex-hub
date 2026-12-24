@@ -360,7 +360,7 @@ export class TreeRenderer {
       `<button type="button" class="wft-action-btn" data-action="${action}" data-path="${path}" title="${this.escapeAttr(label)}" aria-label="${this.escapeAttr(`${label}: ${item.name}`)}"><i class="fas ${icon}" aria-hidden="true"></i></button>`;
     let html = `<span class="wft-row-actions">`;
     if (item.type === "directory") {
-      html += button("new-file", "fa-file-circle-plus", m.newFile ?? "New file");
+      html += button("new-file", "fa-file-medical", m.newFile ?? "New file");
       html += button("new-folder", "fa-folder-plus", m.newFolder ?? "New folder");
     }
     html += button("rename", "fa-pen", m.rename ?? "Rename");

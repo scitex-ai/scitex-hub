@@ -11,6 +11,7 @@ import {
   sendAsking,
   type OnConflict,
 } from "../../_taken-names";
+import { chooseFiles, filesOfDrop, meant, placeOf } from "./ChosenFiles";
 
 /** The server reads at most 1000 form fields. */
 const CHECKED_AT_ONCE = 500;
@@ -18,7 +19,8 @@ const CHECKED_AT_ONCE = 500;
 const TEXTS = {
   en: {
     uploading: (n: number) => `Uploading ${n} file${n > 1 ? "s" : ""}...`,
-    uploaded: (n: number) => `Uploaded ${n} file${n > 1 ? "s" : ""}`,
+    uploaded: (n: number, folder: string) =>
+      `Added ${n} file${n > 1 ? "s" : ""}${folder ? ` to ${folder}/` : ""}`,
     failed: (n: number, why: string) =>
       `${n} file${n > 1 ? "s were" : " was"} not saved: ${why}`,
     nothing: "Nothing was uploaded",
@@ -27,7 +29,8 @@ const TEXTS = {
   },
   ja: {
     uploading: (n: number) => `${n} 件のファイルをアップロードしています…`,
-    uploaded: (n: number) => `${n} 件のファイルをアップロードしました`,
+    uploaded: (n: number, folder: string) =>
+      `${folder ? `${folder}/ に ` : ""}${n} 件のファイルを追加しました`,
     failed: (n: number, why: string) =>
       `${n} 件のファイルを保存できませんでした: ${why}`,
     nothing: "アップロードしませんでした",
@@ -85,11 +88,11 @@ export class FileUpload {
     files: FileList | File[],
     targetPath: string,
   ): Promise<boolean> {
-    let todo = Array.from(files);
+    let todo = meant(files);
     if (todo.length === 0) return false;
     const text = TEXTS[pageLanguage()];
     const pathOf = (file: File): string =>
-      targetPath ? `${targetPath}/${file.name}` : file.name;
+      targetPath ? `${targetPath}/${placeOf(file)}` : placeOf(file);
     this.showMessage(text.uploading(todo.length), "info");
 
     let taken: string[];
@@ -139,9 +142,26 @@ export class FileUpload {
 
     if (saved > 0) await this.refresh();
     if (failed > 0) this.showMessage(text.failed(failed, why), "error");
-    else if (saved > 0) this.showMessage(text.uploaded(saved), "success");
+    else if (saved > 0) this.showMessage(text.uploaded(saved, targetPath), "success");
     else this.showMessage(text.nothing, "info");
     return failed === 0 && !cancelled;
+  }
+
+  /** Let the person choose files, or a folder, and add them to *folder*. */
+  async addFiles(folder: string, wholeFolder = false): Promise<boolean> {
+    return this.uploadFiles(await chooseFiles(wholeFolder), folder);
+  }
+
+  /** Add what was dropped, folders included, to *folder*. */
+  async uploadDrop(data: DataTransfer, folder: string): Promise<boolean> {
+    let files: File[];
+    try {
+      files = await filesOfDrop(data);
+    } catch (error) {
+      this.showMessage(TEXTS[pageLanguage()].failed(1, reason(error)), "error");
+      return false;
+    }
+    return this.uploadFiles(files, folder);
   }
 
   private async post(

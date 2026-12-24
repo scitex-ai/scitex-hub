@@ -6,20 +6,20 @@ import logging
 from django.contrib.auth import login
 from django.contrib.auth.models import User
 from django.http import JsonResponse
-from django.views.decorators.http import require_http_methods
 from django.utils.translation import gettext, gettext_lazy
+from django.views.decorators.http import require_http_methods
 
+from apps.infra.project_app.services.email_service import EmailService
 from apps.infra.project_app.services.failed_answer import (
     UNREADABLE_REQUEST,
     did_not_work,
 )
-from apps.infra.project_app.services.email_service import EmailService
 from apps.infra.public_app.services.billing_provider import post_signup_redirect_url
-
 from apps.security import safe_log_field
 
 from .email_addresses import record_verified
 from .models import EmailVerification
+from .sign_up_code import code_to_send, code_was_sent, minutes_left
 
 logger = logging.getLogger(__name__)
 
@@ -262,7 +262,7 @@ def verify_email_api(request):
 _VERIFY_FAILURE = {
     "success": False,
     "error": gettext_lazy(
-        "That code could not be verified. Request a new one, or sign in if you already have an account."
+        "That code does not work. Please use the one in the newest mail, or have a new one sent. If you already have an account, sign in."
     ),
 }
 
@@ -270,12 +270,50 @@ _VERIFY_FAILURE = {
 #: and status, whether or not an account exists, whether or not mail went out.
 #: Different bodies for found/not-found made the endpoint an enumeration oracle
 #: (PR #775 re-review).
+#: ``wait_seconds`` (until the button works again) is about the ADDRESS that was
+#: typed: it is taken for every request alike (pending_signup.claim_send).
 _RESEND_RESPONSE = {
     "success": True,
     "message": gettext_lazy(
         "If that address can be used for a SciTeX account, a new verification code has been sent. Check your inbox and spam folder."
     ),
 }
+
+
+def _resend_answer(email: str, *, too_soon=False, too_many=False):
+    from apps.infra.auth_app.pending_signup import RESEND_WAIT_SECONDS, seconds_to_wait
+
+    # A number of its own only where nothing was looked up: how long the mail
+    # server took would tell that there was somebody to write to.
+    answer = {**_RESEND_RESPONSE, "wait_seconds": RESEND_WAIT_SECONDS}
+    if too_soon:
+        answer["wait_seconds"] = seconds_to_wait(email)
+        answer["message"] = gettext(
+            "A code was just sent. Please look into the newest mail, also in the spam folder."
+        )
+    elif too_many:
+        answer["success"] = False
+        answer["error"] = gettext(
+            "Several codes were already sent to this address. Please look for the newest mail, also in the spam folder, or write to us."
+        )
+    return JsonResponse(answer, status=200)
+
+
+def _resend_for_address_change(user, email: str) -> None:
+    """The same button for somebody who changes the address of an account."""
+    verification, minted = code_to_send(user, email)
+    success, message = EmailService.send_otp_email(
+        email=email,
+        otp_code=verification.code,
+        verification_type="email_change",
+        minutes=minutes_left(verification),
+    )
+    if success:
+        code_was_sent(verification)
+        return
+    logger.error("Failed to resend the code of an address change: %s", message)
+    if minted:
+        verification.delete()
 
 
 @require_http_methods(["POST"])
@@ -303,6 +341,7 @@ def resend_otp_api(request):
     from django.db import transaction
 
     from apps.infra.auth_app.pending_signup import (
+        claim_send,
         consume_resend_budget,
         has_pending_evidence,
     )
@@ -317,9 +356,21 @@ def resend_otp_api(request):
                 status=400,
             )
 
-        # Spend the budget ATOMICALLY, before any lookup.
+        # One mail for one press, and the budget is spent ATOMICALLY, both
+        # before any lookup: these two answers are about the typed address only.
+        if not claim_send(email):
+            return _resend_answer(email, too_soon=True)
         if not consume_resend_budget(email):
-            return JsonResponse(_RESEND_RESPONSE, status=200)
+            return _resend_answer(email, too_many=True)
+
+        change = request.session.get("pending_email_change") or {}
+        if (
+            request.user.is_authenticated
+            and change.get("user_id") == request.user.pk
+            and change.get("new_email") == email
+        ):
+            _resend_for_address_change(request.user, email)
+            return _resend_answer(email)
 
         # RESOLVE VIA THE MARKER, NOT BY EMAIL (PR #775 seventh review, item 5).
         # Matching users by email ALONE can pick a LEGACY or cross-user row that
@@ -339,7 +390,7 @@ def resend_otp_api(request):
         # address was the only thing an attacker needed. No pending signup, no
         # code — and the response stays the single generic one either way.
         if user is None or user.is_active or not has_pending_evidence(user, email):
-            return JsonResponse(_RESEND_RESPONSE, status=200)
+            return _resend_answer(email)
 
         # DELIVERY FIRST, RETIRE SECOND (PR #775 fourth review). The old order
         # retired the outstanding code and THEN minted a replacement, so a send
@@ -349,7 +400,7 @@ def resend_otp_api(request):
         with transaction.atomic():
             locked = User.objects.select_for_update().filter(pk=user.pk).first()
             if locked is None:
-                return JsonResponse(_RESEND_RESPONSE, status=200)
+                return _resend_answer(email)
 
             # REVALIDATE UNDER THE LOCK (PR #775 eighth review, item 3). Every
             # check above ran OUTSIDE the lock, so between them and here the
@@ -365,18 +416,16 @@ def resend_otp_api(request):
                 ).exists()
             )
             if not still_pending:
-                return JsonResponse(_RESEND_RESPONSE, status=200)
+                return _resend_answer(email)
 
-            verification = EmailVerification.objects.create(
-                user=locked,
-                email=locked.email,
-            )
+            verification, minted = code_to_send(locked, locked.email)
 
             try:
                 success, message = EmailService.send_otp_email(
                     email=locked.email,
                     otp_code=verification.code,
                     verification_type="signup",
+                    minutes=minutes_left(verification),
                 )
             except Exception as e:
                 success, message = False, str(e)
@@ -384,15 +433,14 @@ def resend_otp_api(request):
             if not success:
                 # Roll the mint back and KEEP the code that already worked.
                 logger.error(f"Failed to resend verification email: {message}")
-                verification.delete()
-                return JsonResponse(_RESEND_RESPONSE, status=200)
+                if minted:
+                    verification.delete()
+                return _resend_answer(email)
 
             # Delivered: only now retire the codes it supersedes.
-            EmailVerification.objects.filter(
-                email__iexact=locked.email, is_verified=False
-            ).exclude(pk=verification.pk).delete()
+            code_was_sent(verification)
 
-        return JsonResponse(_RESEND_RESPONSE, status=200)
+        return _resend_answer(email)
 
     except json.JSONDecodeError:
         return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)

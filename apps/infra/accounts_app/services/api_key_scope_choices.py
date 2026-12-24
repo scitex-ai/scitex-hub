@@ -7,10 +7,11 @@ catalogue (``public_app.services.api_catalog.catalog()``, the same source
 scope therefore becomes selectable, and accepted, without an edit here, and
 the page can never offer a scope the server refuses.
 
-Besides the catalogue there are only the account-wide grants ``*:read``
-(the default) and ``*`` (full access), and the operator-only legacy ``mcp``
-grant (``api_scopes._OPERATOR_ONLY``), which is offered to and accepted from
-staff only.
+Above the single permissions the page offers three ready ones
+(:func:`access_choices`): read only (the default, ``*:read``), an assistant
+that works in the user's projects, and everything (``*``). Besides these and
+the catalogue there is only the operator-only legacy ``mcp`` grant
+(``api_scopes._OPERATOR_ONLY``), offered to and accepted from staff only.
 """
 
 from __future__ import annotations
@@ -24,6 +25,21 @@ from apps.infra.accounts_app.services.api_scopes import DEFAULT_SCOPES
 
 #: Full access: every permission, offered last and never preselected.
 FULL_ACCESS = "*"
+#: What an assistant changes in the user's projects, besides reading all. Named
+#: one by one on purpose: a new operation does not widen the keys people give
+#: to a program. Left out: what costs money (compiles, jobs, web searches),
+#: what others see (comments, reviews), and the account itself (keys, limits).
+ASSISTANT_WRITES = (
+    "hub:projects:write",
+    "hub:files:write",
+    "hub:uploads:write",
+    "hub:start-overs:write",
+    "clew:claims:write",
+    "dataset:project-datasets:write",
+    "scholar:bibtex-entries:write",
+)
+#: The form's value for "the single permissions I ticked".
+SINGLE = "single"
 #: Operator-only grants, offered to and accepted from staff only.
 STAFF_SCOPES = ("mcp",)
 
@@ -39,6 +55,21 @@ class ScopeChoice:
 
 
 @dataclass(frozen=True)
+class AccessChoice:
+    """One of the ready choices: a radio button, and the scopes it stands for."""
+
+    id: str
+    label: str
+    detail: str
+    scopes: tuple
+    checked: bool = False
+
+
+class UnknownScopes(ValueError):
+    """The form named permissions this user cannot give."""
+
+
+@dataclass(frozen=True)
 class ScopeGroup:
     """The checkboxes of one package (or the account-wide ones)."""
 
@@ -46,10 +77,28 @@ class ScopeGroup:
     choices: tuple
 
 
+#: Resources whose name in the API says nothing to a person. Translated like
+#: the others: context "API resource".
+_PLAIN = {
+    "artifact-openers": "apps that open a file",
+    "assistant-months": "monthly AI use",
+    "bibtex-entries": "completed BibTeX entries",
+    "cache-entries": "downloaded dataset copies",
+    "docks": "the list of APIs on this site",
+    "image-versions": "versions of the workspace",
+    "push-subscriptions": "devices that get notices",
+    "spend-caps": "the monthly spending limit",
+    "start-overs": "what starting a project over put aside",
+    "tokens": "API keys",
+    "tests": "statistical tests",
+}
+
+
 def _resource_label(resource: str) -> str:
     # Catalogue resource names are kebab-case API identifiers; the noun is
     # translated where the catalogue has one, else shown in plain English.
-    return pgettext("API resource", resource.replace("-", " "))
+    plain = _PLAIN.get(resource) or resource.replace("-", " ")
+    return pgettext("API resource", plain)
 
 
 def _choice_label(resource: str, access: str) -> str:
@@ -77,42 +126,99 @@ def _package_choices(section: dict) -> tuple:
 
 
 def scope_groups(user) -> list:
-    """Every scope ``user`` may give a key, grouped for the settings page."""
+    """The single permissions ``user`` may give a key, by package."""
     from apps.infra.public_app.services import api_catalog
 
-    account_wide = [
-        ScopeChoice(
-            DEFAULT_SCOPES[0], _("Read everything you can see (default)"), checked=True
-        ),
-    ]
+    groups = []
     if getattr(user, "is_staff", False):
-        account_wide.append(
-            ScopeChoice(STAFF_SCOPES[0], _("Operator host MCP (staff only)"))
-        )
-    account_wide.append(
-        ScopeChoice(
-            FULL_ACCESS, _("Full access (every permission; use only for trusted tools)")
-        )
-    )
-    groups = [ScopeGroup(_("Whole account"), tuple(account_wide))]
-    for section in api_catalog.packages():
+        host = ScopeChoice(STAFF_SCOPES[0], _("Operator host MCP (staff only)"))
+        groups.append(ScopeGroup(_("Whole account"), (host,)))
+    for section in api_catalog.packages(user):
         choices = _package_choices(section)
         if choices:
             groups.append(ScopeGroup(section["title"], choices))
     return groups
 
 
+def access_choices(user) -> list:
+    """The ready choices, the usual one first."""
+    offered = {c.scope for group in scope_groups(user) for c in group.choices}
+    writes = tuple(scope for scope in ASSISTANT_WRITES if scope in offered)
+    return [
+        AccessChoice(
+            "read",
+            _("Read only"),
+            _("Reads everything you can see. Changes nothing."),
+            DEFAULT_SCOPES,
+            checked=True,
+        ),
+        AccessChoice(
+            "assistant",
+            _("Assistant"),
+            _(
+                "Reads everything you can see, and works in your projects: creates, "
+                "changes and deletes projects and files, and registers results. "
+                "Nothing that costs money, and nothing in your account."
+            ),
+            (*DEFAULT_SCOPES, *writes),
+        ),
+        AccessChoice(
+            "everything",
+            _("Everything"),
+            _(
+                "All that you can do yourself, also with money, API keys and your "
+                "account. Only for a program you trust fully."
+            ),
+            (FULL_ACCESS,),
+        ),
+    ]
+
+
 def allowed_scopes(user) -> set:
     """The scopes the server accepts from ``user``: exactly the page's."""
-    return {c.scope for group in scope_groups(user) for c in group.choices}
+    single = {c.scope for group in scope_groups(user) for c in group.choices}
+    return single.union(*(choice.scopes for choice in access_choices(user)))
+
+
+def chosen_scopes(user, access: str, ticked) -> list:
+    """The scopes the form asked for; :class:`UnknownScopes` when not offered.
+
+    A ready choice stands for its scopes, whatever was ticked below it. Without
+    one (a program that posts the form) the ticked permissions count.
+    """
+    for choice in access_choices(user):
+        if choice.id == access:
+            return list(choice.scopes)
+    if access not in ("", SINGLE):
+        raise UnknownScopes(access)
+    allowed = allowed_scopes(user)
+    unknown = [scope for scope in ticked if scope not in allowed]
+    if unknown:
+        raise UnknownScopes(", ".join(unknown))
+    return list(ticked)
+
+
+def access_label(user, scopes) -> str:
+    """The name of the ready choice a key was made with, or ``""``."""
+    for choice in access_choices(user):
+        if set(choice.scopes) == set(scopes or ()):
+            return choice.label
+    return ""
 
 
 __all__ = [
+    "ASSISTANT_WRITES",
+    "AccessChoice",
     "FULL_ACCESS",
+    "SINGLE",
     "STAFF_SCOPES",
     "ScopeChoice",
     "ScopeGroup",
+    "UnknownScopes",
+    "access_choices",
+    "access_label",
     "allowed_scopes",
+    "chosen_scopes",
     "scope_groups",
 ]
 

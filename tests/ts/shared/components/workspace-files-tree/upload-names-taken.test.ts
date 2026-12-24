@@ -157,7 +157,7 @@ describe("uploading a batch", () => {
     expect([saved, disk.sent, messages.at(-1)]).toEqual([
       true,
       [{ path: "scans/a.pdf", onConflict: null }],
-      "success: Uploaded 1 file",
+      "success: Added 1 file to scans/",
     ]);
   });
 

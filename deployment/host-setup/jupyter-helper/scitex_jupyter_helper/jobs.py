@@ -448,7 +448,8 @@ def _cpu_seconds(text: str) -> float:
     return round(seconds + float("0." + (match["f"] or "0")), 6)
 
 
-_UNKNOWN = {"state": "unknown", "exit_code": None, "elapsed_s": 0, "cpu_s": 0.0}
+_UNKNOWN = {"state": "unknown", "exit_code": None, "elapsed_s": 0, "cpu_s": 0.0,
+            "scheduler_state": ""}  # fmt: skip
 
 
 def parse_sacct(stdout: str) -> tuple[tuple[int, str] | None, dict]:
@@ -470,6 +471,8 @@ def parse_sacct(stdout: str) -> tuple[tuple[int, str] | None, dict]:
     elapsed = parts[2].strip()
     return identity, {
         "state": state,
+        # SLURM's own word: the hub tells a lost node from a failed program.
+        "scheduler_state": words[0] if state != "unknown" else "",
         "exit_code": exit_code,
         "elapsed_s": int(elapsed) if elapsed.isdigit() else 0,
         "cpu_s": _cpu_seconds(parts[3]),
@@ -485,7 +488,7 @@ def job_status(cfg: Config, state: State, service_id: str) -> dict:
         job_id, uid = record.get("job_id"), record.get("uid")
     if job_id is None:  # the submit is still in sbatch
         return {"job_id": None, "state": "pending", "exit_code": None,
-                "elapsed_s": 0, "cpu_s": 0.0}  # fmt: skip
+                "elapsed_s": 0, "cpu_s": 0.0, "scheduler_state": ""}  # fmt: skip
     if not isinstance(job_id, str) or not _JOB_ID_RE.match(job_id):
         raise HelperError("bad_job_id")
     result = run(cfg, "sacct", ["-n", "-X", "-P", "-j", job_id, "-o", _SACCT_FIELDS])

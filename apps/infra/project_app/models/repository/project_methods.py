@@ -247,6 +247,23 @@ class ProjectMethodsMixin:
             return True
         return self._level_of(user) in ("comment", "write", "admin")
 
+    def can_manage(self, user) -> bool:
+        """Whether ``user`` may invite, change roles, publish and delete here.
+
+        The owner, or a member with the level ``admin`` who is not a guest. What
+        belongs to the owner's account (money, keys, compute, links to other
+        services) and handing the project over ask for the owner instead.
+        """
+        if not user or not user.is_authenticated:
+            return False
+        if user == self.owner:
+            return True
+        from apps.infra.project_app.services.guest_access import is_guest
+
+        return self.memberships.filter(
+            user=user, permission_level="admin", expires_at__isnull=True
+        ).exists() and not is_guest(user)
+
     def can_edit(self, user):
         """Check if user can edit this repository"""
         if not user or not user.is_authenticated:

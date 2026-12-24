@@ -43,7 +43,14 @@
                 {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
                 <div data-upload-status role="status" hidden></div>
                 <div class="editor-body">
+                    <label for="files">{% trans "Files" %}</label>
                     <input type="file" id="files" name="files" multiple required />
+                    <p class="upload-more" data-upload-more hidden>
+                        <button type="button" class="btn btn-secondary" data-upload-folder>
+                            <i class="fas fa-folder-open" aria-hidden="true"></i> {% trans "Add a folder" %}
+                        </button>
+                        <span>{% trans "or drop files and folders anywhere on this page" %}</span>
+                    </p>
                     {% if ask %}
                         <fieldset>
                             <legend>{% trans "Choose the files again, and what to do with the same names" %}</legend>

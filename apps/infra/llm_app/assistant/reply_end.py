@@ -121,7 +121,12 @@ def cut_off_event(
             again = _("The AI may be busy. Please wait a little and try again.")
         else:
             stopped = _("The answer became too long and stopped midway.")
-            again = _("Please split your question into shorter ones and try again.")
+            # The question need not be long: the model may only have thought.
+            again = _("Please try again, or ask for one thing at a time.")
+            if not visible:
+                stopped = _(
+                    "The AI used up the length of one answer before it wrote anything."
+                )
         # Japanese sentences follow each other without a space.
         space = "" if stopped.endswith("。") else " "
         if not visible:

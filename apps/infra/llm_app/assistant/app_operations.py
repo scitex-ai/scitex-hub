@@ -40,6 +40,8 @@ from urllib.parse import quote
 from django.conf import settings
 from django.http import QueryDict
 
+from apps.infra.hub_api._faults import SERVER, fault_of, told
+
 from . import grade_gate
 from .actions import (
     ActionContext,
@@ -197,7 +199,7 @@ def plugin_actions(
         op = spec.operation
         if op.operation_id not in routes or not wanted(op):
             continue
-        view = operation_view(plugin, routes[op.operation_id])
+        view = told(operation_view(plugin, routes[op.operation_id]), plugin.id)
         actions.append(
             AssistantAction(
                 name=spec.name,
@@ -342,6 +344,17 @@ def _done_stage(package: str, user, project_ref: str) -> int | None:
     return max(stages) if stages else None
 
 
+def _may_ask_for_steps(user, project_ref: str) -> bool:
+    """Whether the pane may run steps for *user* in this project (as in
+    ``actions.toolset_for``): not in one they may only view or comment."""
+    if user is None or not project_ref:
+        return True
+    from apps.infra.project_app.services.project_scope import find_accessible_project
+
+    project = find_accessible_project(user, project_ref)
+    return project is None or bool(project.can_edit(user))
+
+
 def operation_starters(
     page: str, language: str | None = None, user=None, project_ref: str = ""
 ) -> list[dict]:
@@ -357,6 +370,8 @@ def operation_starters(
     """
     package = page_package(page)
     if not package or package not in settings.SCITEX_HUB_CHAT_PROJECT_API_PACKAGES:
+        return []
+    if not _may_ask_for_steps(user, project_ref):
         return []
     from django.utils import translation
     from django.utils.translation import gettext as _
@@ -475,7 +490,20 @@ def run_operation(op, view, ctx: ActionContext, arguments: dict) -> ActionResult
             logger.error("operation %s answered %s, no reason", op.operation_id, status)
             error = stopped_midway(f"{status}, the app gave no reason")
         error = error or body.get("title") or "The operation failed."
-        return ActionResult({"ok": False, "status": status, "error": str(error)})
+        answer = {"ok": False, "status": status, "error": str(error)}
+        problem = {"code": "", **body, "status": status}
+        if fault_of(problem) == SERVER:
+            from django.utils.translation import gettext as _
+
+            # The user reads it, and the model passes it on: in the user's words.
+            said = _(
+                "This was not done because of a fault on our side. "
+                "Nothing was charged."
+            )
+            answer["error"] = f"{said} {error}"
+        said_by = ("fault", "charged", "charged_usd", "retryable")
+        answer |= {name: body[name] for name in said_by if name in body}
+        return ActionResult(answer)
     data = body.get("data", body.get("job", body))
     return ActionResult(
         {"ok": True, "status": status, "data": data}, link_url=result_link(data)

@@ -1,19 +1,19 @@
+{% extends "global_base.html" %}
 {% load i18n %}
 {% comment %}
-Generic restricted-audience placeholder for plugin mounts.
+An app that is not open for this account, inside the site (plugin_guards.not_open_yet).
 
-Rendered by the generic mount-policy guard when a signed-in user reaches a
-plugin mount whose leaf-declared audience excludes them. Shows NO board,
-fleet, or file data — only the app label the leaf itself declares. Replaces
-the retired per-app own-scope placeholders.
+Shown with status 403 to a signed-in person whom an app refuses, by its declared
+audience or by its own rule. Every pre-installed app is shown to everybody, so
+this page is where its tile leads them. It shows no data, only the app's name.
 {% endcomment %}
+{% block content %}
 <main class="own-scope-soon" data-own-scope-app="restricted">
     <div class="own-scope-soon__card">
         <i class="fas fa-lock own-scope-soon__icon" aria-hidden="true"></i>
         <h1 class="own-scope-soon__title">{{ app_label }}</h1>
-        <p class="own-scope-soon__lead">{% blocktranslate with app=app_label %}Your {{ app }} access is being prepared.{% endblocktranslate %}</p>
-        <p class="own-scope-soon__note">{% translate "Nothing from other people is shown here." %}</p>
-        <a class="own-scope-soon__back" href="/apps/">{% translate "Back to Home" %}</a>
+        <p class="own-scope-soon__lead">{% blocktranslate with app=app_label %}{{ app }} is not open for this account yet.{% endblocktranslate %}</p>
+        <a class="btn btn-primary" href="/apps/">{% translate "Back to Home" %}</a>
     </div>
 </main>
 <style>
@@ -21,6 +21,6 @@ the retired per-app own-scope placeholders.
     .own-scope-soon__card { max-width: 32rem; width: 100%; text-align: center; padding: 2rem; }
     .own-scope-soon__icon { font-size: 2rem; margin-bottom: 1rem; }
     .own-scope-soon__title { font-size: 1.5rem; margin-bottom: .5rem; }
-    .own-scope-soon__lead { font-size: 1.05rem; margin-bottom: .5rem; }
-    .own-scope-soon__note { opacity: .75; margin-bottom: 1.5rem; }
+    .own-scope-soon__lead { font-size: 1.05rem; margin-bottom: 1.5rem; }
 </style>
+{% endblock %}

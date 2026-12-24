@@ -10,7 +10,8 @@ credential grants. This is that answer, and it knows nothing about any leaf:
   mapped by :func:`~.api_scopes.effective_scopes` (API-A005). A presented key
   that does not resolve is refused outright (the SDK answers 401
   problem+json) — a bad bearer never falls back to anonymous or to the
-  session.
+  session. A key that is right but paused or expired is told so: only who
+  holds the key can present it, and a mistyped one looks the same otherwise.
 * ``Authorization: Bearer <OAuth access token>`` — a remote MCP connector
   that signed the person in through ``/oauth/`` (``api_oauth``): the v1
   scopes granted at consent, the same project rights as a key.
@@ -54,6 +55,25 @@ def _tier(user) -> str:
     return "paid" if has_paid_credit(user) else "member"
 
 
+def _refuse_known_key(reason) -> None:
+    """401 with its own code for a key that exists and is paused or expired."""
+    from django.urls import reverse
+    from scitex_sdk.app.api_exec import ApiProblem
+
+    from apps.infra.accounts_app.auth import KEY_EXPIRED, KEY_REVOKED
+    from apps.infra.hub_api._common import full_address
+
+    page = full_address(reverse("accounts_app:api_keys"))
+    code, detail = {
+        KEY_REVOKED: ("api.key_paused", f"this key is paused; activate it at {page}"),
+        KEY_EXPIRED: ("api.key_expired", f"this key has expired; make one at {page}"),
+    }.get(reason, (None, None))
+    if code is not None:
+        raise ApiProblem(
+            401, code, detail, headers={"WWW-Authenticate": 'Bearer realm="scitex"'}
+        )
+
+
 def _refuse_hidden_app_api(request, user) -> None:
     """404 problem when the API belongs to an app hidden from ``user``.
 
@@ -91,8 +111,9 @@ def api_caller(request):
             if caller is not None:
                 _refuse_hidden_app_api(request, caller.user)
                 return caller
-        key, _reason = resolve_api_key(raw, get_client_ip(request))
+        key, reason = resolve_api_key(raw, get_client_ip(request))
         if key is None:
+            _refuse_known_key(reason)
             return None
         _refuse_hidden_app_api(request, key.user)
         _touch(key)

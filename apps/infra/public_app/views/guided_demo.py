@@ -20,6 +20,7 @@ demo video catalogue rather than a dead end.
 
 from __future__ import annotations
 
+import json
 import logging
 from pathlib import Path
 
@@ -58,6 +59,21 @@ def _first_figure(bundle: Path, root: Path) -> str | None:
         if path.suffix.lower() in FIGURE_SUFFIXES and not path.is_symlink():
             return path.relative_to(root).as_posix()
     return None
+
+
+def _recorded(bundle: Path, folder: str) -> list[dict]:
+    """The files of *folder* the run read, with the hash it recorded for each."""
+    try:
+        report = json.loads((bundle / "evidence-report.json").read_text("utf-8"))
+        nodes = [node for graph in report["graphs"].values() for node in graph["nodes"]]
+        found = {
+            node["label"]: node["hash"]
+            for node in nodes
+            if node["kind"] == "input" and node["label"].startswith(f"{folder}/")
+        }
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return []
+    return [{"name": name, "hash": found[name]} for name in sorted(found)][:3]
 
 
 def visible_showcase():
@@ -99,7 +115,8 @@ def _steps(owner, slug, root, bundle):
         steps.append(
             {
                 "title": _("Data"),
-                "text": _("The input data, with the hash it was recorded under."),
+                "text": _("The input data."),
+                "recorded": _recorded(bundle, data_dir),
                 "href": reverse(
                     "project_app:directory_browse",
                     kwargs={**project, "directory_path": data_dir},
@@ -112,8 +129,7 @@ def _steps(owner, slug, root, bundle):
             {
                 "title": _("Scripts"),
                 "text": _(
-                    "The analysis code. The run recorded which files it "
-                    "read and wrote."
+                    "The analysis code. The run recorded which files it read and wrote."
                 ),
                 "href": reverse(
                     "project_app:directory_browse",
@@ -140,8 +156,7 @@ def _steps(owner, slug, root, bundle):
         {
             "title": _("Paper"),
             "text": _(
-                "The compiled manuscript, with every registered number "
-                "highlighted."
+                "The compiled manuscript, with every registered number highlighted."
             ),
             "href": "#demo-live-paper",
         }

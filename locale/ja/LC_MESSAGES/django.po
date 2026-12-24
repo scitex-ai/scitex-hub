@@ -1116,8 +1116,8 @@ msgstr "解析コード、図表、原稿が一つのワークフローでつな
 msgid "Automated verification."
 msgstr "自動検証。"
 
-msgid "Checks whether code runs, outputs match, and results are reproducible. Maintains a state of \"reproduced,\" not just \"reproducible.\""
-msgstr "コードが動作するか、出力が一致するか、結果が再現可能かを検証します。「再現可能 (reproducible)」ではなく「再現済み (reproduced)」の状態を維持します。"
+msgid "Compares data, code and results with the hashes recorded when they were made, and shows which numbers no longer match. Results stay traceable to their sources; this alone does not reproduce them."
+msgstr "データ・コード・結果を、作成時に記録したハッシュと照合し、一致しなくなった数値を示します。結果の出どころをたどれるようにするもので、これだけで結果を再現するわけではありません。"
 
 msgid "Human-AI interoperability."
 msgstr "人間と AI の相互運用性。"
@@ -1206,8 +1206,8 @@ msgstr "研究者にとっての意味"
 msgid "Reproducibility without dependency."
 msgstr "依存に縛られない再現性。"
 
-msgid "Your workflows can be reproduced by anyone, anywhere, forever—not contingent on a company's survival or pricing decisions."
-msgstr "あなたのワークフローは、どこでも誰でも、永遠に再現できます。企業の存続や価格決定に左右されることはありません。"
+msgid "Anyone can install the same open software and run your workflow again—not contingent on a company's survival or pricing decisions."
+msgstr "同じオープンなソフトウェアを誰でも導入し、あなたのワークフローをもう一度実行できます。企業の存続や価格決定に左右されることはありません。"
 
 msgid "Transparency in computation."
 msgstr "計算の透明性。"
@@ -1383,8 +1383,8 @@ msgstr "論文"
 msgid "Code"
 msgstr "コード"
 
-msgid "No publications yet."
-msgstr "まだ出版物はありません。"
+msgid "We know of no publication made with SciTeX yet."
+msgstr "SciTeX を使った出版物は、まだ把握していません。"
 
 msgid "Submit Your Work"
 msgstr "成果を送信する"
@@ -4014,8 +4014,8 @@ msgid "A descriptive name to help you remember what this key is for."
 msgstr "このキーの用途がわかる名前を付けてください。"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Permissions (Scopes)"
-msgstr "権限（スコープ）"
+msgid "What may the program do with this key?"
+msgstr "このキーで、プログラムに何を許可しますか？"
 
 
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
@@ -4800,9 +4800,9 @@ msgid "MCP server not initialized"
 msgstr "MCP サーバーが初期化されていません"
 
 #: apps/infra/accounts_app/views/mcp_settings_views.py
-msgid "%(count)d tool loaded"
-msgid_plural "%(count)d tools loaded"
-msgstr[0] "%(count)d 個のツールを読み込みました"
+msgid "%(count)d tool in the Console on this site"
+msgid_plural "%(count)d tools in the Console on this site"
+msgstr[0] "このサイトのコンソールで使えるツール：%(count)d 個"
 
 #: apps/infra/accounts_app/views/mcp_settings_views.py
 msgid "MCP tool preferences saved. Changes apply next time you start Claude Code."
@@ -5396,8 +5396,8 @@ msgstr "AI エージェントを接続する："
 msgid "MCP Tools (Local)"
 msgstr "MCP ツール（ローカル）"
 
-msgid "MCP Tools (Https)"
-msgstr "MCP ツール（HTTPS）"
+msgid "Web API and MCP: connect your own AI"
+msgstr "Web API と MCP：自分の AI をつなぐ"
 
 msgid "SSH Access"
 msgstr "SSH アクセス"
@@ -5593,8 +5593,8 @@ msgid "The Agents page"
 msgstr "Agents のページ"
 
 #, python-format
-msgid "To talk to an AI assistant today, use <a href=\"%(chat_url)s\">Chat</a>. To connect your own AI agent, such as Claude Code, read the MCP Tools pages in this documentation."
-msgstr "今すぐ AI アシスタントと話すには <a href=\"%(chat_url)s\">Chat</a> を使います。Claude Code などの自分の AI エージェントをつなぐには、このドキュメントの MCP Tools のページを読んでください。"
+msgid "To talk to an AI assistant today, use <a href=\"%(chat_url)s\">Chat</a>. To connect your own AI agent, such as Claude Code, to this site, read <a href=\"%(docs_url)s#web-api\">Web API and MCP</a>."
+msgstr "AI アシスタントと話すには<a href=\"%(chat_url)s\">チャット</a>を使います。Claude Code など自分の AI エージェントをこのサイトにつなぐには、<a href=\"%(docs_url)s#web-api\">Web API と MCP</a> をお読みください。"
 
 msgid "Tips"
 msgstr "ヒント"
@@ -7098,8 +7098,8 @@ msgid "Free messages: your question and this conversation are sent to %(name)s."
 msgstr "無料メッセージ：質問とこの会話は %(name)s に送られます。"
 
 #, python-format
-msgid "Free messages: your question and this conversation are sent to %(name)s (%(country)s). Files are sent only if you attach them."
-msgstr "無料メッセージ：質問とこの会話は %(name)s（%(country)s）に送られます。ファイルは、ご自分で添付したものだけが送られます。"
+msgid "Free messages: your question and this conversation are sent to %(name)s (%(country)s). Pictures you attach are sent too. The contents of other files are not."
+msgstr "無料メッセージ：質問とこの会話は %(name)s（%(country)s）に送られます。添付した画像も送られます。ほかのファイルの中身は送られません。"
 
 msgid "USA"
 msgstr "米国"
@@ -11056,8 +11056,8 @@ msgid "Continue with %(name)s"
 msgstr "%(name)s の作業を続ける"
 
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
-msgid "Read everything you can see (default)"
-msgstr "閲覧できるすべてを読み取る(既定)"
+msgid "Read only"
+msgstr "読み取りのみ"
 
 
 
@@ -11066,8 +11066,8 @@ msgstr "閲覧できるすべてを読み取る(既定)"
 
 
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
-msgid "Full access (every permission; use only for trusted tools)"
-msgstr "フルアクセス(すべての権限。信頼できるツールにのみ使用)"
+msgid "Everything"
+msgstr "すべて"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
 msgid "Getting Started: your first API call"
@@ -11600,8 +11600,8 @@ msgid "Read %(resource)s"
 msgstr "%(resource)sの読み取り"
 
 #: apps/infra/accounts_app/templates/accounts_app/api_keys.html
-msgid "Select which parts of your account this key can access. Pick only what the tool needs; hover a permission to see what it allows."
-msgstr "このキーでアクセスできる範囲を選択してください。ツールに必要な権限だけを選び、各権限にカーソルを合わせると許可される操作を確認できます。"
+msgid "The access of a key cannot be changed later: make a new key and delete the old one."
+msgstr "キーの権限はあとから変えられません。新しいキーを作り、古いキーを削除してください。"
 
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
@@ -11959,25 +11959,6 @@ msgid ""
 "Beta. Core workflow is functional, and the verification pipeline is still "
 "being extended. Features may change."
 msgstr "ベータ。コアのワークフローは機能しており、検証パイプラインは拡張中です。機能は変更される場合があります。"
-
-#: apps/infra/llm_app/assistant/errors.py
-#, python-format
-msgid ""
-"The AI service is busy (its per-minute limit was reached). Try again in "
-"about %(seconds)d seconds."
-msgstr "AI サービスが混み合っています（1 分あたりの上限に達しました）。約 %(seconds)d 秒後にもう一度お試しください。"
-
-#: apps/infra/llm_app/assistant/errors.py
-msgid ""
-"The AI service is busy (its per-minute limit was reached). Try again in a "
-"minute."
-msgstr "AI サービスが混み合っています（1 分あたりの上限に達しました）。1 分ほどしてからもう一度お試しください。"
-
-#: apps/infra/llm_app/assistant/errors.py
-msgid ""
-"This request is too large for the selected AI model. Start a new "
-"conversation or ask for one step at a time."
-msgstr "この依頼は選択中の AI モデルには大きすぎます。新しい会話を始めるか、1 ステップずつ依頼してください。"
 
 #: apps/infra/llm_app/assistant/errors.py
 msgid "The AI service did not answer in time. Try again."
@@ -12416,7 +12397,7 @@ msgstr "公開していません。キーが入っていないかを、確かめ
 
 #: apps/infra/project_app/services/key_findings.py
 #, python-format
-msgid "Not a real key? The owner of the project can say so here: %(url)s"
+msgid "Not a real key? Who manages the project can say so here: %(url)s"
 msgstr "本物のキーではないときは、プロジェクトの所有者が、ここでそう答えられます：%(url)s"
 
 #: apps/infra/project_app/services/keys_in_changes.py
@@ -12455,7 +12436,7 @@ msgid "Push again."
 msgstr "もう一度プッシュします。"
 
 #: apps/infra/project_app/services/keys_in_changes.py
-msgid "Not a real key? The owner of the project can say so here, then push again:"
+msgid "Not a real key? Who manages the project can say so here, then push again:"
 msgstr "本物のキーではないときは、プロジェクトの所有者がここでそう答えてから、もう一度プッシュしてください："
 
 #: apps/infra/project_app/services/key_mail.py
@@ -12538,8 +12519,8 @@ msgid "The AI wrote no reply, and nothing was changed. Please ask again."
 msgstr "AI から返事の文がなく、何も変更していません。もう一度お願いします。"
 
 #: apps/infra/llm_app/assistant/reply_end.py
-msgid "Please split your question into shorter ones and try again."
-msgstr "質問を短く分けて、もう一度お試しください。"
+msgid "Please try again, or ask for one thing at a time."
+msgstr "もう一度お試しいただくか、1 つずつお尋ねください。"
 
 #: apps/infra/llm_app/assistant/reply_end.py
 msgid "The conversation has become longer than this AI can read. Please start a new conversation."
@@ -12552,6 +12533,14 @@ msgstr "時間がかかりすぎたため、答えを途中で止めました。
 #: apps/infra/llm_app/assistant/reply_end.py
 msgid "The AI may be busy. Please wait a little and try again."
 msgstr "AI が混み合っているかもしれません。少し待ってから、もう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "The AI used up the length of one answer before it wrote anything."
+msgstr "AI が考えるだけで 1 回分の長さを使い切り、答えを書けませんでした。"
+
+#: apps/infra/llm_app/assistant/second_try.py
+msgid "The AI did not get to an answer. It is trying once more…"
+msgstr "AI が答えにたどり着きませんでした。もう一度試しています…"
 
 #: apps/infra/llm_app/assistant/reply_end.py
 msgid "The answer became too long and stopped midway."
@@ -14663,8 +14652,8 @@ msgstr "3. 実際に使う：論文を検索する"
 msgid "4. Connect an agent over MCP"
 msgstr "4. MCP でエージェントをつなぐ"
 
-msgid "<code>pip install scitex-sdk</code> gives a small client that calls any operation by its id (listed in the reference and in <code>catalog.json</code>). It reads the key from <code>$SCITEX_API_KEY</code> and adds a fresh <code>Idempotency-Key</code> to every write."
-msgstr "<code>pip install scitex-sdk</code> で、どの操作も ID で呼び出せる小さなクライアントが入ります（ID の一覧は、リファレンスと <code>catalog.json</code> にあります）。キーは <code>$SCITEX_API_KEY</code> から読み、書き込みのたびに新しい <code>Idempotency-Key</code> を付けます。"
+msgid "<code>pip install scitex-sdk</code> gives a small client that calls any operation by its id (listed in the reference and in <code>catalog.json</code>). It reads the key from <code>$SCITEX_API_KEY</code> and adds a fresh <code>Idempotency-Key</code> where one is needed."
+msgstr "<code>pip install scitex-sdk</code> で、どの操作も ID で呼び出せる小さなクライアントが入ります(ID はリファレンスと <code>catalog.json</code> にあります)。キーは <code>$SCITEX_API_KEY</code> から読み、必要な呼び出しには毎回新しい <code>Idempotency-Key</code> を付けます。"
 
 msgid "<strong>Action</strong>: a single lowercase verb, only where no method fits, always <code>POST</code>: <code>/api/v1/hub/projects/validate</code>, <code>/api/v1/hub/files/&lt;id&gt;/move</code>."
 msgstr "<strong>アクション</strong>：小文字の動詞 1 語です。合うメソッドがないときだけ使い、必ず <code>POST</code> で呼びます。例：<code>/api/v1/hub/projects/validate</code>、<code>/api/v1/hub/files/&lt;id&gt;/move</code>。"
@@ -14690,8 +14679,8 @@ msgstr "エラーは、HTTP ステータスコードと RFC 9457 の <code>appli
 msgid "Errors"
 msgstr "エラー"
 
-msgid "Every <code>POST</code>, <code>PUT</code>, <code>PATCH</code> and <code>DELETE</code> under <code>/api/v1/</code> must carry an <code>Idempotency-Key</code> header: any unique string, for example a UUID. Without it the call answers <code>400</code> <code>idempotency_key_required</code>. Sending the same key with the same body again replays the first answer with <code>Idempotent-Replayed: true</code> and does nothing a second time, so a retry after a timeout is safe. The same key with a different body answers <code>409</code>. This call needs a key with <em>Create and edit projects</em>."
-msgstr "<code>/api/v1/</code> 以下の <code>POST</code>、<code>PUT</code>、<code>PATCH</code>、<code>DELETE</code> には、必ず <code>Idempotency-Key</code> ヘッダーを付けます。値は UUID など、重複しない文字列なら何でもかまいません。付けないと <code>400</code> <code>idempotency_key_required</code> が返ります。同じキーと同じ本文をもう一度送ると、最初の応答が <code>Idempotent-Replayed: true</code> 付きで返り、処理は繰り返されません。そのため、タイムアウト後も安心して再試行できます。同じキーで本文が違うと <code>409</code> が返ります。この呼び出しには、<em>プロジェクトの作成と編集</em>の権限を持つキーが必要です。"
+msgid "A call that changes something must carry an <code>Idempotency-Key</code> header: any unique string, for example a UUID. A <code>POST</code> that only computes an answer, such as a figure or a statistical test, needs none; the reference says it for every operation. Without a needed one the call answers <code>400</code> <code>idempotency_key_required</code>. Sending the same key with the same body again replays the first answer with <code>Idempotent-Replayed: true</code> and does nothing a second time, so a retry after a timeout is safe. The same key with a different body answers <code>409</code>. This call needs a key with <em>Assistant</em> access. The new project starts with folders and an example; <code>\"template\": \"blank\"</code> makes an empty one."
+msgstr "何かを変更する呼び出しには、<code>Idempotency-Key</code> ヘッダーを付けます。値は UUID など、重複しない文字列なら何でもかまいません。図の描画や統計検定のように結果を計算するだけの <code>POST</code> には要りません。必要かどうかは、リファレンスの各操作に書いてあります。必要なのに付けないと <code>400</code> <code>idempotency_key_required</code> が返ります。同じキーと同じ本文をもう一度送ると、最初の応答が <code>Idempotent-Replayed: true</code> 付きで返り、処理は繰り返されません。そのため、タイムアウト後も安心して再試行できます。同じキーで本文が違うと <code>409</code> が返ります。この呼び出しには<em>アシスタント</em>の権限を持つキーが必要です。新しいプロジェクトには、はじめからフォルダーと例が入っています。空のプロジェクトは <code>\"template\": \"blank\"</code> で作れます。"
 
 msgid "Every operation of every SciTeX product follows one pattern, so a URL tells you what it does: <code>/api/v1/&lt;product&gt;/&lt;resource&gt;[/&lt;id&gt;][/&lt;action&gt;]</code>."
 msgstr "SciTeX のどの製品の操作も同じ形なので、URL を見れば何をするかがわかります：<code>/api/v1/&lt;product&gt;/&lt;resource&gt;[/&lt;id&gt;][/&lt;action&gt;]</code>。"
@@ -14725,8 +14714,8 @@ msgstr "公開されている文献データベースを、1 回の呼び出し�
 msgid "Send the key as a Bearer token. The answer names the account and the credential it used."
 msgstr "キーは Bearer トークンとして送ります。応答には、アカウント名と、使った認証情報が入ります。"
 
-msgid "Sign in and open <strong>Settings &gt; API keys</strong>. Name the key and keep the default scope, <em>Read everything you can see</em>. To create or change things, also tick the write permissions you need, for example <em>Create and edit projects</em>. The same key works over MCP; no extra scope is needed. The key starts with <code>scitex_</code> and is shown only once."
-msgstr "サインインして、<strong>設定 &gt; API キー</strong>を開きます。キーに名前を付け、スコープは既定の<em>閲覧できるすべてを読み取る</em>のままにします。作成や変更もするなら、<em>プロジェクトの作成と編集</em>など、必要な書き込み権限にもチェックを入れます。同じキーを MCP でも使えます。追加のスコープは要りません。キーは <code>scitex_</code> で始まり、一度しか表示されません。"
+msgid "Sign in and open <strong>Settings &gt; API keys</strong>. Name the key and keep the default choice, <em>Read only</em>. To let a program create or change things, choose <em>Assistant</em>: it is enough for every example on this page. The same key works over MCP. The key starts with <code>scitex_</code> and is shown only once. To withdraw it, delete it on the same page: it stops working at once."
+msgstr "サインインして、<strong>設定 &gt; API キー</strong>を開きます。キーに名前を付け、既定の<em>読み取りのみ</em>のままにします。プログラムに作成や変更もさせるなら<em>アシスタント</em>を選びます。このページのすべての例は、これで動きます。同じキーを MCP でも使えます。キーは <code>scitex_</code> で始まり、一度しか表示されません。取り消すには、同じページでキーを削除します。すぐに使えなくなります。"
 
 msgid "The hosted MCP endpoint serves the same operations as tools. Any API key works; its scopes decide which tools appear, so a read-only key lists only read tools."
 msgstr "Hub の MCP エンドポイントでは、同じ操作をツールとして使えます。API キーは、どれでも使えます。表示されるツールはキーのスコープで決まり、読み取り専用のキーなら、読み取りのツールだけが並びます。"
@@ -14734,8 +14723,8 @@ msgstr "Hub の MCP エンドポイントでは、同じ操作をツールとし
 msgid "The same names make the rest: the operation id is <code>&lt;product&gt;.&lt;resource&gt;.&lt;verb&gt;</code> (<code>hub.projects.list</code>), the key scope <code>&lt;product&gt;:&lt;resource&gt;:read</code> or <code>:write</code>, and the MCP tool <code>&lt;product&gt;_&lt;resource&gt;_&lt;verb&gt;</code>. The <code>grammar</code> section of <code>catalog.json</code> states these rules for programs."
 msgstr "ほかの名前も、同じ語からできています。操作 ID は <code>&lt;product&gt;.&lt;resource&gt;.&lt;verb&gt;</code>（<code>hub.projects.list</code>）、キーのスコープは <code>&lt;product&gt;:&lt;resource&gt;:read</code> または <code>:write</code>、MCP ツールは <code>&lt;product&gt;_&lt;resource&gt;_&lt;verb&gt;</code> です。プログラム向けには、<code>catalog.json</code> の <code>grammar</code> に同じルールが書かれています。"
 
-msgid "To add DOIs, abstracts and citation counts to a BibTeX list, post its text. This is a write: the key needs the <em>Enrich BibTeX</em> permission (scope <code>scholar:bibtex-entries:write</code>), and every write carries an <code>Idempotency-Key</code>. The answer keeps your cite keys."
-msgstr "BibTeX の一覧に DOI、要旨、被引用数を加えるには、その本文を送ります。これは書き込みなので、キーに <em>BibTeX エントリの作成と編集</em>の権限（スコープ <code>scholar:bibtex-entries:write</code>）が必要です。書き込みには毎回 <code>Idempotency-Key</code> を付けます。引用キーは変わりません。"
+msgid "To add DOIs, abstracts and citation counts to a BibTeX list, post its text. This is a write: the key needs <em>Assistant</em> access (scope <code>scholar:bibtex-entries:write</code>), and the call carries an <code>Idempotency-Key</code>. The answer keeps your cite keys."
+msgstr "BibTeX の文献リストに DOI、要旨、被引用数を付け足すには、そのテキストを送ります。これは書き込みです。キーには<em>アシスタント</em>の権限(スコープ <code>scholar:bibtex-entries:write</code>)が必要で、<code>Idempotency-Key</code> も付けます。引用キーはそのまま残ります。"
 
 msgid "Without a key the same request answers <code>401</code> with an <code>application/problem+json</code> body, so a script can tell \"not signed in\" from \"not found\"."
 msgstr "キーなしで同じ呼び出しをすると、<code>401</code> と <code>application/problem+json</code> の本文が返ります。スクリプトは、「サインインしていない」と「見つからない」を区別できます。"
@@ -15756,8 +15745,17 @@ msgid "You can revoke this access any time at <a href=\"%(revoke_url)s\">Authori
 msgstr "この許可は、<a href=\"%(revoke_url)s\">許可済みのアプリ</a>でいつでも取り消せます。"
 
 #, python-format
-msgid "%(app)s works inside one project. Choose which project to open."
-msgstr "%(app)s は、1 つのプロジェクトの中で使います。開くプロジェクトを選んでください。"
+msgid "%(app)s needs a project. Choose one, and %(app)s opens."
+msgstr "%(app)s にはプロジェクトが必要です。選ぶと、そのまま %(app)s が開きます。"
+
+msgid "%(app)s needs a project. Once you make one, %(app)s opens."
+msgstr "%(app)s にはプロジェクトが必要です。作ると、そのまま %(app)s が開きます。"
+
+msgid "Once the project is made, %(app)s opens."
+msgstr "プロジェクトを作ると、そのまま %(app)s が開きます。"
+
+msgid "This project is not available."
+msgstr "このプロジェクトは開けません。"
 
 msgid "Pick a project"
 msgstr "プロジェクトを選ぶ"
@@ -15765,12 +15763,9 @@ msgstr "プロジェクトを選ぶ"
 msgid "Back to Home"
 msgstr "ホームに戻る"
 
-msgid "Nothing from other people is shown here."
-msgstr "ここには、ほかの人の情報は表示されません。"
-
 #, python-format
-msgid "Your %(app)s access is being prepared."
-msgstr "%(app)s を使えるように準備しています。"
+msgid "%(app)s is not open for this account yet."
+msgstr "%(app)s は、このアカウントではまだ使えません。"
 
 msgid "Complete Your Account"
 msgstr "アカウントの登録を完了する"
@@ -17049,8 +17044,8 @@ msgstr "API キー「%(name)s」を無効にしました。"
 
 #: apps/infra/accounts_app/views/api_keys_views.py
 #, python-format
-msgid "API key \"%(name)s\" deleted successfully!"
-msgstr "API キー「%(name)s」を削除しました。"
+msgid "API key \"%(name)s\" deleted. It no longer works."
+msgstr "API キー「%(name)s」を削除しました。もう使えません。"
 
 #: apps/infra/accounts_app/views/remote_credentials_views.py
 #, python-format
@@ -17522,8 +17517,8 @@ msgid "also changes files, runs apps and uses the AI."
 msgstr "さらに、ファイルの変更、アプリの実行、AI の利用ができます。"
 
 #: apps/infra/project_app/services/member_roles.py
-msgid "the same as Edit. Members and settings stay with the owner."
-msgstr "「編集」と同じです。メンバーと設定は所有者だけが変更できます。"
+msgid "also invites people, changes roles, publishes and deletes the project."
+msgstr "さらに、招待、役割の変更、プロジェクトの公開と削除ができます。"
 
 #: apps/infra/project_app/services/member_roles.py
 msgid "also changes files, without apps and AI."
@@ -17542,8 +17537,8 @@ msgid "A guest cannot manage a project."
 msgstr "ゲストはプロジェクトを管理できません。"
 
 #: apps/infra/project_app/services/member_roles.py
-msgid "Only the owner of the project may change roles."
-msgstr "役割を変更できるのは、プロジェクトの所有者だけです。"
+msgid "Only who manages the project may do this."
+msgstr "これができるのは、プロジェクトを管理する人だけです。"
 
 #: apps/infra/project_app/services/member_roles.py
 msgid "This person is not a member of the project."
@@ -17690,8 +17685,8 @@ msgid "Unable to get blame information. File may not be tracked in git."
 msgstr "行ごとの変更者を取得できませんでした。このファイルは Git で管理されていない可能性があります。"
 
 #: apps/infra/project_app/views/directory_views/file_view_modes.py
-msgid "Git repository not available for blame. Please ensure the project is cloned from Gitea."
-msgstr "行ごとの変更者を表示するための Git リポジトリがありません。プロジェクトが Gitea からクローンされているか確認してください。"
+msgid "This project has no Git history, so nobody can say who changed which line."
+msgstr "このプロジェクトには Git の履歴がないため、どの行を誰が変更したかは分かりません。"
 
 #: apps/infra/project_app/views/directory_views/file_view_modes.py apps/infra/project_app/views/repository/file_edit.py
 #, python-format
@@ -19166,3 +19161,770 @@ msgstr "ウェブサイトから投稿"
 
 msgid "Human"
 msgstr "人"
+
+msgid "Welch's t-test"
+msgstr "ウェルチの t 検定"
+
+msgid "Student's t-test"
+msgstr "スチューデントの t 検定"
+
+msgid "paired t-test"
+msgstr "対応のある t 検定"
+
+msgid "Mann-Whitney U test"
+msgstr "マン・ホイットニーの U 検定"
+
+msgid "Brunner-Munzel test"
+msgstr "ブルンナー・ムンツェル検定"
+
+msgid "Wilcoxon signed-rank test"
+msgstr "ウィルコクソンの符号付順位検定"
+
+msgid "Welch's analysis of variance"
+msgstr "ウェルチの分散分析"
+
+msgid "analysis of variance"
+msgstr "分散分析"
+
+msgid "repeated-measures analysis of variance"
+msgstr "反復測定の分散分析"
+
+msgid "Kruskal-Wallis test"
+msgstr "クラスカル・ウォリス検定"
+
+msgid "Friedman test"
+msgstr "フリードマン検定"
+
+msgid "effect size"
+msgstr "効果量"
+
+msgid "the values"
+msgstr "値"
+
+#, python-format
+msgid "I compared “%(measure)s” between the %(count)d groups of %(table)s."
+msgstr "%(table)s の「%(measure)s」を %(count)d つのグループで比べました。"
+
+#, python-format
+msgid "- %(name)s: n = %(n)s, mean %(mean)s (standard deviation %(sd)s)"
+msgstr "- %(name)s: n = %(n)s、平均 %(mean)s（標準偏差 %(sd)s）"
+
+#, python-format
+msgid "Files made: the figure %(figure)s and the results %(results)s."
+msgstr "できたファイル: 図 %(figure)s、結果 %(results)s"
+
+msgid "The numbers could not be registered in this project, so I cannot put them into the paper or show later where they come from."
+msgstr "このプロジェクトに数字を登録できなかったため、論文に入れることと、あとで出どころを示すことはできません。"
+
+msgid "Next you can write: “Write the results into the paper.”"
+msgstr "次は「結果を論文に書いて」と送ってください。"
+
+#, python-format
+msgid "The mean of %(name)s is %(size)s higher than that of %(other)s."
+msgstr "「%(name)s」の平均は「%(other)s」より %(size)s 高い値でした。"
+
+#, python-format
+msgid "The mean of %(name)s is %(size)s lower than that of %(other)s."
+msgstr "「%(name)s」の平均は「%(other)s」より %(size)s 低い値でした。"
+
+msgid "The two means are equal."
+msgstr "2 つの平均は同じ値でした。"
+
+#, python-format
+msgid "The difference is statistically significant (%(test)s: %(numbers)s)."
+msgstr "この差は統計的に有意です（%(test)s: %(numbers)s）。"
+
+#, python-format
+msgid "The difference is not statistically significant (%(test)s: %(numbers)s). This does not show that the groups are equal."
+msgstr "この差は統計的に有意ではありません（%(test)s: %(numbers)s）。ただし、グループが同じだと示すものではありません。"
+
+msgid "I took the values as repeated measurements of the same people."
+msgstr "同じ人をくり返し測った値として計算しました。"
+
+msgid ""
+"I took the groups as different people. If the same people were measured in each "
+"group, write: “Compare again, they are the same people.”"
+msgstr ""
+"グループごとに別の人を測ったものとして計算しました。同じ人を測った場合は、「同じ人なの"
+"で比べ直して」と送ってください。"
+
+#, python-format
+msgid "I have not calculated anything yet: which column of %(table)s says the group? The columns are: %(columns)s."
+msgstr "まだ計算していません。%(table)s のどの列がグループを表しますか？ 列は %(columns)s です。"
+
+#, python-format
+msgid "I have not calculated anything yet: which column of %(table)s should I compare? The columns are: %(columns)s."
+msgstr "まだ計算していません。%(table)s のどの列を比べますか？ 列は %(columns)s です。"
+
+#, python-format
+msgid "%(table)s has no column “%(column)s”. The columns are: %(columns)s."
+msgstr "%(table)s に「%(column)s」という列はありません。列は %(columns)s です。"
+
+#, python-format
+msgid "The column “%(column)s” of %(table)s holds no numbers to compare."
+msgstr "%(table)s の「%(column)s」の列には、比べられる数字がありません。"
+
+#, python-format
+msgid "I have not calculated anything: each group of %(table)s needs at least two values."
+msgstr "計算していません。%(table)s の各グループに、値が 2 つ以上必要です。"
+
+#, python-format
+msgid "%(table)s is too long for this step (more than %(most)s rows)."
+msgstr "%(table)s は長すぎて計算できません（上限は %(most)s 行です）。"
+
+#, python-format
+msgid "%(table)s cannot be read as text. Save it in Excel as “CSV UTF-8” and add it again."
+msgstr "%(table)s の文字を読めません。Excel で「CSV UTF-8」として保存し、もう一度追加してください。"
+
+#, python-format
+msgid "I could not find two or more groups to compare in %(table)s. Tell me which column says the group and which one holds the numbers."
+msgstr "%(table)s から、比べる 2 つ以上のグループを見つけられませんでした。グループを表す列と、数字の列を教えてください。"
+
+#, python-format
+msgid "Which table do you mean? This project has: %(tables)s."
+msgstr "どの表を使いますか？ このプロジェクトには %(tables)s があります。"
+
+msgid "This project has no table yet. Add your CSV or Excel file with the paper clip and send your question again."
+msgstr "このプロジェクトにはまだ表がありません。クリップのボタンで CSV か Excel のファイルを追加して、もう一度送ってください。"
+
+msgid "The calculation stopped before it was finished, so there is no result. Nothing was written into the paper. Please send the question once more."
+msgstr "計算が途中で止まったため、結果はありません。論文には何も書いていません。もう一度送ってください。"
+
+#, python-format
+msgid "I wrote this paragraph into the Results of the paper (%(file)s):"
+msgstr "論文の結果の章（%(file)s）に、この段落を書きました。"
+
+msgid "Every number in it was calculated in this project and is registered."
+msgstr "数字はすべてこのプロジェクトで計算し、登録したものです。"
+
+#, python-format
+msgid "The paper's template is in English, so I used these words: %(words)s. Tell me if one is wrong."
+msgstr "論文のひな形が英語なので、次の言葉を使いました: %(words)s。違うものがあれば教えてください。"
+
+#, python-format
+msgid "These numbers of your message are not in the calculation, so I did not write them: %(numbers)s."
+msgstr "メッセージの次の数字は計算結果にないため、書いていません: %(numbers)s"
+
+msgid "To take it out, write: “Remove the paragraph from the paper.”"
+msgstr "取り消すときは「論文からその段落を消して」と送ってください。"
+
+msgid "Next you can write: “Show me the PDF.”"
+msgstr "次は「PDFで見せて」と送ってください。"
+
+#, python-format
+msgid "I wrote your sentence into the Results of the paper (%(file)s):"
+msgstr "論文の結果の章（%(file)s）に、あなたの文を書きました。"
+
+msgid "The numbers are yours: I have not calculated or checked them, and the paper says so. With the table I can calculate them."
+msgstr "数字はあなたが書いたものです。計算も確認もしていません。論文にもそう書いてあります。表があれば計算できます。"
+
+msgid "I did not change the paper: the numbers of this project cannot be registered at the moment, and I write only registered numbers."
+msgstr "論文は変えていません。いまこのプロジェクトの数字を登録できません。登録した数字だけを論文に書きます。"
+
+msgid "I did not change the paper: a number for the paragraph is not registered. Write “Compare the groups again”, then ask again."
+msgstr "論文は変えていません。段落に必要な数字が登録されていません。「もう一度グループを比べて」と送ってから、もう一度頼んでください。"
+
+msgid "I did not change the paper: I write only numbers that were calculated here. Add the table with the paper clip and write “Compare the groups”."
+msgstr "論文は変えていません。ここで計算した数字だけを書きます。クリップのボタンで表を追加して、「グループを比べて」と送ってください。"
+
+msgid "I did not change the paper: a file of it is a link to another place."
+msgstr "論文は変えていません。論文のファイルが別の場所へのリンクになっています。"
+
+msgid "I took the paragraph out of the paper. The results and the figure stay."
+msgstr "論文から段落を消しました。結果と図は残っています。"
+
+msgid "The paper holds no paragraph written by me, so nothing was changed."
+msgstr "論文に私が書いた段落はないので、何も変えていません。"
+
+#, python-format
+msgid "The PDF is ready (%(size)s): %(link)s"
+msgstr "PDF ができました（%(size)s）: %(link)s"
+
+#, python-format
+msgid "The PDF is ready: %(link)s"
+msgstr "PDF ができました: %(link)s"
+
+#, python-format
+msgid "No PDF was made. The first error was: %(reason)s. Your text is unchanged."
+msgstr "PDF はできませんでした。最初のエラー: %(reason)s。文章はそのままです。"
+
+msgid "No PDF was made, and the program gave no reason. Your text is unchanged."
+msgstr "PDF はできませんでした。理由は記録されていません。文章はそのままです。"
+
+msgid "The PDF is still being made. Ask for it again in a minute; nothing is lost."
+msgstr "PDF はまだ作成中です。1 分ほどしてから、もう一度頼んでください。何も失われていません。"
+
+#, python-format
+msgid "It is not known where %(number)s comes from."
+msgstr "%(number)s がどこから来たかは分かりません。"
+
+#, python-format
+msgid "%(number)s is registered in %(count)d places:"
+msgstr "%(number)s は %(count)d か所に登録されています。"
+
+msgid "a file that was not recorded"
+msgstr "記録のないファイル"
+
+#, python-format
+msgid "%(number)s is registered from the file %(source)s."
+msgstr "%(number)s は、ファイル %(source)s の値として登録されています。"
+
+#, python-format
+msgid "It was calculated by the script %(script)s."
+msgstr "計算したスクリプトは %(script)s です。"
+
+#, python-format
+msgid "Record of the run: %(run)s."
+msgstr "実行の記録: %(run)s。"
+
+#, python-format
+msgid "In your text it stands at %(place)s."
+msgstr "文章の中の場所: %(place)s。"
+
+msgid "Checked now: the number agrees with that file."
+msgstr "いま確かめたところ、そのファイルの値と一致しています。"
+
+msgid "But it does not match that file."
+msgstr "ただし、そのファイルの値と一致しません。"
+
+#, python-format
+msgid "The file says %(value)s."
+msgstr "ファイルの値は %(value)s です。"
+
+msgid "The check could not confirm it."
+msgstr "一致しているかどうかは確かめられませんでした。"
+
+msgid "Compare the groups of a table"
+msgstr "表のグループを比べる"
+
+msgid "Write the results into the paper"
+msgstr "結果を論文に書く"
+
+msgid "Make the PDF of the paper"
+msgstr "論文の PDF を作る"
+
+msgid "Look up where a number comes from"
+msgstr "数字の出どころを調べる"
+
+#, python-format
+msgid "In which project should I do this? Send your question again with its name: %(names)s."
+msgstr "どのプロジェクトで行いますか？ 名前を付けて、もう一度送ってください: %(names)s"
+
+msgid "I could not make a project for your files. Please try again in a moment."
+msgstr "ファイルを入れるプロジェクトを作れませんでした。少し待って、もう一度試してください。"
+
+#, python-format
+msgid "I made a private project for you: [%(name)s](%(link)s). Your files are there."
+msgstr "あなただけが見られるプロジェクトを作りました: [%(name)s](%(link)s)。ファイルはそこにあります。"
+
+msgid "Your file could not be put into the project, so I have not started. Please add it again."
+msgstr "ファイルをプロジェクトに入れられなかったため、まだ始めていません。もう一度追加してください。"
+
+#, python-format
+msgid "With this free AI I do four things well: compare the groups of a table, write the results into your paper, make the PDF, and show where a number comes from. For everything else, [your own AI key](%(key)s) or [a plan](%(plans)s) opens the larger models."
+msgstr "この無料の AI が得意なのは 4 つです。表のグループを比べる、結果を論文に書く、PDF を作る、数字の出どころを示す。ほかのことは、[ご自分の AI のキー](%(key)s) か [プラン](%(plans)s) で使えます。"
+
+msgid "This was done before the AI service stopped:"
+msgstr "AI サービスが止まる前に、ここまで終わりました。"
+
+msgid "What was done stays; nothing else was changed."
+msgstr "終わったことは残っています。ほかは変えていません。"
+
+#, python-format
+msgid "- made: %(path)s"
+msgstr "- 作成: %(path)s"
+
+#, python-format
+msgid "- deleted: %(path)s"
+msgstr "- 削除: %(path)s"
+
+#, python-format
+msgid "- changed: %(path)s"
+msgstr "- 変更: %(path)s"
+
+#, python-format
+msgid "- and %(count)d more files"
+msgstr "- ほか %(count)d 件"
+
+#, python-format
+msgid "%(count)d page"
+msgid_plural "%(count)d pages"
+msgstr[0] "%(count)d ページ"
+
+msgid ""
+"I have not checked this number: no step of this reply read or calculated "
+"anything. Shall I calculate it from your table?"
+msgstr ""
+"この数字はまだ確かめていません。この回答では、何も読まず、計算もしていません。"
+"表から計算しましょうか？"
+
+msgid ""
+"The table has no column that names the people, so I matched the rows by their "
+"order in each group. Please check that this is right."
+msgstr ""
+"表に人を表す列がないため、各グループの行の順番で同じ人とみなしました。これで正しい"
+"か確かめてください。"
+
+#, python-format
+msgid "- %(name)s: n = %(n)s, median %(median)s (mean %(mean)s)"
+msgstr "- %(name)s: n = %(n)s、中央値 %(median)s（平均 %(mean)s）"
+
+msgid "The values are not evenly spread, so I compared their ranks."
+msgstr "値の散らばりに偏りがあるため、順位を使って比べました。"
+
+msgid ""
+"So the groups are not all equal. Which ones differ from each other was not "
+"tested."
+msgstr ""
+"つまり、すべてのグループが同じとはいえません。どのグループの間に差があるかは、まだ"
+"調べていません。"
+
+#, python-format
+msgid ""
+"All users share this AI's limit per minute, and it is used up. Send your "
+"question again in about %(seconds)d seconds."
+msgstr ""
+"この AI には、全員で共有する 1 分あたりの上限があり、いまは使い切っています。約 "
+"%(seconds)d 秒後にもう一度送ってください。"
+
+msgid ""
+"All users share this AI's limit per minute, and it is used up. Send your "
+"question again in a minute."
+msgstr ""
+"この AI には、全員で共有する 1 分あたりの上限があり、いまは使い切っています。1 分ほど"
+"してから、もう一度送ってください。"
+
+msgid ""
+"This AI can take only little text at a time, and this answer needed more. Your "
+"question is fine: start a new conversation and send it again, or choose another "
+"AI."
+msgstr ""
+"この AI が一度に受け取れる文章は少なく、今回の回答には足りませんでした。質問に問題は"
+"ありません。新しい会話で送り直すか、別の AI を選んでください。"
+
+msgid "The contents of this table were not sent to an outside AI."
+msgstr "この表の中身は、外の AI に送られていません。"
+
+# Sign-up: the code and the page for it
+#, python-format
+msgid "No mail can reach %(domain)s. Please enter an address you can read."
+msgstr "%(domain)s にはメールが届きません。受信できるアドレスを入力してください。"
+
+#, python-format
+msgid "%(domain)s receives no mail. Did you mean %(address)s?"
+msgstr "%(domain)s はメールを受信できません。%(address)s ではありませんか?"
+
+#, python-format
+msgid "%(domain)s receives no mail. Please check the address."
+msgstr "%(domain)s はメールを受信できません。アドレスを確認してください。"
+
+msgid "That code does not work. Please use the one in the newest mail, or have a new one sent. If you already have an account, sign in."
+msgstr "このコードは使えません。いちばん新しいメールのコードを入力するか、もう一度送ってください。アカウントをお持ちの場合はサインインしてください。"
+
+msgid "A code was just sent. Please look into the newest mail, also in the spam folder."
+msgstr "コードを送ったばかりです。いちばん新しいメールを、迷惑メールのフォルダーも含めて確認してください。"
+
+msgid "Several codes were already sent to this address. Please look for the newest mail, also in the spam folder, or write to us."
+msgstr "このアドレスにはすでに何度かコードを送っています。迷惑メールのフォルダーも含めて新しいメールを探すか、お問い合わせください。"
+
+msgid "I signed up, but the mail with the code does not arrive."
+msgstr "登録しましたが、確認コードのメールが届きません。"
+
+msgid "Enter the code from the mail"
+msgstr "メールのコードを入力してください"
+
+msgid "Our mail server has a problem right now, so the mail with the code may not reach you. Please try again later."
+msgstr "現在、当サイトのメール送信に問題があり、コードのメールが届かないことがあります。しばらくしてからもう一度お試しください。"
+
+msgid "The code goes to"
+msgstr "コードの送り先:"
+
+msgid "Sender:"
+msgstr "差出人:"
+
+#, python-format
+msgid "It can take a minute. The code works for %(minutes)s minutes."
+msgstr "届くまで 1 分ほどかかることがあります。コードは %(minutes)s 分間使えます。"
+
+msgid "Did you mean"
+msgstr "もしかして"
+
+msgid "Yes, change it"
+msgstr "このアドレスに直す"
+
+msgid "No mail?"
+msgstr "メールが届かないとき"
+
+msgid "Please look into the spam folder first."
+msgstr "まず迷惑メールのフォルダーを確認してください。"
+
+msgid "Send again"
+msgstr "もう一度送る"
+
+msgid "Wrong address? Change it"
+msgstr "アドレスが違うときは変更する"
+
+msgid "The right e-mail address"
+msgstr "正しいメールアドレス"
+
+msgid "Send the code there"
+msgstr "このアドレスに送る"
+
+msgid "Still nothing?"
+msgstr "それでも届かないときは"
+
+msgid "Write to us"
+msgstr "お問い合わせください"
+
+msgid "Please enter all 6 digits."
+msgstr "6 桁すべてを入力してください。"
+
+msgid "Checking..."
+msgstr "確認しています..."
+
+msgid "No connection. Please try again."
+msgstr "接続できません。もう一度お試しください。"
+
+msgid "Sending..."
+msgstr "送信しています..."
+
+msgid "With Google you need no code:"
+msgstr "Google でサインインすればコードは要りません:"
+
+msgid "Continue with Google"
+msgstr "Google で続ける"
+
+#, python-format
+msgid "%(code)s is your SciTeX verification code"
+msgstr "SciTeX の確認コード: %(code)s"
+
+msgid "Confirm the code"
+msgstr "コードを確認する"
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "Only the owner may change or remove somebody who manages."
+msgstr "管理する人の変更と削除ができるのは、所有者だけです。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "Choose public or private."
+msgstr "公開か非公開を選んでください。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "The home project stays private."
+msgstr "ホームプロジェクトは公開できません。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "A running notebook could not be stopped, so nothing was deleted. Try again."
+msgstr "実行中のノートブックを止められなかったため、何も削除していません。もう一度お試しください。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "This person is in the project already."
+msgstr "この人はすでにプロジェクトのメンバーです。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "This invitation is no longer waiting."
+msgstr "この招待は、もう返事待ちではありません。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "Invitation cancelled."
+msgstr "招待を取り消しました。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+#, python-format
+msgid "Cancel the invitation of %(who)s"
+msgstr "%(who)s への招待を取り消す"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "You will no longer manage this project. Continue?"
+msgstr "このプロジェクトを管理できなくなります。続けますか？"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "Leave this project? You will lose your access."
+msgstr "このプロジェクトから抜けますか？アクセスできなくなります。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "Leave the project"
+msgstr "プロジェクトから抜ける"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+#, python-format
+msgid "Remove %(who)s from this project?"
+msgstr "%(who)s をこのプロジェクトから外しますか？"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "Only the owner can rename the project."
+msgstr "プロジェクトの名前を変えられるのは、所有者だけです。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+#, python-format
+msgid "%(who)s deleted your project %(project)s."
+msgstr "%(who)s が、あなたのプロジェクト %(project)s を削除しました。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "Its files and its Git repository are gone and cannot be brought back."
+msgstr "ファイルと Git リポジトリも削除され、元に戻せません。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+#, python-format
+msgid "%(who)s could do this because their role was: Manage."
+msgstr "%(who)s の役割が「管理」だったため、この操作ができました。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+#, python-format
+msgid "%(who)s made your project %(project)s public. Everybody can read it."
+msgstr "%(who)s が、あなたのプロジェクト %(project)s を公開しました。だれでも読めます。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+#, python-format
+msgid "%(who)s made your project %(project)s private."
+msgstr "%(who)s が、あなたのプロジェクト %(project)s を非公開にしました。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+#, python-format
+msgid "You can change this, and the roles of its members, here: %(url)s"
+msgstr "この設定とメンバーの役割は、ここで変更できます：%(url)s"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "SciTeX: your project was deleted"
+msgstr "SciTeX：プロジェクトが削除されました"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "SciTeX: who can see your project was changed"
+msgstr "SciTeX：プロジェクトの公開範囲が変更されました"
+msgid "The input data."
+msgstr "入力データです。"
+
+#, python-format
+msgid "The run recorded %(name)s under the SHA-256 hash %(hash)s…."
+msgstr "実行時に %(name)s を SHA-256 ハッシュ %(hash)s… で記録しました。"
+
+msgid "Red is on purpose: in this example <code>clean_C.csv</code> was changed after it was recorded, so everything made from it no longer matches."
+msgstr "赤は意図したものです。この例では、記録後に <code>clean_C.csv</code> を変更したため、そこから作られたものはすべて一致しなくなっています。"
+
+msgid "No history"
+msgstr "履歴はありません"
+
+msgid "This project is a set of files without a Git history, so there are no earlier versions to show."
+msgstr "このプロジェクトは Git の履歴を持たないファイルの集まりなので、以前の版はありません。"
+
+msgid "Back to the file"
+msgstr "ファイルに戻る"
+
+msgid "This project has no Git history."
+msgstr "このプロジェクトには Git の履歴がありません。"
+
+msgid "This project has no Git repository to clone."
+msgstr "このプロジェクトには、クローンできる Git リポジトリがありません。"
+
+msgid "Sign in to download a ZIP"
+msgstr "サインインして ZIP をダウンロード"
+msgid "Reads everything you can see. Changes nothing."
+msgstr "見られるものをすべて読み取ります。何も変更しません。"
+
+msgid "Assistant"
+msgstr "アシスタント"
+
+msgid "Reads everything you can see, and works in your projects: creates, changes and deletes projects and files, and registers results. Nothing that costs money, and nothing in your account."
+msgstr "見られるものをすべて読み取り、あなたのプロジェクトで作業します。プロジェクトとファイルの作成・変更・削除、結果の登録ができます。料金がかかる操作と、アカウントの操作はできません。"
+
+msgid "All that you can do yourself, also with money, API keys and your account. Only for a program you trust fully."
+msgstr "あなた自身ができることのすべてです。料金、API キー、アカウントの操作も含みます。完全に信頼できるプログラムにだけ使ってください。"
+
+msgid "Single permissions"
+msgstr "個別の権限"
+
+msgid "Choose them one by one."
+msgstr "一つずつ選びます。"
+
+msgid "Choose at least one permission."
+msgstr "権限を少なくとも一つ選んでください。"
+
+msgid "These switches do not reach an AI outside this site. It connects with an <a href=\"%(api_keys_url)s\">API key</a>, and the access of that key decides which tools it gets."
+msgstr "この切り替えは、このサイトの外にある AI には効きません。外の AI は <a href=\"%(api_keys_url)s\">API キー</a>で接続し、使えるツールはそのキーの権限で決まります。"
+
+msgid "Every operation, with its parameters and examples:"
+msgstr "すべての操作と、その引数・例："
+
+msgid "Web API reference"
+msgstr "Web API リファレンス"
+
+msgctxt "API resource"
+msgid "apps that open a file"
+msgstr "ファイルを開くアプリ"
+
+msgctxt "API resource"
+msgid "monthly AI use"
+msgstr "AI の月別利用"
+
+msgctxt "API resource"
+msgid "completed BibTeX entries"
+msgstr "補完した BibTeX エントリ"
+
+msgctxt "API resource"
+msgid "downloaded dataset copies"
+msgstr "ダウンロード済みデータセット"
+
+msgctxt "API resource"
+msgid "the list of APIs on this site"
+msgstr "このサイトの API の一覧"
+
+msgctxt "API resource"
+msgid "versions of the workspace"
+msgstr "作業環境の版"
+
+msgctxt "API resource"
+msgid "devices that get notices"
+msgstr "通知を受ける端末"
+
+msgctxt "API resource"
+msgid "the monthly spending limit"
+msgstr "月の利用上限額"
+
+msgctxt "API resource"
+msgid "what starting a project over put aside"
+msgstr "プロジェクトのやり直しで取り除いたもの"
+
+msgctxt "API resource"
+msgid "API keys"
+msgstr "API キー"
+
+msgctxt "API resource"
+msgid "statistical tests"
+msgstr "統計検定"
+
+msgid "Claude Desktop and other clients: configuration file"
+msgstr "Claude Desktop などのクライアント：設定ファイル"
+
+msgid "<code>fault</code> says whose fault it was. With <code>caller</code>, change the request. With <code>server</code>, it failed on our side: that is never charged, and <code>message</code> is a sentence an assistant can pass on to you. <code>charged</code> says for every error whether it cost something, and <code>charged_usd</code> how much. <code>retryable</code> says whether the same call may work later. An MCP tool answers the same fields with <code>isError</code>, and a job that failed has them in its <code>error</code>. A job that reached its time limit is charged for the time it ran."
+msgstr "<code>fault</code> は、どちらの側の問題かを示します。<code>caller</code> なら、リクエストを直してください。<code>server</code> なら、こちら側の障害です。その場合、料金はかかりません。<code>message</code> は、アシスタントがそのまま伝えられる一文です。<code>charged</code> は、どのエラーでも料金がかかったかどうかを示し、<code>charged_usd</code> はその額です。<code>retryable</code> は、同じ呼び出しがあとで成功しうるかを示します。MCP のツールは同じ項目を <code>isError</code> とともに返し、失敗したジョブでは <code>error</code> の中に入ります。時間の上限に達したジョブには、動いた時間の料金がかかります。"
+
+msgid "This was not done because of a fault on our side. Nothing was charged."
+msgstr "こちら側の障害のため、処理できませんでした。料金はかかっていません。"
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Add files"
+msgstr "ファイルを追加"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Add a folder"
+msgstr "フォルダを追加"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Switch to Viewer"
+msgstr "表示に切り替える"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Show rendered markdown"
+msgstr "整形した表示にする"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Show raw markdown"
+msgstr "元のテキストを表示する"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Edit this file"
+msgstr "このファイルを編集する"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Rendered"
+msgstr "整形表示"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Replaced"
+msgstr "置き換えました"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "No preview:"
+msgstr "表示できません:"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Choose a file of the same kind:"
+msgstr "同じ種類のファイルを選んでください:"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "The file could not be saved. Please try again."
+msgstr "ファイルを保存できませんでした。もう一度お試しください。"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "The file could not be replaced. Please try again."
+msgstr "ファイルを置き換えられませんでした。もう一度お試しください。"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Your changes to this file are not saved. Leave it without saving?"
+msgstr "このファイルの変更は保存されていません。保存せずに離れますか？"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "You can read this project, but not change it."
+msgstr "このプロジェクトは閲覧のみで、変更できません。"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "This file is not UTF-8 text. Editing it here would damage it: download it, or replace it."
+msgstr "このファイルの文字コードは UTF-8 ではありません。ここで編集すると内容が壊れるため、ダウンロードするか、置き換えてください。"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "This kind of file cannot be edited here. Download it, or replace it."
+msgstr "この種類のファイルはここでは編集できません。ダウンロードするか、置き換えてください。"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "This kind of file cannot be edited here. You can download it."
+msgstr "この種類のファイルはここでは編集できません。ダウンロードはできます。"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgctxt "pane"
+msgid "Editor"
+msgstr "エディタ"
+
+#: templates/global_base_partials/workspace_worktree_tree.html
+msgid "or drop them here"
+msgstr "ここにドロップもできます"
+
+#: apps/infra/project_app/templates/project_app/repository/upload_files.html
+msgid "or drop files and folders anywhere on this page"
+msgstr "このページにファイルやフォルダをドロップしても追加できます"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Create a project for your paper. You add its files on the next page."
+msgstr "論文のプロジェクトを作ります。ファイルは次の画面で追加できます。"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "You have a paper already?"
+msgstr "すでに論文がありますか？"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Bring its files and folders with you"
+msgstr "ファイルやフォルダをそのまま持ち込めます"
+
+#: apps/infra/project_app/services/next_steps.py
+msgid "Add my own files"
+msgstr "手元のファイルを追加"
+
+#: apps/infra/project_app/views/projects/archive.py
+msgid "This project has no files on the Hub to download."
+msgstr "このプロジェクトには、ダウンロードできるファイルがありません。"
+
+#: apps/infra/project_app/views/projects/archive.py
+#, python-format
+msgid "This project holds %(count)s files, %(size)s in all. One download may hold at most %(limit)s, so please download the files you need one by one."
+msgstr "このプロジェクトは %(count)s 件、合計 %(size)s です。一度にダウンロードできるのは %(limit)s までのため、必要なファイルを一つずつダウンロードしてください。"
+
+#: apps/infra/project_app/views/projects/archive.py
+#, python-format
+msgid "This project holds %(count)s files, %(size)s in all."
+msgstr "このプロジェクトは %(count)s 件、合計 %(size)s です。"
+
+#: apps/infra/project_app/templates/project_app/projects/archive.html
+msgid "Start the download"
+msgstr "ダウンロードを始める"
+
+#: apps/infra/project_app/templates/project_app/projects/archive.html
+msgid "Back to the project"
+msgstr "プロジェクトに戻る"
+
+#: apps/infra/workspace_api/views/file_save.py
+msgid "This file was changed after you opened it, so it was not saved. Copy your text, open the file again and put your changes in."
+msgstr "このファイルは、開いたあとに変更されたため保存しませんでした。入力した文章をコピーし、ファイルを開き直してから反映してください。"
+
+msgid ""
+"The paper of this project could not be made just now, so I wrote nothing. Your "
+"calculation is kept. Please try again in a few minutes."
+msgstr ""
+"いまはこのプロジェクトの論文を用意できなかったため、何も書いていません。計算結果は"
+"残っています。数分後にもう一度試してください。"

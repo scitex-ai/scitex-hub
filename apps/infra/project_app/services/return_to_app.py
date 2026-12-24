@@ -67,8 +67,36 @@ def with_project(path: str, project) -> str:
     return urlunsplit(("", "", parts.path, urlencode(query), parts.fragment))
 
 
-def new_project_url(request) -> str:
+def return_address(request, project) -> str:
+    """Where the submitted ``next`` leads with ``project`` open, or ``""``."""
+    path = safe_next(request, request.POST.get(NEXT_PARAM, ""))
+    return with_project(path, project) if path else ""
+
+
+def next_app_context(path: str) -> dict:
+    """What /new/ says about the app it leads to, for its template.
+
+    ``next_app`` is that app's name ("" without one), ``next_app_needs_project``
+    whether the app cannot open without a project.
+    """
+    from django.utils.translation import pgettext
+
+    from apps.infra.workspace_app.registry import get_module
+    from apps.workspace.apps_app.services.app_audience import app_for_path
+
+    module = get_module(app_for_path(urlsplit(path).path) or "") if path else None
+    if module is None:
+        return {"next_app": "", "next_app_needs_project": False}
+    return {
+        "next_app": pgettext("app name", module.label),
+        "next_app_needs_project": module.needs_project,
+    }
+
+
+def new_project_url(request, path: str = "") -> str:
     """The "New project" link for this page: back here afterwards on an app page.
+
+    ``path`` is the page to come back to when it is not this one.
 
     Runs for every page (workspace_context), so it never raises: a URL
     configuration without the ``project_create`` route (a test's own urlconf,
@@ -79,7 +107,8 @@ def new_project_url(request) -> str:
     except NoReverseMatch:
         logger.debug("No project_create route; using %s", NEW_PROJECT_PATH)
         url = NEW_PROJECT_PATH
-    if not is_app_path(request.path):
+    path = path or request.path
+    if not is_app_path(path):
         return url
     kept = [
         (key, value)
@@ -87,7 +116,7 @@ def new_project_url(request) -> str:
         if key != PROJECT_QUERY_PARAM
         for value in values
     ]
-    here = request.path + ("?" + urlencode(kept) if kept else "")
+    here = path + ("?" + urlencode(kept) if kept else "")
     return url + "?" + urlencode({NEXT_PARAM: here})
 
 

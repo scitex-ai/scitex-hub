@@ -51,7 +51,7 @@
                     {% for page in section.pages %}
                         <a href="#{{ page.slug }}"
                            class="docs-nav-item{% if page.slug == active_doc %} active{% endif %}"
-                           data-doc-slug="{{ page.slug }}"{% if page.slug == active_doc %} aria-current="page"{% endif %}>
+                           data-doc-slug="{{ page.slug }}"{% if page.replaces %} data-doc-replaces="{{ page.replaces }}"{% endif %}{% if page.slug == active_doc %} aria-current="page"{% endif %}>
                             <i class="{{ page.icon }}" aria-hidden="true"></i>
                             <span>{{ page.label }}</span>
                             <span class="docs-badges">

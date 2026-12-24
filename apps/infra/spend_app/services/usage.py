@@ -258,6 +258,8 @@ class ProvisionalUsageSource:
         )
         terminal_spans = []
         for row in rows:
+            if (row.tags or {}).get(WorkloadSession.FAULT_TAG):
+                continue  # a fault on our side ended it: nobody pays for it
             span = _billed_span(row, start, end)
             if span is None:
                 continue

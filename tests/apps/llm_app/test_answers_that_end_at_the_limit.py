@@ -45,7 +45,10 @@ from tests.apps.llm_app.test_direct_chat_invented_data import (  # noqa: F401
 pytestmark = pytest.mark.django_db(transaction=True)
 
 STOPPED = "答えが長くなりすぎて、途中で止まりました。"
-SPLIT = f"{STOPPED}質問を短く分けて、もう一度お試しください。"
+NOTHING = (
+    "AI が考えるだけで 1 回分の長さを使い切り、答えを書けませんでした。"
+    "もう一度お試しいただくか、1 つずつお尋ねください。"
+)
 HALF = {"content": "これは答えの前半で", "finish": "length"}
 THINKING = {"reasoning": "secret-thought", "finish": "length"}
 HALF_CALL = {"tool_calls": [cut_call(GENERATE, '{"title": "CP')], "finish": "length"}
@@ -110,6 +113,7 @@ def pane(request, demo_app, default_destination, compiled_catalogs):
 
     tools, own = request.param
     ask.limit = 16384 if own else 1000 if tools else 2048
+    ask.tries = 2 if own else 1  # second_try.py
     with override_settings(
         SCITEX_HUB_ASSISTANT_DEFAULT_TOOLS=tools,
         SCITEX_HUB_ASSISTANT_DEFAULT_SELF_HOSTED=own,
@@ -145,20 +149,20 @@ def test_a_half_answer_is_followed_by_the_sentence_and_the_offer(pane):
 @pytest.mark.guards(defect="6 of 130 people saw nothing at all")
 def test_an_answer_of_thinking_only_says_so(pane):
     # Arrange
-    replies = [THINKING]
+    replies = [THINKING] * pane.tries
     # Act
     events, _provider = pane(replies)
     # Assert
-    assert (_text(events), _said(events)) == ("", (False, SPLIT))
+    assert (_text(events), _said(events)) == ("", (False, NOTHING))
 
 
-def test_an_answer_of_thinking_only_is_not_asked_for_again(pane):
+def test_an_answer_of_thinking_only_is_asked_for_once_more_at_most(pane):
     # Arrange
     replies = [THINKING, THINKING, THINKING]
     # Act
     _events, provider = pane(replies)
     # Assert
-    assert len(provider.requests) == 1
+    assert len(provider.requests) == pane.tries
 
 
 def test_a_whole_answer_has_no_sentence(pane):
@@ -194,7 +198,7 @@ def test_the_answer_sent_whole_has_the_sentence_too(pane):
 def test_it_is_counted_with_model_limit_and_visibility(pane, caplog, reply, visible):
     # Arrange
     # Act
-    pane([reply])
+    pane([reply] * pane.tries)
     # Assert
     assert (
         f"output limit: model=default-model limit={pane.limit} visible={visible}"
@@ -206,10 +210,10 @@ def test_the_count_holds_no_text_of_the_conversation(pane, caplog):
     # Arrange
     caplog.set_level(logging.INFO)
     # Act
-    pane([THINKING])
+    pane([THINKING] * pane.tries)
     # Assert
     lines = [r.getMessage() for r in caplog.records if "output limit" in r.getMessage()]
-    assert len(lines) == 1 and "secret" not in lines[0]
+    assert len(lines) == pane.tries and "secret" not in "".join(lines)
 
 
 # --- (c) in the middle of a tool call ---------------------------------------------
@@ -262,7 +266,7 @@ def test_a_call_cut_off_twice_ends_the_turn_with_the_sentence(tools_pane):
     # Act
     events, provider = tools_pane(replies)
     # Assert
-    assert (len(provider.requests), _said(events)) == (2, (False, SPLIT))
+    assert (len(provider.requests), _said(events)) == (2, (False, NOTHING))
 
 
 def test_the_provider_gets_no_broken_arguments_back(tools_pane):
@@ -369,7 +373,8 @@ def test_an_own_key_user_is_told(keyed, view, reply, can_continue):
     answer, _provider = keyed([reply], view)
     # Assert
     said = _said(answer)
-    assert (said[0], said[1].startswith(STOPPED)) == (can_continue, True)
+    begins = STOPPED if can_continue else NOTHING
+    assert (said[0], said[1].startswith(begins)) == (can_continue, True)
 
 
 @VIEWS
@@ -429,7 +434,7 @@ def test_an_own_key_call_cut_off_twice_is_not_paid_for_again(own_openai, view):
     # Act
     answer, provider = own_openai([call] * 4, view)
     # Assert
-    assert (len(provider.requests), _said(answer)) == (2, (False, SPLIT))
+    assert (len(provider.requests), _said(answer)) == (2, (False, NOTHING))
 
 
 # --- the chat SciTeX pays for -----------------------------------------------------
@@ -445,7 +450,8 @@ def test_a_funded_user_is_told(funded, compiled_catalogs, view, reply, can_conti
     answer, _provider = _ask(funded, [reply], view=view, service="openai")
     # Assert
     said = _said(answer)
-    assert (said[0], said[1].startswith(STOPPED)) == (can_continue, True)
+    begins = STOPPED if can_continue else NOTHING
+    assert (said[0], said[1].startswith(begins)) == (can_continue, True)
 
 
 def test_a_call_in_a_cut_off_funded_answer_is_nothing_to_run(funded, compiled_catalogs):  # noqa: F811
@@ -454,7 +460,7 @@ def test_a_call_in_a_cut_off_funded_answer_is_nothing_to_run(funded, compiled_ca
     # Act
     answer, provider = _ask(funded, [call], service="openai")
     # Assert
-    assert (len(provider.requests), _said(answer)) == (1, (False, SPLIT))
+    assert (len(provider.requests), _said(answer)) == (1, (False, NOTHING))
 
 
 # EOF

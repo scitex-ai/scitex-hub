@@ -48,6 +48,13 @@ def contact(request):
     errors: dict[str, str] = {}
     form = {"name": "", "email": "", "type": "support", "request": ""}
 
+    if request.GET.get("about") == "sign-up-code":
+        # From the page for the sign-up code, after a second try.
+        form["email"] = (request.GET.get("email") or "").strip()[:200]
+        form["request"] = translation.gettext(
+            "I signed up, but the mail with the code does not arrive."
+        )
+
     if request.method == "POST":
         form = {
             "name": (request.POST.get("name") or "").strip(),

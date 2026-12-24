@@ -40,7 +40,7 @@ def inject_api_docs_metadata(request, response, *, modules=None):
 
     from .middleware_site_content_frame import _body_open_tag
 
-    href = api_catalog.page_docs_url(request.path)
+    href = api_catalog.page_docs_url(request.path, getattr(request, "user", None))
     body = response.content.decode(response.charset or "utf-8")
     tag = _body_open_tag(body)
     if tag is None or "data-stx-api-docs-url" in tag.group():

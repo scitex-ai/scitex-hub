@@ -13,6 +13,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A first piece of research works with the free AI in the chat, asked in a person's own words: compare the
+  groups of a table (with the figure), write the results into the paper, make the PDF, ask where a number
+  comes from. The Hub calculates (scitex-stats, FigRecipe) in a recorded run and writes the answer from the
+  result, so every number is a calculated one. The paragraph in the paper is made of registered numbers
+  only, and one sentence takes it out again. This works with the free messages (one message per request,
+  whatever happens inside) and with a listed AI that has a small limit. A clear order needs no AI, so nothing
+  is sent to one, and it works while the AI service is busy.
+- A file added with the paper clip becomes a file of the project (`data/`). Without an open project the
+  only or last one is used, or a private one is made. Numbers typed or pasted into the message are read as
+  a table.
+- The person's own files do not go to an AI that may not receive them, and neither do the results: the
+  person reads the answer, the AI is told only that it was shown.
+- The role "Manage" does what its name says: whoever has it opens the project settings, invites and
+  removes people, changes roles, publishes, hides and deletes the project, with the same checks and
+  confirmations as the owner. Never the owner's place: the owner, and others who manage, are changed
+  only by the owner. Guests cannot manage. Renaming, copying, the link to GitHub, compute and
+  everything of the owner's account stay with the owner. Members who had this role before get these
+  rights.
+- The owner gets a mail when somebody else publishes, hides or deletes the project, and each such act
+  is recorded with who did it.
+- Members can be removed, and can leave, in the project settings. An open invitation can be cancelled
+  there; the button did nothing before. Deleting there asks for the typed name on the server too.
+- An AI connected over MCP reads a small text file: `hub.files.get` answers its text (up to 64 KiB)
+  in `content`, or says in `content_note` why there is none. Addresses of files, uploads and exports
+  are complete now, with the site's name.
+- The form for an API key offers three ready choices, read only, assistant and everything. The single
+  permissions are one more choice, with names that say what they are.
+- The other language is one press away in the header of every page, signed in or not.
+- An API that no app of this site ships can be kept to an audience by the name of its package
+  (`manage.py app_audience grant <package>`).
+- An API call or MCP tool that fails says whose fault it was (`fault`: `server` or `caller`). When it
+  was ours, nothing is charged and `message` is a sentence to pass on. `charged` says for every error,
+  and for every finished compute job, whether it cost something, and `charged_usd` how much. A PDF
+  compile over its time and one over its size have a code each. A waiting
+  time is given only where it is known. An exception answers this way too, never as an HTML page.
+- Nothing is charged or counted for what a fault of ours ended: a call that ends in a 5xx, a compute
+  job whose node or record was lost, a notebook that never started, and a PDF compile whose worker
+  stopped (its price is given back, for callers who do not ask again too).
+- A paused or expired API key is told apart from a wrong one (`api.key_paused`, `api.key_expired`).
+- `/llms.txt` and the API guide say how to withdraw a key and how to make an empty project.
+- Files and whole folders are added where the file list is: "Add files" and "Add a folder" above the
+  list and in its right-click menu, by dropping them on the list, in the "Add file" menu of the
+  repository view and on the "Upload files" page. Names that are taken are asked about, as before.
+- Text files are edited and saved in the file viewer by whoever may change the project. A file that
+  changed meanwhile is not saved over, and unsaved changes are not dropped without a question. Files
+  that are no text say that they can be downloaded or replaced, and offer both.
+- "Download ZIP" of a public project needs no account (`SCITEX_HUB_QUOTA_PUBLIC_ARCHIVE_GB`, 1 by
+  default). A large project says its size first, and where there is no ZIP the page says why.
+- The new-project page says that an existing paper can be brought in. `/new/bring/` leads there, in
+  one place, and the project's first page offers it, too.
 - A role between viewing and editing: comment. It may open issues, comment on issues, pull requests
   and the Live Paper, and write in a review. It changes no files, runs no apps and gets no AI. It is
   offered in the project settings, for members and for guests. Viewing alone no longer includes
@@ -91,6 +141,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- AI chat with a model of our own: an answer that was only thinking is asked for once more, and the
+  pane says so. If nothing comes again, the sentence no longer blames the length of the question.
 - An answer of an assistant model of our own may be 16384 tokens long instead of 8192:
   of 624 answers to hard questions, 597 instead of 560 were right.
 - The account pages have the usual menu at the top right; signing out is inside it, no longer
@@ -119,6 +171,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
+  error in one line. Opening a file whose text the AI may not get is no longer shown as done.
+- The chat no longer says that a number was "confirmed" when no step read or calculated anything.
+- When the AI service stops in the middle, the steps that ran stay on the screen, with what was made.
+- People invited to a project see the papers an app made there: Live Paper opens them by folder and
+  project, for guests too. The project menu names a guest's project, and the AI pane suggests steps
+  only to who may run them.
+- Signing up: the page for the code says to which address the mail went and from which sender, to
+  look into the spam folder, and offers in one place to send it again, to correct the address (the
+  rest of the sign-up stays), to go on with Google instead, and from the second code on to write to
+  us with the reason filled in. When our mail server refuses mail, the page says so.
+- One press sends one mail. A second press of the form or of "Send again" within a minute sent a
+  second one, and its code made the first one useless. A code that still works is now sent again
+  instead of being replaced, so every mail holds the right one (`SCITEX_HUB_RATE_SIGNUP_RESEND_WAIT`).
+- The sign-up form refuses a domain that receives no mail (`SCITEX_HUB_SIGNUP_MAIL_DOMAIN_CHECK`,
+  one DNS question of 2 seconds at most, and no refusal when DNS does not answer) and asks about near misses of the large
+  providers: "Did you mean ...?". A user name that is taken is said on the form.
+- Somebody who began to sign up by e-mail and then comes with Google and the same address, which
+  Google has verified, is signed in to that one account. The password of the unfinished sign-up is
+  dropped, since nobody had proven the address.
+- No mail is sent to an address that cannot exist (`example.com`, `.invalid`, `.local` and the like):
+  every mail goes through one backend of the Hub, which hands the others to
+  `SCITEX_HUB_EMAIL_BACKEND`. It also writes the `Message-ID` with the sender's domain.
+- The mail with a code is short, has the code in the subject, one link and a clean text part.
+- The fields and buttons of the sign-up, sign-in, password and code pages stand in one line.
+- Changing the address of an account: "Send again" sends the code. It did nothing.
+- The buttons of a question in a dialog work: Replace, Keep both and Cancel for a name that is taken,
+  and the display settings of the start page. Pressing them did nothing.
+- The file list says what became of an upload, a rename or a delete. The message was sent nowhere.
+- The dock no longer covers the end of a page on a wide screen: a page that scrolls has room after its
+  last line, and FigRecipe ends above the dock.
+- What a visitor without an account met on the public pages:
+  - The history page of a file printed template code. Tags broken over two lines are joined in 19
+    templates, and a test reads all of them as Django does.
+  - A project without a Git history says so. History and Blame are offered only where there is one, and
+    a Git command no longer answers about the Hub's own repository. Blame works for every project with
+    a history, not only for some.
+  - The Clone panel was a white block with an empty address below the first page. The address comes with
+    the project now; a project without a repository says that there is nothing to clone.
+  - Import / Export held eight entries that did nothing. Download ZIP stands in their place. Links to
+    pages of branches and tags that never existed are gone, and "Add file" is for who may edit.
+  - The last part of a file's path no longer leads to "None".
+  - The provenance picture says why it is red, the demo shows the hash its data were recorded under,
+    About and Open source no longer say that results are reproduced, Publications shows no numbers
+    nobody can check, and Docs and API stand in the menu of the first page.
+- Opening an app that needs a project without having one leads to the page for the first project,
+  which says so in one line and opens that app afterwards. Until now Writer and FigRecipe answered
+  an error and Clew and Live Paper stayed empty. With projects but none chosen, the list of
+  projects comes first. A `?project=` that is not available is a 404 page for a person and JSON
+  for a program. The app's manifest decides whether it needs a project.
+- The API documents, the key form and the MCP tools list what the caller can use. Compute jobs are
+  offered only where the deployment runs them, and an API kept to an audience is listed for that
+  audience only and answers nobody else over MCP either, as over REST.
+- The answers of a claim check name places inside the project only.
+- The API guide and `/llms.txt` no longer ask every POST for an `Idempotency-Key`: only a call that
+  changes something needs one.
+- The documentation and the search no longer offer pages that have moved. One page, "Web API and
+  MCP: connect your own AI", holds the steps with this site's own MCP address, and old links open it.
+- The MCP settings say that their switches are for the Console and lead an outside AI to the API keys.
+- The API key page shows its times in the reader's own time zone, and says when a key was deleted,
+  paused or activated.
+- The documentation of the hosted MCP server names the address that takes a user's API key
+  (`/api/v1/mcp`, on the deployment the page is read on). It named `/mcp`, which is for operators
+  only and refused every user's key. The Python example runs as written.
+- The notice with a new API key can be read in light mode.
+- A signed-in person whom an app refuses meets a page inside the site that says the app is not open
+  for this account yet and leads back to Home, instead of a bare 403.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
   process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.

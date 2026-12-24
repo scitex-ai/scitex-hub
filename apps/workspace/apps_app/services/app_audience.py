@@ -17,7 +17,8 @@ answer as an app that does not exist.
 
 No app is named here. Apps are matched by registry name (manifest
 ``slug``), routes by the registry URL, APIs by the distribution that ships
-them.
+them. An API whose distribution offers no app here is named by its package
+(``/api/v1/<package>/``), so it can be kept to an audience the same way.
 """
 
 from __future__ import annotations
@@ -201,16 +202,38 @@ def _api_owners() -> dict[str, tuple[str, ...]]:
     return _installed_api_owners()
 
 
+#: The Hub's own API package: no audience record closes the platform API.
+_PLATFORM_PACKAGE = "hub"
+
+
+def _api_names(package: str) -> tuple[str, ...]:
+    """The names an audience record can restrict the API ``package`` by."""
+    if package == _PLATFORM_PACKAGE:
+        return ()
+    return _api_owners().get(package) or (package,)
+
+
 def restricted_api_owner(path: str, user):
     """The hidden app that owns the API at ``path``, or ``None`` if allowed."""
     if not path.startswith(_API_PREFIX):
         return None
-    package = path[len(_API_PREFIX) :].split("/", 1)[0]
-    apps = _api_owners().get(package)
-    if not apps:
+    names = _api_names(path[len(_API_PREFIX) :].split("/", 1)[0])
+    if not names:
         return None
     hidden = hidden_app_names(user)
-    return next((name for name in apps if name in hidden), None)
+    return next((name for name in names if name in hidden), None)
+
+
+def hidden_api_packages(packages, user) -> frozenset[str]:
+    """Those of ``packages`` whose API answers ``user`` like a missing one.
+
+    What lists the API (its documents, the key form, the MCP tools) leaves
+    them out, by the same rule as :func:`restricted_api_owner`.
+    """
+    hidden = hidden_app_names(user)
+    if not hidden:
+        return frozenset()
+    return frozenset(p for p in packages if hidden.intersection(_api_names(p)))
 
 
 __all__ = [
@@ -219,6 +242,7 @@ __all__ = [
     "api_owner_map",
     "app_for_path",
     "can_see_app",
+    "hidden_api_packages",
     "hidden_app_names",
     "manifest_restricted_app_names",
     "restricted_api_owner",

@@ -16,17 +16,18 @@ def _sentence(category: str, retry_after: float | None) -> str:
     if category == "rate_limited":
         if retry_after:
             return _(
-                "The AI service is busy (its per-minute limit was reached). "
-                "Try again in about %(seconds)d seconds."
+                "All users share this AI's limit per minute, and it is used up. Send "
+                "your question again in about %(seconds)d seconds."
             ) % {"seconds": max(1, round(retry_after))}
         return _(
-            "The AI service is busy (its per-minute limit was reached). "
-            "Try again in a minute."
+            "All users share this AI's limit per minute, and it is used up. Send "
+            "your question again in a minute."
         )
     if category == "too_large":
         return _(
-            "This request is too large for the selected AI model. Start a new "
-            "conversation or ask for one step at a time."
+            "This AI can take only little text at a time, and this answer needed "
+            "more. Your question is fine: start a new conversation and send it "
+            "again, or choose another AI."
         )
     if category == "timeout":
         return _("The AI service did not answer in time. Try again.")

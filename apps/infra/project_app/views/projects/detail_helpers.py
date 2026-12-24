@@ -11,6 +11,7 @@ import subprocess
 
 from ...services.file_findings import may_give
 from ...services.filesystem.permissions import is_vcs_metadata
+from ...services.project_history import has_history
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +75,7 @@ def get_batch_git_info(project_path, names):
         Names with no git history are absent from the dict.
     """
     names = list(names)
-    if not names:
+    if not names or not has_history(project_path):
         return {}
 
     result = {}
@@ -153,11 +154,7 @@ def get_directory_contents(project_path, skip_git=False):
         return files, dirs
 
     try:
-        items = [
-            item
-            for item in project_path.iterdir()
-            if not is_vcs_metadata(item)
-        ]
+        items = [item for item in project_path.iterdir() if not is_vcs_metadata(item)]
 
         # Batch-fetch git info for all items in a single subprocess call
         if skip_git:
@@ -249,7 +246,7 @@ def get_branches(project_path, current_branch):
     """
     branches = []
 
-    if not project_path or not project_path.exists():
+    if not has_history(project_path):
         return [current_branch] if current_branch else ["develop"], current_branch
 
     try:

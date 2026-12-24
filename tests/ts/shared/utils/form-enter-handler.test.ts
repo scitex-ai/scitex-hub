@@ -11,8 +11,8 @@ function form(method: string | null): HTMLFormElement {
   return document.querySelector("form")!;
 }
 
-describe("explicit GET and POST submission", () => {
-  it.each(["get", "GET", "post", "POST"])("keeps native %s submission available", (method) => {
+describe("explicit GET, POST and DIALOG submission", () => {
+  it.each(["get", "GET", "post", "POST", "dialog"])("keeps native %s submission available", (method) => {
     const node = form(method);
     const event = new Event("submit", { bubbles: true, cancelable: true });
     node.dispatchEvent(event);

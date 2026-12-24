@@ -25,8 +25,9 @@ from tests.mfa_session import force_login_with_mfa
 
 from ._smtp_server import TestSMTPServer
 
-OPERATOR = "operator@example.com"
-INBOX = "inbox@example.com"
+# Not example.com: the Hub sends nothing there (internal_accounts).
+OPERATOR = "operator@hub-tests.jp"
+INBOX = "inbox@hub-tests.jp"
 
 SERVICES_POST = {
     "name": "Test Inquirer",

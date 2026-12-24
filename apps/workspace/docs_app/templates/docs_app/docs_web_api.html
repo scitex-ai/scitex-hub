@@ -3,7 +3,7 @@
 {% block content %}
 <link rel="stylesheet" href="{% static 'public_app/css/api-docs.css' %}" />
 <div class="container py-2">
-<p>{% trans "This page has moved. The current reference is the Web API documentation:" %} <a href="/docs/web-api/">{% trans "Web API" %}</a></p>
-{% include "docs_app/partials/interface_architecture.html" %}
+{% include "public_app/pages/api-docs-partials/getting-started.html" %}
+<p>{% trans "Every operation, with its parameters and examples:" %} <a href="{% url 'public_app:api_index' %}">{% trans "Web API reference" %}</a></p>
 </div>
 {% endblock %}

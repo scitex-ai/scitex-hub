@@ -72,25 +72,6 @@
             color: var(--color-accent-fg);
         }
 
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 1.5rem;
-            text-align: center;
-            margin: 2rem 0;
-        }
-
-        .stats-grid .stat-value {
-            font-size: 2rem;
-            font-weight: 700;
-            color: var(--color-accent-fg);
-        }
-
-        .stats-grid .stat-label {
-            font-size: 0.9rem;
-            color: var(--color-fg-muted);
-        }
-
         .submit-form {
             max-width: 500px;
         }
@@ -141,12 +122,6 @@
         .submit-btn:hover {
             background: var(--scitex-color-02, #3d5a6a);
         }
-
-        @media (max-width: 768px) {
-            .stats-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
     </style>
 {% endblock %}
 {% block content %}
@@ -155,23 +130,6 @@
             <h1 class="minimal-hero-title">{% trans "Publications Using SciTeX" %}</h1>
         </header>
         <article class="about-narrative">
-            <section class="about-section">
-                <h2>{% trans "Impact" %}</h2>
-                <div class="stats-grid">
-                    <div>
-                        <div class="stat-value">{{ stats.publication_count }}</div>
-                        <div class="stat-label">{% trans "Publication Count" %}</div>
-                    </div>
-                    <div>
-                        <div class="stat-value">{{ stats.institutions }}</div>
-                        <div class="stat-label">{% trans "Institutions" %}</div>
-                    </div>
-                    <div>
-                        <div class="stat-value">{{ stats.countries }}</div>
-                        <div class="stat-label">{% trans "Countries" %}</div>
-                    </div>
-                </div>
-            </section>
             <section class="about-section">
                 <h2>{% trans "Published Works" %}</h2>
                 {% for paper in papers %}
@@ -194,7 +152,7 @@
                         </div>
                     </div>
                 {% empty %}
-                    <p>{% trans "No publications yet." %}</p>
+                    <p>{% trans "We know of no publication made with SciTeX yet." %}</p>
                 {% endfor %}
             </section>
             <section class="about-section">

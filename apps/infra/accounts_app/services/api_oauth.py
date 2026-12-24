@@ -28,7 +28,7 @@ from __future__ import annotations
 
 from oauth2_provider.scopes import BaseScopes
 
-from .api_key_scope_choices import FULL_ACCESS, scope_groups
+from .api_key_scope_choices import FULL_ACCESS, access_choices, scope_groups
 from .api_scopes import effective_scopes, is_v1_scope
 
 #: ``(package, resource)`` an OAuth client is never granted, even under
@@ -48,22 +48,23 @@ def _delegable(scope: str) -> bool:
 def api_scope_choices() -> dict:
     """``{scope: label}`` of every v1 scope an OAuth client may ask for.
 
-    The key page's choices for an ordinary member (so no staff-only grant),
-    without full access. The key page groups them under their package; the
+    The key page's choices for an ordinary member (so no staff-only grant):
+    reading everything, and the single permissions; never full access. The page groups them under their package; the
     consent screen lists them flat, so a package scope's label names its
     package ("Compute: Read jobs" vs "Datasets: Read jobs").
     """
     from django.contrib.auth.models import AnonymousUser
 
-    out = {}
-    for group in scope_groups(AnonymousUser()):
+    anybody = AnonymousUser()
+    out = {
+        choice.scopes[0]: choice.detail
+        for choice in access_choices(anybody)
+        if len(choice.scopes) == 1 and choice.scopes[0] != FULL_ACCESS
+    }
+    for group in scope_groups(anybody):
         for choice in group.choices:
-            if choice.scope == FULL_ACCESS or not _delegable(choice.scope):
-                continue
-            package_scope = not choice.scope.startswith("*")
-            out[choice.scope] = (
-                f"{group.title}: {choice.label}" if package_scope else choice.label
-            )
+            if _delegable(choice.scope):
+                out[choice.scope] = f"{group.title}: {choice.label}"
     return out
 
 

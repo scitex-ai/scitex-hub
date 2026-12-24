@@ -15,19 +15,21 @@ from __future__ import annotations
 
 import logging
 import subprocess
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
-from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
-from django.core.paginator import Paginator
 from django.contrib.auth.models import User
+from django.core.paginator import Paginator
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 
 from apps.infra.project_app.services.failed_answer import told
+
 from ...models import Project
 from ...services.file_findings import KEPT_MESSAGE, kept_from
 from ...services.git_ref_validation import END_OF_OPTIONS, is_valid_git_ref
+from ...services.project_history import has_history
 
 logger = logging.getLogger(__name__)
 
@@ -99,6 +101,7 @@ def file_history_view(request, username, slug, branch, file_path):
 
     # Get file history using git log --follow
     commits = []
+    kept_history = has_history(project_path)
     try:
         # Build git log command
         # Format: hash|author_name|author_email|timestamp|relative_time|subject
@@ -115,11 +118,15 @@ def file_history_view(request, username, slug, branch, file_path):
         if author_filter:
             git_cmd.insert(3, f"--author={author_filter}")
 
-        result = subprocess.run(
-            git_cmd, cwd=project_path, capture_output=True, text=True, timeout=30
+        result = (
+            subprocess.run(
+                git_cmd, cwd=project_path, capture_output=True, text=True, timeout=30
+            )
+            if kept_history
+            else None
         )
 
-        if result.returncode == 0 and result.stdout.strip():
+        if result and result.returncode == 0 and result.stdout.strip():
             for line in result.stdout.strip().split("\n"):
                 if not line:
                     continue
@@ -196,7 +203,7 @@ def file_history_view(request, username, slug, branch, file_path):
     commits_page = paginator.get_page(page_number)
 
     # Get unique authors for filter dropdown
-    unique_authors = sorted(set(c["author_name"] for c in commits))
+    unique_authors = sorted({c["author_name"] for c in commits})
 
     context = {
         "project": project,
@@ -208,6 +215,7 @@ def file_history_view(request, username, slug, branch, file_path):
         "unique_authors": unique_authors,
         "author_filter": author_filter,
         "total_commits": len(commits),
+        "has_history": kept_history,
     }
 
     return render(request, "project_app/repository/file_history.html", context)
@@ -262,7 +270,7 @@ def commit_detail(request, username, slug, commit_hash):
     # ``git diff-tree`` in a rev position. A value such as
     # ``--output=/abs/path`` would be parsed by git as an option and truncate
     # an arbitrary host file. Reject anything that is not a plain revision.
-    if not is_valid_git_ref(commit_hash):
+    if not has_history(project_path) or not is_valid_git_ref(commit_hash):
         messages.error(request, _("Invalid commit reference."))
         return redirect("project_app:detail", username=username, slug=slug)
 
