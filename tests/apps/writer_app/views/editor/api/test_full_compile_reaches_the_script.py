@@ -165,7 +165,7 @@ class TestTheSandboxRunsTheInstalledEngine:
         # Act
         argv = build_inner_cmd(project_root, "manuscript", options)
         # Assert
-        assert argv[6:] == ["--no-figs", "--color-mode", "dark"]
+        assert argv[6:] == ["--no-figs", "--dark-mode"]
 
     def test_the_installed_engine_runs_when_the_sandbox_has_one(
         self, project_root: Path, tmp_path: Path
@@ -182,7 +182,7 @@ class TestTheSandboxRunsTheInstalledEngine:
         proc = _run_on_host(argv, project_root, _fake_python(tmp_path, str(engine)))
         # Assert
         assert proc.stdout.strip() == (
-            f"engine for {workspace_dir(project_root)} --no-figs --color-mode light"
+            f"engine for {workspace_dir(project_root)} --no-figs"
         )
 
     def test_the_installed_engine_wins_over_a_vendored_copy(

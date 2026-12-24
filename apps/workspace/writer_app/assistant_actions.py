@@ -58,15 +58,21 @@ def compile_pdf(ctx: ActionContext, arguments: dict) -> ActionResult:
     while job.get("status") in ("pending", "running") and time.monotonic() < deadline:
         time.sleep(POLL_SECONDS)
         job = COMPILATION_JOBS.get(job_id, {})
+    return outcome(job, doc_type, ctx.project_ref)
+
+
+def outcome(job: dict, doc_type: str, project_ref: str) -> ActionResult:
+    """What the assistant says about a compile job: done only with a PDF."""
     state = job.get("status", "unknown")
     result = job.get("result") or {}
-    if state == "completed":
+    pdf = result.get("output_pdf") or ""
+    if state == "completed" and pdf:
         return ActionResult(
             {
                 "ok": True,
-                "project": ctx.project_ref,
+                "project": project_ref,
                 "doc_type": doc_type,
-                "pdf": result.get("output_pdf") or "",
+                "pdf": pdf,
                 "next": "live_paper_open shows this PDF with its claims.",
             }
         )
@@ -83,7 +89,7 @@ def compile_pdf(ctx: ActionContext, arguments: dict) -> ActionResult:
         {
             "ok": False,
             "doc_type": doc_type,
-            "error": _first_error(result) or "The compile failed.",
+            "error": _first_error(result) or "The compile made no PDF.",
         }
     )
 
