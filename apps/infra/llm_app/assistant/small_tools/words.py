@@ -38,6 +38,15 @@ def plain(text) -> str:
     return _MARKDOWN.sub(r"\\\1", " ".join(str(text).split()))[:120]
 
 
+def joined(sentences) -> str:
+    """Sentences one after the other: with a space, except after a Japanese one."""
+    text = ""
+    for sentence in sentences:
+        if sentence:
+            text += sentence if not text or text.endswith("。") else f" {sentence}"
+    return text
+
+
 def listed(names) -> str:
     return _(", ").join(plain(n) for n in names)
 
@@ -92,7 +101,7 @@ def compared(done: dict, link) -> str:
             )
         )
     else:
-        lines.append(_("Next you can write: “Write the results into the paper.”"))
+        lines += ["", _("Next you can write: “Write the results into the paper.”")]
     return "\n".join(lines)
 
 
@@ -132,21 +141,22 @@ def _finding(result: dict) -> str:
             "So the groups are not all equal. Which ones differ from each other was "
             "not tested."
         )
-    return " ".join(part for part in (first, second % facts, third) if part)
+    return joined((first, second % facts, third))
 
 
 def _design(result: dict) -> str:
     if result.get("paired"):
         said = _("I took the values as repeated measurements of the same people.")
         if not result.get("paired_by"):
-            said += " " + _(
+            order = _(
                 "The table has no column that names the people, so I matched the "
                 "rows by their order in each group. Please check that this is right."
             )
+            said = joined((said, order))
         return said
     return _(
         "I took the groups as different people. If the same people were measured "
-        "in each group, tell me and I will calculate it again."
+        "in each group, write: “Compare again, they are the same people.”"
     )
 
 
@@ -248,6 +258,7 @@ def written(done: dict, link, message_numbers=()) -> str:
     lines += [
         "",
         _("To take it out, write: “Remove the paragraph from the paper.”"),
+        "",
         _("Next you can write: “Show me the PDF.”"),
     ]
     return "\n".join(lines)
@@ -383,7 +394,7 @@ def _match(number: str, match: dict, root: str, *, many: bool) -> str:
     if where and not where.startswith("claims.json"):  # not in a text yet
         lines.append(_("In your text it stands at %(place)s.") % {"place": where})
     lines.append(_verdict(match, source, root))
-    return ("- " if many else "") + " ".join(lines)
+    return ("- " if many else "") + joined(lines)
 
 
 def _verdict(match: dict, source: dict, root: str) -> str:
@@ -395,10 +406,10 @@ def _verdict(match: dict, source: dict, root: str) -> str:
         text = _("But it does not match that file.")
         found = _said(source.get("value"), root)
         if found:
-            text += " " + _("The file says %(value)s.") % {"value": found}
+            text = joined((text, _("The file says %(value)s.") % {"value": found}))
     else:
         text = _("The check could not confirm it.")
-    return f"{text} {reason}".strip()
+    return joined((text, reason))
 
 
 # EOF

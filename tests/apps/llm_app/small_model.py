@@ -60,8 +60,16 @@ class SmallModel:
             message["tool_calls"] = [{"id": "c1", "type": "function", "function": call}]
         elif self.mood == "calls":
             message["content"] = "はい。"
-        usage = {"prompt_tokens": cost, "completion_tokens": 100}
+        usage = {
+            "prompt_tokens": cost,
+            "completion_tokens": 100,
+            "total_tokens": cost + 100,
+        }
         return 200, {
+            "id": "c",
+            "object": "chat.completion",
+            "created": 1,
+            "model": body["model"],
             "choices": [{"index": 0, "message": message, "finish_reason": finish}],
             "usage": usage,
         }

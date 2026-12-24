@@ -608,10 +608,11 @@ but those of an app with its own steps it gets the small toolbox
   tokens and no earlier conversation. When none is asked for, all four are offered
   and at most four other tools whose words fit.
 * `tools.py` holds the steps. Each runs whole on the server and writes the answer the
-  person reads (`words.py`). When everything asked for is done the turn ends without
-  asking the AI again.
-* `unfinished.py` runs a step the AI did not start (it answered with words, with
-  nothing, or its limit was reached), but only when the message asks for work.
+  person reads (`words.py`).
+* `unfinished.py` runs the steps of a clear order (`setup.next_step`) without asking
+  any AI: what they need stands in the person's words and in the project. An AI is
+  asked for every other message; when it calls one of the steps, the step's answer
+  ends the turn.
 * `recorded_run.py` runs the Hub's own script as a recorded session, bound to the
   project's Clew store. The script is written into the project (`scripts/`). The code
   that runs is never the project's file, and nothing is imported from the project.
@@ -619,6 +620,11 @@ but those of an app with its own steps it gets the small toolbox
   (`results_paragraph.NotRegistered` otherwise).
 * `origin.py` asks `scitex_clew.origin`. While the installed Clew does not have it,
   every number is "not known".
+
+**Free messages** (`views/chat_funded.py`). A person without a list of AIs and without
+an own key has a few free messages a day, each one plain call of a provider. The steps
+work there too: a clear order takes one message, whatever happens inside, and nothing
+is sent to the provider.
 
 **Material grades.** None of the steps needs the AI to read the files, so they also
 run for an AI below the file's grade. The answer then goes to the person alone: the

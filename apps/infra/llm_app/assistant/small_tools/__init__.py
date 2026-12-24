@@ -10,8 +10,9 @@ and "PDF · done" stood over no PDF. So for such a model
 * a tool is a whole step, calculated by the server with SciTeX's packages in a
   recorded run (:mod:`.tools`, :mod:`.recorded_run`, :mod:`.paper`,
   :mod:`.origin`);
-* the answer is written from the step's result (:mod:`.words`), and a step the
-  AI did not start is run all the same (:mod:`.unfinished`).
+* the answer is written from the step's result (:mod:`.words`), and a clear order
+  asks no AI at all (:mod:`.unfinished`), so it works while the service is busy and
+  with the free messages, which have no tools (``views/chat_funded.py``).
 
 ``payload/compare_groups.py`` and :mod:`.results_paragraph` know nothing of the
 Hub; they are meant to move into scitex-stats and scitex-writer.

@@ -40,7 +40,7 @@ _KINDS = {
 }
 #: 「比べて」 alone may mean two papers: the message, or its files, name data too.
 _DATA = re.compile(
-    r"表|グループ|群|csv|xlsx?|エクセル|excel|データ|ファイル|検定|平均|有意|値|結果"
+    r"表|グループ|群|同じ人|same people|csv|xlsx?|エクセル|excel|データ|ファイル|検定|平均|有意|値|結果"
     r"|\btables?\b|\bgroups?\b|\bdata\b|\bt[- ]?test\b|\bmeans?\b",
     re.IGNORECASE,
 )
@@ -49,10 +49,17 @@ _READING = re.compile(
     r"要約|翻訳|読んで|読み取|先行研究|文献|参考論文|他の論文|\bsummar|\btranslat|\bread\b",
     re.IGNORECASE,
 )
+#: Another part of the paper than the results: a text the person thinks of.
+_OTHER_PART = re.compile(
+    r"はじめに|序論|緒言|イントロ|背景|方法|手法|考察|結論|まとめ|要旨|抄録|アブスト|タイトル|題名|謝辞|キャプション"
+    r"|\b(?:introduction|background|methods?|discussion|conclusions?|abstract|title)\b",
+    re.IGNORECASE,
+)
 #: The message asks to do it, and does not only ask about it.
 _DO_IT = re.compile(
     r"お願い|(?<!教え)(?:て|で)(?:ください|くださ|下さ|くれ|ほしい|欲しい|もらえ|よ|ね)?"
-    r"(?=$|[\s。、！!，,.])|(?:見|比べ|書き|作り|出し|入れ)たい"
+    r"(?=$|[\s。、！!，,.])|(?:見|比べ|書き|作り|出し|入れ|知り)たい"
+    r"|(?:て|で)もらえ(?:ます|ません|ない|る)|だけでいい"
     r"|\b(?:please|compare|make|show|write|put|add|draw|give|create)\b",
     re.IGNORECASE,
 )
@@ -81,6 +88,8 @@ def kinds_of(message: str) -> list[str]:
     found = [kind for kind, words in _KINDS.items() if words.search(text)]
     if COMPARE in found and not (_DATA.search(text) or typed_data.rows_of(text)):
         found.remove(COMPARE)
+    if WRITE in found and _OTHER_PART.search(text) and "結果" not in text:
+        found.remove(WRITE)
     if ORIGIN in found:
         # "Where does this 589.1 come from?" names what it asks about.
         if numbers_in(text):

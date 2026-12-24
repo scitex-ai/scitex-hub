@@ -17,8 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   groups of a table (with the figure), write the results into the paper, make the PDF, ask where a number
   comes from. The Hub calculates (scitex-stats, FigRecipe) in a recorded run and writes the answer from the
   result, so every number is a calculated one. The paragraph in the paper is made of registered numbers
-  only, and one sentence takes it out again. An AI with a small limit gets these steps in place of the long
-  list of tools, and a step it does not start is run all the same.
+  only, and one sentence takes it out again. This works with the free messages (one message per request,
+  whatever happens inside) and with a listed AI that has a small limit. A clear order needs no AI, so nothing
+  is sent to one, and it works while the AI service is busy.
 - A file added with the paper clip becomes a file of the project (`data/`). Without an open project the
   only or last one is used, or a private one is made. Numbers typed or pasted into the message are read as
   a table.

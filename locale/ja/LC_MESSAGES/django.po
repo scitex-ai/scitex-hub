@@ -7098,8 +7098,8 @@ msgid "Free messages: your question and this conversation are sent to %(name)s."
 msgstr "無料メッセージ：質問とこの会話は %(name)s に送られます。"
 
 #, python-format
-msgid "Free messages: your question and this conversation are sent to %(name)s (%(country)s). Files are sent only if you attach them."
-msgstr "無料メッセージ：質問とこの会話は %(name)s（%(country)s）に送られます。ファイルは、ご自分で添付したものだけが送られます。"
+msgid "Free messages: your question and this conversation are sent to %(name)s (%(country)s). Pictures you attach are sent too. The contents of other files are not."
+msgstr "無料メッセージ：質問とこの会話は %(name)s（%(country)s）に送られます。添付した画像も送られます。ほかのファイルの中身は送られません。"
 
 msgid "USA"
 msgstr "米国"
@@ -19227,8 +19227,12 @@ msgstr "この差は統計的に有意ではありません（%(test)s: %(number
 msgid "I took the values as repeated measurements of the same people."
 msgstr "同じ人をくり返し測った値として計算しました。"
 
-msgid "I took the groups as different people. If the same people were measured in each group, tell me and I will calculate it again."
-msgstr "グループごとに別の人を測ったものとして計算しました。同じ人を測った場合は、そう書いてください。計算し直します。"
+msgid ""
+"I took the groups as different people. If the same people were measured in each "
+"group, write: “Compare again, they are the same people.”"
+msgstr ""
+"グループごとに別の人を測ったものとして計算しました。同じ人を測った場合は、「同じ人なの"
+"で比べ直して」と送ってください。"
 
 #, python-format
 msgid "I have not calculated anything yet: which column of %(table)s says the group? The columns are: %(columns)s."
