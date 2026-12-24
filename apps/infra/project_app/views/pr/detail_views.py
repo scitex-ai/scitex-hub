@@ -107,6 +107,7 @@ def pr_detail(request, username, slug, pr_number):
         "can_merge": can_merge,
         "merge_reason": merge_reason,
         "can_edit": project.can_edit(request.user),
+        "can_comment": project.can_comment(request.user),
         "is_author": (
             request.user == pr.author if request.user.is_authenticated else False
         ),

@@ -103,8 +103,20 @@ PROJECT_READ_ROUTES = frozenset(
     }
 )
 
+#: Project pages a COMMENTER guest may additionally use, including writes:
+#: issues, their comments, and the tickets and replies of a review.
+PROJECT_COMMENT_ROUTES = frozenset(
+    {
+        "issue_create",
+        "issue_comment_create",
+        "issue_api_comment",
+        "review_list",
+        "review_detail",
+    }
+)
+
 #: Project pages an EDITOR guest may additionally use, including writes.
-PROJECT_EDIT_ROUTES = frozenset(
+PROJECT_EDIT_ROUTES = PROJECT_COMMENT_ROUTES | frozenset(
     {
         "file_view",
         "new_file",
@@ -122,11 +134,15 @@ PROJECT_EDIT_ROUTES = frozenset(
         "api_git_commit",
         "api_git_stage_all",
         "api_git_unstage_all",
-        "issue_create",
-        "issue_comment_create",
-        "issue_api_comment",
     }
 )
+
+#: What a permission level adds to reading. A level not named here adds nothing.
+_ROUTES_OF_LEVEL = {
+    "comment": PROJECT_COMMENT_ROUTES,
+    "write": PROJECT_EDIT_ROUTES,
+    "admin": PROJECT_EDIT_ROUTES,
+}
 
 #: ``?mode=`` values of the project page a guest may open (``code`` opens a
 #: console, the others open leaf apps with their own compute).
@@ -247,14 +263,14 @@ def _project_decision(request, match) -> Decision:
     ):
         return Decision(False, "mode_not_for_guests", project)
 
-    editor = membership.permission_level in ("write", "admin")
+    more = _ROUTES_OF_LEVEL.get(membership.permission_level, frozenset())
     if request.method in _SAFE_METHODS:
-        if name in PROJECT_READ_ROUTES or (editor and name in PROJECT_EDIT_ROUTES):
+        if name in PROJECT_READ_ROUTES or name in more:
             return Decision(True, "project_read", project)
         return Decision(False, "not_for_guests", project)
-    if editor and name in PROJECT_EDIT_ROUTES:
+    if name in more:
         return Decision(True, "project_write", project)
-    return Decision(False, "read_only" if not editor else "not_for_guests", project)
+    return Decision(False, "not_for_guests" if more else "read_only", project)
 
 
 def _file_content_decision(request) -> Decision:

@@ -32,9 +32,12 @@ def issue_create(request, username, slug):
     """
     project = get_project_by_owner_slug(username, slug)
 
-    # Check permissions (can view = can create issues)
     if not project.can_view(request.user):
         raise Http404("Project not found")
+    # An issue is an opinion: the right to comment is the right to open one.
+    if not project.can_comment(request.user):
+        messages.error(request, _("You can only view this project."))
+        return redirect("project_app:issue_list", username=username, slug=slug)
 
     if request.method == "POST":
         title = request.POST.get("title", "").strip()

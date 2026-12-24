@@ -10,7 +10,7 @@
                 <li>
                     <a href="{{ m.project.get_absolute_url }}" data-guest-project="{{ m.project.slug }}">{{ m.project.title|default:m.project.name }}</a>
                     <span class="muted">
-                        {% if m.permission_level == "read" %}{% trans "Viewer" %}{% else %}{% trans "Editor" %}{% endif %}
+                        {% if m.permission_level == "read" %}{% trans "Viewer" %}{% elif m.permission_level == "comment" %}{% trans "Commenter" %}{% else %}{% trans "Editor" %}{% endif %}
                         · {% trans "until" %} {{ m.expires_at|date:"Y-m-d" }}
                     </span>
                 </li>

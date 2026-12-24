@@ -17478,8 +17478,25 @@ msgid "Only the project owner can revoke guest access."
 msgstr "ゲストのアクセスを取り消せるのは、プロジェクトのオーナーだけです。"
 
 #: apps/infra/project_app/services/guest_access/_lifecycle.py
-msgid "Choose viewer or editor."
-msgstr "「閲覧のみ」か「編集可」を選んでください。"
+msgid "Choose viewer, commenter or editor."
+msgstr "「閲覧のみ」「コメント可」「編集可」のどれかを選んでください。"
+
+#: apps/infra/project_app/models/projects/guest.py apps/infra/project_app/models/repository/project.py
+msgid "Commenter"
+msgstr "コメント可"
+
+#: apps/infra/project_app/models/projects/collaboration.py apps/infra/project_app/models/repository/project.py
+msgid "Read and comment"
+msgstr "閲覧とコメント"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/settings_collaborators.html
+msgctxt "permission"
+msgid "Comment"
+msgstr "コメント"
+
+#: apps/infra/project_app/views/issues/form.py apps/infra/project_app/services/review_tickets/_common.py
+msgid "You can only view this project."
+msgstr "このプロジェクトは閲覧のみできます。"
 
 #: apps/infra/project_app/services/guest_access/_lifecycle.py
 msgid "Access length must be a number of days."
@@ -18969,8 +18986,8 @@ msgstr "コンパイルの記録は、まだありません。"
 msgid "Open for review"
 msgstr "査読を受け付けています"
 
-msgid "Anyone who can see this project can open a ticket, people and agents alike."
-msgstr "このプロジェクトを見られる人とエージェントは、だれでも指摘を書けます。"
+msgid "Anyone who may comment on this project can open a ticket, people and agents alike."
+msgstr "このプロジェクトにコメントできる人とエージェントは、だれでも指摘を書けます。"
 
 msgid "Close review"
 msgstr "査読の受け付けを終える"

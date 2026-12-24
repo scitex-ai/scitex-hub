@@ -35,6 +35,7 @@
                 <span>{% trans "Role" %}</span>
                 <select name="role">
                     <option value="viewer" selected>{% trans "Viewer" %}</option>
+                    <option value="commenter">{% trans "Commenter" %}</option>
                     <option value="editor">{% trans "Editor" %}</option>
                 </select>
             </label>
@@ -74,7 +75,7 @@
                                 {% endif %}
                             </strong>
                             <span class="guest-meta">
-                                {% if invite.role == "editor" %}{% trans "Editor" %}{% else %}{% trans "Viewer" %}{% endif %}
+                                {{ invite.get_role_display }}
                                 ·
                                 {% if group.key == "access" %}
                                     {% trans "until" %} {{ invite.access_expires_at|date:"Y-m-d" }}

@@ -189,20 +189,19 @@ class Issue(models.Model):
         # also not their own: the form shows the text.
         if not self.project.can_view(user):
             return False
+        # Their own words are an opinion too: that takes the right to comment.
+        own = user == self.author and self.project.can_comment(user)
         # A finding of a review keeps the reviewer's words.
         from ...services.review_tickets import is_ticket
 
         if is_ticket(self):
-            return user == self.author
+            return own
         # Author or project owner/editor can edit
-        return user == self.author or self.project.can_edit(user)
+        return own or self.project.can_edit(user)
 
     def can_comment(self, user):
         """Check if user can comment on this issue"""
-        if not user.is_authenticated:
-            return False
-        # Anyone who can view the project can comment
-        return self.project.can_view(user)
+        return self.project.can_comment(user)
 
     def get_comment_count(self):
         """Get number of comments"""

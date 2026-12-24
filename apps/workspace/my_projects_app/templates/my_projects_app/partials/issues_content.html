@@ -35,6 +35,7 @@ Renders issue list within the Hub workspace pane.
                     {{ closed_count }} Closed
                 </a>
             </div>
+            {% if can_comment %}
             <a href="/{{ project.owner.username }}/{{ project.slug }}/issues/new/"
                class="btn btn-success btn-sm">
                 <svg width="16"
@@ -48,6 +49,7 @@ Renders issue list within the Hub workspace pane.
                 </svg>
                 New issue
             </a>
+            {% endif %}
         </div>
     </div>
     {% if issues %}

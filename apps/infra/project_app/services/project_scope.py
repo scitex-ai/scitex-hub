@@ -12,6 +12,7 @@ Implements the SDK ``ProjectProvider`` contract (``scitex_sdk.ui.project_scope``
 
 from __future__ import annotations
 
+import json
 import uuid
 from typing import Optional
 
@@ -233,6 +234,26 @@ class AppAwareHubProjectProvider(ScopeCapabilityProjectProvider):
         super().__init__(HubProjectProvider())
 
 
+#: Where Live Paper takes a comment: its page and its Web API. A POST there
+#: appends one comment to the paper's comment file and changes nothing else.
+_COMMENT_ADDRESSES = frozenset(
+    {"/apps/live-paper/api/comments", "/api/v1/live-paper/comments"}
+)
+
+
+def _adds_own_comment(request) -> bool:
+    """Whether the request does nothing but add a comment in the user's own name."""
+    if request.method != "POST" or request.path not in _COMMENT_ADDRESSES:
+        return False
+    try:
+        sent = json.loads(request.body or b"{}")
+    except ValueError:
+        return False
+    comment = sent.get("comment") if isinstance(sent, dict) else None
+    author = comment.get("author") if isinstance(comment, dict) else None
+    return not author or author == request.user.get_username()
+
+
 class HubProjectStorage:
     """Where an authorized project's files live, and whether THIS request may write.
 
@@ -267,11 +288,17 @@ class HubProjectStorage:
         return str(root) if root is not None else None
 
     def can_write(self, project_id: str, request) -> bool:
-        """Reading is not writing: the project's own rule decides."""
+        """Reading is not writing: the project's own rule decides.
+
+        A comment on the paper is a file for the app but an opinion for the
+        project, so that one request asks for the right to comment.
+        """
         project = self._authorized_project(project_id, request)
         if project is None:
             return False
-        return bool(project.can_edit(request.user))
+        if project.can_edit(request.user):
+            return True
+        return _adds_own_comment(request) and bool(project.can_comment(request.user))
 
     @staticmethod
     def _authorized_project(project_id: Optional[str], request):

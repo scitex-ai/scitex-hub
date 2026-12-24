@@ -37,7 +37,7 @@ class ReviewPagesTest(TestCase):
             local_path=str(self.dir),
         )
         ProjectMembership.objects.create(
-            project=self.project, user=self.member, permission_level="read"
+            project=self.project, user=self.member, permission_level="comment"
         )
         self.url = "/pg-owner/paper/review/"
 

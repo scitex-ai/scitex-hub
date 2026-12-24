@@ -19,7 +19,7 @@
                     <div>
                         <strong>{% trans "Open for review" %}</strong>
                         <span class="rv-muted">{% blocktrans with day=submission.created_at|date:"Y-m-d" %}since {{ day }}{% endblocktrans %}</span>
-                        <div class="rv-muted">{% trans "Anyone who can see this project can open a ticket, people and agents alike." %}</div>
+                        <div class="rv-muted">{% trans "Anyone who may comment on this project can open a ticket, people and agents alike." %}</div>
                     </div>
                     <div class="rv-banner-actions">
                         <a class="rv-btn" href="{{ live_paper_url }}">{% trans "Read the paper" %}</a>
@@ -79,7 +79,7 @@
                     <li class="rv-empty">{% trans "No tickets here." %}</li>
                 {% endfor %}
             </ul>
-            {% if submission %}
+            {% if submission and can_comment %}
                 <details class="rv-new" {% if preselect_claim %}open{% endif %}>
                     <summary class="rv-btn rv-btn-primary">{% trans "New ticket" %}</summary>
                     <form method="post" class="rv-form">

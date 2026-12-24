@@ -228,6 +228,7 @@ def project_settings(request, username, slug):
             # Map role to permission_level
             role_permission_map = {
                 "viewer": "read",
+                "commenter": "comment",
                 "collaborator": "write",
                 "admin": "admin",
             }

@@ -142,6 +142,7 @@
                                background: var(--color-canvas-default);
                                color: var(--color-fg-default)">
                     <option value="viewer" {% if membership.role == "viewer" %}selected{% endif %}>{% trans "Read" %}</option>
+                    <option value="commenter" {% if membership.role == "commenter" %}selected{% endif %}>{% trans "Comment" context "permission" %}</option>
                     <option value="collaborator" {% if membership.role == "collaborator" %}selected{% endif %}>{% trans "Write" %}</option>
                     <option value="admin" {% if membership.role == "admin" %}selected{% endif %}>{% trans "Admin" %}</option>
                 </select>
@@ -197,6 +198,7 @@
                        background: var(--color-canvas-default);
                        color: var(--color-fg-default)">
             <option value="viewer">{% trans "Read" %}</option>
+            <option value="commenter">{% trans "Comment" context "permission" %}</option>
             <option value="collaborator" selected>{% trans "Write" %}</option>
             <option value="admin">{% trans "Admin" %}</option>
         </select>

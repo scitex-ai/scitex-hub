@@ -141,6 +141,7 @@ def issues_list(request, username, slug):
 
     context = {
         "project": project,
+        "can_comment": project.can_comment(request.user),
         "issues": page_obj,
         "labels": labels,
         "milestones": milestones,

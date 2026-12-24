@@ -39,7 +39,7 @@ def pr_review_submit(request, username, slug, pr_number):
     pr = get_object_or_404(PullRequest, project=project, number=pr_number)
 
     # Check permissions
-    if not project.can_view(request.user):
+    if not project.can_comment(request.user):
         return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     # Get review data
@@ -93,7 +93,7 @@ def pr_comment_create(request, username, slug, pr_number):
     pr = get_object_or_404(PullRequest, project=project, number=pr_number)
 
     # Check permissions
-    if not project.can_view(request.user):
+    if not project.can_comment(request.user):
         return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     # Get comment data

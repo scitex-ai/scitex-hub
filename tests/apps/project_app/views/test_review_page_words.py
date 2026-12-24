@@ -29,7 +29,7 @@ def review(db):
         slug=f"p-{tag}", owner=owner, name="P", visibility="private"
     )
     ProjectMembership.objects.create(
-        project=project, user=reviewer, permission_level="read"
+        project=project, user=reviewer, permission_level="comment"
     )
     rt.submit(project, owner, "")
     poster = rt.Poster(user=reviewer, via="agent")

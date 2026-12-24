@@ -65,6 +65,12 @@ def _history(issue) -> list[dict]:
     return sorted(entries, key=lambda entry: entry["at"])
 
 
+def _sentence(exc) -> str:
+    """The refusal as a sentence; the domain writes its own without a full stop."""
+    text = exc.message[:1].upper() + exc.message[1:]
+    return text if text.endswith((".", "。")) else text + "."
+
+
 def _project(request, username, slug):
     project = get_project_by_owner_slug(username, slug)
     if not project.can_view(request.user):
@@ -107,7 +113,7 @@ def review_list(request, username, slug):
         try:
             return _list_post(request, project)
         except rt.ReviewError as exc:
-            messages.error(request, exc.message.capitalize() + ".")
+            messages.error(request, _sentence(exc))
             return redirect("project_app:review_list", username, slug)
     status = request.GET.get("status", "all")
     if status not in _FILTERS:
@@ -126,6 +132,7 @@ def review_list(request, username, slug):
         "project": project,
         "submission": rt.open_submission(project),
         "is_owner": project.owner_id == request.user.pk,
+        "can_comment": project.can_comment(request.user),
         # In the order they were opened: a review reads from its first finding on.
         "tickets": [_in_words(rt.describe(t)) for t in reversed(tickets)],
         "status": status,
@@ -174,7 +181,7 @@ def review_detail(request, username, slug, number):
                     commit=request.POST.get("commit", ""),
                 )
         except rt.ReviewError as exc:
-            messages.error(request, exc.message.capitalize() + ".")
+            messages.error(request, _sentence(exc))
         return redirect("project_app:review_detail", username, slug, number)
     ticket = rt.describe(issue)
     editor = project.can_edit(request.user)
@@ -183,6 +190,7 @@ def review_detail(request, username, slug, number):
         "ticket": _with_html(_in_words(ticket)),
         "history": _history(issue),
         "is_editor": editor,
+        "can_comment": project.can_comment(request.user),
         "can_close": rt.may_settle(issue, request.user, rt.via_of(request)),
         "claim_text": rt.claims_of(project).get(ticket["claim"] or "", ""),
         "live_paper_url": f"/{project.owner.username}/{project.slug}/live/",

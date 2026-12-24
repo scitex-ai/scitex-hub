@@ -27,11 +27,14 @@ class ProjectMembership(models.Model):
         ("owner", _("Owner")),
         ("admin", _("Administrator")),
         ("collaborator", _("Collaborator")),
+        ("commenter", _("Commenter")),
         ("viewer", _("Viewer")),
     ]
 
+    #: From the least to the most: each level may do what the ones before it may.
     PERMISSION_CHOICES = [
         ("read", _("Read Only")),
+        ("comment", _("Read and comment")),
         ("write", _("Read/Write")),
         ("admin", _("Full Admin")),
     ]
