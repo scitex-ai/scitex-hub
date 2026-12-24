@@ -9,17 +9,17 @@
   --story-page: var(--bg-page);
   --story-thread: #c98a12;
   --story-twist: #ffe2a3;
-  --story-gold: #8a5a00;
+  --story-navy: #1a2a40;
   --story-warp: #a5b0be;
   --story-good: #2d6a4f;
   --story-paper: #fff;
   --story-ink: #1a2a40;
   --shift: 40;
+  --bar: 0px; /* a touch screen draws its scroll bar over the page */
   /* The whole width of the window, whatever frame the page has. */
   width: 100vw;
   margin-left: calc(50% - 50vw);
   overflow: hidden;
-  container-type: inline-size;
   scroll-margin-top: calc(160px + env(safe-area-inset-top, 0px));
   background: var(--story-page);
   color: var(--text-primary);
@@ -29,7 +29,7 @@
 [data-theme="dark"] .story {
   --story-thread: #e0a94f;
   --story-twist: #fff0cf;
-  --story-gold: #e0a94f;
+  --story-navy: #a9c1e6;
   --story-warp: #52627a;
   --story-good: #6ba89a;
   --story-paper: #f8f7f5;
@@ -37,7 +37,7 @@
 
 /* The labyrinth and the word Clew fit the first screen of a laptop. */
 .story__stage {
-  --u: calc(min(100vw - 16px, 1500px, max(84vw, 164vh - 207px)) / 1400);
+  --u: calc(min(100vw - var(--bar), 1500px, max(84vw, 164vh - 207px)) / 1400);
   position: relative;
   width: calc(1400 * var(--u));
   height: calc((3895 - var(--shift)) * var(--u));
@@ -57,10 +57,6 @@
 }
 
 .story__art--phone { display: none; }
-
-@supports (width: 1cqw) {
-  .story__stage { --u: calc(min(100cqw, 1500px, max(84cqw, 164vh - 207px)) / 1400); }
-}
 
 .story :where(h1, h2, h3, p, ul, ol, li) {
   margin: 0;
@@ -82,11 +78,14 @@
 
 /* Japanese breaks between phrases where the browser knows how. */
 .story:lang(ja) { word-break: auto-phrase; }
+/* The others at least leave no single letter in the last line. */
+.story :is(h2, .story__lead, .story__does) { text-wrap: balance; }
 
 /* --- the drawing ------------------------------------------------------------ */
 .s-warp { stroke: var(--story-warp); }
 .s-edge { stroke: var(--story-page); }
-.s-thread, .s-arrow, .s-ball { stroke: var(--story-thread); }
+.s-thread, .s-ball { stroke: var(--story-thread); }
+.s-arrow { stroke: var(--story-navy); }
 .s-twist { stroke: var(--story-twist); opacity: .8; }
 .s-ball circle { fill: var(--story-page); }
 .s-weft { stroke: var(--text-primary); opacity: .82; }
@@ -145,32 +144,37 @@
   text-decoration-thickness: 3px;
   text-underline-offset: 6px;
 }
-.story__word { --x: 56; --y: 500; --w: 360; --f: 136; color: var(--story-thread); font-weight: 700; }
-.story .story__word { line-height: 1; letter-spacing: -.05em; }
+.story__word { --x: 54; --y: 486; --w: 420; --f: 164; font-weight: 700; }
+.story .story__word { color: var(--story-navy); line-height: 1; letter-spacing: -.05em; }
 .story__does { --x: 60; --y: 634; --w: 330; --f: 26; font-weight: 700; }
 .story__does:lang(en) { --f: 22; }
 .story__origin { --x: 60; --y: 742; --w: 326; --f: 15; color: var(--text-secondary); }
-.story__origin b { display: block; color: var(--story-gold); }
-.story__start { --x: 692; --y: 862; --w: 260; --f: 20; font-weight: 700; }
-.story__start i { margin-right: 8px; color: var(--story-gold); }
+.story__origin b { display: block; color: var(--story-navy); }
+/* What the thread is tied to: the source data, at the entrance. */
+.story__start,
+.story__receipt { width: auto; border: calc(4 * var(--u)) solid var(--story-thread); border-radius: 8px; background: var(--story-paper); font-weight: 700; white-space: nowrap; transform: translate(-50%, -50%); }
+.story .story__start,
+.story .story__receipt { padding: .35em .8em; color: var(--story-ink); }
+.story__start { --x: 492; --y: 740; --f: 20; }
+.story__start i,
+.story__receipt i { margin-right: .4em; color: #1a2a40; }
 .story__way {
   width: auto;
   padding: .2em .7em;
   border-radius: 99px;
-  background: var(--story-thread);
-  color: #1a2a40;
+  background: var(--story-navy);
   font-weight: 700;
   white-space: nowrap;
   transform: translate(-50%, -50%);
 }
-.story .story__way { color: #1a2a40; }
-.story__way--in { --x: 538; --y: 574; --f: 17; }
-.story__way--out { --x: 975; --y: 372; --f: 17; }
+.story .story__way { color: var(--story-page); }
+.story__way--in { --x: 500; --y: 656; --f: 16; }
+.story__way--out { --x: 975; --y: 338; --f: 16; }
 .story__ring {
-  --x: 975; --y: 456; --w: 116; --f: 44; --least: 20px;
+  --x: 975; --y: 456; --w: 130; --f: 48; --least: 20px;
   display: grid;
   place-content: center;
-  height: calc(116 * var(--u));
+  height: calc(130 * var(--u));
   border: calc(5 * var(--u)) solid var(--story-thread);
   border-radius: 50%;
   background: var(--story-paper);
@@ -181,11 +185,13 @@
 }
 .story .story__ring { color: var(--story-ink); line-height: 1; }
 .story__ring small { font: 700 max(12px, 14 * var(--u))/1.2 var(--font-sans, sans-serif); }
-.story__tries { --x: 680; --y: 453; --w: 140; --f: 14; color: var(--text-secondary); transform: translate(-50%, -50%); }
+.story__ring .story__unit { font: 700 max(12px, 17 * var(--u))/1 Georgia, serif; }
+.story__tries { --x: 877; --y: 160; --w: 140; --f: 14; color: var(--text-secondary); transform: translate(-50%, -50%); }
 .story__tries, .story__note { white-space: nowrap; }
 .story__tries { width: auto; padding: 0 .4em; background: var(--story-page); }
 .story__note { --f: 14; color: var(--text-secondary); }
-.story__note--first { --x: 1000; --y: 868; --w: 330; text-align: right; }
+.story__note--first { --x: 880; --y: 872; --w: 450; text-align: right; }
+.story__note--first i { margin-right: .4em; color: var(--story-good); }
 
 /* --- 2 forward and back --------------------------------------------------------- */
 .story__five { --x: 70; --w: 1260; --f: 78; }
@@ -214,7 +220,8 @@
 .story__card--plot { --x: 1090; --y: 955; --w: 240; --h: 166; --f: 21; }
 .story__card--paper { --x: 910; --y: 1273; --w: 420; --h: 110; --f: 22; border-radius: 3px; background: var(--story-paper); box-shadow: 0 12px 40px rgb(0 0 0 / 25%); }
 .story .story__card--paper { color: var(--story-ink); }
-.story__card--paper p { font-family: Georgia, serif; white-space: nowrap; }
+.story__card--paper p { white-space: nowrap; }
+.story__card--paper p:lang(en) { font-family: Georgia, serif; }
 .story__card--paper b { font-size: 1.35em; border-bottom: 3px solid var(--story-thread); }
 .story .story__card h3 {
   display: flex;
@@ -226,17 +233,20 @@
   white-space: nowrap;
 }
 .story .story__card p { line-height: 1.3; }
-.story__card h3 i { color: var(--story-gold); }
-.story__card--paper h3 i { color: #8a5a00; }
+.story__card h3 i { color: var(--story-navy); }
+.story__card--paper h3 i { color: #1a2a40; }
 .story__card svg { display: block; width: 100%; fill: none; }
-.story__card polyline { stroke: var(--story-warp); stroke-width: 3; }
-.story__card circle { fill: var(--text-secondary); }
-.story__card circle.story__source { fill: var(--story-thread); }
+.story__dots { fill: var(--text-secondary); stroke: var(--text-primary); stroke-width: 3; }
+.story__dots circle { stroke: none; opacity: .75; }
+.story__dots--b { fill: var(--story-navy); }
 .story__same { margin-left: auto; color: var(--story-good); font-size: max(11px, 15 * var(--u)); }
 .story .story__card .story__same i { margin-right: .3em; color: inherit; }
-.story__cells { display: flex; font-variant-numeric: tabular-nums; }
-.story .story__cells li { flex: 1; padding: .42em 0; border: solid var(--border-default); border-width: 1px 0 1px 1px; text-align: center; }
-.story .story__cells .story__source { border: calc(4 * var(--u)) solid var(--story-thread); font-weight: 700; padding: calc(.42em - 3 * var(--u)) 0; }
+.story__group { display: flex; gap: .9em; align-items: baseline; font-variant-numeric: tabular-nums; }
+.story .story__group { line-height: 1.5; }
+.story__group small { margin-left: auto; color: var(--text-secondary); font-size: max(12px, .85em); white-space: nowrap; }
+.story__sum { font-size: .8em; white-space: nowrap; }
+.story__sum span { margin-left: .3em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.story__card b { white-space: nowrap; }
 .story__limit { --x: 70; --y: 1311; --w: 560; --f: 18; color: var(--text-secondary); }
 .story__limit b { color: var(--text-primary); }
 
@@ -292,12 +302,9 @@
 /* --- phones and upright tablets ---------------------------------------------------------- */
 @media (max-width: 1023px) {
   .story { --shift: 44; }
-  .story__stage { --u: calc(min(100vw, 560px) / 390); width: calc(390 * var(--u)); height: calc((3580 - var(--shift)) * var(--u)); }
+  .story__stage { --u: calc(min(100vw - var(--bar), 560px) / 390); width: calc(390 * var(--u)); height: calc((3580 - var(--shift)) * var(--u)); }
   .story__art--wide { display: none; }
   .story__art--phone { display: block; }
-  @supports (width: 1cqw) {
-    .story__stage { --u: calc(min(100cqw, 560px) / 390); }
-  }
 
   .story__head { --x: 20; --y: 56; --w: 362; }
   .story .story__head h1 { max-width: none; font-size: calc(25 * var(--u)); line-height: 1.25; letter-spacing: -.05em; }
@@ -305,20 +312,22 @@
   .story__go { margin-top: calc(12 * var(--u)); gap: calc(10 * var(--u)); }
   .story__button { min-height: calc(46 * var(--u)); padding: 0 calc(16 * var(--u)); font-size: calc(15 * var(--u)); }
   .story__try { margin-top: calc(2 * var(--u)); font-size: calc(16 * var(--u)); }
-  .story__word { --x: 152; --y: 632; --w: 220; --f: 60; }
-  .story__does { --x: 154; --y: 694; --w: 230; --f: 17; }
-  .story__does:lang(en) { --f: 14.5; }
+  .story__word { --x: 18; --y: 632; --w: 350; --f: 88; }
+  .story__does { --x: 20; --y: 726; --w: 356; --f: 17; }
+  .story__does:lang(en) { --y: 716; --f: 14.5; }
   .story__origin { --x: 20; --y: 762; --w: 350; --f: 13; }
   .story__origin b { display: inline; }
-  .story__start { --x: 142; --y: 608; --w: 220; --f: 14; }
-  .story__way--in { --x: 40; --y: 571; --f: 13; }
-  .story__way--out { --x: 169; --y: 465; --f: 13; }
-  .story__ring { --x: 195; --y: 408; --w: 86; --f: 29; height: calc(86 * var(--u)); border-width: calc(3 * var(--u)); }
+  .story__start { --x: 72; --y: 606; --f: 13; border-width: calc(3 * var(--u)); }
+  .story__way { border-radius: 10px; text-align: center; word-break: keep-all; }
+  .story .story__way { line-height: 1.25; }
+  .story__way--in { --x: 37; --y: 548; --w: 71; --f: 12; padding: .25em .2em; width: calc(var(--w) * var(--u)); white-space: normal; }
+  .story__way--out { --x: 195; --y: 350; --f: 13; }
+  .story__ring { --x: 195; --y: 408; --w: 92; --f: 28; height: calc(92 * var(--u)); border-width: calc(3 * var(--u)); }
   .story__ring small { font-size: max(12px, 13 * var(--u)); }
   .story__ring small:lang(en) { font-size: calc(11.5 * var(--u)); }
-  .story__tries { --x: 239; --y: 279; --f: 13; }
+  .story__tries { --x: 208; --y: 289; --f: 13; }
   .story__note { --f: 13; }
-  .story__note--first { --x: 120; --y: 572; --w: 250; }
+  .story__note--first { --x: 116; --y: 566; --w: 256; white-space: normal; }
 
   .story__five { --x: 20; --w: 350; --f: 35; }
   .story__five--forward { --y: 890; }
@@ -327,14 +336,17 @@
   .story__five small:lang(en) { font-size: calc(16 * var(--u)); }
   .story__card { padding: calc(9 * var(--u)) calc(13 * var(--u)); }
   .story__card--data { --x: 20; --y: 1000; --w: 286; --h: 82; --f: 15; }
-  .story__card--calc { --x: 20; --y: 1160; --w: 178; --h: 74; --f: 16; padding-inline: calc(12 * var(--u)); }
+  .story__card--calc { --x: 20; --y: 1160; --w: 178; --h: 74; --f: 16; padding: calc(6 * var(--u)) calc(12 * var(--u)); }
   .story__card--plot { --x: 216; --y: 1140; --w: 154; --h: 108; --f: 15; }
   .story__card--paper { --x: 20; --y: 1320; --w: 350; --h: 74; --f: 17; }
   .story .story__card h3 { margin-bottom: calc(5 * var(--u)); font-size: calc(15 * var(--u)); }
   .story__same { font-size: max(12px, 12 * var(--u)); }
   .story .story__card--calc h3 { gap: .3em; }
-  .story .story__cells li { padding: .3em 0; }
-  .story .story__cells .story__source { border-width: calc(3 * var(--u)); padding: calc(.3em - 2 * var(--u)) 0; }
+  .story__group { gap: .6em; font-size: .87em; }
+  .story .story__group { line-height: 1.4; }
+  .story__card--calc h3 { margin-bottom: 0; }
+  .story__sum span { display: block; margin: 0; }
+  .story .story__sum { line-height: 1.2; }
   .story__limit { --x: 20; --y: 1564; --w: 350; --f: 14; }
 
   .story__words { --x: 20; --w: 350; --f: 16; }
@@ -365,6 +377,11 @@
   .story__foot a:last-child { margin: 0; }
   .story__note--last { --x: 20; --y: 3540; --w: 350; text-align: left; }
   .story__note--last:lang(en) { --f: 12.5; white-space: normal; }
+}
+
+/* A scroll bar beside the page takes its room from the window's width. */
+@media (hover: hover) and (pointer: fine) {
+  .story { --bar: 16px; }
 }
 
 /* Only this file, so only with the story: on a phone the links to the sections

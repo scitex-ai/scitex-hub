@@ -13,6 +13,8 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from . import results_paragraph as text_of
+from . import front_matter, undo
+from .front_matter import Front, with_authors, with_title
 
 logger = logging.getLogger(__name__)
 
@@ -216,14 +218,16 @@ def write_results(
         label = _add_figure(root, workspace, slug, result, words, language)
         text, used = text_of.paragraph(slug, result, claims, words, label, language)
         block = text_of.block(slug, text, used)
-        after = text_of.with_block(section.read_text(encoding="utf-8"), slug, block)
-        _replace(section, after.encode("utf-8"))
+        before = section.read_text(encoding="utf-8")
+        after = text_of.with_block(before, slug, block)
+        _change(root, section, before, after)
         line = after[: after.index(text)].count("\n") + 1
         _say_where(paper_claims, workspace, claims, used, line)
         paper_claims.render(str(workspace))
     return {
         "text": text_of.as_read(text, claims),
         "language": language,
+        "changed": after != before,
         "file": section.relative_to(root).as_posix(),
         "values": [str(claims[c]["value"]["value"]) for c in used],
     }
@@ -235,7 +239,7 @@ def write_given(root: Path, sentence: str, message: str) -> dict:
     section = workspace_of(root) / SECTION
     before = section.read_text(encoding="utf-8")
     after = text_of.with_block(before, "given", text_of.block("given", text))
-    _replace(section, after.encode("utf-8"))
+    _change(root, section, before, after)
     return {"text": text, "file": section.relative_to(root).as_posix()}
 
 
@@ -263,9 +267,84 @@ def remove_results(root: Path) -> bool:
     before = after = section.read_text(encoding="utf-8")
     for name in [c["name"] for c in comparisons(root)] + ["given"]:
         after = text_of.without_block(after, name)
+    _change(root, section, before, after)
+    return after != before
+
+
+def put_back(root: Path, store) -> dict | None:
+    """The paragraphs as before the last change; None when there is none to undo.
+
+    ``texts``: what stands there now, as a reader sees it.
+    """
+    from apps.workspace.writer_app.services.compiler import get_paper_claims
+
+    kept = undo.kept(root)
+    workspace = workspace_of(root)
+    section = workspace / SECTION
+    before = section.read_text(encoding="utf-8")
+    after = undo.as_before(before, kept) if kept is not None else before
+    files = {
+        name: (workspace / name, (workspace / name).read_text(encoding="utf-8"), text)
+        for name, text in undo.kept_files(root).items()
+    }
+    if after == before and all(now == text for _path, now, text in files.values()):
+        return None
+    undo.keep(root, before, {name: now for name, (_p, now, _t) in files.items()})
+    for path, _now, text in files.values():
+        _replace(path, text.encode("utf-8"))
     if after != before:
         _replace(section, after.encode("utf-8"))
-    return after != before
+    claims = {}
+    if store is not None:
+        with claims_of_project(root, store):
+            claims = get_paper_claims().load(workspace)
+    texts = [
+        text_of.as_read(_without_comments(block), claims)
+        for block in text_of.blocks(after).values()
+    ]
+    return {
+        "texts": texts,
+        "file": section.relative_to(root).as_posix(),
+        "front": sorted(files),
+    }
+
+
+def set_front(root: Path, front: Front) -> list[str]:
+    """Write title and authors; the parts whose file has a form of its own."""
+    workspace = workspace_of(root)
+    wanted = []
+    if front.title:
+        wanted.append((front_matter.TITLE, lambda t: with_title(t, front.title)))
+    if front.authors:
+        people = (front.authors, front.email)
+        wanted.append((front_matter.AUTHORS, lambda t: with_authors(t, *people)))
+    before, after, refused = {}, {}, []
+    for name, change in wanted:
+        text = (workspace / name).read_text(encoding="utf-8")
+        new = change(text)
+        if new is None:
+            refused.append(name)
+        elif new != text:
+            before[name], after[name] = text, new
+    if after:
+        section = (workspace / SECTION).read_text(encoding="utf-8")
+        undo.keep(root, section, before)
+        for name, text in after.items():
+            _replace(workspace / name, text.encode("utf-8"))
+    return refused
+
+
+def _without_comments(block: str) -> str:
+    lines = [line for line in block.splitlines() if not line.startswith("%")]
+    return "\n".join(lines).strip()
+
+
+def _change(root: Path, section: Path, before: str, after: str) -> None:
+    """Write *after*; the paragraphs of *before* can be brought back."""
+    if after == before:
+        return
+    undo.keep(root, before)
+    _replace(section, after.encode("utf-8"))
 
 
 # EOF

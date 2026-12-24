@@ -407,6 +407,19 @@ def entry_for(manifest_path: Path, library_dir: Path | None = None) -> dict:
 RANGE_PATTERN = re.compile(r"^bytes=(\d*)-(\d*)$")
 
 
+def file_slice(path, start: int, end: int, block: int = 64 * 1024):
+    """Yield exactly the bytes in ``[start, end]``, in bounded blocks."""
+    remaining = end - start + 1
+    with open(path, "rb") as handle:
+        handle.seek(start)
+        while remaining > 0:
+            chunk = handle.read(min(block, remaining))
+            if not chunk:
+                return
+            remaining -= len(chunk)
+            yield chunk
+
+
 def range_bounds(value: object, size: int):
     """What a single Range request asks for.
 

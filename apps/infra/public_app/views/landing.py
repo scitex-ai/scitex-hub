@@ -124,7 +124,7 @@ def index(request):
         (t for t in tier_rows() if t["id"] == "selfhosted"), None
     )
     context = {
-        # The first page as one story (LANDING_STORY_ENABLED), or None.
+        # The first page as one story (LANDING_STORY), or None.
         "story": landing_story(),
         "ecosystem_versions": installed_ecosystem_versions(),
         # Pricing columns on the landing (compass 25.1). Rendered from the

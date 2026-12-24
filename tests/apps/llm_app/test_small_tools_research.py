@@ -138,12 +138,23 @@ FREE_MESSAGES = {
 }
 
 
+#: A memory of the test's own. The settings take a Redis that answers on this
+#: machine, which may be a running site's: clearing it empties that site's queue.
+OWN_CACHE = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "small-tools-tests",
+    }
+}
+
+
 @contextmanager
 def _fresh(tmp_path, default_destination, way, mood="calls", *, table=True):
     """A provider, and a fresh person with a fresh project who reaches it."""
     with (
         SmallModel(mood) as model,
         override_settings(
+            CACHES=OWN_CACHE,
             BASE_DIR=tmp_path,
             SCITEX_HUB_ASSISTANT_SMALL_TOOLS=True,
             SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED=False,
@@ -452,6 +463,108 @@ def test_the_paragraph_can_be_taken_out_again(free_ai):
         text = paper.read_text(encoding="utf-8")
     # Assert
     assert "\\vclaim{" not in text
+
+
+def test_a_removed_paragraph_is_put_back_by_one_sentence(free_ai):
+    # Arrange: word for word what she sent, one message after the other.
+    with free_ai() as (model, person):
+        person.ask(WRITE)
+        before = _paragraph(person)
+        removed = person.ask("論文からその段落を消して")
+        gone = _paragraph(person)
+        # Act
+        person.ask("やっぱり戻して")
+        after = _paragraph(person)
+    # Assert
+    assert ("「戻して」" in removed, gone, after == before, len(model.requests)) == (
+        True,
+        "",
+        True,
+        0,
+    )
+
+
+def test_a_change_of_the_paragraph_is_undone_and_done_again(free_ai):
+    # Arrange
+    with free_ai() as (_model, person):
+        person.ask("結果を英語で論文に書いて")
+        english = _paragraph(person)
+        person.ask("統制は baseline にして")
+        renamed = _paragraph(person)
+        # Act
+        person.ask("やっぱり戻して")
+        undone = _paragraph(person)
+        person.ask("やっぱり戻して")
+        again = _paragraph(person)
+    # Assert
+    assert (renamed != english, undone == english, again == renamed) == (True,) * 3
+
+
+def test_writing_the_same_again_is_not_reported_as_a_change(free_ai):
+    # Arrange
+    with free_ai() as (_model, person):
+        person.ask(WRITE)
+        # Act
+        answer = person.ask("結果の段落をもっと短く書いて")
+    # Assert
+    assert ("何も変えていません" in answer, "書きました" in answer) == (True, False)
+
+
+def test_a_question_after_a_result_is_answered_and_not_calculated_again(free_ai):
+    # Arrange
+    question = "差は有意ですか？どの検定を使ったの？"
+    with free_ai() as (model, person):
+        person.ask(COMPARE)
+        results = person.root / "results/hannou_jikan.json"
+        before = results.stat().st_mtime_ns
+        # Act
+        answer = person.ask(question)
+        after = results.stat().st_mtime_ns
+    # Assert
+    assert (
+        "ウェルチ" in answer,
+        "3.83" in answer,
+        "やり直していません" in answer,
+        before == after,
+        len(model.requests),
+    ) == (True, True, True, True, 0), answer
+
+
+def test_the_rows_that_were_not_used_are_said_and_asked_for(free_ai):
+    # Arrange
+    with free_ai() as (model, person):
+        table = person.root / "hannou_jikan.csv"
+        text = table.read_text(encoding="utf-8")
+        table.write_text(text.replace("参加者,", "番号,") + "S-41,睡眠不足,\n", "utf-8")
+        first = person.ask(COMPARE).replace("\\", "")
+        # Act
+        answer = person.ask("S-41 は計算に入っていますか？").replace("\\", "")
+    # Assert
+    assert (
+        "使わなかった行：S-41（値なし）" in first,
+        "S-41（値なし）: 使っていません" in answer,
+        len(model.requests),
+    ) == (True, True, 0), (first, answer)
+
+
+def test_a_question_the_server_cannot_answer_goes_to_the_ai_without_values(free_ai):
+    # Arrange
+    with free_ai("plain") as (model, person):
+        person.ask(COMPARE)
+        # Act
+        person.ask("p値とは何ですか？")
+        sent = json.dumps(model.requests, ensure_ascii=False)
+    # Assert
+    assert (len(model.requests), [w for w in CALCULATED if w in sent]) == (1, [])
+
+
+def test_a_figure_as_a_pdf_file_opens_no_paper(free_ai):
+    # Arrange
+    with free_ai() as (_model, person):
+        # Act
+        person.ask("2グループを比べて、図は PNG か PDF で保存してください")
+    # Assert
+    assert [e["type"] for e in person.events if e["type"] == "open"] == []
 
 
 def test_numbers_typed_by_the_person_are_not_written(free_ai):

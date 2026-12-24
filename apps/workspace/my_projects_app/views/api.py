@@ -17,9 +17,11 @@ from django.template.loader import render_to_string
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.models.repository.project_managers import (
+    public_project_count,
+)
 from apps.infra.project_app.services.failed_answer import (
     INCOMPLETE_REQUEST,
-    NO_PERMISSION,
     NO_PROJECT_SELECTED,
     PROJECT_NOT_FOUND,
     UNREADABLE_REQUEST,
@@ -227,16 +229,14 @@ def api_select_project(request):
     if not project_id and not (owner and slug):
         return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
 
+    visible = Project.objects.for_user(request.user)
     try:
         if owner and slug:
-            project = Project.objects.get(owner__username=owner, slug=slug)
+            project = visible.get(owner__username=owner, slug=slug)
         else:
-            project = Project.objects.get(id=project_id)
+            project = visible.get(id=project_id)
     except Project.DoesNotExist:
         return JsonResponse({"success": False, "error": PROJECT_NOT_FOUND}, status=404)
-
-    if not project.can_view(request.user):
-        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     # browse=true means read-only view — do not switch the active project
     browse_only = bool(data.get("browse", False))
@@ -291,13 +291,11 @@ def api_set_active_project(request):
     if not project_id:
         return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
 
+    visible = Project.objects.for_user(request.user)
     try:
-        project = Project.objects.get(id=project_id)
+        project = visible.get(id=project_id)
     except Project.DoesNotExist:
         return JsonResponse({"success": False, "error": PROJECT_NOT_FOUND}, status=404)
-
-    if not project.can_view(request.user):
-        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     set_current_project(request, project)
     if hasattr(request.user, "profile") and project.owner_id == request.user.id:
@@ -379,8 +377,8 @@ def api_explore(request):
             User.objects.filter(is_active=True)
             .exclude(username__startswith="visitor-")
             .annotate(
-                repo_count=Count("project_app_owned_projects"),
-                follower_count=Count("followers"),
+                repo_count=public_project_count(),
+                follower_count=Count("followers", distinct=True),
             )
             .order_by("-follower_count", "-repo_count")[:20]
         )

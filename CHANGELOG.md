@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- When the month's computing time is used up, the message says since when, until which day and what still
+  works, in the reader's language and by plan: a person on the free plan was told to raise a cap that the free
+  plan does not have. A program gets the day as `starts_again` and need not ask again before it.
+- At that point files inside the included storage can still be saved: only new sessions and runs wait. Text
+  that somebody was writing could not be saved before.
+- Administrators of a site, and the accounts named in `SCITEX_HUB_SPEND_NEVER_STOPPED_ACCOUNTS`, are counted
+  but never stopped by its monthly limits. Their Spend controls page says so.
+- On the free plan the warnings come at 50 and 80 % of the free computing time, not only when it is used up.
+- When somebody else's plan stops a run, the hint names what lifts it on that plan, and when.
+- A service or a job whose end was never recorded no longer counts on until the end of the month.
 - The chat says where a question goes for every listed AI that runs outside the Hub, not only for free
   messages, and a free message says that an outside company answers it. The label beside an AI is about
   files now ("may get public files only"): the bare "[public]" read as if the chat were public.
@@ -31,10 +41,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every operation says what it is about, what it needs and makes (claim, file, run, script, figure ...: the
   words of Clew's graph), whom a change reaches, whether it can be undone and what it costs: in
   `catalog.json`, `/llms.txt` and the API reference. The search reads the same facts.
-- The landing page can open as one story: what Clew is (the ball of thread that leads out of the
-  labyrinth), the way forward and back between a number and its data, a real screen of the example
-  paper, and the whole system as one cloth. Off by default; `SCITEX_HUB_LANDING_STORY_ENABLED=true`
-  shows it. Everything else on the page, prices and legal texts included, stays as it is.
+- The landing page can open as one story, in one of two orders. `SCITEX_HUB_LANDING_STORY=why-first`:
+  why a number needs its data, how Clew leads back to them (the labyrinth), a real screen of the
+  example paper, the tools as one cloth, where it runs, and how to start. `labyrinth` opens with the
+  labyrinth. Off by default. Prices, legal texts and the footer stay as they are.
+- The page of an organisation lists the organisation's projects and those of its members that the viewer
+  can open. The page of starred projects and the numbers of projects beside people's names follow the same
+  rule (`Project.objects.for_user`), and so does starring.
+  `SCITEX_HUB_LANDING_FILM_JA` and `SCITEX_HUB_LANDING_FILM_EN` name a short film for the first order.
+- An app is told what the person is in the project (view, comment, edit, manage or owner) and whether
+  the account is a guest. An app can show guests less than members, for example no drafts. Who may
+  write is decided as before.
 - A first piece of research works with the free AI in the chat, asked in a person's own words: compare the
   groups of a table (with the figure), write the results into the paper, make the PDF, ask where a number
   comes from. The Hub calculates (scitex-stats, FigRecipe) in a recorded run and writes the answer from the
@@ -46,6 +63,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   「日本語に直して」 rewrites it. 「rt_ms は反応時間（ミリ秒）にして」 or 「control は通常睡眠」 changes the name
   shown in the paragraph, the figure and later answers. The data file and the registered numbers stay.
   Both work in one message with another order, and without an AI.
+- Title and authors of the paper are set by one sentence (「タイトルは…。著者は…（所属）」), and as long as
+  they are the sample, the answer after a PDF says so. Only words the person wrote are used.
+- The origin of a number is said in the person's words first (which table, group and rows), with a link to
+  its place in the paper and the time on his clock; the paths stand below.
+- The conversation goes along when the assistant opens a page of a project. Before, it was empty there. A
+  file added a second time with the paper clip keeps its name.
+- A comparison always says which rows it did not use and why, and which rows have a remark, in the
+  answer, in the results file and in the paragraph. The results are also saved as a table for Excel,
+  and Japanese names are readable in the results file. Means get one more digit when a reader who
+  subtracts them would not get the difference that stands there.
+- A question about a result (which rows, which test and why, is it significant) is answered from the
+  result, without calculating again. Digits in the name of a sample, a date or 「5 % 水準」 are no longer
+  taken for a number to trace, and 「図は PNG か PDF で」 no longer opens the paper.
+- 「戻して」 brings the results paragraph back after it was removed or changed, and the answer to a removal
+  says so. When a sentence changed nothing, or a wish could not be met, the answer says that instead of
+  "I wrote this paragraph".
 - Every number of that paragraph is linked with its source in the PDF and in Live Paper. Before, the
   digits were typed, and Live Paper found none of them. A paragraph written before is linked once it is
   written again.
@@ -214,16 +247,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   project saw names in some of them that led nowhere. One line says that there are such files.
 - A guest who may edit changes no hidden files, however it is done (saving, uploading, renaming, moving,
   copying, deleting, discarding), except the text, the references and the figures of the paper.
-- The monthly spending cap limits only what comes on top of the credit. On a plan billed by use, a cap of
-  $0 stopped every call at once, although the month's credit was not used up. Calls now run while credit is
-  left and then stop with a sentence that names the cap. A call that began with the last of the credit runs
-  to its end; what it costs beyond credit and cap is not charged, and `charged_usd` no longer counts it.
+- The address of a file without `blob/`, as a link in a README has it, leads to the file. It ended in an
+  error page.
+- A project's page shows its paper at the top: the title, the last PDF of the whole with its date, said to
+  be older than the text when it is, and "Open the manuscript". The members of the project see it, guests
+  too, but a guest account without the way into Writer, which it does not open.
+- A guest with the role "Edit" can save in the file editor; the button was refused. The role says what such
+  a guest can change, and the sharing page says who is a collaborator and who is a guest.
+- With a spending cap of $0, calls stopped at once on a plan billed by use, although the month's credit was
+  not used up. They run while credit is left; then the answer names the cap. `charged_usd` counts what a call
+  takes from the credit and, up to the cap, on top of it.
 - A tool group switched off on the MCP Tools page is off in the terminal's Claude Code too. It was left
   out of the configuration, which means on. The switch for plotting covers FigRecipe's tools.
-- The key page, the API guide and `/llms.txt` say what calls cost, in one sentence: they are paid from
-  the credit, the free credit of each month first. They said "nothing that costs money" and "the only limits
-  are the rate limits". `cap_reached` is true only when the spending cap stops calls, no longer for every
-  free account.
+- `cap_reached` is true only when the spending cap stops calls, no longer for every free account. New
+  sentences about what calls cost and what the cap limits wait behind `SCITEX_HUB_MONEY_TEXTS_V2_ENABLED`
+  (off); until then every page says what it said before.
 - The API and MCP answer programs in the language of `Accept-Language`, in English without it. On a
   Japanese deployment plan names and descriptions came in Japanese to everybody.
 - An MCP call without the id it needs names the missing argument instead of "not found". A mistyped key
@@ -237,13 +275,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a folder are said where they are needed. The API guide has a statistics example that runs, and a BibTeX
   example that comes back with its abstract.
 - Japanese: a claim of a paper is 「主張」 everywhere. Two places called it 「クレーム」, a complaint.
-- The address of a file without `blob/`, as a link in a README has it, leads to the file. It ended in an
-  error page.
-- A project's page shows its paper at the top: the title, the last PDF of the whole with its date, said to
-  be older than the text when it is, and "Open the manuscript". The members of the project see it, guests
-  too, but a guest account without the way into Writer, which it does not open.
-- A guest with the role "Edit" can save in the file editor; the button was refused. The role says what such
-  a guest can change, and the sharing page says who is a collaborator and who is a guest.
 - A new project in an account that holds as many as it may: the form keeps what was typed, says in the
   reader's language what to do, and links to the list of projects.
 - An app opened in a project that is still being made goes on as soon as the project is ready. The waiting

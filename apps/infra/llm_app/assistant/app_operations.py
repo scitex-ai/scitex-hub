@@ -500,6 +500,12 @@ def run_operation(op, view, ctx: ActionContext, arguments: dict) -> ActionResult
                 "This was not done because of a fault on our side. "
                 "Nothing was charged."
             )
+            if "charged" in body and body["charged"] is None:
+                # Its price could not be given back (hub_api._faults): no promise.
+                said = _(
+                    "This was a fault on our side. "
+                    "We are checking whether anything was charged."
+                )
             answer["error"] = f"{said} {error}"
         said_by = ("fault", "charged", "charged_usd", "retryable")
         answer |= {name: body[name] for name in said_by if name in body}

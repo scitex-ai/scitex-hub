@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   EMBED_SENT_MESSAGE,
+  carryConversation,
   collectHistory,
   embedPagePath,
   embedConversationPlace,
@@ -53,6 +54,24 @@ describe("agent panel conversation", () => {
       embedPagePath("?ctx_path=%2Fapps%2Fwriter%2F"),
       embedPagePath("?embed=1&ctx_path=https%3A%2F%2Fevil"),
     ]).toEqual(["/apps/writer/", null, null]);
+  });
+
+  it("goes along to the page of a project that the assistant opens", () => {
+    // Arrange: begun on "new project", where no project is selected.
+    const storage = memoryStorage();
+    writePageSession(storage, "/new/", 7);
+
+    // Act
+    carryConversation(storage, "/apps/live-paper/?project=me%2Fmy-first-study", 7);
+    carryConversation(storage, "/apps/live-paper/", 7);
+
+    // Assert
+    const place = embedConversationPlace(
+      "?embed=1&ctx_path=%2Fapps%2Flive-paper%2F&project=me%2Fmy-first-study",
+    )!;
+    expect([readPageSession(storage, place), readPageSession(storage, "/new/")]).toEqual([
+      7, 7,
+    ]);
   });
 
   it("keeps one conversation per page and forgets it on a new one", () => {

@@ -120,7 +120,7 @@
                                         {% endfor %}
                                     </div>
                                 </fieldset>
-                                <small>{% calls_use_credit %}</small>
+                                {% calls_use_credit as calls_cost %}{% if calls_cost %}<small>{{ calls_cost }}</small>{% endif %}
                                 <small>{% trans "The access of a key cannot be changed later: make a new key and delete the old one." %}</small>
                             </div>
                             <button type="submit" class="btn btn-primary">{% trans "Generate API key" %}</button>

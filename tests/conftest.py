@@ -71,6 +71,7 @@ from tests._test_postgres import (  # noqa: E402
     apply_to_django_settings,
     provide_test_environment,
 )
+from tests._test_redis import RealServer, refuse_real_servers  # noqa: E402
 
 provide_test_environment()
 
@@ -85,6 +86,7 @@ try:
     settings.ERRORS_STORE_ENABLED = False
     # pytest-django may have read DATABASES before the variables were set.
     apply_to_django_settings(settings)
+    refuse_real_servers(settings)
     if hasattr(settings, "LOGGING"):
         settings.LOGGING = {
             "version": 1,
@@ -95,6 +97,8 @@ try:
 
     django.setup()
     DJANGO_AVAILABLE = True
+except RealServer as e:
+    pytest.exit(str(e), returncode=3)
 except Exception as e:
     print(f"[conftest] Django setup skipped: {e}")
     DJANGO_AVAILABLE = False
@@ -400,6 +404,16 @@ def pytest_configure(config):
 
     start_hang_watchdog()
     _import_litellm_once()
+    if not hasattr(config, "workerinput"):
+        # Once, before any worker reads a language. Git holds no compiled
+        # catalogs, and a process that reads one too early shows English for
+        # good, in whichever tests it happens to run.
+        subprocess.run(
+            [sys.executable, str(PROJECT_ROOT / "scripts/i18n/compile_catalogs.py")],
+            cwd=PROJECT_ROOT,
+            stdout=subprocess.DEVNULL,
+            check=True,
+        )
 
 
 @pytest.hookimpl(tryfirst=True)

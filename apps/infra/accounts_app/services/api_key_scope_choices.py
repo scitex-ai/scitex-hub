@@ -140,6 +140,18 @@ def scope_groups(user) -> list:
     return groups
 
 
+def _assistant_in_words() -> str:
+    from apps.infra.spend_app.credits import in_words
+
+    if in_words.approved():
+        return str(in_words.ASSISTANT_KEY)
+    return _(
+        "Reads everything you can see, and works in your projects: creates, "
+        "changes and deletes projects and files, and registers results. "
+        "Nothing that costs money, and nothing in your account."
+    )
+
+
 def access_choices(user) -> list:
     """The ready choices, the usual one first."""
     offered = {c.scope for group in scope_groups(user) for c in group.choices}
@@ -155,12 +167,7 @@ def access_choices(user) -> list:
         AccessChoice(
             "assistant",
             _("Assistant"),
-            _(
-                "Reads everything you can see, and works in your projects: creates, "
-                "changes and deletes projects and files, and registers results. "
-                "It starts no PDF compiles, jobs or web searches, and touches nothing in "
-                "your account."
-            ),
+            _assistant_in_words(),
             (*DEFAULT_SCOPES, *writes),
         ),
         AccessChoice(

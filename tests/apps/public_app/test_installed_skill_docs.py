@@ -9,6 +9,7 @@ import json
 import pytest
 from packaging.utils import canonicalize_name
 
+from apps.infra.public_app.services import installed_skill_docs
 from apps.infra.public_app.services.installed_skill_docs import (
     installed_skill_guides,
     read_installed_skill,
@@ -420,3 +421,55 @@ def test_http_sdk_alias_guidance_ignores_an_archived_namespace_owner(
         b"ARCHIVE_GUIDE" in response.content,
         marker.exists(),
     ) == (200, True, False, False)
+
+
+@pytest.fixture
+def forgotten():
+    """Nothing is kept before, and nothing of the test afterwards."""
+    installed_skill_docs._kept.clear()
+    yield installed_skill_docs._kept
+    installed_skill_docs._kept.clear()
+
+
+def test_a_page_asked_for_again_searches_nothing(guide_provider, forgotten):
+    # Arrange
+    skills, _, content = guide_provider
+    read_installed_skill("demo-guide", "demo-guide", "api")
+    skills.rename(skills.with_name("moved-away"))
+    # Act
+    again = read_installed_skill("demo-guide", "demo-guide", "api")
+    # Assert
+    assert again["content"] == content
+
+
+def test_after_a_while_it_is_read_again(guide_provider, forgotten):
+    # Arrange
+    skills, _, _ = guide_provider
+    read_installed_skill("demo-guide", "demo-guide", "api")
+    (skills / "api.md").write_text("# New words\n")
+    # Act
+    for key, (_until, answer) in list(forgotten.items()):
+        forgotten[key] = (0.0, answer)
+    again = read_installed_skill("demo-guide", "demo-guide", "api")
+    # Assert
+    assert again["content"] == "# New words\n"
+
+
+def test_what_is_not_there_is_not_kept(guide_provider, forgotten):
+    # Arrange
+    skills, _, _ = guide_provider
+    # Act
+    with pytest.raises(LookupError):
+        read_installed_skill("demo-guide", "demo-guide", "later")
+    # Assert
+    assert not any("later" in key for key in forgotten)
+
+
+def test_the_kept_answers_do_not_grow_without_end(guide_provider, forgotten):
+    # Arrange
+    limit = installed_skill_docs.KEPT_ANSWERS
+    forgotten.update({("other", str(n)): (float("inf"), n) for n in range(limit)})
+    # Act
+    installed_skill_guides("demo-guide")
+    # Assert
+    assert len(forgotten) == 1

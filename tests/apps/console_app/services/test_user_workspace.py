@@ -375,7 +375,7 @@ def _stopped_under(base, reason: str, stdout: str = "") -> dict:
     [
         ("idle", "it had been idle"),
         ("user", "it was stopped on the Workspace page"),
-        ("spend_cap", "the monthly spend cap was reached"),
+        ("spend_cap", "the computing time for this month was used up"),
         ("restricted", "the account is restricted"),
         ("lost", "its job ended"),
     ],

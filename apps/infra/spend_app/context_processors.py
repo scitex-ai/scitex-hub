@@ -70,7 +70,9 @@ def _spend_banner(request):
         return {}  # the page itself shows the full state
     try:
         from .models import BillingAccountState
+        from .services.catalog import plan_id_for, plan_terms
         from .services.gate import billing_url, spend_settings_url
+        from .services.never_stopped import is_never_stopped
         from .services.notify import unread_alerts
 
         state = (
@@ -86,6 +88,8 @@ def _spend_banner(request):
                     "url": billing_url(),
                 }
             }
+        if is_never_stopped(user):
+            return {}  # nothing waits: Spend controls shows the usage
         # 100 % stays up all month (new work is refused, the holder must know
         # why); 80 % shows until the holder has opened Spend controls.
         from .models import SpendAlert
@@ -99,6 +103,7 @@ def _spend_banner(request):
             .order_by("-threshold")
             .first()
         )
+        free = top is not None and not plan_terms(plan_id_for(user)).max_cap_usd
     except Exception:  # never break a page over a banner
         return {}
     if top is None:
@@ -109,6 +114,7 @@ def _spend_banner(request):
             "threshold": top.threshold,
             "spend_usd": top.spend_usd,
             "cap_usd": top.cap_usd,
+            "free": free,
             "url": spend_settings_url(),
         }
     }

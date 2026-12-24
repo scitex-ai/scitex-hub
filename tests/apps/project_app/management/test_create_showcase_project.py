@@ -255,7 +255,7 @@ def test_the_paper_says_that_the_seedlings_are_made_up():
     "language, words",
     [
         ("en", "Each highlighted number in its paper was registered"),
-        ("ja", "論文中で印の付いた数値はどれも登録されていて"),
+        ("ja", "論文中で印の付いた数値はどれも主張として登録されていて"),
     ],
 )
 def test_the_page_claims_registration_only_for_the_highlighted_numbers(

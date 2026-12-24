@@ -406,9 +406,10 @@ dependencies = [
     # (`hub.users.me` is GET, not a POST answered 405).
     # 0.5.29: scitex_sdk.grades (which AI may receive a file) and an app's places.
     # 0.5.32: a host names the levels of its grades itself (use_levels).
+    # 0.5.39: ProjectAccess.role and .is_guest (project_role, is_guest).
     # Minimum only (operator 2026-12-16): no upper bound in metadata; the exact
     # version a release ships is pinned in Dockerfile.prod.
-    "scitex-sdk>=0.5.37",
+    "scitex-sdk>=0.5.39",
     "gitpython>=3.1.51",
 ]
 
@@ -463,7 +464,7 @@ all = [
     # extra pins an older SDK and is not this host's GUI dependency contract.
     # Minimum only (operator 2026-12-16): no upper bound in metadata; the exact
     # version a release ships is pinned in Dockerfile.prod.
-    "scitex-sdk[gui]>=0.5.34",
+    "scitex-sdk[gui]>=0.5.39",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
@@ -794,6 +795,8 @@ dev = [
     # to be self-sufficient (no `pytest.importorskip` dance).
     "channels>=4.3",
     "websockets>=15.0",
+    # tests/apps/llm_app/test_small_tools_source_links.py reads the made PDF.
+    "pypdf>=5.0",
     # Public Suffix List: the notebook site must be another registrable domain
     # than the hub (services/jupyter_lab/_isolated.py, review H2). Bundles the
     # list; no network at runtime.
@@ -836,7 +839,7 @@ dev = [
     # extra pins an older SDK and is not this host's GUI dependency contract.
     # Minimum only (operator 2026-12-16): no upper bound in metadata; the exact
     # version a release ships is pinned in Dockerfile.prod.
-    "scitex-sdk[gui]>=0.5.34",
+    "scitex-sdk[gui]>=0.5.39",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine

@@ -234,6 +234,11 @@ def _spend_int(name: str, default: int) -> int:
     return int(raw) if raw.strip() else default
 
 
+def _account_names(raw: str) -> frozenset:
+    """Usernames separated by commas, each exactly as it is written."""
+    return frozenset(name.strip() for name in raw.split(",") if name.strip())
+
+
 def _spend_mode() -> str:
     mode = (os.environ.get("SCITEX_HUB_SPEND_CONTROLS_MODE", "") or "enforce").strip()
     if mode not in ("enforce", "shadow"):
@@ -284,6 +289,12 @@ SUBSCRIPTIONS_ENABLED = _credits_flag("SCITEX_HUB_SUBSCRIPTIONS_ENABLED")
 # ?preview=v2. The text lives in public_app/templates/public_app/legal/v2/
 # and reads every number from the pricing SSOT (apps/infra/public_app/legal_v2.py).
 LEGAL_PAGES_V2_ENABLED = _credits_flag("SCITEX_HUB_LEGAL_PAGES_V2_ENABLED")
+
+# New sentences about what calls cost and what the spending cap limits
+# (spend_app/credits/in_words.py). OFF until the operator approves them; while off
+# the key page, Spend controls, the API guide and /llms.txt say what they said
+# before. Only the words depend on it, never a price or what is charged.
+MONEY_TEXTS_V2_ENABLED = _credits_flag("SCITEX_HUB_MONEY_TEXTS_V2_ENABLED")
 
 # ---------------------------------------
 # SciTeX Cloud plan facts — THE single source of truth for the plan story
@@ -420,6 +431,12 @@ SPEND_CONTROLS = {
     # enforce: refuse/stop at the cap. shadow: compute, alert and log the
     # decision, but never refuse (for rollout); the UI says which is active.
     "mode": _spend_mode(),
+    # Accounts of this site's operator that are counted like everybody's and
+    # never stopped by the monthly limit. No right comes with it; a name that
+    # nobody has is logged once (spend_app.services.never_stopped).
+    "never_stopped": _account_names(
+        os.environ.get("SCITEX_HUB_SPEND_NEVER_STOPPED_ACCOUNTS", "") or ""
+    ),
     # Running work at 100 %: how long it keeps running after the warning.
     "running_grace_minutes": _spend_int("SCITEX_HUB_SPEND_RUNNING_GRACE_MINUTES", 15),
     # Failed payment: days of grace before the account is restricted.

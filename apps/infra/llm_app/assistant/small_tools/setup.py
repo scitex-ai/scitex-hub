@@ -18,19 +18,28 @@ from django.utils.translation import gettext as _
 
 from apps.infra.hub_api.tool_facts import Facts
 
-from . import clip, paper, shown_names
+from . import clip, front_matter, paper, questions, shown_names, undo
 from .request import (
+    ABOUT,
+    BACK,
     COMPARE,
+    FRONT,
     NAMES,
     ORIGIN,
     PDF,
     WRITE,
     SmallTurn,
     asks_to_do,
+    asks_to_remove,
     reads_a_text,
-    tables_in,
 )
 from .step_base import project_root_of
+from .texts import (  # noqa: F401  (re-exported)
+    allowance_line,
+    good_at,
+    lines_under,
+    system_text,
+)
 from .tools import ACTIONS, with_names
 
 logger = logging.getLogger(__name__)
@@ -158,6 +167,40 @@ def _read_wish(ctx, turn: SmallTurn) -> None:
     # A language beside "write it" is taken by that step.
     if wish.names or wish.refused or (wish.language and WRITE not in turn.kinds):
         turn.wish, turn.kinds = wish, [NAMES, *turn.kinds]
+    elif set(turn.kinds) <= {WRITE} and undo.asked_for(text) and not _names_it(text):
+        if undo.kept(root) is not None:
+            turn.kinds = [BACK]
+
+
+def _read_question(ctx, turn: SmallTurn) -> None:
+    """After a calculation a question is answered from its result; nothing is
+    calculated again unless the message orders it."""
+    root = project_root_of(ctx)
+    made = paper.comparisons(root)[:1] if root is not None else []
+    if not made or set(turn.kinds) - {COMPARE}:
+        return
+    if questions.orders_work(turn.message):
+        return
+    table = root / str(made[0]["result"].get("table") or "")
+    turn.rows = questions.rows_named(turn.message, table) if table.is_file() else {}
+    turn.topics = questions.topics_of(turn.message, turn.rows)
+    turn.kinds = [ABOUT] if turn.topics else []
+
+
+def _read_front(ctx, turn: SmallTurn) -> None:
+    """Title and authors the message states, before the PDF it may ask for."""
+    if project_root_of(ctx) is None or not _may_edit(ctx):
+        return
+    if front := front_matter.read(turn.message):
+        turn.front = front
+        rest = [kind for kind in turn.kinds if kind != ORIGIN]
+        place = rest.index(PDF) if PDF in rest else len(rest)
+        turn.kinds = [*rest[:place], FRONT, *rest[place:]]
+
+
+def _names_it(text: str) -> bool:
+    """「論文からその段落を取り消して」 says what to take out: a removal, no undo."""
+    return asks_to_remove(text) and any(w in text for w in ("段落", "論文", "paragraph"))
 
 
 @dataclasses.dataclass
@@ -169,7 +212,7 @@ class Prepared:
     answer: str = ""
 
 
-def prepare(ctx, prompt: str, *, small: bool) -> Prepared:
+def prepare(ctx, prompt: str, *, small: bool, time_zone=None) -> Prepared:
     """Put the message's files into the project, and read what is asked (sync).
 
     Files are put into the project for every AI; the rest is for a small one.
@@ -177,6 +220,7 @@ def prepare(ctx, prompt: str, *, small: bool) -> Prepared:
     """
     text, given = clip.split(prompt)
     turn = SmallTurn.of(text)
+    turn.time_zone = time_zone if isinstance(time_zone, str) else ""
     note = ""
     wanted = bool(given) or (small and turn.kinds)
     if wanted and ctx.project is None and not ctx.requested_project:
@@ -205,6 +249,8 @@ def prepare(ctx, prompt: str, *, small: bool) -> Prepared:
             ctx.project = _last_project(ctx.user)
         if ctx.project is not None:
             _read_wish(ctx, turn)
+            _read_question(ctx, turn)
+            _read_front(ctx, turn)
     else:
         ctx.asked = turn
     return Prepared(prompt, turn)
@@ -240,13 +286,16 @@ _FACTS = {
         True,
     ),
     WRITE: Facts(("paper",), ("claim",), ("paper",), "project", "free", True),
+    BACK: Facts(("paper",), ("paper",), ("paper",), "project", "free", True),
+    FRONT: Facts(("paper",), (), ("paper",), "project", "free", True),
     PDF: Facts(("paper",), ("paper",), ("paper",), "project", "compute", True),
     ORIGIN: Facts(("claim",), ("claim",)),
+    ABOUT: Facts(("statistic",), ("statistic",)),
 }
 
 
 def whole_steps(ctx, language: str | None) -> list:
-    """The four steps for an AI that chooses its tools itself (``tool_search``),
+    """The steps for an AI that chooses its tools itself (``tool_search``),
     the same in every message; [] where the person may not edit the project."""
     if ctx.project is None or not _may_edit(ctx):
         return []
@@ -259,19 +308,26 @@ def whole_steps(ctx, language: str | None) -> list:
 def toolbox(ctx, usable: list, language: str | None) -> list:
     """The tools a small AI is offered for this message.
 
-    The steps the message asks for; when it asks for none of them, all four and
-    the few other tools whose words fit it best.
+    The steps the message asks for; when it asks for none of them, those that can
+    do no harm by mistake, and the few other tools whose words fit it best. A
+    number is traced and a table calculated again only when the message says so:
+    a small AI took "are B-05 and B-14 in it?" for a number to trace.
     """
     from ..tool_budget import definition_tokens, relevance, words
 
     turn = ctx.small
     if ctx.project is None or not _may_edit(ctx):
         return _others(usable, turn.message, relevance, words, definition_tokens)
-    kinds = turn.kinds or list(ACTIONS)
+    kinds = turn.kinds or [_first_step(ctx), WRITE, NAMES, FRONT, PDF]
     ours = [_said_in(language, with_names(ACTIONS[kind], ctx)) for kind in kinds]
     if turn.kinds:
         return ours
     return ours + _others(usable, turn.message, relevance, words, definition_tokens)
+
+
+def _first_step(ctx) -> str:
+    root = project_root_of(ctx)
+    return ABOUT if root is not None and paper.comparisons(root) else COMPARE
 
 
 def _may_edit(ctx) -> bool:
@@ -318,130 +374,15 @@ def next_step(ctx, actions: list):
     turn = getattr(ctx, "small", None)
     if turn is None:
         return None
-    rest = [kind for kind in turn.kinds if kind != NAMES]
+    # 「control は通常睡眠」 and 「やっぱりいる」 are clear without a verb.
+    clear = (NAMES, BACK, ABOUT, FRONT)
+    rest = [kind for kind in turn.kinds if kind not in clear]
     ordered = rest == [ORIGIN] or asks_to_do(turn.message)
-    # 「control は通常睡眠」 is clear without a verb.
-    for kind in turn.kinds if ordered else [k for k in turn.kinds if k == NAMES]:
+    for kind in turn.kinds if ordered else [k for k in turn.kinds if k in clear]:
         action = next((a for a in actions if a.name == ACTIONS[kind].name), None)
         if kind not in turn.done and action is not None:
             return action
     return None
-
-
-# --------------------------------------------------------------- the texts
-
-
-def system_text(
-    ctx,
-    label: str,
-    context: dict,
-    *,
-    language: str | None,
-    tools: bool = True,
-    free: tuple[int, int] | None = None,
-) -> str:
-    """The whole system text of a small AI (about 350 tokens)."""
-    from apps.infra.llm_app.page_context import (
-        _clean,
-        guide_parts,
-        language_line,
-        page_controls,
-    )
-
-    page = guide_parts(_clean(context.get("ctx_path"), 200) or "/")[0]
-    lines = [
-        f"You are SciTeX Cloud Agent, a research assistant. You run on {label}.",
-        language_line(language),
-        f"The user is on the page: {page}." if page else "",
-    ]
-    if ctx.project is not None:
-        lines += [f"Open project: {ctx.project.name}.", _there(ctx)]
-    lines += [
-        "Your tools do whole steps: compare the groups of a table (with the "
-        "figure), write the results into the paper, use the user's own names and "
-        "language in both, make the PDF, look up where a "
-        "number comes from. When the user asks for one, call its tool at once; "
-        "leave out what he did not say. The server then writes the answer."
-        if tools
-        else "You have no tools in this chat: call none. The server does these by "
-        "itself when the user sends such a sentence: 「この表をグループで比べて」, "
-        "「結果を論文に書いて」, 「段落を日本語にして」, 「列名は新しい名前にして」, "
-        "「PDFで見せて」, 「この12.3はどこから来た数字？」. If he "
-        "wants one of them, tell him the sentence to send.",
-        "Never calculate or estimate numbers yourself, and never say that you did, "
-        "checked or saved something without a tool result of this answer.",
-        "If you cannot do what is asked, say so in one sentence and name one thing "
-        "the user can do next.",
-        "Write short plain sentences for a person who does not program. Do not "
-        "name tools, programs, tokens or levels.",
-        "Files are added with the paper clip under the message box.",
-    ]
-    controls = page_controls(context)
-    names = ", ".join(f"「{c}」" for c in controls[:12])
-    lines.append(
-        f"The only buttons you may name: the paper clip, {names}."
-        if names
-        else "Name no other button."
-    )
-    lines.append(allowance_line(free))
-    return "\n".join(line for line in lines if line)
-
-
-def _there(ctx) -> str:
-    """What the project already has; no name and no value of it."""
-    root = project_root_of(ctx)
-    if root is None or not tables_in(root):
-        return ""
-    has, made = "the user's table", paper.comparisons(root)[:1]
-    if made:
-        has += ", its comparison with the figure"
-    if made and paper.stands(root, made[0]["name"]):
-        has += ", and the paragraph in the paper"
-    return f"The project already has {has}. Never ask him to add the table again."
-
-
-def allowance_line(free: tuple[int, int] | None) -> str:
-    """What is true about how often this AI may be asked. *free*: the messages
-    left after this one, and those of a day (the free messages only)."""
-    if free is not None:
-        return (
-            f"If asked how often you can be asked for free: {free[1]} messages a day, "
-            f"and {free[0]} are left today after this one."
-        )
-    return (
-        "If asked how often you can be asked for free: there is no fixed number per "
-        "person for this AI. All users share one limit per minute and per day, so "
-        "it can be busy. You do not know how much is left today."
-    )
-
-
-def lines_under(turn: SmallTurn, *, begins: bool) -> str:
-    """The small print under an answer: the person's data stayed here, and once
-    per conversation what this AI does well. "" = nothing to say."""
-    lines = []
-    if turn.kept_back:
-        lines.append(_("The contents of this table were not sent to an outside AI."))
-    if begins:
-        lines.append(good_at())
-    return "\n\n".join(lines)
-
-
-def good_at() -> str:
-    """Said once per conversation: what this AI does well, and what opens more."""
-    from apps.infra.llm_app.chat_allowance import BYOK_URL
-
-    return _(
-        "With this free AI I do four things well: compare the groups of a table, "
-        "write the results into your paper, make the PDF, and show where a number "
-        "comes from. For everything else, [your own AI key](%(key)s) or "
-        "[a plan](%(plans)s) opens the larger models."
-    ) % {"key": BYOK_URL, "plans": _plans_url()}
-
-
-def _plans_url() -> str:
-    from django.urls import reverse
-
-    return reverse("public_app:pricing")
 
 
 # EOF

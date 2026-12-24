@@ -1,0 +1,16 @@
+{% load i18n %}
+{# "What is SciTeX?" in about a minute: LANDING_FILMS names the files of each language. #}
+{# Its words stand in the picture, so the captions are offered but not switched on.      #}
+    <div class="story__stage story__film" data-story-film>
+        <figure>
+            <video controls playsinline preload="none" width="1920" height="1080" poster="{{ story.film }}.jpg"
+                   aria-label="{% trans "What is SciTeX? A film of about one minute." context "first page story" %}">
+                <source src="{{ story.film }}.mp4" type="video/mp4" />
+                <track kind="captions" src="{{ story.film }}.vtt" srclang="{{ story.film_language }}" label="{% if story.film_language == "ja" %}日本語{% else %}English{% endif %}" />
+            </video>
+            <div class="story__film-bar">
+                <button type="button" class="story__film-play" data-story-film-play{% if story.film_voice %} data-voice="{{ story.film }}.voice.mp4"{% endif %} hidden>{% if story.film_voice %}<i class="fa-solid fa-volume-high" aria-hidden="true"></i>{% trans "Watch with sound" context "first page story" %}{% else %}<i class="fa-solid fa-play" aria-hidden="true"></i>{% trans "Watch from the start" context "first page story" %}{% endif %}</button>
+                <button type="button" class="story__film-pause" data-story-film-pause hidden aria-label="{% trans "Pause the film" context "first page story" %}" data-resume="{% trans "Go on with the film" context "first page story" %}"><i class="fa-solid fa-pause" aria-hidden="true"></i></button>
+            </div>
+        </figure>
+    </div>

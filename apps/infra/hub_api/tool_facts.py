@@ -52,7 +52,7 @@ class Facts:
     #: ``nothing`` (it reads or calculates), ``project``, ``others`` (somebody
     #: else sees or gets it) or ``account``.
     changes: str = NOTHING
-    #: ``free``, ``compute`` (metered seconds) or ``money`` (a price per call).
+    #: ``free``, ``compute`` (metered compute) or ``money`` (a price per call).
     cost: str = FREE
     #: Whether the change can be taken back; ``None``: there is none.
     undo: bool | None = None
