@@ -119,6 +119,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- People invited to a project see the papers an app made there: Live Paper opens them by folder and
+  project, for guests too. The project menu names a guest's project, and the AI pane suggests steps
+  only to who may run them.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
   process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.
