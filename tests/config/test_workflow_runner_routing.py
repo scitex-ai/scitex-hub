@@ -22,7 +22,7 @@ FORK_PREDICATE = "github.event.pull_request.head.repo.full_name != github.reposi
 REQUIRED_CONTEXTS_KEPT = {
     (
         "pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml",
-        "test",
+        "suite",
     ): "pytest-matrix-on-ubuntu-py${{ matrix.python-version }}",
     (
         "cli-import-smoke-on-ubuntu-latest.yml",

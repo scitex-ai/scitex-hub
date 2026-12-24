@@ -200,7 +200,7 @@ def test_stale_serial_directory_fails_without_manifest(tmp_path):
     assert "selected no files" in result.stderr
 
 
-def test_required_matrix_is_not_switched_to_shards_or_unbounded_cpus():
+def test_required_matrix_has_bounded_cpus_and_the_planner_for_its_parts():
     workflow = yaml.safe_load(REQUIRED_WORKFLOW.read_text(encoding="utf-8"))
     job = workflow["jobs"]["test"]
     run_commands = "\n".join(
@@ -208,12 +208,11 @@ def test_required_matrix_is_not_switched_to_shards_or_unbounded_cpus():
     )
     test_step = next(step for step in job["steps"] if step.get("name") == "Run tests")
 
-    assert job["name"] == "pytest-matrix-on-ubuntu-py${{ matrix.python-version }}"
     # Event-dependent (PR into develop: 3.12 only); pinned in test_pr_ci_scope.py.
     assert "fromJSON(" in job["strategy"]["matrix"]["python-version"]
     assert "--cpus 8" in job["container"]["options"]
     assert test_step["env"]["PYTEST_XDIST_WORKERS"] == (
         "${{ job.container.id && '8' || '4' }}"
     )
-    assert "pytest tests/" in run_commands
-    assert "pytest_shards.py" not in run_commands
+    assert "tests=(tests/)" in run_commands
+    assert "pytest_shards.py --repo-root . --test-root tests" in run_commands

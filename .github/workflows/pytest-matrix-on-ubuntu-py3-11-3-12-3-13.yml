@@ -1,8 +1,9 @@
 # The FULL pytest suite, across Python 3.11 / 3.12 / 3.13 (pull requests into
-# develop run 3.12 only -- see `strategy` below). This workflow carries the
-# required status checks: pytest-matrix-on-ubuntu-py3.11/3.12/3.13 on main,
-# pytest-matrix-on-ubuntu-py3.12 on develop -- those come from the JOB name
-# below, never from this `name:`.
+# develop run 3.12 only -- see `strategy` below). The job `test` runs it, in two
+# parts for develop and whole for main and releases. The job `suite` passes only
+# when every part passed, and carries the required status checks:
+# pytest-matrix-on-ubuntu-py3.11/3.12/3.13 on main, py3.12 on develop -- those
+# come from its JOB name, never from this `name:`.
 #
 # Named `pytest-matrix`, not `tests`: tests.yml is a DIFFERENT workflow and was
 # called `Tests`, differing from this one only by case. GitHub folds
@@ -56,12 +57,11 @@ jobs:
     # with no trace (card hub-ci-audit-test-70min-timeout-20261206). Now
     # tests/conftest.py's hang watchdog dumps every thread's stack and fails
     # a worker after 30 min of pytest; this limit is only the backstop above it.
-    # On our machines the watchdog ends a hang after 40 min. GitHub's have 4
-    # cores instead of 8 and took 50 min for the whole job on 2026-12-24.
     timeout-minutes: 75
-    name: pytest-matrix-on-ubuntu-py${{ matrix.python-version }}
-    # A pull request into develop: a machine of GitHub, which is new for every
-    # job, so no container, and postgres on a random localhost port. The
+    name: py${{ matrix.python-version }} part ${{ matrix.part }}
+    # A pull request into develop and a merge into it: a machine of GitHub,
+    # which is new for every job, so no container, and postgres on a random
+    # localhost port. The
     # variable CI_CHECKS_RUNS_ON sends it elsewhere; a fork never follows it.
     # Everything else: scitex-docker runners, inside a throwaway job container
     # so the suite never sees the runner host's $HOME or fleet credentials, and
@@ -70,13 +70,13 @@ jobs:
     runs-on: >-
       ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
           && fromJSON('["ubuntu-latest"]')
-          || (github.event_name == 'pull_request' && github.base_ref == 'develop')
+          || (github.event_name == 'pull_request' && github.base_ref == 'develop' || github.event_name == 'push' && github.ref == 'refs/heads/develop')
           && fromJSON(vars.CI_CHECKS_RUNS_ON || '["ubuntu-latest"]')
           || fromJSON('["scitex-docker"]') }}
     container:
       image: >-
         ${{ !((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
-             || github.event_name == 'pull_request' && github.base_ref == 'develop'
+             || (github.event_name == 'pull_request' && github.base_ref == 'develop' || github.event_name == 'push' && github.ref == 'refs/heads/develop')
                 && contains(vars.CI_CHECKS_RUNS_ON || 'ubuntu-latest', 'ubuntu-latest'))
             && 'buildpack-deps:noble' || '' }}
       # uid 1000 = the runner user on both hosts (and `ubuntu` in the image), so
@@ -98,9 +98,6 @@ jobs:
         shell: bash
     strategy:
       fail-fast: false
-      # After a merge into develop nothing waits for these runs, so the three
-      # versions follow one another instead of taking 24 cores at once.
-      max-parallel: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/develop') && 1 || 3 }}
       # Which Python versions run depends on the event (2026-11-27 ruling:
       # PRs waited hours for the 7 scitex-docker runners, and every PR held
       # three of them for the same suite):
@@ -116,6 +113,8 @@ jobs:
       # tests/config/test_container_python_runtime.py pins both lists.
       matrix:
         python-version: ${{ fromJSON((github.event_name == 'pull_request' && github.base_ref == 'develop') && '["3.12"]' || '["3.11", "3.12", "3.13"]') }}
+        # Two parts for develop, about 20 min each on GitHub's machines.
+        part: ${{ fromJSON((github.event_name == 'pull_request' && github.base_ref == 'develop' || github.event_name == 'push' && github.ref == 'refs/heads/develop') && '["1/2", "2/2"]' || '["1/1"]') }}
     # PostgreSQL is the only engine Django supports here now. This matrix used
     # to run with no database service at all and set a flag that swapped the
     # ENGINE for a local file-backed one -- so the required status checks were
@@ -286,6 +285,7 @@ jobs:
         # if SCITEX_HUB_DJANGO_SECRET_KEY is unset. CI doesn't need a real
         # secret, so we set an obviously-fake one for the test process only.
         env:
+          TEST_PART: ${{ matrix.part }}
           SCITEX_WRITER_SOURCE: ${{ github.workspace }}/.ci/scitex-writer
           SCITEX_HUB_DJANGO_SECRET_KEY: ci-test-secret-do-not-use-in-prod  # pragma: allowlist secret
           # settings_dev.py: require_env("SCITEX_HUB_GITEA_SSH_PORT_DEV")
@@ -328,7 +328,7 @@ jobs:
           # on a loaded scitex-docker-03 (13467 passed) and the 1800 s limit
           # killed a worker mid-test, reading as an unexplained stall; the
           # --durations report below names what grew.
-          SCITEX_HUB_TEST_WATCHDOG_SECONDS: ${{ (github.event_name == 'pull_request' && github.base_ref == 'develop') && '4080' || '2400' }}
+          SCITEX_HUB_TEST_WATCHDOG_SECONDS: "2400"
           SCITEX_HUB_TEST_WATCHDOG_DIR: ${{ github.workspace }}/.ci/pytest-hang-dumps
         run: |
           set -euo pipefail
@@ -348,7 +348,16 @@ jobs:
           # one raised INTERNALERROR KeyError in the scheduler.
           # --durations=25: the slowest tests in every run, so a suite that
           # creeps towards the watchdog shows where the time went.
-          .venv/bin/python -m pytest tests/ -n "$PYTEST_XDIST_WORKERS" --dist loadgroup --max-worker-restart=0 --durations=25 --cov=src/scitex_hub --cov-report=xml --cov-report=term --junitxml=.ci/newest/junit.xml
+          # The planner puts every test file into exactly one part, or fails.
+          tests=(tests/)
+          if [ "$TEST_PART" != 1/1 ]; then
+            .venv/bin/python scripts/ci/pytest_shards.py --repo-root . --test-root tests \
+              --shards "${TEST_PART#*/}" > .ci/parts.json
+            .venv/bin/python -c 'import json, sys; print(*json.load(sys.stdin)["shards"][int(sys.argv[1]) - 1]["files"], sep="\n")' \
+              "${TEST_PART%/*}" < .ci/parts.json > .ci/part.txt
+            mapfile -t tests < .ci/part.txt
+          fi
+          .venv/bin/python -m pytest "${tests[@]}" -n "$PYTEST_XDIST_WORKERS" --dist loadgroup --max-worker-restart=0 --durations=25 --cov=src/scitex_hub --cov-report=xml --cov-report=term --junitxml=.ci/newest/junit.xml
       - name: Print hang watchdog dumps
         # Written by tests/hang_watchdog.py before it exits a hung pytest
         # process. Printed from a fresh step because the hung process may have
@@ -380,6 +389,31 @@ jobs:
         # chown via the helper (always exits 0, never reds this job).
         if: always()
         run: bash scripts/maintenance/normalize_workspace_ownership.sh
+
+  suite:
+    # The required checks. `always()`: without it this job would be skipped when a
+    # part was cancelled, and a skipped check counts as passed for a pull request
+    # and for the release that calls this workflow. Only "success" passes.
+    name: pytest-matrix-on-ubuntu-py${{ matrix.python-version }}
+    needs: test
+    if: always()
+    timeout-minutes: 5
+    runs-on: >-
+      ${{ ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+          || github.event_name == 'pull_request' && github.base_ref == 'develop' || github.event_name == 'push' && github.ref == 'refs/heads/develop')
+          && fromJSON('["ubuntu-latest"]')
+          || fromJSON('["scitex-docker"]') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ${{ fromJSON((github.event_name == 'pull_request' && github.base_ref == 'develop') && '["3.12"]' || '["3.11", "3.12", "3.13"]') }}
+    steps:
+      - name: Every part passed
+        env:
+          PARTS: ${{ needs.test.result }}
+        run: |
+          echo "the parts of the suite: ${PARTS:-no result}"
+          [ "$PARTS" = success ]
 
   prod-runtime-mail:
     timeout-minutes: 30

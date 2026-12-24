@@ -24,10 +24,14 @@ What this pins, so the reduction can never silently become a hole:
 from __future__ import annotations
 
 import json
+import os
 import re
+import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -129,11 +133,98 @@ def test_the_required_312_job_runs_the_whole_tree_without_narrowing():
     pytest_line = _full_suite_pytest_line().split("-m pytest", 1)[1]
     # Act
     observed = (
-        " tests/ " in pytest_line,
+        ' "${tests[@]}" ' in pytest_line,
         [f for f in (" -m ", " -k ", "--ignore", "--deselect") if f in pytest_line],
     )
     # Assert
     assert observed == (True, [])
+
+
+def _files_the_step_selects(part: str, tmp_path: Path) -> list[str]:
+    """Run the step's own lines that choose the test files, on the real tree."""
+    step = next(
+        s for s in _jobs(MATRIX_WORKFLOW)["test"]["steps"] if s.get("name") == "Run tests"
+    )
+    lines = step["run"]
+    chosen = lines[lines.index("tests=(tests/)") :]
+    chosen = chosen[: chosen.index("\nfi\n") + 4]
+    chosen = chosen.replace(".venv/bin/python", sys.executable)
+    chosen = chosen.replace(".ci/", f"{tmp_path}/")
+    done = subprocess.run(
+        ["bash", "-euo", "pipefail", "-c", chosen + 'printf "%s\\n" "${tests[@]}"'],
+        cwd=ROOT,
+        env={**os.environ, "TEST_PART": part},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return done.stdout.split()
+
+
+def test_the_two_parts_together_are_the_whole_tree(tmp_path):
+    # Arrange
+    every = sorted(
+        path.relative_to(ROOT).as_posix() for path in (ROOT / "tests").rglob("test_*.py")
+    )
+    # Act
+    parts = [_files_the_step_selects(part, tmp_path) for part in ("1/2", "2/2")]
+    # Assert
+    assert sorted(parts[0] + parts[1]) == every
+
+
+def test_a_whole_run_takes_the_tests_folder(tmp_path):
+    # Arrange
+    part = "1/1"
+    # Act
+    selected = _files_the_step_selects(part, tmp_path)
+    # Assert
+    assert selected == ["tests/"]
+
+
+@pytest.mark.parametrize(
+    "result, passes",
+    [
+        ("success", True),
+        ("failure", False),
+        ("cancelled", False),
+        ("skipped", False),
+        ("", False),
+    ],
+)
+def test_the_gate_passes_only_when_every_part_passed(result, passes):
+    # Arrange
+    script = _jobs(MATRIX_WORKFLOW)["suite"]["steps"][0]["run"]
+    # Act
+    done = subprocess.run(
+        ["bash", "-e", "-c", script],
+        env={**os.environ, "PARTS": result},
+        capture_output=True,
+        check=False,
+    )
+    # Assert
+    assert (done.returncode == 0) is passes
+
+
+def test_the_gate_runs_also_when_a_part_was_cancelled():
+    # Arrange
+    gate = _jobs(MATRIX_WORKFLOW)["suite"]
+    # Act
+    observed = (gate["needs"], gate["if"], gate["steps"][0]["env"])
+    # Assert
+    assert observed == ("test", "always()", {"PARTS": "${{ needs.test.result }}"})
+
+
+def test_nothing_is_published_before_the_gate():
+    # Arrange
+    release = _jobs(WORKFLOWS / "pypi-publish-and-github-release-on-tag.yml")
+    # Act
+    free = {name for name, job in release.items() if name != "test" and "if" in job}
+    # Assert: a job without `if` runs only when all it needs succeeded.
+    assert (release["build"]["needs"], release["publish"]["needs"], free) == (
+        "test",
+        "build",
+        set(),
+    )
 
 
 def test_pytest_collection_reaches_every_subset_directory():
