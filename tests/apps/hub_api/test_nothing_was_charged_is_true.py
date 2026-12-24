@@ -8,6 +8,7 @@ ours ended: ``tests/apps/spend_app/test_our_faults_cost_nothing.py``.
 from __future__ import annotations
 
 import json
+import logging
 from decimal import Decimal
 
 import pytest
@@ -18,6 +19,7 @@ from scitex_sdk.app.api_serve import operation_of, operation_view
 from apps.infra.hub_api import _faults
 from apps.infra.llm_app.assistant.actions import ActionContext
 from apps.infra.llm_app.assistant.app_operations import run_operation
+from apps.infra.spend_app.credit_models import CreditEntry
 from apps.infra.spend_app.credits import ledger
 
 from ._paying_leaf import OPERATION, PLUGIN
@@ -51,8 +53,9 @@ def _spent(user) -> Decimal:
     return START - ledger.balance(user).total_usd
 
 
-def _rest(_user, end, package="clew"):
-    view = _faults.told(operation_view(PLUGIN, PLUGIN.routes[0]), package)
+def _rest(_user, end, package="clew", settle=None):
+    view = operation_view(PLUGIN, PLUGIN.routes[0])
+    view = _faults.told(view, package, settle=settle)
     request = RequestFactory().post(
         "/api/v1/clew/claims/validate",
         json.dumps({"end": end}),
@@ -61,9 +64,9 @@ def _rest(_user, end, package="clew"):
     return json.loads(view(request).content)
 
 
-def _chat(user, end, package="clew"):
+def _chat(user, end, package="clew", settle=None):
     route = PLUGIN.routes[0]
-    view = _faults.told(operation_view(PLUGIN, route), package)
+    view = _faults.told(operation_view(PLUGIN, route), package, settle=settle)
     context = ActionContext(request=RequestFactory().post("/"), user=user)
     return run_operation(operation_of(PLUGIN, route), view, context, {"end": end}).data
 
@@ -114,3 +117,38 @@ def test_the_ledger_stays_whole_after_that(payer):
     wrong = ledger.verify_account(ledger.account_for(payer))
     # Assert
     assert wrong == []
+
+
+def _ledger_is_gone(_request_id):
+    raise ConnectionError("the ledger cannot be reached")
+
+
+@WAYS
+def test_when_giving_back_fails_too_nothing_is_promised(payer, ask):
+    # Arrange
+    # Act
+    answer = ask(payer, "ok", package="compute", settle=_ledger_is_gone)
+    said = json.dumps(answer)
+    # Assert
+    assert (SAID in said, _faults.CHECKING in said, answer["charged"]) == (
+        False,
+        True,
+        None,
+    )
+
+
+def test_the_log_then_names_the_booking(payer, caplog):
+    # Arrange
+    logger = logging.getLogger("scitex")
+    logger.addHandler(caplog.handler)
+    # Act
+    try:
+        answer = _rest(payer, "ok", package="compute", settle=_ledger_is_gone)
+    finally:
+        logger.removeHandler(caplog.handler)
+    booking = f"api:{answer['request_id']}:call"
+    # Assert
+    assert (
+        booking in caplog.text,
+        CreditEntry.objects.filter(idempotency_key=booking, rated_usd=FEE).exists(),
+    ) == (True, True)
