@@ -12538,8 +12538,8 @@ msgid "The AI wrote no reply, and nothing was changed. Please ask again."
 msgstr "AI から返事の文がなく、何も変更していません。もう一度お願いします。"
 
 #: apps/infra/llm_app/assistant/reply_end.py
-msgid "Please split your question into shorter ones and try again."
-msgstr "質問を短く分けて、もう一度お試しください。"
+msgid "Please try again, or ask for one thing at a time."
+msgstr "もう一度お試しいただくか、1 つずつお尋ねください。"
 
 #: apps/infra/llm_app/assistant/reply_end.py
 msgid "The conversation has become longer than this AI can read. Please start a new conversation."
@@ -12552,6 +12552,14 @@ msgstr "時間がかかりすぎたため、答えを途中で止めました。
 #: apps/infra/llm_app/assistant/reply_end.py
 msgid "The AI may be busy. Please wait a little and try again."
 msgstr "AI が混み合っているかもしれません。少し待ってから、もう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "The AI used up the length of one answer before it wrote anything."
+msgstr "AI が考えるだけで 1 回分の長さを使い切り、答えを書けませんでした。"
+
+#: apps/infra/llm_app/assistant/second_try.py
+msgid "The AI did not get to an answer. It is trying once more…"
+msgstr "AI が答えにたどり着きませんでした。もう一度試しています…"
 
 #: apps/infra/llm_app/assistant/reply_end.py
 msgid "The answer became too long and stopped midway."
