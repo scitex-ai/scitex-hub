@@ -276,7 +276,7 @@ def system_text(
         if tools
         else "You have no tools in this chat, but the server does four things by "
         "itself when the user sends such a sentence: 「この表をグループで比べて」, "
-        "「結果を論文に書いて」, 「PDFで見せて」, 「この589.1はどこから来た数字？」. If he "
+        "「結果を論文に書いて」, 「PDFで見せて」, 「この12.3はどこから来た数字？」. If he "
         "wants one of them, tell him the sentence to send.",
         "Never calculate or estimate numbers yourself, and never say that you did, "
         "checked or saved something without a tool result of this answer.",
