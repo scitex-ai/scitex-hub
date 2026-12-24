@@ -33,7 +33,7 @@ class Paper:
         self.project = Project.objects.create(
             slug=f"p-{tag}", owner=self.people["owner"], name="P", visibility="private"
         )
-        for name, level in (("author", "write"), ("reviewer", "read")):
+        for name, level in (("author", "write"), ("reviewer", "comment")):
             ProjectMembership.objects.create(
                 project=self.project, user=self.people[name], permission_level=level
             )

@@ -46,7 +46,9 @@
                             {{ closed_count }} Closed
                         </a>
                     </div>
-                    {% if issue_templates %}
+                    {% if not can_comment %}
+                        {# Who may only view reads the issues: no button to open one. #}
+                    {% elif issue_templates %}
                         {# Button to open modal #}
                         <button type="button"
                                 class="btn btn-success"

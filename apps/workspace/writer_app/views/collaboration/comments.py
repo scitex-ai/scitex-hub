@@ -13,8 +13,11 @@ from ...models import Comment, Manuscript
 logger = logging.getLogger(__name__)
 
 
-def _get_manuscript_or_error(manuscript_id, user):
-    """Retrieve manuscript and verify access. Returns (manuscript, error_response)."""
+def _get_manuscript_or_error(manuscript_id, user, *, writes=True):
+    """Retrieve manuscript and verify access. Returns (manuscript, error_response).
+
+    Reading the comments takes membership; writing one the right to comment.
+    """
     try:
         manuscript = Manuscript.objects.select_related("owner", "project").get(
             id=manuscript_id
@@ -26,7 +29,10 @@ def _get_manuscript_or_error(manuscript_id, user):
     # Access check: owner or project collaborator
     if manuscript.owner_id != user.id:
         if manuscript.project and hasattr(manuscript.project, "collaborators"):
-            if not manuscript.project.has_member(user):
+            project = manuscript.project
+            if not project.has_member(user) or (
+                writes and not project.can_comment(user)
+            ):
                 return None, JsonResponse(
                     {"success": False, "error": "Access denied"}, status=403
                 )
@@ -45,7 +51,9 @@ def list_comments(request, manuscript_id):
         parent_only (optional): If "true", only return top-level comments
     """
     try:
-        manuscript, error = _get_manuscript_or_error(manuscript_id, request.user)
+        manuscript, error = _get_manuscript_or_error(
+            manuscript_id, request.user, writes=False
+        )
         if error:
             return error
 

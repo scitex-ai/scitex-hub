@@ -10,12 +10,13 @@ This module contains API endpoints for SciTeX-related operations.
 """
 
 from __future__ import annotations
+
 import logging
 
-from django.shortcuts import get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.services.failed_answer import (
@@ -23,6 +24,7 @@ from apps.infra.project_app.services.failed_answer import (
     did_not_work,
     told,
 )
+
 from ....models import Project
 
 logger = logging.getLogger(__name__)
@@ -51,11 +53,8 @@ def api_initialize_scitex_structure(request, username, slug):
     user = get_object_or_404(User, username=username)
     project = get_object_or_404(Project, slug=slug, owner=user)
 
-    # Check permissions (owner or collaborator only)
-    if not (
-        request.user == project.owner
-        or project.has_member(request.user)
-    ):
+    # It writes files, so it asks for the right to edit.
+    if not project.can_edit(request.user):
         return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     try:

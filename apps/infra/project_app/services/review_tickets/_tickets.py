@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from scitex_agentic_journal import open_review as aj
 
-from ._common import Poster, viewer_of
+from ._common import Poster, require_comment, viewer_of
 from ._store import HubReviewStore, record
 
 
@@ -25,6 +25,7 @@ def get_ticket(project, number: int):
 
 def open_ticket(project, poster: Poster, *, title, body, kind, claim=""):
     """Open a review ticket on ``project``'s current submission."""
+    require_comment(project, poster.user)
     ticket = aj.open_ticket(
         HubReviewStore(project),
         viewer_of(project, poster.user, poster.via),
@@ -41,6 +42,7 @@ def open_ticket(project, poster: Poster, *, title, body, kind, claim=""):
 def reply(issue, poster: Poster, *, body, commit=""):
     """Reply on a ticket; a commit linked by an author marks it addressed."""
     project = issue.project
+    require_comment(project, poster.user)
     comment = aj.reply(
         HubReviewStore(project),
         viewer_of(project, poster.user, poster.via),
@@ -61,12 +63,15 @@ def is_ticket(issue) -> bool:
 def may_settle(issue, user, via: str) -> bool:
     """Whether ``user`` may resolve or reopen the ticket ``issue``."""
     viewer = viewer_of(issue.project, user, via)
-    return viewer.can_view and aj.may_resolve_or_reopen(viewer, record(issue))
+    return issue.project.can_comment(user) and aj.may_resolve_or_reopen(
+        viewer, record(issue)
+    )
 
 
 def set_status(issue, user, status: str, *, via: str = "agent"):
     """Move a ticket to ``status`` (rules: ``open_review.transition``)."""
     project = issue.project
+    require_comment(project, user)
     aj.set_status(
         HubReviewStore(project), viewer_of(project, user, via), record(issue), status
     )

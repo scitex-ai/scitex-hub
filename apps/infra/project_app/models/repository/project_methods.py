@@ -224,10 +224,31 @@ class ProjectMethodsMixin:
 
         return self.memberships.filter(active_membership_q(), user=user).exists()
 
+    def _level_of(self, user) -> str:
+        """The permission level of the user's live membership, or ``""``."""
+        from .project import active_membership_q
+
+        return (
+            self.memberships.filter(active_membership_q(), user=user)
+            .values_list("permission_level", flat=True)
+            .first()
+            or ""
+        )
+
+    def can_comment(self, user):
+        """Whether ``user`` may write opinions here: issues, comments, reviews.
+
+        The owner and members from ``comment`` on. A public project takes them
+        from everybody who is signed in, as it always did.
+        """
+        if not user or not user.is_authenticated:
+            return False
+        if self.is_public() or user == self.owner:
+            return True
+        return self._level_of(user) in ("comment", "write", "admin")
+
     def can_edit(self, user):
         """Check if user can edit this repository"""
-        from .project import ProjectMembership, active_membership_q
-
         if not user or not user.is_authenticated:
             return False
 
@@ -236,11 +257,7 @@ class ProjectMethodsMixin:
             return True
 
         # Check collaborator permissions (expired access grants nothing)
-        try:
-            membership = self.memberships.get(active_membership_q(), user=user)
-            return membership.permission_level in ["write", "admin"]
-        except ProjectMembership.DoesNotExist:
-            return False
+        return self._level_of(user) in ("write", "admin")
 
     # ----------------------------------------
     # Language Detection

@@ -4,32 +4,34 @@ Pull Request Detail Views
 Handles PR detail display with diff, commits, and conversation.
 """
 
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
-from django.contrib import messages
-from django.http import Http404
-from django.db.models import Prefetch
-from django.utils.translation import gettext as _
 import logging
 
-from apps.infra.project_app.services.failed_answer import told
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db.models import Prefetch
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
+
 from apps.infra.project_app.models import (
     Project,
     PullRequest,
-    PullRequestReview,
     PullRequestComment,
     PullRequestCommit,
     PullRequestEvent,
+    PullRequestReview,
 )
+from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.services.git_ref_validation import is_valid_git_ref
+
 from .utils import (
-    get_pr_diff,
+    check_pr_conflicts,
+    compare_branches,
     get_pr_checks,
+    get_pr_diff,
     get_pr_timeline,
     get_project_branches,
-    compare_branches,
     sync_pr_commits,
-    check_pr_conflicts,
 )
 
 logger = logging.getLogger(__name__)
@@ -107,6 +109,7 @@ def pr_detail(request, username, slug, pr_number):
         "can_merge": can_merge,
         "merge_reason": merge_reason,
         "can_edit": project.can_edit(request.user),
+        "can_comment": project.can_comment(request.user),
         "is_author": (
             request.user == pr.author if request.user.is_authenticated else False
         ),

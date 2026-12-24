@@ -121,6 +121,7 @@ def api_issues(request):
         "my_projects_app/partials/issues_content.html",
         {
             "project": current_project,
+            "can_comment": current_project.can_comment(request.user),
             "issues": issues,
             "open_count": open_count,
             "closed_count": closed_count,

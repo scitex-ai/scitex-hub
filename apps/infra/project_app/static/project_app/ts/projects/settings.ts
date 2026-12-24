@@ -1,11 +1,13 @@
 // Project Settings TypeScript
 
+import { wireMemberRoles } from "./member_role";
 import { wireRenameConfirm } from "./settings_rename";
 
 // Confirm a rename that changes the URL (settings_rename.ts).
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("settingsForm") as HTMLFormElement | null;
   if (form) wireRenameConfirm(form);
+  wireMemberRoles(document);
 });
 
 (function () {

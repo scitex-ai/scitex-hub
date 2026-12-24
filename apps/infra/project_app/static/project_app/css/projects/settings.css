@@ -196,6 +196,107 @@
   color: var(--color-fg-muted);
 }
 
+/* People in the project and their roles */
+.member-roles {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--color-fg-muted);
+}
+
+.member-roles > div {
+  display: flex;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.member-roles dt {
+  flex: 0 0 72px;
+  font-weight: 600;
+  color: var(--color-fg-default);
+}
+
+.member-roles dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.member-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+
+.member-row__who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.member-row__initial {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--scitex-color-04);
+  color: white;
+  font-weight: 600;
+}
+
+.member-row__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  color: var(--color-fg-default);
+}
+
+.member-role {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  max-width: 100%;
+}
+
+.member-role__select {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 6px;
+  background: var(--color-canvas-default);
+  color: var(--color-fg-default);
+  font-size: 14px;
+}
+
+.member-role__status {
+  font-size: 12px;
+  color: var(--color-fg-muted);
+}
+
+.member-role__status:empty {
+  display: none;
+}
+
+.member-role__status[data-state="refused"] {
+  color: var(--color-danger-fg, #b91c1c);
+}
+
+@media (max-width: 768px) {
+  .member-role__select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
 /* Danger zone */
 .danger-zone {
   background: var(--color-danger-subtle);

@@ -37,7 +37,7 @@ class ReviewPagesTest(TestCase):
             local_path=str(self.dir),
         )
         ProjectMembership.objects.create(
-            project=self.project, user=self.member, permission_level="read"
+            project=self.project, user=self.member, permission_level="comment"
         )
         self.url = "/pg-owner/paper/review/"
 
@@ -105,7 +105,9 @@ class ReviewPagesTest(TestCase):
 
     def test_a_ticket_cannot_bring_active_html_into_the_page(self):
         # Arrange
-        body = "<img src=x onerror=boom()> <script>boom()</script> [x](javascript:boom())"
+        body = (
+            "<img src=x onerror=boom()> <script>boom()</script> [x](javascript:boom())"
+        )
         # Act
         page = self._ticket_page(body)
         # Assert

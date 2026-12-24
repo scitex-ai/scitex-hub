@@ -35,8 +35,19 @@ class GuestInvite(models.Model):
     """One single-use invitation for an outside person to one project."""
 
     ROLE_VIEWER = "viewer"
+    ROLE_COMMENTER = "commenter"
     ROLE_EDITOR = "editor"
-    ROLE_CHOICES = [(ROLE_VIEWER, _("Viewer")), (ROLE_EDITOR, _("Editor"))]
+    ROLE_CHOICES = [
+        (ROLE_VIEWER, _("Viewer")),
+        (ROLE_COMMENTER, _("Commenter")),
+        (ROLE_EDITOR, _("Editor")),
+    ]
+    #: Role of the invite -> role of the member, which gives the level.
+    MEMBER_ROLE = {
+        ROLE_VIEWER: "viewer",
+        ROLE_COMMENTER: "commenter",
+        ROLE_EDITOR: "collaborator",
+    }
 
     STATUS_PENDING = "pending"
     STATUS_ACCEPTED = "accepted"
@@ -97,11 +108,13 @@ class GuestInvite(models.Model):
 
     @property
     def permission_level(self) -> str:
-        return "write" if self.role == self.ROLE_EDITOR else "read"
+        from ..repository.project import ProjectMembership
+
+        return ProjectMembership.LEVEL_OF_ROLE[self.membership_role]
 
     @property
     def membership_role(self) -> str:
-        return "collaborator" if self.role == self.ROLE_EDITOR else "viewer"
+        return self.MEMBER_ROLE[self.role]
 
     def link_is_expired(self, now=None) -> bool:
         return (now or timezone.now()) >= self.link_expires_at

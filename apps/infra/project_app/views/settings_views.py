@@ -5,16 +5,17 @@ Handles project settings and configuration.
 
 import logging
 
-from django.core.exceptions import ValidationError
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.html import format_html
 from django.utils.translation import gettext as _
 
-from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.models import Project, ProjectInvitation, ProjectMembership
+from apps.infra.project_app.services import member_roles
+from apps.infra.project_app.services.failed_answer import told
 
 logger = logging.getLogger(__name__)
 
@@ -225,15 +226,11 @@ def project_settings(request, username, slug):
             ).strip()
             collaborator_role = request.POST.get("collaborator_role", "collaborator")
 
-            # Map role to permission_level
-            role_permission_map = {
-                "viewer": "read",
-                "collaborator": "write",
-                "admin": "admin",
-            }
-            permission_level = role_permission_map.get(collaborator_role, "write")
+            permission_level = ProjectMembership.LEVEL_OF_ROLE.get(collaborator_role)
 
-            if collaborator_username:
+            if permission_level is None:
+                messages.error(request, _("This role does not exist."))
+            elif collaborator_username:
                 try:
                     collaborator = User.objects.get(username=collaborator_username)
 
@@ -359,8 +356,18 @@ def project_settings(request, username, slug):
     guest_invites = list(
         project.guest_invites.select_related("accepted_by").order_by("-created_at")[:50]
     )
+    in_project = {m.user_id: m for m in member_roles.members_of(project)}
+    shown_as_guests = set()
     for invite in guest_invites:
         invite.shown_status = invite.display_status()
+        # A guest who has access: the row of the member, for the role menu.
+        invite.member = (
+            in_project.get(invite.accepted_by_id)
+            if invite.shown_status == invite.STATUS_ACCEPTED
+            else None
+        )
+        if invite.member is not None:
+            shown_as_guests.add(invite.accepted_by_id)
     guest_groups = [
         {
             "key": "access",
@@ -384,6 +391,9 @@ def project_settings(request, username, slug):
         "project": project,
         "guest_invites": guest_invites,
         "guest_groups": guest_groups,
+        "members": [m for m in in_project.values() if m.user_id not in shown_as_guests],
+        "member_roles": member_roles.MEMBER_ROLES,
+        "guest_roles": member_roles.GUEST_ROLES,
         # The raw invite link exists only here, once, right after creation.
         "guest_new_link": request.session.pop("guest_new_link", None),
         "guest_days_default": DEFAULT_ACCESS_DAYS,

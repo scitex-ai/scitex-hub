@@ -56,6 +56,7 @@
                 {% endwith %}
                 {% endif %}
             {% endfor %}
+            {% if can_comment %}
             <form method="post" class="rv-form rv-reply">
                 {% csrf_token %}
                 <label>{% trans "Reply" %}
@@ -72,6 +73,7 @@
                 {% endif %}
                 <button class="rv-btn rv-btn-primary" type="submit">{% trans "Reply" %}</button>
             </form>
+            {% endif %}
             <div class="rv-actions">
                 {% if is_editor and ticket.status == 'open' %}
                     <form method="post">

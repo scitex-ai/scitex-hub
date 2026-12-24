@@ -29,7 +29,7 @@ def review(db):
         slug=f"p-{tag}", owner=owner, name="P", visibility="private"
     )
     ProjectMembership.objects.create(
-        project=project, user=reviewer, permission_level="read"
+        project=project, user=reviewer, permission_level="comment"
     )
     rt.submit(project, owner, "")
     poster = rt.Poster(user=reviewer, via="agent")
@@ -101,7 +101,9 @@ def test_the_japanese_pages_have_no_english_words_of_their_own(review, rest):
     page = _page(owner, project, rest.format(n=tickets[0].number), language="ja")
     body = strip_tags(page.split('class="rv-wrap"', 1)[1].split("{% endblock", 1)[0])
     # Assert
-    words = "Open|Addressed|Resolved|Resolve|Reopen|Reply|ticket|paper|Concern|Agent|since"
+    words = (
+        "Open|Addressed|Resolved|Resolve|Reopen|Reply|ticket|paper|Concern|Agent|since"
+    )
     assert re.findall(rf"\b(?:{words})\b", body.split("<script", 1)[0]) == []
 
 

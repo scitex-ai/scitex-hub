@@ -150,6 +150,7 @@ class ProjectInvitation(models.Model):
             ("owner", _("Owner")),
             ("admin", _("Administrator")),
             ("collaborator", _("Collaborator")),
+            ("commenter", _("Commenter")),
             ("viewer", _("Viewer")),
         ],
         default="collaborator",
@@ -158,6 +159,7 @@ class ProjectInvitation(models.Model):
         max_length=20,
         choices=[
             ("read", _("Read Only")),
+            ("comment", _("Read and comment")),
             ("write", _("Read/Write")),
             ("admin", _("Full Admin")),
         ],

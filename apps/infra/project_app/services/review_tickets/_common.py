@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from django.contrib.auth import SESSION_KEY
+from django.utils.translation import gettext as _
 from scitex_agentic_journal import open_review as aj
 
 from apps.infra.project_app.models import IssueLabel
@@ -64,6 +65,16 @@ def viewer_of(project, user, via: str = "agent") -> aj.Viewer:
         is_owner=project.owner_id == getattr(user, "pk", None),
         ref=user,
     )
+
+
+def require_comment(project, user) -> None:
+    """Refuse who may see the review but not write in it.
+
+    The domain knows readers and authors only. Who may not even see the project
+    passes here and gets the domain's own answer (the 404 of a missing paper).
+    """
+    if project.can_view(user) and not project.can_comment(user):
+        raise ReviewError(403, "api.forbidden", _("You can only view this project."))
 
 
 def label(project, name: str) -> IssueLabel:

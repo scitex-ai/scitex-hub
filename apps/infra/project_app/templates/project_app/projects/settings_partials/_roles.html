@@ -1,0 +1,9 @@
+{# What each of `roles` may do (services.member_roles). #}
+<dl class="member-roles">
+    {% for role in roles %}
+        <div>
+            <dt>{{ role.name }}</dt>
+            <dd>{{ role.does }}</dd>
+        </div>
+    {% endfor %}
+</dl>

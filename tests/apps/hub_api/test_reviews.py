@@ -43,7 +43,7 @@ class HubReviewsTest(TestCase):
             local_path=str(self.dir),
         )
         ProjectMembership.objects.create(
-            project=self.project, user=self.bot, permission_level="read"
+            project=self.project, user=self.bot, permission_level="comment"
         )
         self.client = Client()
         _r, self.owner_key = APIKey.create_key(self.owner, "laptop", scopes=SCOPES)

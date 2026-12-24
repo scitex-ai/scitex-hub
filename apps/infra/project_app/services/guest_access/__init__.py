@@ -8,13 +8,14 @@ The design, in one place (card hub-guest-access-20261212):
   (``UserProfile``) and gets no workspace, Gitea or Linux account. Nothing in a
   URL ever grants access by itself.
 * **Access.** Accepting an invite creates an ordinary ``ProjectMembership``
-  (viewer = read, editor = write) with ``expires_at``. Every existing check
+  (viewer = read, commenter = comment, editor = write) with ``expires_at``. Every existing check
   (``Project.can_view``/``can_edit``, ``is_project_member``) ignores an expired
   row, and :func:`expire_due_access` deletes it.
 * **Least authority.** :func:`guest_request_decision` is a fail-closed
   allowlist evaluated by ``GuestAccessMiddleware`` for every request a guest
   account makes: its own account pages, the guest pages, public pages, and the
-  read (viewer) or read/write (editor) pages of the projects it was invited to.
+  pages of the projects it was invited to: reading (viewer), also writing
+  comments and reviews (commenter), or also changing files (editor).
   Everything else -- compute, billing, API keys, SSH, terminal, agents,
   Jupyter, project creation or copying, other projects, the ``/api/`` surface
   -- is refused. WebSockets are refused outright (``GuestWebsocketGuard``).

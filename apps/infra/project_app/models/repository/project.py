@@ -27,14 +27,25 @@ class ProjectMembership(models.Model):
         ("owner", _("Owner")),
         ("admin", _("Administrator")),
         ("collaborator", _("Collaborator")),
+        ("commenter", _("Commenter")),
         ("viewer", _("Viewer")),
     ]
 
+    #: From the least to the most: each level may do what the ones before it may.
     PERMISSION_CHOICES = [
         ("read", _("Read Only")),
+        ("comment", _("Read and comment")),
         ("write", _("Read/Write")),
         ("admin", _("Full Admin")),
     ]
+
+    #: The one place that says which level the role of a member gives.
+    LEVEL_OF_ROLE = {
+        "viewer": "read",
+        "commenter": "comment",
+        "collaborator": "write",
+        "admin": "admin",
+    }
 
     project = models.ForeignKey(
         "Project", on_delete=models.CASCADE, related_name="memberships"

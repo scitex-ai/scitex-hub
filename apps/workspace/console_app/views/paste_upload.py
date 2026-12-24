@@ -43,10 +43,7 @@ def api_paste_upload(request):
         return JsonResponse({"error": PROJECT_NOT_FOUND}, status=404)
 
     # Check access
-    if (
-        project.owner != request.user
-        and not project.has_member(request.user)
-    ):
+    if not project.can_edit(request.user):
         return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     files = request.FILES.getlist("files")

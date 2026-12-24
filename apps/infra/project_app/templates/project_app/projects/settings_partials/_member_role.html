@@ -1,0 +1,16 @@
+{% load i18n %}
+{# The role menu of `member` (services.member_roles.members_of). Saved by member_role.ts. #}
+<div class="member-role">
+    <select class="member-role__select"
+            autocomplete="off"
+            data-member-role="{{ member.pk }}"
+            data-member-role-url="{% url 'project_app:member_role' username=project.owner.username slug=project.slug %}"
+            data-msg-failed="{% trans 'Not saved. Reload the page and try again.' %}"
+            aria-label="{% blocktrans with who=member.user.username %}Role of {{ who }}{% endblocktrans %}"
+            aria-describedby="member-role-status-{{ member.pk }}">
+        {% for role in member.roles %}
+            <option value="{{ role.value }}"{% if role.value == member.shown_role %} selected{% endif %}>{{ role.name }}</option>
+        {% endfor %}
+    </select>
+    <span class="member-role__status" id="member-role-status-{{ member.pk }}" role="status"></span>
+</div>

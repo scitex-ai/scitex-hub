@@ -70,7 +70,7 @@ class ReviewTicketsTest(TestCase):
             local_path=str(self.dir),
         )
         ProjectMembership.objects.create(
-            project=self.project, user=self.member, permission_level="read"
+            project=self.project, user=self.member, permission_level="comment"
         )
         self.human = rt.Poster(user=self.member, via="human")
         self.agent = rt.Poster(user=self.member, via="agent", key_name="reviewer-bot")
