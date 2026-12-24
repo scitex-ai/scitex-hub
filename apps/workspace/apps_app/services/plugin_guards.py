@@ -338,6 +338,41 @@ def _wants_html(request) -> bool:
     return asks_for_page(request)
 
 
+def not_open_yet(request, label: str):
+    """The page of an app that is not open for this account: 403, inside the site."""
+    from django.shortcuts import render
+    from django.utils.translation import pgettext
+
+    response = render(
+        request,
+        "plugin_apps/restricted.html",
+        {"app_label": pgettext("app name", label)},
+        status=403,
+    )
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+def _app_that_refused(request) -> str:
+    """The app that answered 403 to a person opening its front page, or ``""``.
+
+    An app may keep its audience itself and answer with a bare line of text. A
+    refusal about one project (``?project=``) or on a page further inside is
+    about something else and keeps the app's own words.
+    """
+    match = _match_mount(request.path)
+    if (
+        match is None
+        or request.path != match[0]
+        or request.method not in _SAFE_METHODS
+        or "project" in request.GET
+        or not getattr(getattr(request, "user", None), "is_authenticated", False)
+        or not asks_for_page(request)
+    ):
+        return ""
+    return match[1]
+
+
 def _plugin_mount_rejection(request, mount_path: str):
     """Reject or prepare a request using the existing mount policy.
 
@@ -348,7 +383,6 @@ def _plugin_mount_rejection(request, mount_path: str):
     from django.conf import settings
     from django.contrib.auth.views import redirect_to_login
     from django.http import JsonResponse
-    from django.shortcuts import render
 
     user = getattr(request, "user", None)
     signed_in = user is not None and user.is_authenticated
@@ -368,12 +402,7 @@ def _plugin_mount_rejection(request, mount_path: str):
 
     if not plugin_access_allowed(user, policy):
         if _wants_html(request):
-            return render(
-                request,
-                "plugin_apps/restricted.html",
-                {"app_label": label},
-                status=403,
-            )
+            return not_open_yet(request, label)
         return JsonResponse(
             {
                 "error": (f"{label} is limited to authorized accounts for now."),
@@ -466,7 +495,12 @@ class PluginMountGuardMiddleware:
         rejection = _plugin_mount_rejection(request, request.path)
         if rejection is not None:
             return rejection
-        return self.get_response(request)
+        response = self.get_response(request)
+        if response.status_code == 403:
+            label = _app_that_refused(request)
+            if label:
+                return not_open_yet(request, label)
+        return response
 
     @staticmethod
     def _rearm_csrf(request):
