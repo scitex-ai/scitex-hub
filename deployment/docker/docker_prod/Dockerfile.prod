@@ -1051,6 +1051,31 @@ RUN --network=none python -I -S /opt/scitex-image-contract/scripts/deploy/verify
 RUN --network=none --mount=type=tmpfs,target=/app/data/users --mount=type=tmpfs,target=/app/.scitex \
     python -I -S /opt/scitex-image-contract/scripts/deploy/verify_default_bootstrap.py --full-root-init
 
+# TeX runs in the compile containers only. They start it as the user and group
+# 2000 (scitex-writer, _compile/_slot_worker.py: ENGINE_ID), which no other
+# service has; the web server and the workers run as scitex (1000).
+# The last step that touches TeX: the smoke tests above run it as scitex. The
+# check goes through a shell: setpriv itself still has root's rights when it
+# starts a program.
+RUN set -eu; \
+    groupadd --gid 2000 compile; \
+    dpkg -L texlive-binaries | grep -E '^/usr/bin/[^/]+$' \
+        | while read -r name; do \
+            real="$(readlink -f "$name")"; \
+            if [ -f "$real" ] && [ "$(head -c 4 "$real" | tail -c 3)" = ELF ]; then echo "$real"; fi; \
+        done | sort -u | grep -vE '/(kpse[a-z]*|synctex)$' > /tmp/tex-programs; \
+    grep -qx /usr/bin/pdftex /tmp/tex-programs; \
+    grep -qx /usr/bin/xetex /tmp/tex-programs; \
+    grep -qx /usr/bin/luahbtex /tmp/tex-programs; \
+    xargs chgrp compile < /tmp/tex-programs; \
+    xargs chmod 0750 < /tmp/tex-programs; \
+    rm /tmp/tex-programs; \
+    for tex in pdftex xetex luahbtex luatex tex; do \
+        if setpriv --reuid=scitex --regid=scitex --init-groups sh -c '"$0" --version' "$tex" >/dev/null 2>&1; then echo "scitex can run $tex"; exit 1; fi; \
+        setpriv --reuid=2000 --regid=2000 --clear-groups sh -c '"$0" --version' "$tex" >/dev/null; \
+    done; \
+    if id -G scitex | tr ' ' '\n' | grep -qx 2000; then echo "scitex is in the group compile"; exit 1; fi
+
 # ============================================
 # Runtime Configuration
 # ============================================
