@@ -65,7 +65,14 @@ def _alert_text(threshold: int, status: gate.AccountStatus) -> tuple[str, str]:
     url = f"{_site()}{gate.spend_settings_url()}"
     grace = settings.SPEND_CONTROLS["running_grace_minutes"]
     again = f"{gate.starts_again():%Y-%m-%d} (UTC)"
-    if threshold >= 100 and not status.can_raise_cap:
+    if status.mode == "shadow":
+        subject = f"SciTeX: {threshold}% of this month's limit used"
+        lead = (
+            f"Your SciTeX Cloud usage this month is ${status.used_usd:.2f}, and the "
+            f"monthly limit is ${status.limit_usd:.2f}. Nothing is paused: on this "
+            "account the limit is counted, not enforced."
+        )
+    elif threshold >= 100 and not status.can_raise_cap:
         credit = f"${status.terms.included_compute_credit_usd:.2f}"
         subject = "SciTeX: this month's free computing time is used up"
         lead = (
@@ -83,6 +90,14 @@ def _alert_text(threshold: int, status: gate.AccountStatus) -> tuple[str, str]:
             f"keeps going for {grace} minutes and is then stopped. They start again "
             f"on {again}, or when you raise your cap. Nothing is deleted, and you can "
             "go on editing your files."
+        )
+    elif not status.can_raise_cap:
+        subject = f"SciTeX: {threshold}% of this month's free computing time used"
+        lead = (
+            f"You have used {status.percent}% of this month's free computing time "
+            f"(${status.used_usd:.2f} of ${status.limit_usd:.2f}). Nothing has been "
+            f"paused. When it is used up, new sessions and runs wait until {again}; "
+            "your files stay and can be edited."
         )
     else:
         subject = f"SciTeX: {threshold}% of your monthly spend cap used"
@@ -114,7 +129,10 @@ def evaluate_alerts(user, status: gate.AccountStatus) -> list:
                     user=user,
                     period=status.snapshot.period,
                     threshold=threshold,
-                    defaults={"spend_usd": status.spend_usd, "cap_usd": status.cap_usd},
+                    defaults={
+                        "spend_usd": status.used_usd,
+                        "cap_usd": status.limit_usd,
+                    },
                 )
         except IntegrityError:  # a concurrent sweep created it
             continue

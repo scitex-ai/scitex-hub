@@ -171,7 +171,7 @@ def test_one_email_is_sent_for_the_highest_newly_crossed_threshold(
     ]
 
 
-def test_the_100_percent_email_names_the_grace_window_and_the_read_only_storage(
+def test_the_100_percent_email_says_that_files_can_still_be_edited(
     user, cap, workload, subscription, mailoutbox
 ):
     # Arrange
@@ -182,7 +182,7 @@ def test_the_100_percent_email_names_the_grace_window_and_the_read_only_storage(
     # Act
     enforcement.sweep_user(user)
     # Assert
-    assert "read-only" in mailoutbox[0].body
+    assert "go on editing your files" in mailoutbox[0].body
 
 
 def test_raising_the_cap_clears_the_alerts_the_new_cap_no_longer_crosses(

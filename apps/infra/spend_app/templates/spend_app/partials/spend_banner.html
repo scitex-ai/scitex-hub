@@ -2,7 +2,7 @@
 <div class="alert-banner {% if spend_banner.kind == 'cap100' or spend_banner.kind == 'restricted' %}alert-banner-danger{% else %}alert-banner-warning{% endif %}"
      role="status" data-spend-banner="{{ spend_banner.kind }}"
      style="margin: 8px 16px; padding: 10px 14px;">
-    {% if spend_banner.kind == 'cap100' and not spend_banner.cap_usd %}
+    {% if spend_banner.kind == 'cap100' and spend_banner.free %}
         <strong>{% trans "The free computing time of this month is used up." %}</strong>
         {% trans "New sessions and runs start again on the first of next month (UTC). Your files stay, and you can go on editing them." %}
         <a href="{{ spend_banner.url }}">{% trans "See your usage" %}</a>
@@ -10,6 +10,9 @@
         <strong>{% trans "Monthly spend cap reached." %}</strong>
         {% blocktrans with spend=spend_banner.spend_usd|floatformat:2 cap=spend_banner.cap_usd|floatformat:2 %}${{ spend }} of ${{ cap }}. New sessions and runs have to wait; you can go on editing your files.{% endblocktrans %}
         <a href="{{ spend_banner.url }}">{% trans "Raise your cap" %}</a>
+    {% elif spend_banner.kind == 'cap80' and spend_banner.free %}
+        <strong>{% trans "80% of this month's free computing time is used." %}</strong>
+        <a href="{{ spend_banner.url }}">{% trans "See your usage" %}</a>
     {% elif spend_banner.kind == 'cap80' %}
         <strong>{% trans "80% of your monthly spend cap used." %}</strong>
         {% blocktrans with spend=spend_banner.spend_usd|floatformat:2 cap=spend_banner.cap_usd|floatformat:2 %}${{ spend }} of ${{ cap }}.{% endblocktrans %}

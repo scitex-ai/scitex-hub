@@ -56,7 +56,11 @@
                     </div>
                 {% endif %}
 
-                {% if status.level == 100 %}
+                {% if status.exempt %}
+                    <div class="alert-banner alert-banner-info mb-3" data-spend-exempt>
+                        {% trans "This account is counted like every other, but the monthly limit never stops it. The operator of this site has set this." %}
+                    </div>
+                {% elif status.level == 100 %}
                     <div class="alert-banner alert-banner-danger mb-3" data-spend-alert="100">
                         {% if status.can_raise_cap %}
                             <strong>{% trans "Monthly spend cap reached." %}</strong>
@@ -71,22 +75,22 @@
                     </div>
                 {% elif status.level == 80 %}
                     <div class="alert-banner alert-banner-warning mb-3" data-spend-alert="80">
-                        {% blocktrans with p=status.percent %}You have used {{ p }}% of your monthly spend cap. Nothing is paused yet.{% endblocktrans %}
+                        {% if status.can_raise_cap %}{% blocktrans with p=status.percent %}You have used {{ p }}% of your monthly spend cap. Nothing is paused yet.{% endblocktrans %}{% else %}{% blocktrans with p=status.percent %}You have used {{ p }}% of this month's free computing time. Nothing is paused yet.{% endblocktrans %}{% endif %}
                     </div>
                 {% elif status.level == 50 %}
                     <div class="alert-banner alert-banner-info mb-3" data-spend-alert="50">
-                        {% blocktrans with p=status.percent %}You have used {{ p }}% of your monthly spend cap.{% endblocktrans %}
+                        {% if status.can_raise_cap %}{% blocktrans with p=status.percent %}You have used {{ p }}% of your monthly spend cap.{% endblocktrans %}{% else %}{% blocktrans with p=status.percent %}You have used {{ p }}% of this month's free computing time. Nothing is paused yet.{% endblocktrans %}{% endif %}
                     </div>
                 {% endif %}
 
                 <div class="settings-card" data-spend-section="summary">
                     <h2>{% blocktrans with period=status.snapshot.period %}This month ({{ period }}){% endblocktrans %}
                         {% if status.snapshot.provisional %} <span class="spend-badge" title="{% trans 'An estimate until full usage metering is live.' %}">{% trans "estimate" %}</span>{% endif %}
-                        {% if status.mode == 'shadow' %}<span class="spend-badge">{% trans "shadow mode: not enforced" %}</span>{% endif %}
+                        {% if status.mode == 'shadow' and not status.exempt %}<span class="spend-badge">{% trans "shadow mode: not enforced" %}</span>{% endif %}
                     </h2>
                     <p>
-                        <strong data-spend-amount>${{ status.spend_usd|floatformat:2 }}</strong>
-                        {% trans "of" %} <strong data-spend-cap>${{ status.cap_usd|floatformat:2 }}</strong>
+                        <strong data-spend-amount>${{ status.used_usd|floatformat:2 }}</strong>
+                        {% trans "of" %} <strong data-spend-cap>${{ status.limit_usd|floatformat:2 }}</strong>
                         ({{ status.percent }}%)
                         — {{ status.terms.label }}
                     </p>

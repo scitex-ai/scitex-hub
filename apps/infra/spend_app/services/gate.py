@@ -19,13 +19,17 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from django.conf import settings
-from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
-from django.utils.translation import gettext as _
 
 from . import catalog, policy, usage
+from .never_stopped import is_never_stopped, mode_for
 from .policy import Action, CapLevel, Standing
+from .refusal_words import (
+    billing_url,
+    message_for,
+    spend_settings_url,
+    starts_again,
+)
 
 logger = logging.getLogger("scitex")
 
@@ -37,13 +41,21 @@ class Refused(Exception):
     """A billable action was refused. ``str()`` is the user-facing message."""
 
     def __init__(
-        self, code: str, message: str, *, http_status: int = 402, link: str = ""
+        self,
+        code: str,
+        message: str,
+        *,
+        http_status: int = 402,
+        link: str = "",
+        can_raise_cap: bool = False,
     ):
         super().__init__(message)
         self.code = code
         self.message = message
         self.http_status = http_status
         self.link = link
+        #: Whether a higher cap would lift it (``AccountStatus.can_raise_cap``).
+        self.can_raise_cap = can_raise_cap
 
 
 @dataclass(frozen=True)
@@ -57,6 +69,12 @@ class AccountStatus:
     percent: int
     reached_at: datetime | None
     mode: str
+    #: Counted, and never stopped (``never_stopped``).
+    exempt: bool = False
+    #: What ``percent`` and ``level`` compare: on Free the month's computing
+    #: against the free part, on a paid plan the cost on top against the cap.
+    used_usd: Decimal = Decimal("0")
+    limit_usd: Decimal = Decimal("0")
 
     @property
     def spend_usd(self) -> Decimal:
@@ -71,32 +89,6 @@ class AccountStatus:
         """Whether the files, with ``adds_bytes`` more, exceed the included storage."""
         held = self.snapshot.storage_bytes + max(0, int(adds_bytes))
         return Decimal(held) / GIB > self.terms.included_storage_gb
-
-
-def spend_settings_url() -> str:
-    try:
-        return reverse("spend_app:settings")
-    except NoReverseMatch:  # pragma: no cover - urls not mounted
-        return "/accounts/settings/spend/"
-
-
-def billing_url() -> str:
-    try:
-        return reverse("accounts_app:billing")
-    except NoReverseMatch:  # pragma: no cover
-        return "/accounts/settings/billing/"
-
-
-def mode_for(user) -> str:
-    """``enforce`` or ``shadow`` for this account.
-
-    The site's own administrators are never stopped: their usage is counted and
-    logged as everybody's, but nobody could look after the site from an account
-    that its own limits have closed.
-    """
-    if getattr(user, "is_staff", False) or getattr(user, "is_superuser", False):
-        return "shadow"
-    return settings.SPEND_CONTROLS["mode"]
 
 
 def standing_for(user) -> Standing:
@@ -129,7 +121,16 @@ def account_status(user, *, fresh: bool = False, source=None) -> AccountStatus:
 
     cap, is_default, terms = effective_cap(user)
     snap = usage.current_snapshot(user, fresh=fresh, source=source)
-    level = policy.cap_level(snap.total_usd, cap)
+    if terms.max_cap_usd > 0:
+        used, limit = snap.total_usd, cap
+        level = policy.cap_level(used, limit)
+    else:
+        # Nothing is sold on top (Free): the free part itself is the limit, so
+        # the warnings at 50 and 80 % are of it.
+        used, limit = snap.gross_usd, cap + terms.included_compute_credit_usd
+        level = min(policy.cap_level(used, limit), CapLevel.WARN)
+        if snap.total_usd > cap:
+            level = CapLevel.REACHED
     reached = (
         SpendAlert.objects.filter(user=user, period=snap.period, threshold=100)
         .values_list("created_at", flat=True)
@@ -142,70 +143,13 @@ def account_status(user, *, fresh: bool = False, source=None) -> AccountStatus:
         cap_is_default=is_default,
         snapshot=snap,
         level=level,
-        percent=policy.percent_used(snap.total_usd, cap),
+        percent=policy.percent_used(used, limit),
+        used_usd=used,
+        limit_usd=limit,
         reached_at=reached,
         mode=mode_for(user),
+        exempt=is_never_stopped(user),
     )
-
-
-def starts_again() -> datetime:
-    """When the month's limits begin anew: the first of next month, 00:00 UTC."""
-    return usage.period_bounds()[2]
-
-
-def message_for(code: str, status: AccountStatus | None = None) -> str:
-    """Why, until when and what to do: for a person and for an AI alike."""
-    if code in ("spend_cap_reached", "storage_read_only"):
-        facts = {
-            "on": f"{starts_again():%Y-%m-%d}",
-            "url": spend_settings_url(),
-            "cap": f"{status.cap_usd:.2f}" if status else "",
-            "credit": f"{status.terms.included_compute_credit_usd:.2f}"
-            if status
-            else "",
-            "gb": f"{status.terms.included_storage_gb:g}" if status else "",
-        }
-        paid = status is None or status.can_raise_cap
-        if code == "storage_read_only":
-            text = (
-                _(
-                    "Your files take more than the %(gb)s GB of your plan, and your "
-                    "monthly spending cap of $%(cap)s is reached, so nothing can be "
-                    "added now. You can read, download and delete files. Raise the cap "
-                    "in Settings > Spend controls to add more: %(url)s"
-                )
-                if paid
-                else _(
-                    "Your files take more than the %(gb)s GB of the free plan, so "
-                    "nothing can be added now. You can read, download and delete "
-                    "files. Your usage is in Settings > Spend controls: %(url)s"
-                )
-            )
-        else:
-            text = (
-                _(
-                    "Your included credit is used up and your monthly spending cap of "
-                    "$%(cap)s is reached, so new sessions and runs have to wait. They "
-                    "start again on %(on)s (UTC), or at once when you raise the cap in "
-                    "Settings > Spend controls: %(url)s. Your files stay, and you can "
-                    "go on editing them."
-                )
-                if paid
-                else _(
-                    "The free computing time of this month ($%(credit)s) is used up, so "
-                    "new sessions and runs have to wait. They start again on %(on)s "
-                    "(UTC). Your files stay, and you can go on editing them. Your usage "
-                    "is in Settings > Spend controls: %(url)s"
-                )
-            )
-        return text % facts
-    if code == "account_restricted":
-        return _(
-            "Your account is restricted because a payment did not go through. Your "
-            "data is kept and readable; new compute and uploads resume once the "
-            "payment is settled: %(url)s"
-        ) % {"url": billing_url()}
-    return _("This action is not available on your account right now.")
 
 
 def has_account(user) -> bool:
@@ -260,7 +204,12 @@ def require(user, action: Action, *, adds_bytes: int = 0) -> AccountStatus | Non
             if decision.code.startswith("account_")
             else spend_settings_url()
         )
-        raise Refused(decision.code, message_for(decision.code, status), link=link)
+        raise Refused(
+            decision.code,
+            message_for(decision.code, status),
+            link=link,
+            can_raise_cap=status.can_raise_cap,
+        )
     return status
 
 
@@ -519,7 +468,6 @@ __all__ = [
     "effective_quotas",
     "has_account",
     "message_for",
-    "mode_for",
     "refusal_json",
     "refusal_payload",
     "require",

@@ -58,8 +58,9 @@ The monthly limit itself has a switch, `SCITEX_HUB_SPEND_CONTROLS_MODE`: `enforc
 (also when it is not set) refuses and stops; `shadow` computes, alerts and logs
 (`spend[shadow]: would refuse ...`) but never refuses. It is read at start, so a
 change needs a restart of the web, worker and beat containers, and `shadow` is the
-way back. Administrators of the site (`is_staff`, `is_superuser`) are always in
-`shadow`. The quotas in the table above are enforced in both modes.
+way back. Administrators of the site (`is_staff`, `is_superuser`) and the accounts in
+`SCITEX_HUB_SPEND_NEVER_STOPPED_ACCOUNTS` (exact usernames, comma-separated, empty by
+default, read at start) are counted and never stopped. The quotas in the table above are enforced in both modes.
 
 Rows marked "no" are defined but not enforced yet. They are tracked on the
 card. None of them gives unlimited free compute: storage is capped at the

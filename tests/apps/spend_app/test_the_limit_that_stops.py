@@ -6,11 +6,14 @@ when it starts again and never tells anybody to raise a cap.
 """
 
 import logging
+from datetime import timedelta
+from decimal import Decimal
 
 import pytest
 from django.http import HttpResponse
 from django.test import RequestFactory
 from django.urls import reverse
+from django.utils import timezone
 
 pytestmark = pytest.mark.django_db
 
@@ -35,23 +38,30 @@ def _refusal(user):
     from apps.infra.spend_app.services import gate
 
     with pytest.raises(gate.Refused) as refused:
-        gate.require_compute(user)
+        gate.require(user, gate.Action.START_COMPUTE)
     return refused.value
 
 
 @pytest.fixture
-def used(user, monkeypatch):
-    """Set the USD of computing time used this month (sessions of that length would
-    reach into the month before on its first days)."""
-    from decimal import Decimal
+def used(user):
+    """Make sessions that cost this many USD this month: so many CPUs that they
+    took seconds, which also fits into the first minute of a month."""
+    from apps.infra.spend_app.services import catalog, usage
+    from apps.workspace.console_app.models import WorkloadSession
 
-    from apps.infra.spend_app.services import usage
+    cpus = 30_000
 
     def _set(usd):
-        monkeypatch.setattr(
-            usage.ProvisionalUsageSource,
-            "_compute",
-            lambda self, who, start, end, rate: (Decimal(str(usd)), Decimal("1"), 1),
+        hours = Decimal(str(usd)) / catalog.rates().cpu_unit_hour_usd / cpus
+        now = timezone.now()
+        WorkloadSession.objects.create(
+            user=user,
+            workload="job",
+            host="test-host",
+            cpus=cpus,
+            memory_gb=4,
+            started_at=now - timedelta(hours=float(hours)),
+            stopped_at=now,
         )
         usage.invalidate(user)
 
@@ -64,7 +74,7 @@ def test_a_free_person_runs_until_the_credit_is_used_up(user, used):
 
     used("1.0000")
     # Act
-    status = gate.require_compute(user)
+    status = gate.require(user, gate.Action.START_COMPUTE)
     # Assert
     assert status.spend_usd == 0
 
@@ -80,8 +90,6 @@ def test_a_free_person_is_stopped_just_beyond_the_credit(user, used):
 
 def test_ten_hours_of_a_session_are_free():
     # Arrange
-    from decimal import Decimal
-
     from apps.infra.spend_app.services import catalog, usage
 
     now = usage.timezone.now()
@@ -133,7 +141,7 @@ def test_a_paid_person_runs_until_credit_and_cap_are_used_up(
     cap("5")
     used("14.9999")
     # Act
-    status = gate.require_compute(user)
+    status = gate.require(user, gate.Action.START_COMPUTE)
     # Assert
     assert status.percent == 100
 
@@ -190,7 +198,7 @@ def test_an_administrator_of_the_site_is_not_stopped(user, used):
     user.save()
     used("50")
     # Act
-    status = gate.require_compute(user)
+    status = gate.require(user, gate.Action.START_COMPUTE)
     # Assert
     assert status.mode == "shadow"
 
@@ -202,7 +210,7 @@ def test_shadow_is_the_way_back(user, used, settings):
     settings.SPEND_CONTROLS = {**settings.SPEND_CONTROLS, "mode": "shadow"}
     used("50")
     # Act
-    status = gate.require_compute(user)
+    status = gate.require(user, gate.Action.START_COMPUTE)
     # Assert
     assert int(status.level) == 100
 
@@ -215,7 +223,7 @@ def test_shadow_writes_down_whom_it_would_have_stopped(user, used, settings, cap
     used("50")
     logging.getLogger("scitex").addHandler(caplog.handler)
     # Act
-    gate.require_compute(user)
+    gate.require(user, gate.Action.START_COMPUTE)
     logging.getLogger("scitex").removeHandler(caplog.handler)
     # Assert
     assert "would refuse start_compute" in caplog.text
