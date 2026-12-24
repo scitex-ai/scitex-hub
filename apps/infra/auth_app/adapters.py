@@ -357,6 +357,17 @@ class SciTexSocialAccountAdapter(DefaultSocialAccountAdapter):
         # duplicate address and the owner signs in and connects explicitly.
         from apps.infra.auth_app.email_addresses import is_verified
 
+        # An UNFINISHED sign-up is nobody's account yet, and the provider has
+        # just proven who reads this mailbox. It makes way, and allauth creates
+        # the account of the owner, under the name that was chosen.
+        if not existing_user.is_active:
+            from apps.infra.auth_app.signup_address import make_way_for_owner
+
+            username = make_way_for_owner(existing_user, email)
+            if username:
+                sociallogin.user.username = username
+                return
+
         if not is_verified(existing_user, email):
             logger.warning(
                 "Refusing to auto-connect %s account to user %s: the local "

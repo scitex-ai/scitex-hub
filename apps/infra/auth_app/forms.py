@@ -8,6 +8,26 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 
+def _reachable_address(typed: str) -> str:
+    """The normalised address, or an error when no code could ever reach it."""
+    from .mail_domain import problem_with
+
+    email = typed.strip().lower()
+    problem = problem_with(email)
+    if problem:
+        raise forms.ValidationError(problem)
+    return email
+
+
+class SignupAddressForm(forms.Form):
+    """The corrected address of a sign-up that waits for its code."""
+
+    email = forms.EmailField()
+
+    def clean_email(self):
+        return _reachable_address(self.cleaned_data["email"])
+
+
 class SignupForm(forms.Form):
     """Form for user registration."""
 
@@ -127,7 +147,7 @@ class SignupForm(forms.Form):
         the pending/resume path. See auth_app.pending_signup for the lifecycle
         and for why the answer must not reveal whether an address is known.
         """
-        return self.cleaned_data["email"].strip().lower()
+        return _reachable_address(self.cleaned_data["email"])
 
     def clean_password(self):
         """Enforce the password rules the signup page lists, on the SERVER.

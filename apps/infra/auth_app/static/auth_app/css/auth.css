@@ -211,6 +211,11 @@
   min-width: 0;
 }
 
+.input-group .form-control:has(+ #username-status[style*="none"]) {
+  border-top-right-radius: 6px;
+  border-bottom-right-radius: 6px;
+}
+
 .input-group .btn {
   /* Layout - never shrink/wrap away from the input; attached appearance */
   flex: 0 0 auto;
@@ -453,6 +458,71 @@ button.btn-social {
 
 .otp-input-container .otp-digit:focus {
   border-color: var(--color-accent-fg);
+}
+
+/* =========================
+   What to do when no code comes (email_verification.html), and the quiet
+   lines under the address (signup.html)
+   ========================= */
+
+.code-page-help {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border-default);
+}
+
+.code-page-help h4 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.code-page-help p {
+  margin: 0 0 0.75rem;
+}
+
+.code-page-help #write-to-us {
+  margin: 1rem 0 0;
+}
+
+.code-page-address {
+  margin-top: 0.5rem;
+}
+
+.code-page-address > summary {
+  min-height: 44px;
+  line-height: 44px;
+  cursor: pointer;
+}
+
+.code-page-address .form-control {
+  margin-bottom: 0.5rem;
+}
+
+.code-page-outage {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border-emphasis);
+  border-radius: 6px;
+}
+
+.code-page-meant,
+.google-instead,
+.signup-email-meant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0.5rem 0;
+  font-size: 0.875rem;
+}
+
+.code-page-meant,
+.code-page-help .google-instead {
+  justify-content: center;
+}
+
+.google-instead[hidden],
+.signup-email-meant[hidden] {
+  display: none;
 }
 
 /* =========================

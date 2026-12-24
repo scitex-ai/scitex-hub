@@ -1,0 +1,29 @@
+{% comment %}
+"With Google you need no code", shown while the address is one of Google's and
+only where this deployment has sign-in with Google. A hint, never a condition.
+
+own_form: this page has no Google form yet, so one is made here. On the sign-up
+page the button belongs to the form further down (id google-signin-form): a form
+cannot stand inside another one.
+{% endcomment %}
+{% load i18n socialaccount %}
+{% get_providers as socialaccount_providers %}
+{% for provider in socialaccount_providers %}
+    {% if provider.id == "google" %}
+        <div class="google-instead" data-google-instead hidden>
+            <span>{% trans "With Google you need no code:" %}</span>
+            <button type="submit" form="google-signin-form" class="btn btn-sm btn-outline-secondary">
+                <i class="fab fa-google" aria-hidden="true"></i> {% trans "Continue with Google" %}
+            </button>
+        </div>
+        {% if own_form %}
+            <form method="post" id="google-signin-form" action="{% provider_login_url provider %}">{% csrf_token %}</form>
+        {% endif %}
+        <script>
+          function showGoogleInstead(address) {
+            const mine = /@(gmail|googlemail)\.com$/i.test((address || "").trim());
+            document.querySelector("[data-google-instead]").hidden = !mine;
+          }
+        </script>
+    {% endif %}
+{% endfor %}

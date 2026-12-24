@@ -19174,3 +19174,99 @@ msgstr "ウェブサイトから投稿"
 
 msgid "Human"
 msgstr "人"
+
+# Sign-up: the code and the page for it
+#, python-format
+msgid "No mail can reach %(domain)s. Please enter an address you can read."
+msgstr "%(domain)s にはメールが届きません。受信できるアドレスを入力してください。"
+
+#, python-format
+msgid "%(domain)s receives no mail. Did you mean %(address)s?"
+msgstr "%(domain)s はメールを受信できません。%(address)s ではありませんか?"
+
+#, python-format
+msgid "%(domain)s receives no mail. Please check the address."
+msgstr "%(domain)s はメールを受信できません。アドレスを確認してください。"
+
+msgid "That code does not work. Please use the one in the newest mail, or have a new one sent. If you already have an account, sign in."
+msgstr "このコードは使えません。いちばん新しいメールのコードを入力するか、もう一度送ってください。アカウントをお持ちの場合はサインインしてください。"
+
+msgid "A code was just sent. Please look into the newest mail, also in the spam folder."
+msgstr "コードを送ったばかりです。いちばん新しいメールを、迷惑メールのフォルダーも含めて確認してください。"
+
+msgid "Several codes were already sent to this address. Please look for the newest mail, also in the spam folder, or write to us."
+msgstr "このアドレスにはすでに何度かコードを送っています。迷惑メールのフォルダーも含めて新しいメールを探すか、お問い合わせください。"
+
+msgid "I signed up, but the mail with the code does not arrive."
+msgstr "登録しましたが、確認コードのメールが届きません。"
+
+msgid "Enter the code from the mail"
+msgstr "メールのコードを入力してください"
+
+msgid "Our mail server has a problem right now, so the mail with the code may not reach you. Please try again later."
+msgstr "現在、当サイトのメール送信に問題があり、コードのメールが届かないことがあります。しばらくしてからもう一度お試しください。"
+
+msgid "The code goes to"
+msgstr "コードの送り先:"
+
+msgid "Sender:"
+msgstr "差出人:"
+
+#, python-format
+msgid "It can take a minute. The code works for %(minutes)s minutes."
+msgstr "届くまで 1 分ほどかかることがあります。コードは %(minutes)s 分間使えます。"
+
+msgid "Did you mean"
+msgstr "もしかして"
+
+msgid "Yes, change it"
+msgstr "このアドレスに直す"
+
+msgid "No mail?"
+msgstr "メールが届かないとき"
+
+msgid "Please look into the spam folder first."
+msgstr "まず迷惑メールのフォルダーを確認してください。"
+
+msgid "Send again"
+msgstr "もう一度送る"
+
+msgid "Wrong address? Change it"
+msgstr "アドレスが違うときは変更する"
+
+msgid "The right e-mail address"
+msgstr "正しいメールアドレス"
+
+msgid "Send the code there"
+msgstr "このアドレスに送る"
+
+msgid "Still nothing?"
+msgstr "それでも届かないときは"
+
+msgid "Write to us"
+msgstr "お問い合わせください"
+
+msgid "Please enter all 6 digits."
+msgstr "6 桁すべてを入力してください。"
+
+msgid "Checking..."
+msgstr "確認しています..."
+
+msgid "No connection. Please try again."
+msgstr "接続できません。もう一度お試しください。"
+
+msgid "Sending..."
+msgstr "送信しています..."
+
+msgid "With Google you need no code:"
+msgstr "Google でサインインすればコードは要りません:"
+
+msgid "Continue with Google"
+msgstr "Google で続ける"
+
+#, python-format
+msgid "%(code)s is your SciTeX verification code"
+msgstr "SciTeX の確認コード: %(code)s"
+
+msgid "Confirm the code"
+msgstr "コードを確認する"
