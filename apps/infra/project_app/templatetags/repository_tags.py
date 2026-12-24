@@ -19,6 +19,7 @@ def repository_of(context, project) -> dict:
     request = context.get("request")
     return {
         "can_edit": request is not None and project.can_edit(request.user),
+        "can_manage": request is not None and project.can_manage(request.user),
         "history": not remote and project_history.has_history(project.get_local_path()),
         "clone": project_history.clone_addresses(project),
         "zip": None if remote else reverse("project_app:archive_zip", kwargs=address),

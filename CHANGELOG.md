@@ -171,6 +171,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The file list of a project names the last change of folders, of files with a Japanese name and of
+  everything inside a folder. They said "No commit message". A file in no commit is said to be so, the date
+  is in the reader's language, and a project without a history has no empty columns.
+- A name in backticks in a README is shown as it is written: `analyze_sample_out` lost its underscores.
+- A public project offers a visitor no tab that leads to the sign-in page: "Review" is for people with an
+  account, "Settings" for those who manage the project. The marks that say which AI may receive a file are
+  for the people who work in the project; to a visitor they looked like locks.
 - "Bring its files and folders with you" says which files become a paper. Today none does by itself:
   the text is pasted into Writer, which takes over pictures and a .bib file. As soon as the installed
   Writer can import a ZIP, the sentence says that instead.

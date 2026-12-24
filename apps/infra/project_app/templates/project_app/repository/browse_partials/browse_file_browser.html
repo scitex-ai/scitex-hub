@@ -1,14 +1,18 @@
-{% load i18n %}
+{% load i18n repository_tags %}
 {# File Browser - GitHub Style with Git Status #}
 {% if directories or files %}
+    {# Without a history there is nothing to say about commits, so no columns. #}
+    {% repository_of project as repo %}
     <div class="file-browser" data-username="{{ project.owner.username }}" data-slug="{{ project.slug }}">
         <table class="file-browser-table">
             <thead>
                 <tr>
                     <th class="file-browser-header file-browser-status-col" style="width: 24px; padding: 8px 4px;" title="{% trans 'Git Status' %}"></th>
                     <th class="file-browser-header file-browser-name-col">{% trans "Name" context "file" %}</th>
+                    {% if repo.history %}
                     <th class="file-browser-header file-browser-message-col">{% trans "Last commit message" %}</th>
                     <th class="file-browser-header file-browser-time-col">{% trans "Last commit date" %}</th>
+                    {% endif %}
                 </tr>
             </thead>
             <tbody>
@@ -40,6 +44,7 @@
                                 {% endif %}
                             </a>
                         </td>
+                        {% if repo.history %}
                         <td class="file-browser-cell file-browser-message-cell">
                             {% if dir.message %}
                                 <a href="/{{ project.owner.username }}/{{ project.slug }}/commit/{{ dir.hash }}/"
@@ -51,12 +56,13 @@
                                        data-hash="{{ dir.hash }}">{{ dir.hash|slice:":7" }}</a>
                                 {% endif %}
                             {% else %}
-                                <span class="file-browser-no-commit">{% trans "No commit message" %}</span>
+                                <span class="file-browser-no-commit">{% trans "Not committed yet" %}</span>
                             {% endif %}
                         </td>
                         <td class="file-browser-cell file-browser-time-cell">
                             {% if dir.time_ago %}{{ dir.time_ago }}{% endif %}
                         </td>
+                        {% endif %}
                     </tr>
                 {% endfor %}
                 {% for file in files %}
@@ -87,6 +93,7 @@
                                 {% endif %}
                             </a>
                         </td>
+                        {% if repo.history %}
                         <td class="file-browser-cell file-browser-message-cell">
                             {% if file.message %}
                                 <a href="/{{ project.owner.username }}/{{ project.slug }}/commit/{{ file.hash }}/"
@@ -98,12 +105,13 @@
                                        data-hash="{{ file.hash }}">{{ file.hash|slice:":7" }}</a>
                                 {% endif %}
                             {% else %}
-                                <span class="file-browser-no-commit">{% trans "No commit message" %}</span>
+                                <span class="file-browser-no-commit">{% trans "Not committed yet" %}</span>
                             {% endif %}
                         </td>
                         <td class="file-browser-cell file-browser-time-cell">
                             {% if file.time_ago %}{{ file.time_ago }}{% endif %}
                         </td>
+                        {% endif %}
                     </tr>
                 {% endfor %}
             </tbody>

@@ -28,6 +28,7 @@ from ...services.filesystem.permissions import (
     is_vcs_metadata,
     validate_path_in_project,
 )
+from ...services.last_changes import last_changes
 from ..repository.api.permissions import check_project_read_access
 
 logger = logging.getLogger(__name__)
@@ -160,6 +161,12 @@ def project_directory_dynamic(request, username, slug, directory_path):
 
     # Sort: directories first, then files, alphabetically
     contents.sort(key=lambda x: (x["type"] == "file", x["name"].lower()))
+
+    changes = last_changes(
+        project_path, [item["name"] for item in contents], directory_path
+    )
+    for item in contents:
+        item.update(changes.get(item["name"], {}))
 
     # Separate directories and files for template
     directories = [item for item in contents if item["type"] == "directory"]

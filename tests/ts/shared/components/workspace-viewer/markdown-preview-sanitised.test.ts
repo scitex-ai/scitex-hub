@@ -46,4 +46,39 @@ describe("markdown preview", () => {
     // Assert
     expect(html).not.toContain("<script>");
   });
+
+  it.each([
+    ["| `scripts/analyze_sample_out/` | x |\n|---|---|", "scripts/analyze_sample_out/"],
+    ["`a*b*c` and `**d**`", ">a*b*c<"],
+    ["`__init__.py`", ">__init__.py<"],
+    ["`[x](y)`", ">[x](y)<"],
+    ["see analyze_sample_out here", "analyze_sample_out"],
+  ])("shows %s as it is written", (source, shown) => {
+    // Arrange
+    const project = "1";
+    // Act
+    const html = renderMarkdown(source, project);
+    // Assert
+    expect(html).toContain(shown);
+  });
+
+  it("still renders emphasis between words", () => {
+    // Arrange
+    const source = "a _soft_ and __hard__ (_word_)";
+    // Act
+    const html = renderMarkdown(source, "1");
+    // Assert
+    expect(html).toBe(
+      "<p>a <em>soft</em> and <strong>hard</strong> (<em>word</em>)</p>",
+    );
+  });
+
+  it("escapes HTML inside inline code", () => {
+    // Arrange
+    const source = "`<script>alert(1)</script>`";
+    // Act
+    const html = renderMarkdown(source, "1");
+    // Assert
+    expect(html).not.toContain("<script>");
+  });
 });

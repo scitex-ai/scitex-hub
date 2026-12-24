@@ -16353,8 +16353,8 @@ msgstr "最後のコミットメッセージ"
 msgid "Last commit date"
 msgstr "最後のコミット日"
 
-msgid "No commit message"
-msgstr "コミットメッセージなし"
+msgid "Not committed yet"
+msgstr "まだコミットされていません"
 
 msgid "App"
 msgstr "アプリ"

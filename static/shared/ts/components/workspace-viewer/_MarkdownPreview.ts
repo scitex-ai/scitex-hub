@@ -200,6 +200,12 @@ function renderInline(raw: string, projectId: string): string {
   const tags: string[] = [];
   const tag = (html: string): string => `\0${tags.push(html) - 1}\0`;
 
+  // Inline code: `code`. Read first: what is in it is shown as it is, a name
+  // like `analyze_sample_out` as well.
+  text = text.replace(/`([^`]+)`/g, (_, code: string) =>
+    tag(`<code class="md-inline-code">${code}</code>`),
+  );
+
   // Images: ![alt](src) — may render as audio/video player
   text = text.replace(
     /!\[([^\]]*)\]\(([^)\s]+)\)/g,
@@ -238,14 +244,11 @@ function renderInline(raw: string, projectId: string): string {
 
   // Bold: **text** or __text__
   text = text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  text = text.replace(/__(.+?)__/g, "<strong>$1</strong>");
+  text = text.replace(/(^|\W)__(.+?)__(?!\w)/g, "$1<strong>$2</strong>");
 
   // Italic: *text* or _text_
   text = text.replace(/\*(.+?)\*/g, "<em>$1</em>");
-  text = text.replace(/_(.+?)_/g, "<em>$1</em>");
-
-  // Inline code: `code`
-  text = text.replace(/`([^`]+)`/g, '<code class="md-inline-code">$1</code>');
+  text = text.replace(/(^|\W)_(.+?)_(?!\w)/g, "$1<em>$2</em>");
 
   // Strikethrough: ~~text~~
   text = text.replace(/~~(.+?)~~/g, "<del>$1</del>");
