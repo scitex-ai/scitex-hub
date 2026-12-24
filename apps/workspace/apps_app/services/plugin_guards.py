@@ -51,8 +51,6 @@ from __future__ import annotations
 import logging
 import re
 from functools import lru_cache
-from importlib import import_module
-from types import SimpleNamespace
 
 from .plugin_project_picker import (
     ask_for_project,
@@ -225,36 +223,13 @@ def plugin_access_allowed(user, policy: dict) -> bool:
     return getattr(user, "username", "") in operators
 
 
-@lru_cache(maxsize=1)
-def _own_rules() -> tuple:
-    """``(route_prefix, may_open)`` of apps that decide themselves who may enter.
-
-    Such an app refuses in its own views, by ``may_open(request)`` in its
-    ``_authorization`` module, and declares no audience in its manifest.
-    """
-    rules = []
-    for config in _configs():
-        try:
-            module = import_module(f"{config.name}._authorization")
-        except ImportError:
-            continue
-        may_open = getattr(module, "may_open", None)
-        if callable(may_open):
-            rules.append((f"/{_route_of(config).strip('/')}/", may_open))
-    return tuple(rules)
-
-
 def can_open_plugin_mount(user, path: str) -> bool:
     """Tile-level predicate: opening a tile at ``path`` gets past its mount.
 
     Unrestricted paths are unaffected (``True``); restricted ones delegate
     to the SAME predicate the request guard enforces, so a tile a user can
-    see never opens onto a 403. An app that keeps such a rule itself is asked
-    with its own function (:func:`_own_rules`).
+    see never opens onto a 403.
     """
-    for prefix, may_open in _own_rules():
-        if path.startswith(prefix) and not may_open(SimpleNamespace(user=user)):
-            return False
     match = _match_mount(path)
     if match is None:
         return True

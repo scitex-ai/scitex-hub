@@ -73,16 +73,12 @@ class LauncherHomeTest(TestCase):
         """
         # Arrange
         from apps.infra.workspace_app.registry import get_all_modules
-        from apps.workspace.apps_app.services.app_audience import unlisted_app_names
 
         is_staff = self.user.is_staff or self.user.is_superuser
-        refused = unlisted_app_names(self.user)
         expected_names = {
             m.name
             for m in get_all_modules()
-            if m.show_in_launcher
-            and (is_staff or m.visibility != "internal")
-            and m.name not in refused
+            if m.show_in_launcher and (is_staff or m.visibility != "internal")
         }
 
         # Act

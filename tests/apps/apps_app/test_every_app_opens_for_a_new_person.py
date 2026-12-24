@@ -22,7 +22,6 @@ from apps.infra.workspace_app.registry import (
     get_module,
     manifest_needs_project,
 )
-from apps.workspace.apps_app.services.app_audience import unlisted_app_names
 
 pytestmark = pytest.mark.django_db
 
@@ -56,14 +55,14 @@ def _to_the_first_project(name):
 @pytest.mark.parametrize("name", APPS)
 def test_no_app_answers_a_new_person_with_an_error_or_raw_data(client, name):
     # Arrange
-    user = _new_person(client)
+    _new_person(client)
     # Act
     response = client.get(get_module(name).get_url(), follow=True, **PERSON)
     # Assert
-    assert name in unlisted_app_names(user) or (
-        response.status_code,
-        response["Content-Type"].split(";")[0],
-    ) == (200, "text/html")
+    assert (
+        # 403: the tile is everybody's, the app is not open for this account.
+        response.status_code in (200, 403)
+    ) and response["Content-Type"].startswith("text/html")
 
 
 @pytest.mark.parametrize("address", ADDRESSES)

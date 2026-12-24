@@ -30,7 +30,7 @@ from pathlib import Path
 
 import pytest
 from django.contrib.auth.models import User
-from django.test import TestCase, override_settings
+from django.test import TestCase
 
 from apps.infra.workspace_app import registry as registry_mod
 from apps.workspace.apps_app.views import helpers as apps_helpers
@@ -147,8 +147,6 @@ class GuestLauncherVersionResolutionTest(TestCase):
         _CARDS_PIP_VERSION is None,
         "scitex-cards is not installed in this environment",
     )
-    # Cards is listed for its audience only.
-    @override_settings(SCITEX_HUB_PLUGIN_OPERATORS=["visitor-001", "reg-user"])
     def test_guest_launcher_cards_tile_shows_installed_pip_version(self):
         # Arrange — resolve independently from the distribution named by the
         # LEAF manifest (no hub wrapper manifest remains).

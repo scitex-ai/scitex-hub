@@ -101,28 +101,6 @@ def hidden_app_names(user) -> frozenset[str]:
         return frozenset(manifest_restricted_app_names())
 
 
-def unlisted_app_names(user) -> frozenset[str]:
-    """The apps no list may offer ``user``: hidden, or refused by their mount.
-
-    Every list of apps (Home, search, sidebar, dock, store) reads this one, and
-    the mount guard asks the same rule about its policy
-    (``plugin_guards.can_open_plugin_mount``), so no tile opens onto a refusal.
-    A visitor who is not signed in is led to sign-in, not refused.
-    """
-    hidden = hidden_app_names(user)
-    if user is None or not getattr(user, "is_authenticated", False):
-        return hidden
-    from apps.infra.workspace_app.registry import get_all_modules
-
-    from .plugin_guards import can_open_plugin_mount
-
-    return hidden | {
-        module.name
-        for module in get_all_modules()
-        if not can_open_plugin_mount(user, module.get_url())
-    }
-
-
 def can_see_app(user, name: str) -> bool:
     """Whether ``user`` may see and open the app registered as ``name``."""
     return name not in hidden_app_names(user)
@@ -245,7 +223,6 @@ __all__ = [
     "manifest_restricted_app_names",
     "restricted_api_owner",
     "restricted_app_names",
-    "unlisted_app_names",
 ]
 
 # EOF

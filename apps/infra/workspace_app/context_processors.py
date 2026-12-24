@@ -93,9 +93,9 @@ def workspace_context(request):
         ):
             has_panes = True
 
-    from apps.workspace.apps_app.services.app_audience import unlisted_app_names
+    from apps.workspace.apps_app.services.app_audience import hidden_app_names
 
-    hidden = unlisted_app_names(getattr(request, "user", None))
+    hidden = hidden_app_names(getattr(request, "user", None))
     all_modules = [m for m in get_all_modules() if m.name not in hidden]
     modules = _filter_modules_for_user(request, all_modules)
 
