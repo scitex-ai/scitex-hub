@@ -119,6 +119,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The documentation of the hosted MCP server names the address that takes a user's API key
+  (`/api/v1/mcp`, on the deployment the page is read on). It named `/mcp`, which is for operators
+  only and refused every user's key. The Python example runs as written.
+- The notice with a new API key can be read in light mode.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
   process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.
