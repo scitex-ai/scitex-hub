@@ -103,6 +103,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- "New file" in the console with a name that is taken leaves the file that is there as it is and says
+  so. It saved an empty text under that name.
 - The contact and services forms tell people from programs that fill in every form: a field nobody
   sees and a signed note of when the page was opened. No puzzle, and nobody else is asked. What looks
   automated is kept and marked in the admin list, without a mail; the text stays in the form. The mail
