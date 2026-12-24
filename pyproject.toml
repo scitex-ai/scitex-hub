@@ -731,7 +731,8 @@ all = [
     # --cov-report=xml --cov-report=term` and uploads to Codecov — the
     # plugin must be in the install graph, otherwise pytest exits 4 on
     # "unrecognized arguments: --cov".
-    "pytest-cov>=4.1",
+    "coverage[toml]>=7.13.0",  # patch = ["subprocess"] below
+    "pytest-cov>=7.0.0",
     # e2e-mobile.yml passes `--timeout=120` to cap individual Playwright
     # tests — the flag is provided by pytest-timeout, not core pytest.
     # Without this dep pytest exits 4 with "unrecognized arguments:
@@ -757,7 +758,8 @@ dev = [
     "black>=23.0",
     "ruff>=0.1.0",
     "pytest>=7.0,<9.2",
-    "pytest-cov>=4.0",
+    "coverage[toml]>=7.13.0",  # patch = ["subprocess"] below
+    "pytest-cov>=7.0.0",
     # tests/apps/public_app/_smtp_server.py mints a throwaway TLS certificate
     # for its STARTTLS test server (scitex-hub#1235).
     "cryptography>=48.0.1",
@@ -1053,6 +1055,7 @@ log_cli_level = "INFO"
 parallel = true
 source = ["scitex_hub"]
 concurrency = ["multiprocessing", "thread"]
+patch = ["subprocess"]
 omit = [
     "*/tests/*",
     "*/__main__.py",

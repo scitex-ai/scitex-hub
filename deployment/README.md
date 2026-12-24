@@ -32,7 +32,7 @@ deployment/
 |---------|-------------|
 | `make ENV=<env> start` | Start environment |
 | `make ENV=<env> stop` | Stop environment |
-| `make ENV=<env> rebuild` | Stop, rebuild images, start |
+| `make ENV=<env> rebuild` | Rebuild the images and start them. **Cancels ALL SLURM jobs; this cannot be undone** |
 | `make ENV=<env> build` | Build images only (no restart) |
 | `make ENV=<env> logs` | View logs |
 | `make ENV=<env> shell` | Django shell |
@@ -49,6 +49,10 @@ make ENV=prod build
 # 2. Quick swap: stop old, start new (minimal downtime)
 make ENV=prod stop && make ENV=prod start
 ```
+
+For a production release follow the [deployment runbook](../src/scitex_hub/_skills/scitex-hub/12_deployment-production.md):
+it swaps only the containers that changed, and running jobs go on. `rebuild` cancels
+them (step 3 of `scripts/deploy/rebuild.sh`).
 
 ## Config
 

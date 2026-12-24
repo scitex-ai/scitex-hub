@@ -11,13 +11,16 @@ Provides:
 - Test user credentials
 - Database fixtures
 - Common utilities
+
+Coverage of child Python processes is set in pyproject.toml (coverage's own
+``patch = ["subprocess"]``). Nothing here writes into site-packages or changes
+the COVERAGE_* variables.
 """
 
 import os
 import signal
 import subprocess
 import sys
-import sysconfig
 import time
 from pathlib import Path
 
@@ -31,42 +34,6 @@ sys.path.insert(0, str(PROJECT_ROOT))
 # editable .pth points at the primary clone) — a worktree must test its
 # own source, not another checkout's.
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
-
-# ---------------------------------------------------------------------------
-# Module-import-time coverage wiring (parallel + subprocess support).
-#
-# `os.environ.setdefault` would be a no-op here because pytest-cov has
-# already set COVERAGE_FILE to a tmp dir by the time conftest is loaded.
-# Force-set so child Python interpreters (subprocess.run, jupyter
-# nbconvert --execute, …) record into the canonical repo-root shards.
-# See scitex-dev/_skills/general/05_development_06_subprocess-coverage.md.
-# ---------------------------------------------------------------------------
-os.environ["COVERAGE_PROCESS_START"] = str(PROJECT_ROOT / "pyproject.toml")
-os.environ["COVERAGE_FILE"] = str(PROJECT_ROOT / ".coverage")
-
-
-def _ensure_subprocess_coverage_shim() -> None:
-    """Drop an idempotent ``.pth`` file in site-packages that auto-starts
-    coverage in every child Python interpreter via
-    ``coverage.process_startup()``.
-    """
-    purelib = Path(sysconfig.get_paths()["purelib"])
-    pth = purelib / "_scitex_hub_subprocess_coverage.pth"
-    shim = (
-        "import os, coverage\n"
-        "if os.environ.get('COVERAGE_PROCESS_START'):\n"
-        "    coverage.process_startup()\n"
-    )
-    try:
-        if not pth.exists() or pth.read_text() != shim:
-            pth.write_text(shim)
-    except OSError:
-        # site-packages may be read-only (e.g. system Python); silently
-        # skip — local dev venvs are writable and that's where it matters.
-        pass
-
-
-_ensure_subprocess_coverage_shim()
 
 # Ensure log directory exists. Mirrors config.settings.settings_shared:
 # LOG_DIR defaults to GITIGNORED/logs/ so PS-102 (no top-level forbidden
