@@ -32,6 +32,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import logging
 import re
 from functools import partial
 from urllib.parse import quote
@@ -40,8 +41,16 @@ from django.conf import settings
 from django.http import QueryDict
 
 from . import grade_gate
-from .actions import ActionContext, ActionResult, AssistantAction, is_safe_open_url
+from .actions import (
+    ActionContext,
+    ActionResult,
+    AssistantAction,
+    is_safe_open_url,
+    stopped_midway,
+)
 from .step_progress import REQUEST_ATTRIBUTE
+
+logger = logging.getLogger(__name__)
 
 #: Verbs that delete or overwrite data: the user confirms before they run.
 DEFAULT_CONFIRM_VERBS = frozenset(
@@ -461,7 +470,11 @@ def run_operation(op, view, ctx: ActionContext, arguments: dict) -> ActionResult
     body = body if isinstance(body, dict) else {}
     status = response.status_code
     if status >= 400:
-        error = body.get("detail") or body.get("title") or "The operation failed."
+        error = body.get("detail")
+        if not error and status >= 500:
+            logger.error("operation %s answered %s, no reason", op.operation_id, status)
+            error = stopped_midway(f"{status}, the app gave no reason")
+        error = error or body.get("title") or "The operation failed."
         return ActionResult({"ok": False, "status": status, "error": str(error)})
     data = body.get("data", body.get("job", body))
     return ActionResult(

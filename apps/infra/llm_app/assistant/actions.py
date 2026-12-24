@@ -346,6 +346,15 @@ def actions_for(ctx: ActionContext) -> list[AssistantAction]:
     return toolset_for(ctx)[0]
 
 
+def stopped_midway(what: str) -> str:
+    """What the model reads when a step broke off with an error of our own."""
+    return (
+        f"This step stopped with an internal error ({what}). Part of it may have "
+        "been done already. Tell the user that it failed and why, as far as this "
+        "says, and look at what is there before you try it again."
+    )
+
+
 def run_action(
     action: AssistantAction, ctx: ActionContext, arguments: object
 ) -> ActionResult:
@@ -356,9 +365,12 @@ def run_action(
         return ActionResult({"ok": False, "error": "No project is selected."})
     try:
         return action.run(ctx, arguments)
-    except Exception:  # noqa: BLE001 - the model gets a neutral line, the log the rest
+    except Exception as exc:  # noqa: BLE001 - the model gets the kind, the log the rest
         logger.exception("assistant action %s failed", action.name)
-        return ActionResult({"ok": False, "error": "The action failed."})
+        # The kind only: a message can quote a path, an address or a key.
+        return ActionResult(
+            {"ok": False, "error": stopped_midway(type(exc).__name__)}
+        )
 
 
 def call_view(
