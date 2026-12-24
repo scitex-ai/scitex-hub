@@ -27,6 +27,7 @@ from config._env import (
     require_env_with_legacy_alias as _require_env_alias,
 )
 
+from ._known_passwords import is_known
 from ._logging_merge import merge_logging
 from .settings_shared import *
 
@@ -61,7 +62,7 @@ def _require_production_credential(name):
     """Require a chosen value without ever including that value in errors."""
     value = _require_env_alias(name)
     placeholders = {item.casefold() for item in _PRODUCTION_CREDENTIAL_PLACEHOLDERS}
-    if value.strip().casefold() in placeholders:
+    if value.strip().casefold() in placeholders or is_known(value):
         raise ImproperlyConfigured(f"{name} contains a shipped placeholder")
     return value
 
@@ -160,9 +161,13 @@ _DB_PASSWORD_PLACEHOLDERS = _PRODUCTION_CREDENTIAL_PLACEHOLDERS
 
 DB_PASSWORD = _getenv_alias("SCITEX_HUB_DB_PASSWORD")
 
-if DB_PASSWORD and DB_PASSWORD.strip().casefold() not in {
-    item.casefold() for item in _DB_PASSWORD_PLACEHOLDERS
-}:
+_DB_PASSWORD_IS_CHOSEN = (
+    DB_PASSWORD
+    and not is_known(DB_PASSWORD)
+    and DB_PASSWORD.strip().casefold()
+    not in {item.casefold() for item in _DB_PASSWORD_PLACEHOLDERS}
+)
+if _DB_PASSWORD_IS_CHOSEN:
     # Remote PostgreSQL via PgBouncer (for production deployment)
     DATABASES = {
         "default": {
@@ -209,9 +214,12 @@ else:
     # password. Startup is the only place this can be reported honestly, so
     # it is reported here.
     POSTGRES_PASSWORD = _getenv_alias("SCITEX_HUB_POSTGRES_PASSWORD")
-    if not POSTGRES_PASSWORD or POSTGRES_PASSWORD.strip().casefold() in {
-        item.casefold() for item in _DB_PASSWORD_PLACEHOLDERS
-    }:
+    if (
+        not POSTGRES_PASSWORD
+        or is_known(POSTGRES_PASSWORD)
+        or POSTGRES_PASSWORD.strip().casefold()
+        in {item.casefold() for item in _DB_PASSWORD_PLACEHOLDERS}
+    ):
         raise ImproperlyConfigured(
             "The production database password is not configured, so there is "
             "no database to connect to.\n"
@@ -223,8 +231,8 @@ else:
             "  SCITEX_HUB_DB_PASSWORD        -- with SCITEX_HUB_DB_NAME and "
             "SCITEX_HUB_DB_USER\n"
             "\n"
-            "Both are currently unset or still hold one of the shipped "
-            f"placeholders {sorted(_DB_PASSWORD_PLACEHOLDERS)!r}, which are "
+            "Both are currently unset, or hold a default password or one of the shipped "
+            f"placeholders {sorted(_DB_PASSWORD_PLACEHOLDERS)!r}. These are "
             "rejected exactly as if unset -- a placeholder that authenticates "
             "is a credential nobody chose.\n"
             "\n"

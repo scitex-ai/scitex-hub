@@ -1,7 +1,7 @@
 """No Compose file brings a database password of its own.
 
-A password in a public file is everybody's password. A missing one must stop
-the start and say what to set.
+Every instance chooses its own. A missing one must stop the start and say what
+to set.
 """
 
 import re
