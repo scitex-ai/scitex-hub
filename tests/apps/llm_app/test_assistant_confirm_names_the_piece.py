@@ -1,5 +1,7 @@
 """The card that asks before something becomes visible names what it is."""
 
+import dataclasses
+
 import pytest
 
 from apps.infra.llm_app.assistant.actions import ActionResult, AssistantAction
@@ -66,3 +68,21 @@ def test_without_a_named_piece_the_question_stays_one_line(action, arguments):
     question = confirm_texts(action, label, "en", arguments)["question"]
     # Assert
     assert len(question.splitlines()) == 1
+
+
+def test_a_call_that_exposes_by_its_arguments_says_so():
+    # Arrange
+    action = dataclasses.replace(
+        _action(verb="create", exposing=False, required=("title",)),
+        destructive=False,
+        exposes_with=lambda given: given.get("visibility") == "public",
+    )
+    # Act
+    question = confirm_texts(
+        action, "New project", "en", {"title": "Lab", "visibility": "public"}
+    )["question"]
+    # Assert
+    assert question.splitlines() == [
+        "“New project” makes the result visible to others. Run it?",
+        "Lab",
+    ]

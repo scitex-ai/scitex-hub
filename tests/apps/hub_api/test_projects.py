@@ -189,10 +189,9 @@ class HubProjectsTest(TestCase):
     def test_the_owner_updates_description_and_visibility(self):
         # Arrange
         body = {"description": "new", "visibility": "public"}
-        # Act
-        data = self._send("patch", f"{API}/prj-owner~eeg", body, self.writer).json()[
-            "data"
-        ]
+        _r, full = APIKey.create_key(self.owner, "full", scopes=["*"])
+        # Act: who can see it is changed only with full rights (_full_rights).
+        data = self._send("patch", f"{API}/prj-owner~eeg", body, full).json()["data"]
         # Assert
         assert (data["description"], data["visibility"]) == ("new", "public")
 
