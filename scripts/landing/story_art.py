@@ -19,7 +19,15 @@ import sys
 from pathlib import Path
 
 from story_labyrinth import Labyrinth, _n, _p, best_seed
-from story_layouts import PHONE, WIDE, Layout
+from story_layouts import PHONE, WHY_PHONE, WHY_WIDE, WIDE, Layout
+from story_opening import (
+    OPENING_PHONE,
+    OPENING_WIDE,
+    REASON_PHONE,
+    REASON_WIDE,
+    Board,
+    draw_board,
+)
 
 OUT = (
     Path(__file__).resolve().parents[2]
@@ -36,6 +44,18 @@ def _soft(points) -> str:
         middle = ((here[0] + there[0]) / 2, (here[1] + there[1]) / 2)
         d.append(f"Q{_p(here)} {_p(middle)}")
     return "".join(d) + f"L{_p(points[-1])}"
+
+
+DRAWINGS = (
+    WIDE,
+    PHONE,
+    WHY_WIDE,
+    WHY_PHONE,
+    OPENING_WIDE,
+    OPENING_PHONE,
+    REASON_WIDE,
+    REASON_PHONE,
+)
 
 
 class Art:
@@ -65,8 +85,8 @@ class Art:
             f'<path pathLength="1" d="M{part}"/>' for part in d.split("M") if part
         )
         self.defs.append(
-            f'<mask id="{mask}" class="s-mask" maskUnits="userSpaceOnUse" x="-50" y="0"'
-            f' width="{self.lay.width + 100}" height="{self.lay.height}"'
+            f'<mask id="{mask}" class="s-mask" maskUnits="userSpaceOnUse" x="-50" y="-10"'
+            f' width="{self.lay.width + 100}" height="{getattr(self.lay, "reach", self.lay.height)}"'
             f' stroke-width="{_n(self.lay.thread * 2 + 4)}">{steps}</mask>'
         )
         self.add(f'<g mask="url(#{mask})" data-story-thread="{name}">{body}</g>')
@@ -85,9 +105,9 @@ class Art:
             ' d="M0-12a6 6 0 0 1 0 12a6 6 0 0 1 0-12zM-10 12v-2a7 7 0 0 1 7-7h6a7 7 0 0 1 7 7v2z"/>'
         )
 
-    def ball(self):
-        x, y, r = self.lay.ball
-        clip = f"story-{self.lay.name}-ball"
+    def ball(self, place, name="ball"):
+        x, y, r = place
+        clip = f"story-{self.lay.name}-{name}"
         self.defs.append(f'<clipPath id="{clip}"><circle cx="244" cy="246" r="146"/></clipPath>')
         self.add(
             f'<g class="s-ball" transform="translate({_p((x, y))}) scale({r / 148:.4f}) translate(-244 -246)">'
@@ -107,15 +127,15 @@ def _labyrinth(art: Art):
     gate = points[-1]
     start = [(x + r * 0.6, y - r * 0.55), (gate[0] - lay.knee[0], gate[1] + lay.knee[1])]
     art.thread(_soft([*start, *reversed(points)]), "laid")
-    art.ball()
+    art.ball(lay.ball)
     dead = list(maze.dead_ends())
     step = math.ceil(len(dead) / 7)
     for place in dead[1::step]:
-        art.robot(*place, 28 if lay.name == "wide" else 16)
+        art.robot(*place, 28 if lay.wide else 16)
 
 
 def _forward_and_back(art: Art):
-    lay, wide = art.lay, art.lay.name == "wide"
+    lay, wide = art.lay, art.lay.wide
     head = 15 if wide else 8
     for x0, x1, y in lay.arrows:
         s = 1 if x1 > x0 else -1
@@ -151,7 +171,7 @@ def _forward_and_back(art: Art):
 
 
 def _cloth(art: Art):
-    lay, wide = art.lay, art.lay.name == "wide"
+    lay, wide = art.lay, art.lay.wide
     left, right, top = lay.cloth
     columns = int((right - left) // lay.pitch)
     xs = [left + i * (right - left) / columns for i in range(columns + 1)]
@@ -228,7 +248,7 @@ def _cloth(art: Art):
 
 
 def _next_questions(art: Art, last: float):
-    lay, wide = art.lay, art.lay.name == "wide"
+    lay, wide = art.lay, art.lay.wide
     x0, y0, columns, rows, w, h, gap = lay.sheets
     line = 2.5 if wide else 1.5
     paper, words, ticks = [], [], []
@@ -288,16 +308,34 @@ def _next_questions(art: Art, last: float):
         )
 
 
-def draw(layout: Layout) -> str:
+def _ball_again(art: Art, last: float):
+    """The thread goes down beside the last sections and lies there as a ball."""
+    lay, side = art.lay, 1374 if art.lay.wide else 382
+    x, y, r = lay.end_ball
+    bend = 70 if lay.wide else 26
+    d = f"M{lay.cloth[1]} {_n(last)}C{side} {_n(last)} {side} {_n(last + bend / 2)} {side} {_n(last + bend)}"
+    level = y - r - (46 if lay.wide else 16)
+    d += (
+        f"V{_n(level - bend)}Q{side} {_n(level)} {side - bend} {_n(level)}"
+        f"H{_n(min(x + r + bend, side - bend))}Q{_n(x + r * 0.2)} {_n(level)} {_n(x + r * 0.2)} {_n(y - r * 0.9)}"
+    )
+    art.thread(d, "out")
+    art.ball(lay.end_ball, "last-ball")
+
+
+def draw(layout) -> str:
     art = Art(layout)
-    _forward_and_back(art)
-    _labyrinth(art)
-    last = _cloth(art)
-    _next_questions(art, last)
+    if isinstance(layout, Board):
+        draw_board(art)
+    else:
+        _forward_and_back(art)
+        _labyrinth(art)
+        last = _cloth(art)
+        (_ball_again if layout.end_ball else _next_questions)(art, last)
     body = re.sub(r"(?<=[ ,MLHVCSQAlhvcsqa-])0\.(?=\d)", ".", "".join(art.parts))
     return (
         "{# Drawn by scripts/landing/story_art.py: change that, not this. #}\n"
-        f'<svg class="story__art story__art--{layout.name}" viewBox="0 0 {layout.width} {layout.height}"'
+        f'<svg class="story__art story__art--{"wide" if layout.wide else "phone"}" viewBox="0 0 {layout.width} {layout.height}"'
         ' aria-hidden="true" focusable="false">'
         f"<defs>{''.join(art.defs)}</defs>{body}</svg>\n"
     )
@@ -312,8 +350,8 @@ def main() -> int:
         print(best_seed(WIDE, 38), best_seed(PHONE, 30))
         return 0
     stale = 0
-    for layout in (WIDE, PHONE):
-        target, markup = OUT / f"art_{layout.name}.html", draw(layout)
+    for layout in DRAWINGS:
+        target, markup = OUT / f"art_{layout.name.replace('-', '_')}.html", draw(layout)
         if options.check:
             stale += not target.exists() or target.read_text("utf-8") != markup
         else:

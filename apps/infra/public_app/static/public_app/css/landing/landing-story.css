@@ -15,11 +15,11 @@
   --story-paper: #fff;
   --story-ink: #1a2a40;
   --shift: 40;
+  --bar: 0px; /* a touch screen draws its scroll bar over the page */
   /* The whole width of the window, whatever frame the page has. */
   width: 100vw;
   margin-left: calc(50% - 50vw);
   overflow: hidden;
-  container-type: inline-size;
   scroll-margin-top: calc(160px + env(safe-area-inset-top, 0px));
   background: var(--story-page);
   color: var(--text-primary);
@@ -37,7 +37,7 @@
 
 /* The labyrinth and the word Clew fit the first screen of a laptop. */
 .story__stage {
-  --u: calc(min(100vw - 16px, 1500px, max(84vw, 164vh - 207px)) / 1400);
+  --u: calc(min(100vw - var(--bar), 1500px, max(84vw, 164vh - 207px)) / 1400);
   position: relative;
   width: calc(1400 * var(--u));
   height: calc((3895 - var(--shift)) * var(--u));
@@ -57,10 +57,6 @@
 }
 
 .story__art--phone { display: none; }
-
-@supports (width: 1cqw) {
-  .story__stage { --u: calc(min(100cqw, 1500px, max(84cqw, 164vh - 207px)) / 1400); }
-}
 
 .story :where(h1, h2, h3, p, ul, ol, li) {
   margin: 0;
@@ -181,11 +177,13 @@
 }
 .story .story__ring { color: var(--story-ink); line-height: 1; }
 .story__ring small { font: 700 max(12px, 14 * var(--u))/1.2 var(--font-sans, sans-serif); }
+.story__ring .story__unit { font: 700 max(12px, 17 * var(--u))/1 Georgia, serif; }
 .story__tries { --x: 680; --y: 453; --w: 140; --f: 14; color: var(--text-secondary); transform: translate(-50%, -50%); }
 .story__tries, .story__note { white-space: nowrap; }
 .story__tries { width: auto; padding: 0 .4em; background: var(--story-page); }
 .story__note { --f: 14; color: var(--text-secondary); }
-.story__note--first { --x: 1000; --y: 868; --w: 330; text-align: right; }
+.story__note--first { --x: 930; --y: 868; --w: 400; text-align: right; }
+.story__note--first i { margin-right: .4em; color: var(--story-good); }
 
 /* --- 2 forward and back --------------------------------------------------------- */
 .story__five { --x: 70; --w: 1260; --f: 78; }
@@ -214,7 +212,8 @@
 .story__card--plot { --x: 1090; --y: 955; --w: 240; --h: 166; --f: 21; }
 .story__card--paper { --x: 910; --y: 1273; --w: 420; --h: 110; --f: 22; border-radius: 3px; background: var(--story-paper); box-shadow: 0 12px 40px rgb(0 0 0 / 25%); }
 .story .story__card--paper { color: var(--story-ink); }
-.story__card--paper p { font-family: Georgia, serif; white-space: nowrap; }
+.story__card--paper p { white-space: nowrap; }
+.story__card--paper p:lang(en) { font-family: Georgia, serif; }
 .story__card--paper b { font-size: 1.35em; border-bottom: 3px solid var(--story-thread); }
 .story .story__card h3 {
   display: flex;
@@ -229,14 +228,17 @@
 .story__card h3 i { color: var(--story-gold); }
 .story__card--paper h3 i { color: #8a5a00; }
 .story__card svg { display: block; width: 100%; fill: none; }
-.story__card polyline { stroke: var(--story-warp); stroke-width: 3; }
-.story__card circle { fill: var(--text-secondary); }
-.story__card circle.story__source { fill: var(--story-thread); }
+.story__dots { fill: var(--text-secondary); stroke: var(--text-primary); stroke-width: 3; }
+.story__dots circle { stroke: none; opacity: .75; }
+.story__dots--b { fill: var(--story-thread); }
 .story__same { margin-left: auto; color: var(--story-good); font-size: max(11px, 15 * var(--u)); }
 .story .story__card .story__same i { margin-right: .3em; color: inherit; }
-.story__cells { display: flex; font-variant-numeric: tabular-nums; }
-.story .story__cells li { flex: 1; padding: .42em 0; border: solid var(--border-default); border-width: 1px 0 1px 1px; text-align: center; }
-.story .story__cells .story__source { border: calc(4 * var(--u)) solid var(--story-thread); font-weight: 700; padding: calc(.42em - 3 * var(--u)) 0; }
+.story__group { display: flex; gap: .9em; align-items: baseline; font-variant-numeric: tabular-nums; }
+.story .story__group { line-height: 1.5; }
+.story__group small { margin-left: auto; color: var(--text-secondary); font-size: max(12px, .85em); white-space: nowrap; }
+.story__sum { font-size: .8em; white-space: nowrap; }
+.story__sum span { margin-left: .3em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.story__card b { white-space: nowrap; }
 .story__limit { --x: 70; --y: 1311; --w: 560; --f: 18; color: var(--text-secondary); }
 .story__limit b { color: var(--text-primary); }
 
@@ -292,12 +294,9 @@
 /* --- phones and upright tablets ---------------------------------------------------------- */
 @media (max-width: 1023px) {
   .story { --shift: 44; }
-  .story__stage { --u: calc(min(100vw, 560px) / 390); width: calc(390 * var(--u)); height: calc((3580 - var(--shift)) * var(--u)); }
+  .story__stage { --u: calc(min(100vw - var(--bar), 560px) / 390); width: calc(390 * var(--u)); height: calc((3580 - var(--shift)) * var(--u)); }
   .story__art--wide { display: none; }
   .story__art--phone { display: block; }
-  @supports (width: 1cqw) {
-    .story__stage { --u: calc(min(100cqw, 560px) / 390); }
-  }
 
   .story__head { --x: 20; --y: 56; --w: 362; }
   .story .story__head h1 { max-width: none; font-size: calc(25 * var(--u)); line-height: 1.25; letter-spacing: -.05em; }
@@ -318,7 +317,7 @@
   .story__ring small:lang(en) { font-size: calc(11.5 * var(--u)); }
   .story__tries { --x: 239; --y: 279; --f: 13; }
   .story__note { --f: 13; }
-  .story__note--first { --x: 120; --y: 572; --w: 250; }
+  .story__note--first { --x: 116; --y: 566; --w: 256; white-space: normal; }
 
   .story__five { --x: 20; --w: 350; --f: 35; }
   .story__five--forward { --y: 890; }
@@ -327,14 +326,17 @@
   .story__five small:lang(en) { font-size: calc(16 * var(--u)); }
   .story__card { padding: calc(9 * var(--u)) calc(13 * var(--u)); }
   .story__card--data { --x: 20; --y: 1000; --w: 286; --h: 82; --f: 15; }
-  .story__card--calc { --x: 20; --y: 1160; --w: 178; --h: 74; --f: 16; padding-inline: calc(12 * var(--u)); }
+  .story__card--calc { --x: 20; --y: 1160; --w: 178; --h: 74; --f: 16; padding: calc(6 * var(--u)) calc(12 * var(--u)); }
   .story__card--plot { --x: 216; --y: 1140; --w: 154; --h: 108; --f: 15; }
   .story__card--paper { --x: 20; --y: 1320; --w: 350; --h: 74; --f: 17; }
   .story .story__card h3 { margin-bottom: calc(5 * var(--u)); font-size: calc(15 * var(--u)); }
   .story__same { font-size: max(12px, 12 * var(--u)); }
   .story .story__card--calc h3 { gap: .3em; }
-  .story .story__cells li { padding: .3em 0; }
-  .story .story__cells .story__source { border-width: calc(3 * var(--u)); padding: calc(.3em - 2 * var(--u)) 0; }
+  .story__group { gap: .6em; font-size: .87em; }
+  .story .story__group { line-height: 1.4; }
+  .story__card--calc h3 { margin-bottom: 0; }
+  .story__sum span { display: block; margin: 0; }
+  .story .story__sum { line-height: 1.2; }
   .story__limit { --x: 20; --y: 1564; --w: 350; --f: 14; }
 
   .story__words { --x: 20; --w: 350; --f: 16; }
@@ -365,6 +367,11 @@
   .story__foot a:last-child { margin: 0; }
   .story__note--last { --x: 20; --y: 3540; --w: 350; text-align: left; }
   .story__note--last:lang(en) { --f: 12.5; white-space: normal; }
+}
+
+/* A scroll bar beside the page takes its room from the window's width. */
+@media (hover: hover) and (pointer: fine) {
+  .story { --bar: 16px; }
 }
 
 /* Only this file, so only with the story: on a phone the links to the sections
