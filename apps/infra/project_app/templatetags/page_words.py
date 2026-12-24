@@ -25,6 +25,8 @@ FILE_MENU = (
     gettext_noop("Download"),
     gettext_noop("Create Symlink"),
     gettext_noop("Extract Bundle"),
+    gettext_noop("Add files"),
+    gettext_noop("Add a folder"),
     gettext_noop("New File"),
     gettext_noop("New Folder"),
     gettext_noop("Undo"),

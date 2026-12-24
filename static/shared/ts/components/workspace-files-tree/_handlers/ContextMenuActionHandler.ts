@@ -18,6 +18,7 @@ import type { GitActions } from "./GitActions";
 import { isWriteAction } from "../_ReadOnly";
 import { levelName } from "../../../utils/grade-levels";
 import { callGrade, gradeOfAction } from "../_FileGrade";
+import { FileUpload } from "./FileUpload";
 
 export interface ContextMenuActionCallbacks {
   isItemDirectory: (path: string) => boolean;
@@ -131,6 +132,21 @@ export class ContextMenuActionHandler {
       case "duplicate":
         await this.handleDuplicate(path);
         break;
+
+      case "add-files":
+      case "add-folder": {
+        const uploader = new FileUpload(
+          this.config,
+          this.callbacks.getCsrfToken,
+          this.callbacks.refresh,
+          this.callbacks.showMessage,
+        );
+        const into = this.callbacks.isItemDirectory(path)
+          ? path
+          : this.getParentPath(path);
+        await uploader.addFiles(into, action === "add-folder");
+        break;
+      }
 
       case "new-file": {
         const fileDir = this.callbacks.isItemDirectory(path)
