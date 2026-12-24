@@ -141,7 +141,10 @@ class AppAudienceMiddleware:
             if name is not None and not can_see_app(
                 getattr(request, "user", None), name
             ):
-                raise Http404
+                from .look_only import may_look
+
+                if may_look(request, name) is None:
+                    raise Http404
         return self.get_response(request)
 
 
