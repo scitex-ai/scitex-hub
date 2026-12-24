@@ -133,7 +133,7 @@ def stopped_since(job_id, since) -> str:
     why = {
         reasons.IDLE: _("it had been idle"),
         reasons.USER: _("it was stopped on the Workspace page"),
-        reasons.SPEND_CAP: _("the monthly spend cap was reached"),
+        reasons.SPEND_CAP: _("the computing time for this month was used up"),
         reasons.RESTRICTED: _("the account is restricted"),
         reasons.EXPIRED: _("its time limit was reached"),
     }.get(row.stop_reason, _("its job ended"))
