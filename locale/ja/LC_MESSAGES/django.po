@@ -7103,6 +7103,10 @@ msgstr "米国"
 msgid "France"
 msgstr "フランス"
 
+#, python-format
+msgid "Your question is sent to %(where)s."
+msgstr "質問は %(where)s に送られます。"
+
 msgid "Ask the AI"
 msgstr "AI に聞いてみる"
 

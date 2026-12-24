@@ -17,7 +17,7 @@ def visitor_question(request) -> dict | None:
         return None
     from apps.infra.llm_app.funded_chat import visitor
     from apps.infra.llm_app.funded_chat.service import FundedChatDenied
-    from apps.infra.llm_app.views.chat_destination import free_messages_note
+    from apps.infra.llm_app.views.chat_destination import visitor_question_note
 
     service = visitor.service_for(get_client_ip(request))
     if service is None:
@@ -42,5 +42,5 @@ def visitor_question(request) -> dict | None:
         "problem": problem,
         "left": service.left(),
         "max_chars": visitor.MAX_QUESTION_CHARS,
-        "note": free_messages_note(service.config.provider),
+        "note": visitor_question_note(service.config.provider),
     }

@@ -217,3 +217,15 @@ def test_an_answer_is_text_and_never_markup():
     html = _page(left=1, answer=answer, question=answer)
     # Assert
     assert "<script>" not in html
+
+
+@pytest.mark.django_db
+def test_the_box_says_to_whom_the_question_goes():
+    # Arrange
+    request = RequestFactory().get("/demo/")
+    request.user = AnonymousUser()
+    # Act
+    with translation.override("ja"):
+        box = visitor_question(request)
+    # Assert
+    assert box["note"] == "質問は Groq (米国) に送られます。"
