@@ -74,10 +74,10 @@ jobs:
           || fromJSON('["scitex-docker"]') }}
     container:
       image: >-
-        ${{ ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+        ${{ !((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
              || github.event_name == 'pull_request' && github.base_ref == 'develop'
                 && contains(vars.CI_CHECKS_RUNS_ON || 'ubuntu-latest', 'ubuntu-latest'))
-            && '' || 'buildpack-deps:noble' }}
+            && 'buildpack-deps:noble' || '' }}
       # uid 1000 = the runner user on both hosts (and `ubuntu` in the image), so
       # workspace files stay removable by the runner and root-bypass of file
       # permissions cannot mask a test.
@@ -407,8 +407,8 @@ jobs:
           || fromJSON('["scitex-docker"]') }}
     container:
       image: >-
-        ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
-            && '' || 'buildpack-deps:noble' }}
+        ${{ !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+            && 'buildpack-deps:noble' || '' }}
       options: --user 1000:1000 --cpus 4 --memory 8g --memory-swap 8g
     defaults:
       run:

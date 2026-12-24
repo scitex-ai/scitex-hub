@@ -394,3 +394,13 @@ def test_the_suite_leaves_its_container_only_for_githubs_machines():
     assert (
         f"contains({CHECKS_VARIABLE} || 'ubuntu-latest', 'ubuntu-latest')" in condition
     )
+
+
+def test_no_condition_chooses_an_empty_text():
+    """An empty text counts as false, so ``x && '' || y`` is always y."""
+    # Arrange
+    texts = {path.name: path.read_text() for path in WORKFLOWS.glob("*.y*ml")}
+    # Act
+    wrong = [name for name, text in texts.items() if "&& '' ||" in text]
+    # Assert
+    assert wrong == []
