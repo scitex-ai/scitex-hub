@@ -341,15 +341,6 @@ html.stx-agent-sheet-tall .site-dock:not(.site-dock--floating) {
   html.stx-site-dock-docked .site-agent-launcher {
     bottom: var(--site-dock-scroll-clearance);
   }
-
-  /* Room for the pill and the launcher below the last line of a page that
-     scrolls, so its end can be read. Only what ends such a page gets it: a
-     full-height app has no end to scroll to and would lose the space. */
-  html.stx-site-dock .site-footer,
-  html.stx-site-dock .browse-container,
-  html.stx-site-dock .settings-container {
-    padding-bottom: calc(var(--site-dock-pill-clearance) + 8px);
-  }
 }
 
 .site-agent-launcher:hover,

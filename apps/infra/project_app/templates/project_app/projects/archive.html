@@ -1,0 +1,25 @@
+{% extends "global_base.html" %}
+{% load static i18n %}
+{% block title %}{% trans "Download ZIP" %} - {{ project.name }}{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'shared/css/components/first-login-welcome.css' %}?v={{ build_id }}" />
+{% endblock %}
+{% block content %}
+    <section class="first-login" aria-labelledby="archive-title">
+        <div class="first-login-panel">
+            <p class="first-login-eyebrow">{{ project.owner.username }}/{{ project.slug }}</p>
+            <h1 class="first-login-title" id="archive-title">{% trans "Download ZIP" %}</h1>
+            <p class="first-login-lead" data-archive-says>{{ sentence }}</p>
+            <div class="first-login-actions">
+                {% if start %}
+                    <a class="first-login-action first-login-action--primary" href="{{ start }}" data-archive-start>
+                        <span><i class="fas fa-download" aria-hidden="true"></i> {% trans "Start the download" %}</span>
+                    </a>
+                {% endif %}
+                <a class="first-login-action" href="/{{ project.owner.username }}/{{ project.slug }}/">
+                    <span>{% trans "Back to the project" %}</span>
+                </a>
+            </div>
+        </div>
+    </section>
+{% endblock %}

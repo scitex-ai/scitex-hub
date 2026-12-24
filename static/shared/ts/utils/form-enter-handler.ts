@@ -1,7 +1,7 @@
 /**
  * Global: Route Enter to action buttons while preserving explicit HTML methods.
  *
- * 1. Guard legacy implicit-method forms; explicit GET/POST retain native behavior.
+ * 1. Guard legacy implicit-method forms; explicit GET/POST/DIALOG retain native behavior.
  * 2. Enter key in any input → find & click the nearest action button with visual feedback;
  *    an input without such a button keeps its own Enter.
  *
@@ -15,7 +15,8 @@ document.addEventListener(
     const form = e.target as HTMLFormElement;
     if (form.tagName !== "FORM") return;
     const method = (form.getAttribute("method") || "").toLowerCase();
-    if (method === "post" || method === "get") return;
+    // "dialog" closes the <dialog> the form is in: a question's buttons.
+    if (["post", "get", "dialog"].includes(method)) return;
     e.preventDefault();
   },
   true,

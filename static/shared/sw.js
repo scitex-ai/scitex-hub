@@ -68,6 +68,9 @@ self.addEventListener("activate", (event) => {
 /** A file named by its checksum: "app.46028dcc9354.svg", "/static/vite/main-C1Y-ErZ3.js". */
 const NAMED_BY_CONTENT = /\.[0-9a-f]{12}\.[a-z0-9.]+$|^\/static\/vite\/.*-[\w-]{8}\.[a-z0-9]+$/;
 
+/** A project as one ZIP: "/ada/leaf-study/archive.zip". */
+const DOWNLOAD = /^\/[^/]+\/[^/]+\/archive\.zip$/;
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
@@ -75,6 +78,9 @@ self.addEventListener("fetch", (event) => {
     request.method !== "GET" || url.origin !== self.location.origin ||
     request.headers.has("Authorization")
   ) return;
+  // A download asked for with a link is a "page" request, too. Handed on by a
+  // worker it is lost in some browsers (Safari), with no file and no message.
+  if (DOWNLOAD.test(url.pathname)) return;
   const isPage = request.mode === "navigate";
   const isStatic = url.pathname.startsWith("/static/");
   const isEventStream = (request.headers.get("Accept") || "")

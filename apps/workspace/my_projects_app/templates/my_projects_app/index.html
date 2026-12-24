@@ -46,5 +46,6 @@
     {% if not project_tree_ui %}
         {% vite_hmr_client %}
         {% vite_script 'my_projects_app/index' %}
+        {% vite_script 'project_app/repository/add_files' %}
     {% endif %}
 {% endblock %}

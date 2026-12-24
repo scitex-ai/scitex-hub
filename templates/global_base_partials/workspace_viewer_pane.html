@@ -1,10 +1,12 @@
-{% load i18n %}
+{% load i18n repository_tags %}
 {% if user.is_authenticated or project_tree_public_read %}
+    {% if current_project %}{% repository_of current_project as repo %}{% endif %}
     {# Monaco CSS bundled locally via Vite (imported by monaco-init.ts) #}
     <div class="ws-viewer-pane" id="ws-viewer-pane">
         <div class="stx-shell-sidebar"
              id="ws-viewer-sidebar"
              data-ai-hint="General Editor Pane: shared file viewer across all modules (Writer, Scholar, Console, etc.). Supports text (.py .js .ts .html .css .json .md .yaml .sh .tex .bib .txt), images (.png .jpg .gif .webp .svg), PDF (.pdf), tables (.csv .tsv), diagrams (.mmd .mermaid), audio (.mp3 .wav .ogg .flac), video (.mp4 .webm .avi .mov). Open files via ui_action(steps=[{action:'open-file', path:'relative/path'}]). The currently open file path is tracked in data-ai-viewer-active on this element."
+             {% if current_project %}data-owner="{{ current_project.owner.username }}" data-slug="{{ current_project.slug }}"{% endif %}
              data-ai-viewer-active="">
             {# Resizer removed: full-pane layout #}
             <div class="stx-shell-sidebar__header">
@@ -19,6 +21,12 @@
                         title="{% trans 'Switch to Editor' %}"><i class="fas fa-eye" aria-hidden="true"></i> {% trans "Viewer" context "pane" %}</button>
                 <div class="stx-shell-sidebar__header-actions ws-viewer-header-actions">
                     <div id="ws-viewer-tabs" class="ws-viewer-tabs"></div>
+                    {# Only for whoever may change the project: without it the viewer only shows. #}
+                    {% if user.is_authenticated and not current_project or repo.can_edit %}
+                        <button type="button" class="ws-viewer-save" data-viewer-save hidden disabled title="Ctrl+S">
+                            <i class="fas fa-floppy-disk" aria-hidden="true"></i> {% trans "Save" %}
+                        </button>
+                    {% endif %}
                     {% comment %}
                     title="" is deliberate (it suppresses the native tooltip so the
                     styled data-tooltip one shows) and it also erased the button's

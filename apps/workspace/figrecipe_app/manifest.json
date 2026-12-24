@@ -13,7 +13,7 @@
   "availability": "available",
   "order": 25,
   "accent_color": "figrecipe",
-  "body_class": "figrecipe-page",
+  "body_class": "figrecipe-page stx-dock-clear-frame",
   "partial_template": "figrecipe/workspace_partial.html",
   "context_builder": "apps.workspace.figrecipe_app.views.build_figrecipe_context",
   "ai_hint": "Publication-ready figure creation.",

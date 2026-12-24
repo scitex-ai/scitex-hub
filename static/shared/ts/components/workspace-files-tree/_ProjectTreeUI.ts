@@ -16,6 +16,7 @@
 import type { WorkspaceFilesTree } from "./WorkspaceFilesTree";
 import type { TreeMessages } from "./types";
 import { FileUpload } from "./_handlers/FileUpload";
+import { showTreeMessage } from "./_handlers/TreeMessageHandler";
 import { getCsrfToken } from "../../utils/csrf";
 
 export function isReadOnlyMount(pane: HTMLElement): boolean {
@@ -120,6 +121,7 @@ export function wireEmptyState(
     { mode: "hub", containerId: pane.id, ...project },
     getCsrfToken,
     () => tree.refresh(),
+    showTreeMessage,
   );
   input?.addEventListener("change", () => {
     if (input.files?.length) void uploader.uploadFiles(input.files, "");

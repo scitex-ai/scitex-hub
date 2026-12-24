@@ -41,6 +41,7 @@ from ...services.return_to_app import (
     with_project,
 )
 from ...services.writer_template_mirror import prepare_writer_template
+from .bring_paper import brings_paper
 from .create_handlers import (
     handle_app_template_creation,
     handle_empty_creation,
@@ -88,6 +89,7 @@ def _render_form(request, values):
     """The /new/ page again, holding what the user typed."""
     context = {
         "template_map": get_template_map(),
+        "brings_paper": brings_paper(values.get("next_url", "")),
         "remote_credentials": RemoteCredential.objects.filter(
             user=request.user, is_active=True
         ).order_by("name"),
@@ -312,9 +314,10 @@ def project_create(request):
                 "init_type": init_type,
                 "template_type": template_type,
                 "git_url": git_url,
-                # A project made for an app gets no generic sample files:
-                # data/ holds the user's primary sources only.
-                "with_samples": not is_app_path(next_url),
+                # A project made for an app, or for a paper of the user's
+                # own, gets no generic sample files: data/ holds the user's
+                # primary sources only.
+                "with_samples": not (is_app_path(next_url) or brings_paper(next_url)),
             },
         )
         if not ok:
@@ -364,11 +367,13 @@ def project_create(request):
         user=request.user, is_active=True
     ).order_by("name")
 
+    next_url = safe_next(request, request.GET.get(NEXT_PARAM, ""))
     context = {
         "template_map": template_map,
         "remote_credentials": remote_credentials,
         "next_url": next_url,
         **next_app_context(next_url),
+        "brings_paper": brings_paper(next_url),
     }
 
     return render(request, "project_app/projects/create.html", context)

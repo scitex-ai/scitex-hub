@@ -41,6 +41,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stopped (its price is given back, for callers who do not ask again too).
 - A paused or expired API key is told apart from a wrong one (`api.key_paused`, `api.key_expired`).
 - `/llms.txt` and the API guide say how to withdraw a key and how to make an empty project.
+- Files and whole folders are added where the file list is: "Add files" and "Add a folder" above the
+  list and in its right-click menu, by dropping them on the list, in the "Add file" menu of the
+  repository view and on the "Upload files" page. Names that are taken are asked about, as before.
+- Text files are edited and saved in the file viewer by whoever may change the project. A file that
+  changed meanwhile is not saved over, and unsaved changes are not dropped without a question. Files
+  that are no text say that they can be downloaded or replaced, and offer both.
+- "Download ZIP" of a public project needs no account (`SCITEX_HUB_QUOTA_PUBLIC_ARCHIVE_GB`, 1 by
+  default). A large project says its size first, and where there is no ZIP the page says why.
+- The new-project page says that an existing paper can be brought in. `/new/bring/` leads there, in
+  one place, and the project's first page offers it, too.
 - A role between viewing and editing: comment. It may open issues, comment on issues, pull requests
   and the Live Paper, and write in a review. It changes no files, runs no apps and gets no AI. It is
   offered in the project settings, for members and for guests. Viewing alone no longer includes
@@ -171,6 +181,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The mail with a code is short, has the code in the subject, one link and a clean text part.
 - The fields and buttons of the sign-up, sign-in, password and code pages stand in one line.
 - Changing the address of an account: "Send again" sends the code. It did nothing.
+- The buttons of a question in a dialog work: Replace, Keep both and Cancel for a name that is taken,
+  and the display settings of the start page. Pressing them did nothing.
+- The file list says what became of an upload, a rename or a delete. The message was sent nowhere.
+- The dock no longer covers the end of a page on a wide screen: a page that scrolls has room after its
+  last line, and FigRecipe ends above the dock.
 - What a visitor without an account met on the public pages:
   - The history page of a file printed template code. Tags broken over two lines are joined in 19
     templates, and a test reads all of them as Django does.

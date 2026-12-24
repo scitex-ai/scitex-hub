@@ -1,19 +1,20 @@
 /* ============================================================
-   Site dock — phone frame clearance for reading surfaces (opt-in)
+   Site dock — room below a page, so that nothing lies under the dock
 
-   Markup: body.stx-dock-clear-frame, declared by an app manifest's
-   body_class (e.g. apps/workspace/live_paper_app/manifest.json) and
-   rendered by templates/global_base.html. Never written as body:has():
-   tests/templates/test_no_ancestor_has_selectors.py.
+   The dock floats over the page and takes no place in it (site-dock.css,
+   tests/templates/test_site_dock_overlay_contract.py). What stands at the very
+   end of a page must still come out from under it:
 
-   The dock stays a true overlay everywhere else (site-dock.css,
-   tests/templates/test_site_dock_overlay_contract.py). A reading surface is
-   different: its PDF/document scrollers and evidence sheets are fixed-height
-   frames that end at the viewport bottom, so on a phone the minimized pill
-   and the agent launcher sat on top of the last lines with no way to scroll
-   them clear (Live Paper on iPhone, 2026-12-07). On those pages only, and
-   only at phone width, the workspace frame stops above the band of the pill
-   and the agent launcher (site-dock-chat.css).
+   * A page that scrolls gets room after its last line, on every width. Only
+     what ends such a page gets it (.site-footer, .browse-container, ...).
+   * A full-height app has no end to scroll to. One with controls along its
+     bottom edge opts in with body.stx-dock-clear-frame, declared by its
+     manifest's body_class and rendered by templates/global_base.html: its
+     frame then stops above the dock. Never written as body:has():
+     tests/templates/test_no_ancestor_has_selectors.py.
+
+   Until 2026-12-24 both held on phones only; on a wide screen the pill stood on
+   the last rows of a file list, on a hint and on FigRecipe's buttons.
    ============================================================ */
 
 :root {
@@ -23,21 +24,38 @@
     var(--site-dock-pill-height, 44px) + var(--site-dock-gap, 10px) + 8px +
       env(safe-area-inset-bottom, 0px)
   );
+  --site-dock-room: var(--site-dock-pill-clearance);
 }
 
-/* Same breakpoint as the dock's own phone behaviour
-   (_site-dock/content-scroll.ts PHONE_MAX_WIDTH). */
-@media (max-width: 768px) {
-  /* A margin, not padding: #main-content is the flex:1 workspace frame
-     (workspace-layout.css), so the margin moves its border box's bottom edge
-     up, and a reader that sizes itself to that edge (Live Paper measures
-     #main-content's bottom) follows it. Padding would leave the edge at the
-     viewport bottom. The #pane-module form outranks workspace-shell.css's
-     `#pane-module #main-content { margin: 0 }`. */
-  html.stx-site-dock body.stx-dock-clear-frame #main-content,
-  html.stx-site-dock body.stx-dock-clear-frame #pane-module #main-content {
-    margin-bottom: var(--site-dock-pill-clearance);
-  }
+/* The opened dock is taller than the pill. */
+html.stx-site-dock-docked {
+  --site-dock-room: var(--site-dock-scroll-clearance);
+}
+
+html.stx-site-dock .site-footer,
+html.stx-site-dock .settings-container,
+html.stx-site-dock .create-page {
+  padding-bottom: calc(var(--site-dock-room) + 8px);
+}
+
+/* These set a padding of their own, so the room comes after their content. */
+html.stx-site-dock .browse-container::after,
+html.stx-site-dock .hub-browse-container::after,
+html.stx-site-dock .settings-page::after {
+  content: "";
+  display: block;
+  flex-shrink: 0;
+  height: calc(var(--site-dock-room) + 8px);
+}
+
+/* A margin, not padding: #main-content is the flex:1 workspace frame
+   (workspace-layout.css), so the margin moves its border box's bottom edge
+   up, and an app that sizes itself to that edge follows it. Padding would
+   leave the edge at the viewport bottom. The #pane-module form outranks
+   workspace-shell.css's `#pane-module #main-content { margin: 0 }`. */
+html.stx-site-dock body.stx-dock-clear-frame #main-content,
+html.stx-site-dock body.stx-dock-clear-frame #pane-module #main-content {
+  margin-bottom: var(--site-dock-room);
 }
 
 /* EOF */
