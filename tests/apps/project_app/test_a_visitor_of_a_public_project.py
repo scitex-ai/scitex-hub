@@ -128,9 +128,21 @@ def test_a_tab_is_offered_to_those_who_can_open_it(public, who, offered):
     # Arrange
     start = f'href="/{public.owner.username}/p'
     # Act
-    page = _page(public, who)
+    page = _page(public, who, "data/")
     # Assert
     assert [f'{start}/{tab}/"' in page for tab in ("review", "settings")] == offered
+
+
+@pytest.mark.parametrize("who, offered", [("member", False), ("owner", True)])
+def test_the_settings_of_a_project_are_offered_to_those_who_manage_it(
+    public, who, offered
+):
+    # Arrange
+    tab = 'data-hub-tab="settings"'
+    # Act
+    page = _page(public, who)
+    # Assert
+    assert (tab in page) is offered
 
 
 @pytest.mark.parametrize(
