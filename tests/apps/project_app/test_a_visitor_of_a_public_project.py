@@ -165,3 +165,23 @@ def test_the_tree_written_into_the_page_names_no_grades_to_a_visitor(public):
     page = client.get(f"/{public.owner.username}/p/").content.decode()
     # Assert
     assert ("scitex-tree-" in page, '\\"grade\\"' in page) == (True, False)
+
+
+@pytest.mark.parametrize(
+    "contents, words",
+    [
+        ([{"type": "file", "name": "a.csv", "path": "a.csv"}], "コミットメッセージなし"),
+        ([], "空のフォルダ"),
+    ],
+)
+def test_the_file_list_speaks_the_readers_language(contents, words):
+    # Arrange
+    from django.template.loader import render_to_string
+    from django.utils import translation
+
+    part = "project_app/repository/file_directory_partials/file_directory_file_list.html"
+    # Act
+    with translation.override("ja"):
+        text = render_to_string(part, {"contents": contents})
+    # Assert
+    assert words in text

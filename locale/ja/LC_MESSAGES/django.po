@@ -21045,3 +21045,15 @@ msgstr "ゲストは、名前が「.」で始まるファイルやフォルダ�
 msgctxt "first page story"
 msgid "The Service's data is stored on servers in Japan that we manage."
 msgstr "本サービスのデータは、当社が管理する日本国内のサーバーに保存します。"
+
+#: apps/infra/project_app/templates/project_app/repository/file_directory_partials/file_directory_file_list.html
+msgid "No commit message"
+msgstr "コミットメッセージなし"
+
+#: apps/infra/project_app/templates/project_app/repository/file_directory_partials/file_directory_file_list.html
+msgid "Empty Directory"
+msgstr "空のフォルダ"
+
+#: apps/infra/project_app/templates/project_app/repository/file_directory_partials/file_directory_file_list.html
+msgid "This directory doesn't contain any files or folders yet."
+msgstr "このフォルダには、まだファイルもフォルダもありません。"

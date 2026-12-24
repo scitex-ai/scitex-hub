@@ -244,6 +244,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The file list of a folder is Japanese for a Japanese reader, also "No commit message".
 - Opening any page of a project you work in (a mailed link to a file, a folder, the issues, the Live Paper)
   makes it the current project, so the next page is about the same one. It was the project chosen earlier. A
   second open tab, a frame, a download or a page that loads itself again changes nothing, and a public project
