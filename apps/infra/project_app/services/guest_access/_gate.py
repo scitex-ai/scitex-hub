@@ -180,6 +180,9 @@ def _guest_membership(user, owner_slug, slug):
     return None
 
 
+_PROJECT_MENU = "/api/project/scope/"
+
+
 def guest_request_decision(request) -> Decision:
     """Fail-closed: may this guest account's request proceed?"""
     from apps.infra.accounts_app.funnel import (
@@ -212,6 +215,9 @@ def guest_request_decision(request) -> Decision:
         return _project_decision(request, match)
     if (namespace, name) == ("workspace_api", "file_content"):
         return _file_content_decision(request)
+    if path == _PROJECT_MENU and request.method in _SAFE_METHODS:
+        # The project menu of an app's page: it lists the projects one is in.
+        return Decision(True, "project_menu")
 
     segment = _first_segment(match.route)
     if segment in EXEMPT_MOUNTS and segment not in _NOT_FOR_GUESTS:
@@ -222,15 +228,23 @@ def guest_request_decision(request) -> Decision:
     return Decision(False, "not_for_guests")
 
 
+#: The app that shows the papers other apps made.
+_PAPERS = "live-paper"
+
+
 def _app_page_to_look_at(request):
     """The invited project whose app page this is (apps_app.look_only), or None."""
     from apps.workspace.apps_app.services.app_audience import app_for_path
-    from apps.workspace.apps_app.services.look_only import may_look
+    from apps.workspace.apps_app.services.look_only import may_look, may_look_at_paper
 
     if not request.path.startswith("/apps/"):
         return None
     app = app_for_path(request.path)
-    return may_look(request, app) if app else None
+    if not app:
+        return None
+    if app == _PAPERS:
+        return may_look_at_paper(request)
+    return may_look(request, app)
 
 
 def _project_decision(request, match) -> Decision:

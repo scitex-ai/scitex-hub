@@ -85,11 +85,11 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
         raise BundleNotFound(f"paper path does not resolve: {raw!r}") from exc
     if not resolved.is_dir():
         raise BundleNotFound(f"paper bundle directory not found: {raw!r}")
-    if view_selection is not None:
-        from apps.infra.project_app.services.filesystem.permissions import (
-            validate_path_in_project,
-        )
+    from apps.infra.project_app.services.filesystem.permissions import (
+        validate_path_in_project,
+    )
 
+    if view_selection is not None:
         # The provider authorizes collaborators as well as the owner. A
         # named project nevertheless cannot redirect through a symlink.
         if candidate != resolved:
@@ -100,9 +100,12 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
                 resolved, path
             )
     else:
+        named = _paper_of_named_project(request, resolved)
 
         def inside_scope(path):
-            return _inside_user_jail(request, path)
+            if named is None:
+                return _inside_user_jail(request, path)
+            return validate_path_in_project(named, path)
 
     if not inside_scope(resolved):
         raise BundleAccessDenied("paper is outside your workspace")
@@ -283,6 +286,28 @@ def _authorized_project(request, bundle_dir: Path):
     return access if inside else None
 
 
+def _paper_of_named_project(request, bundle_dir: Path) -> Path | None:
+    """The root of the project the address names, when the paper at *bundle_dir* is
+    for this person because they were invited to that project; else ``None``, and
+    the folder has to be their own.
+
+    An app opens its paper by folder AND project (SERI's articles). For the
+    owner the folder is their own; for somebody invited it is not. A paper that an app
+    registered is for whoever may open that app or look at its pages here, as in
+    :func:`readable_bundle`.
+    """
+    if not request.GET.get("project"):
+        return None
+    access = _authorized_project(request, bundle_dir)
+    if access is None:
+        return None
+    root = Path(access.root)
+    for entry in _registered(root):
+        if entry.directory(root).resolve() == bundle_dir:
+            return root if _opens_results_of(entry.app, request.user, request) else None
+    return root
+
+
 def viewed_project(selection_id: str, default_owner: str = ""):
     """The ``Project`` named ``[owner/]slug`` by an already-authorized selection.
 
@@ -383,6 +408,19 @@ def _refresh_project_bundle(request, access) -> None:
         ) from None
 
 
+def _opens_results_of(app: str, user, request=None) -> bool:
+    """Whether *user* may open *app*, or look at its pages in this project."""
+    from apps.infra.workspace_app.registry import get_module
+    from apps.workspace.apps_app.services.app_audience import can_see_app
+    from apps.workspace.apps_app.services.look_only import may_look
+
+    if get_module(app) is None:
+        return False
+    return can_see_app(user, app) or (
+        request is not None and may_look(request, app) is not None
+    )
+
+
 def readable_bundle(root: Path, user, request=None) -> Path | None:
     """The paper *user*, a signed-in reader of the project, gets, or ``None``.
 
@@ -393,19 +431,8 @@ def readable_bundle(root: Path, user, request=None) -> Path | None:
     (``apps_app.services.look_only``, with *request*). An app this Hub does not
     know counts as one they may not.
     """
-    from apps.infra.workspace_app.registry import get_module
-    from apps.workspace.apps_app.services.app_audience import can_see_app
-    from apps.workspace.apps_app.services.look_only import may_look
-
-    def opens(app: str) -> bool:
-        if get_module(app) is None:
-            return False
-        return can_see_app(user, app) or (
-            request is not None and may_look(request, app) is not None
-        )
-
     for entry in _registered(root):
-        if not opens(entry.app):
+        if not _opens_results_of(entry.app, user, request):
             continue
         folder = entry.directory(root)
         if (folder / "claims.json").is_file():
