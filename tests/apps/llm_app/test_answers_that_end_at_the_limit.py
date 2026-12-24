@@ -373,7 +373,8 @@ def test_an_own_key_user_is_told(keyed, view, reply, can_continue):
     answer, _provider = keyed([reply], view)
     # Assert
     said = _said(answer)
-    assert (said[0], said[1].startswith(STOPPED)) == (can_continue, True)
+    begins = STOPPED if can_continue else NOTHING
+    assert (said[0], said[1].startswith(begins)) == (can_continue, True)
 
 
 @VIEWS
@@ -449,7 +450,8 @@ def test_a_funded_user_is_told(funded, compiled_catalogs, view, reply, can_conti
     answer, _provider = _ask(funded, [reply], view=view, service="openai")
     # Assert
     said = _said(answer)
-    assert (said[0], said[1].startswith(STOPPED)) == (can_continue, True)
+    begins = STOPPED if can_continue else NOTHING
+    assert (said[0], said[1].startswith(begins)) == (can_continue, True)
 
 
 def test_a_call_in_a_cut_off_funded_answer_is_nothing_to_run(funded, compiled_catalogs):  # noqa: F811
