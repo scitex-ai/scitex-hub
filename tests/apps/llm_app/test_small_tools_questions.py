@@ -8,6 +8,10 @@ import pytest
 from django.utils import translation
 
 from apps.infra.llm_app.assistant.small_tools import questions, request, result_words
+from tests.apps.llm_app.test_small_tools_research import (  # noqa: F401 (fixture)
+    Person,
+    free_ai,
+)
 
 #: Digits that are part of a name, a date, a count ...: nothing to trace.
 NO_TRACE = [
@@ -200,3 +204,26 @@ def test_rows_left_out_and_rows_with_a_remark_are_always_said():
 
 
 # EOF
+
+
+@pytest.mark.parametrize("visibility", ["public", "private"])
+@pytest.mark.parametrize("text", ["PDFにして", "2群を比べて図にして", "結果を論文に書いて"])
+def test_work_asked_on_a_page_of_somebody_elses_project_is_answered(
+    free_ai, tmp_path, visibility, text  # noqa: F811
+):
+    """「PDFにして」 there got no answer at all (2026-12-25)."""
+    # Arrange
+    model, person = free_ai
+    other = Person(tmp_path)
+    type(other.project).objects.filter(pk=other.project.pk).update(
+        visibility=visibility
+    )
+    person.project_ref = f"{other.user.username}/{other.project.slug}"
+    before = sorted(str(p) for p in other.root.rglob("*"))
+    # Act
+    said = person.ask(text)
+    # Assert
+    assert (
+        "作業する権限がない" in said,
+        sorted(str(p) for p in other.root.rglob("*")) == before,
+    ) == (True, True)
