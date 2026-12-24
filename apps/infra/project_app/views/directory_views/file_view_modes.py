@@ -97,7 +97,7 @@ def handle_blame_mode(
 
     try:
         blame_result = subprocess.run(
-            ["git", "blame", "--porcelain", file_path],
+            ["git", "blame", "--porcelain", "--", file_path],
             cwd=project_path,
             capture_output=True,
             text=True,

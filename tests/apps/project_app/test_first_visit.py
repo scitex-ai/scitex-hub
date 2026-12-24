@@ -126,6 +126,24 @@ def test_blame_names_who_wrote_a_line(with_git):
     assert '<div class="blame-author">Ada</div>' in text
 
 
+@pytest.mark.parametrize(
+    ("page", "shown"),
+    [
+        ("blob/-n?mode=blame", '<div class="blame-author">Ada</div>'),
+        ("commits/main/-n", "1 commit on main branch"),
+    ],
+)
+def test_a_file_name_may_begin_with_a_dash(with_git, page, shown):
+    # Arrange
+    (with_git.root / "-n").write_text("x\n")
+    for args in (["add", "--", "-n"], ["commit", "-qm", "dash"]):
+        subprocess.run([*GIT, "-C", str(with_git.root), *args], check=True)
+    # Act
+    text = with_git.text(page)
+    # Assert
+    assert shown in text
+
+
 def test_blame_without_a_history_goes_back_to_the_file(files_only):
     # Arrange
     page = "blob/data/sample.csv?mode=blame"
