@@ -41,6 +41,8 @@ OUR_REFUSALS = frozenset({"host.free_budget_exhausted"})
 #: Our own faults whose Retry-After is a known time, not a guess.
 KNOWN_WAIT = frozenset({"host.free_budget_exhausted"})
 MESSAGE = "This was not done because of a fault on our side. Nothing was charged."
+#: When the price could not be given back: no promise; ``charged`` is null.
+CHECKING = "This was a fault on our side. We are checking whether anything was charged."
 
 
 def is_problem(body) -> bool:
@@ -131,11 +133,12 @@ def finished(body, package: str | None = ""):
     return body
 
 
-def _crashed(request, answered=None) -> HttpResponse:
+def _crashed(request, answered=None, settle=None) -> HttpResponse:
     """The problem for an exception nothing else answered (never a page).
 
     ``answered``: the operation's own response, when only the Hub's part after it
     failed. The call was booked by then, so its price is given back first.
+    *settle* does that (``give_back.settle_call``); tests give their own.
     """
     from scitex_sdk.app.api_exec import problem_from
 
@@ -146,10 +149,13 @@ def _crashed(request, answered=None) -> HttpResponse:
     problem = problem_from(RuntimeError())
     body = with_fault(problem.body(request_id))
     try:
-        give_back.settle_call(request_id)
+        (settle or give_back.settle_call)(request_id)
     except Exception:  # noqa: BLE001 - then the answer must not speak of the price
-        logger.exception("the price of %s could not be given back", request_id)
-        body = {k: v for k, v in body.items() if k not in ("charged", "message")}
+        logger.exception(
+            "GIVE BACK BY HAND: booking api:%s:call could not be given back",
+            request_id,
+        )
+        body = {**body, "charged": None, "message": CHECKING}
     response = HttpResponse(
         json.dumps(body),
         status=problem.status,
@@ -159,7 +165,7 @@ def _crashed(request, answered=None) -> HttpResponse:
     return response
 
 
-def told(view, package: str | None = ""):
+def told(view, package: str | None = "", *, settle=None):
     """*view* of an operation, its answers in the form above."""
 
     @functools.wraps(view)
@@ -172,7 +178,7 @@ def told(view, package: str | None = ""):
             before = json.loads(response.content)
             body = finished(before, package)
         except Exception:  # noqa: BLE001 - a caller gets a problem, never a page
-            return _crashed(request, response)
+            return _crashed(request, response, settle)
         if body is not before:
             response.content = json.dumps(body).encode()
         if (
