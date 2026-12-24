@@ -92,14 +92,6 @@ def _identity() -> dict:
     }
 
 
-def _admin_url(inquiry) -> str:
-    from django.urls import reverse
-
-    base = (getattr(settings, "SITE_URL", "") or "").rstrip("/")
-    path = reverse("admin:public_app_serviceinquiry_change", args=[inquiry.pk])
-    return f"{base}{path}"
-
-
 def _message(inquiry, *, source: str, reply_to: str) -> tuple[str, str]:
     subject = f"[SciTeX inquiry] {source}: {inquiry.name}"
     body = (
@@ -111,7 +103,8 @@ def _message(inquiry, *, source: str, reply_to: str) -> tuple[str, str]:
         f"種別・ご予算感 / Type or budget: {inquiry.budget or '-'}\n"
         f"受付日時 / Received: {inquiry.created_at:%Y-%m-%d %H:%M} UTC\n\n"
         f"ご相談内容 / Message:\n{inquiry.request}\n\n"
-        f"Mark it handled once replied: {_admin_url(inquiry)}\n"
+        # The number and no address: these mails are forwarded.
+        f"Mark number {inquiry.pk} as handled in the admin list once replied.\n"
     )
     return subject, body
 

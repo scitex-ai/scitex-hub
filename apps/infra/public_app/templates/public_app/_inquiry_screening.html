@@ -1,0 +1,6 @@
+{# Tells people from programs (services/inquiry_screening.py). Nobody sees or reaches the first field. #}
+<div hidden aria-hidden="true">
+    <label>Website <input type="text" name="{{ inquiry_trap_field }}" value="" tabindex="-1" autocomplete="off"></label>
+</div>
+<input type="hidden" name="{{ inquiry_opened_field }}" value="{{ inquiry_opened }}">
+{% if errors.send %}<p class="form-error svc-error" role="alert">{{ errors.send }}</p>{% endif %}

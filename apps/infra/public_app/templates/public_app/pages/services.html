@@ -274,6 +274,7 @@
                 </div>
                 <form class="svc-form" method="post" action="{% url 'public_app:services' %}#inquiry">
                     {% csrf_token %}
+                    {% include "public_app/_inquiry_screening.html" %}
                     <div class="svc-field">
                         <label for="svc-name">{% trans "Name" %} <span class="svc-req">{% trans "Required" %}</span></label>
                         <input type="text" id="svc-name" name="name" value="{{ form.name }}"
