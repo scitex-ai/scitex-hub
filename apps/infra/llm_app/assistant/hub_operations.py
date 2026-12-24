@@ -22,6 +22,7 @@ import fnmatch
 from django.conf import settings
 
 from .actions import ActionContext, AssistantAction
+from .file_contents import reading
 from .project_operations import FILES_DELETE, PROJECTS_RESET, PROJECTS_START_OVER
 
 #: The dock operations offered when the setting is empty.
@@ -55,7 +56,8 @@ def hub_actions(ctx: ActionContext) -> list[AssistantAction]:
     actions = []
     for _ref, plugin in admitted_plugins([HUB_REF]):
         actions += plugin_actions(plugin, wanted, overwrite_verbs=OVERWRITE_VERBS)
-    return actions
+    # The one that opens a file answers with its text (file_contents.py).
+    return [reading(action) for action in actions]
 
 
 # EOF

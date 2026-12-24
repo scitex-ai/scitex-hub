@@ -22,7 +22,7 @@ def _registered(root, name):
 
 def _opened(request=None):
     """The text of the manuscript the page would show."""
-    bundle = hub_resolver(request or _request()).bundle
+    bundle = hub_resolver(request or _request()).source.load()
     return Path(bundle.manuscript_path).read_text()
 
 
