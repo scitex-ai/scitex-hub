@@ -22,6 +22,7 @@ from scitex_sdk.ui.project_scope import ProjectEntry
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.models.repository.project import member_of_q
 from apps.infra.project_app.services.filesystem.paths import get_project_root_path
+from apps.infra.project_app.utils.project_lookup import project_at
 
 from ..scope_capabilities import ScopeCapabilityProjectProvider
 
@@ -71,6 +72,20 @@ def project_lookup(user, key: Optional[str]) -> Optional[dict]:
     return {"slug": slug, "owner__username": owner or getattr(user, "username", "")}
 
 
+def named_project(projects, user, key: Optional[str]) -> Optional[Project]:
+    """The one of ``projects`` an identifier names, or ``None``.
+
+    ``<organisation>/<slug>``, the address of an organisation's project, names
+    it too. Every answer keeps to the handle with the person's name.
+    """
+    lookup = project_lookup(user, key)
+    if lookup is None:
+        return None
+    if "slug" in lookup:
+        return project_at(projects, lookup["owner__username"], lookup["slug"])
+    return projects.filter(**lookup).first()
+
+
 def project_identifiers(project: Project) -> tuple[str, str, str]:
     """``(id, uid, handle)``: every identifier that names ``project``."""
     key = project_key(project)
@@ -79,10 +94,7 @@ def project_identifiers(project: Project) -> tuple[str, str, str]:
 
 def find_accessible_project(user, key: Optional[str]) -> Optional[Project]:
     """The project any identifier names, if ``user`` owns or shares it."""
-    lookup = project_lookup(user, key)
-    if lookup is None:
-        return None
-    return accessible_projects(user).filter(**lookup).first()
+    return named_project(accessible_projects(user), user, key)
 
 
 def last_visited_project(user) -> Optional[Project]:

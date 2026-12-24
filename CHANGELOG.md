@@ -119,6 +119,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Every page and call of an organisation's project opens under the organisation's address
+  (`/<organisation>/<project>/`), the one that lists and links give: the settings, pull requests,
+  commits and the editing of files answered "not found" there. Apps and the API take the same
+  address in `?project=`, and an old name of a renamed project leads on from there, too. When two
+  members use one name in an organisation, the older project has the address.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
   process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.
