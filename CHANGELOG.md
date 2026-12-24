@@ -103,6 +103,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- AI chat: a step that breaks off with an internal error tells the AI the kind of error and that
+  part of the work may be done, so it says so instead of just repeating the step.
 - "New file" in the console with a name that is taken leaves the file that is there as it is and says
   so. It saved an empty text under that name.
 - The contact and services forms tell people from programs that fill in every form: a field nobody
