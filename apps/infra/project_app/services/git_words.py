@@ -30,6 +30,14 @@ _KEY = gettext_noop(
 #: The first pattern that is found wins, so the special ones come first.
 _CASES = (
     (r"brings a key into a public project", _KEY),
+    (r"the Hub does not open this repository",
+     gettext_noop("The Hub does not open this project's Git repository, because "
+                  "parts of it lie outside the project or have an unknown form. "
+                  "Its files are not affected. In the terminal, a new clone of the "
+                  "repository puts it right.")),
+    (r"the Hub does not send to this address",
+     gettext_noop("The Hub exchanges commits only with this project's own "
+                  "repository here. For another address use the terminal.")),
     (r"nothing (added )?to commit|no changes added to commit",
      gettext_noop("There is nothing to commit: no file has changed.")),
     (r"^CONFLICT|merge conflict|unmerged|you have not concluded your merge|"

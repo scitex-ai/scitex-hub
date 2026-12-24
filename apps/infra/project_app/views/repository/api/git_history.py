@@ -15,6 +15,8 @@ import logging
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.project_app.services import project_git
+
 from ....services.failed_answer import failed_json
 from ....services.file_findings import kept_from, without
 from ....services.git_ref_validation import END_OF_OPTIONS, is_valid_git_ref
@@ -35,6 +37,22 @@ logger = logging.getLogger(__name__)
 # The validator now lives in services.git_ref_validation and is shared across
 # every git view; ``--end-of-options`` is inserted before the refs as well.
 _is_valid_git_ref = is_valid_git_ref
+
+
+def _why_not(stderr: str, project, what: str):
+    """The answer to a read that failed; None for a project that is only files.
+
+    Nothing is broken in a project without a commit, nor in one whose repository
+    the Hub does not open, so these are no server error: the sentence says what
+    to do.
+    """
+    if stderr.startswith(project_git.NO_REPOSITORY):
+        return None
+    known = (project_git.REFUSED, "does not have any commits")
+    return JsonResponse(
+        {"success": False, "error": git_failed(stderr, project, what=what)},
+        status=409 if any(words in stderr for words in known) else 500,
+    )
 
 
 @require_http_methods(["GET"])
@@ -59,16 +77,10 @@ def api_git_history(request, username, slug):
             args.extend(["--", path])
 
         success, stdout, stderr = run_git_command(project_path, args)
-        if not success:
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": git_failed(stderr, project, what="log"),
-                },
-                status=500,
-            )
+        if not success and (answer := _why_not(stderr, project, "log")):
+            return answer
 
-        commits = []
+        commits = []  # and none for a project that is only files
         for line in stdout.strip().split("\n"):
             if not line:
                 continue
@@ -149,13 +161,8 @@ def api_git_diff(request, username, slug):
 
         success, stdout, stderr = run_git_command(project_path, args, timeout=10)
         if not success and stderr:
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": git_failed(stderr, project, what="diff"),
-                },
-                status=500,
-            )
+            if answer := _why_not(stderr, project, "diff"):
+                return answer
 
         # Parse diff to get stats
         stat_args = args.copy()

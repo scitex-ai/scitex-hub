@@ -20,6 +20,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.infra.project_app.services import project_git
 from apps.infra.project_app.services.failed_answer import (
     INCOMPLETE_REQUEST,
     UNREADABLE_REQUEST,
@@ -382,17 +383,14 @@ def _submit_app_pr(app_module, version: str) -> str:
 def _push_to_registry_branch(app_module, author: str, repo: str) -> None:
     """Push user's app code to a submit/<author> branch on scitex-apps/<repo>.
 
-    Uses the Gitea admin token for authentication, supplied per-op through the
-    git process ENVIRONMENT (``build_gitea_auth_env``) so the token is NEVER
-    written into the dev project's ``.git/config`` and never appears on argv
+    Uses the Gitea admin token for authentication. ``project_git`` gives it to
+    this one call, so the token is NEVER written into the dev project's ``.git/config`` and never appears on argv
     (sec-gitea-admin-token-plaintext-in-user-gitconfig — that project dir is
     user-readable / sandbox-mounted).
     """
-    import subprocess
 
     from django.conf import settings
 
-    from apps.infra.project_app.services.git_service import build_gitea_auth_env
     from apps.workspace.apps_app.services.dev_app_loader import resolve_dev_project_dir
 
     project_dir = resolve_dev_project_dir(author, repo)
@@ -406,31 +404,16 @@ def _push_to_registry_branch(app_module, author: str, repo: str) -> None:
     remote_name = "scitex-apps-registry"
     branch_name = f"submit/{author}"
 
-    # Add remote (ignore error if already exists)
-    subprocess.run(
-        ["git", "remote", "add", remote_name, remote_url],
-        cwd=str(project_dir),
-        capture_output=True,
-        timeout=10,
-    )
-    # Update remote URL in case it changed (keep it credential-less)
-    subprocess.run(
-        ["git", "remote", "set-url", remote_name, remote_url],
-        cwd=str(project_dir),
-        capture_output=True,
-        timeout=10,
-    )
-
     # Push user's main to submit/<author> branch on scitex-apps. The admin
     # token rides on a per-invocation, URL-scoped http.extraHeader passed
     # through the environment — never the remote URL, never argv.
-    result = subprocess.run(
+    result = project_git.run(
         ["git", "push", "--force", remote_name, f"main:{branch_name}"],
         cwd=str(project_dir),
         capture_output=True,
         text=True,
         timeout=30,
-        env=build_gitea_auth_env(),
+        to={remote_name: remote_url},
     )
     if result.returncode != 0:
         raise RuntimeError(

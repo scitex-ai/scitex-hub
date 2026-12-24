@@ -15,7 +15,7 @@ into ``origin``, persisting the platform Gitea ADMIN token into ``.git/config``.
 That file is bind-mounted read/write into the user's Apptainer console at
 ``/workspace``, so any tenant — including the shared anonymous account — could
 ``cat /workspace/.git/config`` and recover a platform admin token. Credentials
-are now supplied per-operation via ``build_gitea_auth_env`` and never written to
+are now supplied per-operation via ``services.project_git`` and never written to
 disk, so ``origin`` only ever needs a bare URL.
 """
 
@@ -165,33 +165,28 @@ def sanitize_origin_url(project_dir: Path) -> OriginScrubResult:
     Returns:
         :class:`OriginScrubResult`. Branch on ``.is_safe``; never assume.
     """
+    from apps.infra.project_app.services.project_git import RepositoryRefused
+    from apps.infra.project_app.services.project_git._repository import (
+        git_folder,
+        read_config,
+        write_config,
+    )
+
     project_dir = Path(project_dir)
-    dot_git = project_dir / ".git"
-    config_path = dot_git / "config"
+
+    def read() -> str:
+        with git_folder(project_dir) as folder:
+            return read_config(folder).decode("utf-8", "surrogateescape")
 
     try:
-        if not config_path.is_file():
-            # ``.git`` as a FILE means a worktree/submodule pointing elsewhere.
-            # Do not guess where — say so loudly rather than silently no-op,
-            # which is exactly how the previous version hid a live leak.
-            if dot_git.is_file():
-                return OriginScrubResult(
-                    project_dir,
-                    OriginScrubStatus.UNREADABLE,
-                    f"{dot_git} is a gitdir pointer (worktree/submodule); "
-                    "config not resolved",
-                )
-            return OriginScrubResult(
-                project_dir,
-                OriginScrubStatus.UNREADABLE,
-                f"no git config at {config_path}",
-            )
-        original_text = config_path.read_text(
-            encoding="utf-8", errors="surrogateescape"
-        )
-    except OSError as exc:
+        original_text = read()
+    except (OSError, RepositoryRefused) as exc:
         return OriginScrubResult(
             project_dir, OriginScrubStatus.UNREADABLE, f"read failed: {exc}"
+        )
+    if not original_text:
+        return OriginScrubResult(
+            project_dir, OriginScrubStatus.UNREADABLE, "no git config"
         )
 
     in_origin = False
@@ -230,21 +225,17 @@ def sanitize_origin_url(project_dir: Path) -> OriginScrubResult:
     new_text = "".join(out)
     try:
         # In-place truncate+write: preserves inode/owner/mode (see docstring).
-        with open(
-            config_path, "w", encoding="utf-8", errors="surrogateescape"
-        ) as handle:
-            handle.write(new_text)
-    except OSError as exc:
+        with git_folder(project_dir) as folder:
+            write_config(folder, new_text.encode("utf-8", "surrogateescape"))
+    except (OSError, RepositoryRefused) as exc:
         return OriginScrubResult(
             project_dir, OriginScrubStatus.FAILED, f"write failed: {exc}"
         )
 
     # VERIFY, do not assume. The old code never checked its own write.
     try:
-        verify_text = config_path.read_text(
-            encoding="utf-8", errors="surrogateescape"
-        )
-    except OSError as exc:
+        verify_text = read()
+    except (OSError, RepositoryRefused) as exc:
         return OriginScrubResult(
             project_dir, OriginScrubStatus.FAILED, f"verify re-read failed: {exc}"
         )

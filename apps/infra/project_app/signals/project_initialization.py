@@ -16,6 +16,8 @@ from django.conf import settings
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
+from apps.infra.project_app.services import project_git
+
 from ..models import Project
 from .project_init_helpers import _initialize_scitex_structure
 
@@ -87,43 +89,24 @@ def _clone_gitea_repo_to_data_dir(project):
         # subprocess failure — surfaced during operator-12834 publish demo.
         # ``settings.GITEA_URL`` is the URL Django ALREADY uses to talk to
         # Gitea (see GiteaClient), so it's the right source of truth.
-        clone_url = (
-            f"{settings.GITEA_URL.rstrip('/')}"
-            f"/{project.owner.username}/{project.slug}.git"
-        )
+        clone_url = project_git.address_of(project)
 
-        # Authenticate the clone WITHOUT persisting the admin token.
-        #
-        # SECURITY (sec-gitea-admin-token-plaintext-in-user-gitconfig): the
-        # token is handed to this single ``git`` process through the
-        # ENVIRONMENT (``GIT_CONFIG_*`` -> a URL-scoped
-        # ``http.<gitea>.extraHeader``), never in the clone URL and never on
-        # argv. ``git clone`` therefore records the credential-less
-        # ``clone_url`` as origin, so the platform admin token never lands in
-        # ``.git/config`` — that file is bind-mounted read/write into the
-        # user's Apptainer console at /workspace, where a token would leak
-        # cross-tenant. Push/pull re-supply the token per-op the same way
-        # (see git_service.build_gitea_auth_env).
-        from apps.infra.project_app.services.git_service import (
-            build_gitea_auth_env,
-        )
+        # The credential goes to this one ``git`` process in its environment,
+        # never into the address: ``.git/config`` is mounted into the user's
+        # console, and a token there could be read by others (see
+        # ``services.project_git``).
+        from apps.infra.project_app.services.project_git.bring import clone_own
 
         logger.info(f"Cloning Gitea repo to: {project_dir}")
         logger.info(f"  From: {clone_url}")  # credential-less URL
 
-        result = subprocess.run(
-            ["git", "clone", clone_url, str(project_dir)],
-            capture_output=True,
-            text=True,
-            timeout=60,
-            env=build_gitea_auth_env(),
-        )
+        cloned, why = clone_own(project, project_dir, timeout=60)
 
-        if result.returncode == 0:
+        if cloned:
             logger.info(f"✓ Gitea repo cloned to: {project_dir}")
 
             # Set git config for this repo
-            subprocess.run(
+            project_git.run(
                 [
                     "git",
                     "config",
@@ -133,14 +116,14 @@ def _clone_gitea_repo_to_data_dir(project):
                 cwd=project_dir,
                 capture_output=True,
             )
-            subprocess.run(
+            project_git.run(
                 ["git", "config", "user.email", project.owner.email],
                 cwd=project_dir,
                 capture_output=True,
             )
 
             # Belt-and-braces: assert origin carries NO embedded credential.
-            # Push/pull authenticate per-op via build_gitea_auth_env(), so the
+            # Push/pull authenticate per-op via services.project_git, so the
             # token must never appear in this repo's .git/config (which is
             # bind-mounted into the user's sandbox).
             #
@@ -204,7 +187,7 @@ def _clone_gitea_repo_to_data_dir(project):
                 _initialize_scitex_structure(project, project_dir)
 
         else:
-            logger.error(f"Failed to clone repo: {result.stderr}")
+            logger.error(f"Failed to clone repo: {why}")
 
     except subprocess.TimeoutExpired:
         logger.error(f"Git clone timeout for {project.slug}")

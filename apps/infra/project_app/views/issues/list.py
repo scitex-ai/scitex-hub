@@ -3,13 +3,13 @@ Issue list view for SciTeX projects
 """
 
 import logging
-import subprocess
 
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import render
 
+from apps.infra.project_app.services import project_git
 from apps.infra.project_app.utils.project_lookup import get_project_by_owner_slug
 
 logger = logging.getLogger(__name__)
@@ -115,7 +115,7 @@ def issues_list(request, username, slug):
     current_branch = project.current_branch or "develop"
     if project_path and project_path.exists():
         try:
-            result = subprocess.run(
+            result = project_git.run(
                 ["git", "branch", "-a"],
                 cwd=project_path,
                 capture_output=True,

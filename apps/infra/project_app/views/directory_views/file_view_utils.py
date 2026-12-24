@@ -12,10 +12,11 @@ Provides common utilities for file view operations:
 from __future__ import annotations
 
 import logging
-import subprocess
 
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
+
+from apps.infra.project_app.services import project_git
 
 from ...models import Project
 from ...services.project_history import has_history
@@ -88,7 +89,7 @@ def get_git_info(request, project, project_path, file_path):
         git_info["current_branch"] = current_branch
 
         # Get all branches
-        all_branches_result = subprocess.run(
+        all_branches_result = project_git.run(
             ["git", "branch", "-a"],
             cwd=project_path,
             capture_output=True,
@@ -112,7 +113,7 @@ def get_git_info(request, project, project_path, file_path):
             git_info["branches"] = [git_info["current_branch"]]
 
         # Get last commit info for this specific file
-        commit_result = subprocess.run(
+        commit_result = project_git.run(
             [
                 "git",
                 "log",

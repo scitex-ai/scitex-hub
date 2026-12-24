@@ -913,6 +913,8 @@ ENV SCITEX_HUB_FRONTEND_MODE=baked SCITEX_APPS_PYTHON_MODE=image-only
 # project never start a program (deployment/docker/common/git/git).
 COPY deployment/docker/common/git /opt/scitex-git
 RUN sh /opt/scitex-git/install.sh && [ "$(command -v git)" = /usr/local/bin/git ] && git --version
+# A folder that only looks like a repository is not one; ours are always named.
+RUN git config --system safe.bareRepository explicit && [ "$(git config --system safe.bareRepository)" = explicit ]
 
 # Entrypoint scripts
 COPY --chmod=755 deployment/docker/common/scripts/root-init.sh /root-init.sh

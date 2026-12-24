@@ -12,13 +12,14 @@ This module contains API endpoints for retrieving git status information.
 from __future__ import annotations
 
 import logging
-import os
 import subprocess
 
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
+
+from apps.infra.project_app.services import project_git
 
 from ....models import Project
 from ....services.failed_answer import (
@@ -27,7 +28,7 @@ from ....services.failed_answer import (
     TOOK_TOO_LONG,
     did_not_work,
 )
-from ....services.git_words import GIT_IN_ENGLISH, git_failed
+from ....services.git_words import git_failed
 from .permissions import check_project_read_access
 
 logger = logging.getLogger(__name__)
@@ -83,7 +84,7 @@ def _get_file_changes(filepath: str, project_path) -> int:
     """
     changes = 0
     try:
-        diff_result = subprocess.run(
+        diff_result = project_git.run(
             ["git", "diff", "--numstat", "--", filepath],
             cwd=project_path,
             capture_output=True,
@@ -131,7 +132,7 @@ def api_git_status(request, username, slug):
 
     try:
         # Get current branch
-        branch_result = subprocess.run(
+        branch_result = project_git.run(
             ["git", "rev-parse", "--abbrev-ref", "HEAD"],
             cwd=project_path,
             capture_output=True,
@@ -146,7 +147,7 @@ def api_git_status(request, username, slug):
         ahead = 0
         behind = 0
         try:
-            ahead_behind_result = subprocess.run(
+            ahead_behind_result = project_git.run(
                 [
                     "git",
                     "rev-list",
@@ -168,10 +169,9 @@ def api_git_status(request, username, slug):
             pass
 
         # Get git status (porcelain format for easy parsing)
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "status", "--porcelain"],
             cwd=project_path,
-            env={**os.environ, **GIT_IN_ENGLISH},
             capture_output=True,
             text=True,
             timeout=10,

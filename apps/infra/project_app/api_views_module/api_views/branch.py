@@ -15,6 +15,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import project_git
 from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.services.project_history import has_history
 
@@ -106,7 +107,7 @@ def get_current_branch_from_session(request, project):
         return request.session[session_key]
 
     try:
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "branch", "--show-current"],
             cwd=project_path,
             capture_output=True,
@@ -144,7 +145,7 @@ def _list_branches(project_path) -> list[str] | None:
     if not has_history(project_path):
         return []
     try:
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "branch", "-a"],
             cwd=project_path,
             capture_output=True,

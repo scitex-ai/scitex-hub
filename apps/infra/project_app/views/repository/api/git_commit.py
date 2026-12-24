@@ -103,8 +103,12 @@ def api_git_discard(request, username, slug):
             if success:
                 discarded.append(path)
             else:
-                # git restore failed - check if it's an untracked file
-                if file_exists:
+                # Only when Git answered that it does not know the file is it a new
+                # one. Any other failure says nothing about it, and it stays.
+                unknown = "did not match any file" in stderr or (
+                    "could not resolve HEAD" in stderr  # no commit yet
+                )
+                if file_exists and unknown:
                     # Untracked file - need to remove it
                     try:
                         if full_path.is_dir() and not full_path.is_symlink():
@@ -116,8 +120,8 @@ def api_git_discard(request, username, slug):
                         words = git_failed(str(e), project, what="discard")
                         errors.append({"path": path, "error": words})
                 else:
-                    # File doesn't exist and restore failed - try legacy checkout
-                    success2, _, stderr2 = run_git_command(
+                    # Restore failed otherwise - try legacy checkout
+                    success2, _out, stderr2 = run_git_command(
                         project_path, ["checkout", "HEAD", "--", path]
                     )
                     if success2:
@@ -205,7 +209,7 @@ def api_git_commit(request, username, slug):
             )
 
         # Get commit hash
-        hash_success, hash_out, _ = run_git_command(project_path, ["rev-parse", "HEAD"])
+        hash_success, hash_out, _err = run_git_command(project_path, ["rev-parse", "HEAD"])
         commit_hash = hash_out.strip()[:8] if hash_success else "unknown"
 
         result = {

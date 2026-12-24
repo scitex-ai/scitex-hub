@@ -12,7 +12,6 @@ Handles directory browsing functionality for projects.
 from __future__ import annotations
 
 import logging
-import subprocess
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
@@ -20,6 +19,7 @@ from django.contrib.auth.models import User
 from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import project_git
 from apps.infra.project_app.services.filesystem.permissions import (
     validate_path_in_project,
 )
@@ -239,7 +239,7 @@ def project_directory(request, username, slug, directory, subpath=None):
             """Get last commit message, author, hash, and time for a file/folder"""
             try:
                 # Get last commit for this file (including hash)
-                result = subprocess.run(
+                result = project_git.run(
                     [
                         "git",
                         "log",

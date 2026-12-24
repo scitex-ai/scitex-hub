@@ -11,6 +11,8 @@ from pathlib import Path
 from django.utils.timesince import timesince
 from django.utils.translation import gettext as _
 
+from apps.infra.project_app.services import project_git
+
 from .project_history import has_history
 
 logger = logging.getLogger(__name__)
@@ -59,7 +61,7 @@ def _log(root, until: float, *arguments: str) -> str:
         return ""
     command = ["git", "-c", "core.quotePath=off", "--literal-pathspecs", "log", _FORMAT]
     try:
-        run = subprocess.run(
+        run = project_git.run(
             [*command, *arguments],
             cwd=Path(root),
             capture_output=True,

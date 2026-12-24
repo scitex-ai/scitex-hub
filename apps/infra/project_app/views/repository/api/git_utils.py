@@ -16,6 +16,8 @@ import subprocess
 from pathlib import Path
 from typing import List, Optional
 
+from apps.infra.project_app.services import project_git
+
 logger = logging.getLogger(__name__)
 
 
@@ -72,44 +74,23 @@ def run_git_command(
         project_path: Path to the git repository
         args: Git command arguments (without 'git' prefix)
         timeout: Command timeout in seconds
-        extra_env: Variables layered over the auth env (e.g.
-            ``git_identity_env(request.user)`` for a commit)
+        extra_env: Who makes a commit (``git_identity_env(request.user)``)
 
     Returns:
         Tuple of (success, stdout, stderr). ``stderr`` is for the log: a person is
         told :func:`services.git_words.git_failed` of it. It is always English.
 
-    Network operations reached through this wrapper (``push`` / ``pull`` /
-    ``fetch``) must authenticate to Gitea, and the credential is supplied
-    per-invocation through the ENVIRONMENT rather than through the origin URL
-    -- ``.git/config`` is bind-mounted read/write into the user's console, so
-    a token written there leaks the platform admin credential across tenants
-    (sec-gitea-admin-token-plaintext-in-user-gitconfig).
-
-    ``build_gitea_auth_env()`` is applied to EVERY invocation, not only the
-    network ones: the header it installs is scoped to the Gitea origin
-    (``http.<gitea-url>.extraHeader``), so it is inert for a local-only
-    command, and deciding per-verb is the kind of branch that goes stale the
-    next time a verb is added. It also sets ``GIT_TERMINAL_PROMPT=0``, so a
-    missing credential fails loud instead of hanging on a prompt no server
-    process can answer.
+    ``services.project_git`` runs it: with the settings of the Hub, with the
+    credential for a transfer only, and never outside *project_path*.
     """
-    from apps.infra.project_app.services.git_service import build_gitea_auth_env
-    from apps.infra.project_app.services.git_words import GIT_IN_ENGLISH
-
-    env = build_gitea_auth_env()
-    env.update(GIT_IN_ENGLISH)
-    if extra_env:
-        env.update(extra_env)
-
     try:
-        result = subprocess.run(
+        result = project_git.run(
             ["git"] + args,
             cwd=project_path,
             capture_output=True,
             text=True,
             timeout=timeout,
-            env=env,
+            env=extra_env,
         )
         return result.returncode == 0, result.stdout, result.stderr
     except subprocess.TimeoutExpired:

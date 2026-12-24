@@ -23,6 +23,7 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext as _
 from scitex_security.secrets_in_text import MAX_FILE_BYTES, find_secrets_in_files
 
+from . import project_git
 from .key_findings import (
     Found,
     KeysFound,
@@ -75,19 +76,11 @@ def _files(root: Path):
             yield os.path.relpath(os.path.join(folder, name), root)
 
 
-def _git(root: Path, *args, **kwargs):
-    return subprocess.Popen(
-        ["git", "-C", str(root), *args],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        **kwargs,
-    )
-
-
 def _earlier_versions(root: Path, until: float):
     """The keys in every file version that a branch or tag still reaches."""
-    listed = subprocess.run(
-        ["git", "-C", str(root), "rev-list", "--objects", "--all"],
+    listed = project_git.run(
+        ["git", "rev-list", "--objects", "--all"],
+        cwd=root,
         capture_output=True,
         timeout=max(1, until - time.monotonic()),
     )
@@ -100,8 +93,9 @@ def _earlier_versions(root: Path, until: float):
             names.setdefault(sha, name.decode("utf-8", "replace"))
     if not names:
         return
-    sizes = subprocess.run(
-        ["git", "-C", str(root), "cat-file", "--batch-check"],
+    sizes = project_git.run(
+        ["git", "cat-file", "--batch-check"],
+        cwd=root,
         input=b"\n".join(names) + b"\n",
         capture_output=True,
         timeout=max(1, until - time.monotonic()),
@@ -111,8 +105,13 @@ def _earlier_versions(root: Path, until: float):
         for parts in (line.split() for line in sizes)
         if len(parts) == 3 and parts[1] == b"blob" and int(parts[2]) <= MAX_FILE_BYTES
     ]
-    reader = _git(root, "cat-file", "--batch", stdin=subprocess.PIPE)
-    try:
+    with project_git.started(
+        ["git", "cat-file", "--batch"],
+        cwd=root,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    ) as reader:
         for sha in wanted:
             if time.monotonic() > until:
                 raise NotChecked
@@ -124,10 +123,8 @@ def _earlier_versions(root: Path, until: float):
             data = reader.stdout.read(int(head[2]))
             reader.stdout.read(1)
             yield from find_in_bytes(data, names[sha])
-    finally:
         reader.stdin.close()
         reader.stdout.close()
-        reader.wait()
 
 
 def _in_files(root: Path, until: float):

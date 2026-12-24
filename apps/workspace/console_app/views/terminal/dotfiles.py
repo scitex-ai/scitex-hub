@@ -4,9 +4,10 @@ Creates and manages user dotfiles repository with default configurations
 """
 
 import logging
-import os
-import subprocess as sp
 from pathlib import Path
+
+from apps.infra.project_app.services import project_git
+from apps.infra.project_app.services.project_git import bring
 
 logger = logging.getLogger(__name__)
 
@@ -296,14 +297,13 @@ Thumbs.db
 
     # Initialize git repo
     try:
-        sp.run(["git", "init"], cwd=dotfiles_dir, capture_output=True)
-        sp.run(["git", "add", "-A"], cwd=dotfiles_dir, capture_output=True)
-        sp.run(
+        bring.create(dotfiles_dir)
+        project_git.run(["git", "add", "-A"], cwd=dotfiles_dir, capture_output=True)
+        project_git.run(
             ["git", "commit", "-m", "Initial dotfiles setup"],
             cwd=dotfiles_dir,
             capture_output=True,
             env={
-                **os.environ,
                 "GIT_AUTHOR_NAME": username,
                 "GIT_AUTHOR_EMAIL": f"{username}@scitex.ai",
                 "GIT_COMMITTER_NAME": username,

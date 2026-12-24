@@ -20,6 +20,7 @@ from django.contrib import messages
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
 
+from apps.infra.project_app.services import project_git
 from apps.infra.project_app.services.editable_text import (
     NotEditable,
     read_editable,
@@ -96,7 +97,7 @@ def handle_blame_mode(
         )
 
     try:
-        blame_result = subprocess.run(
+        blame_result = project_git.run(
             ["git", "blame", "--porcelain", "--", file_path],
             cwd=project_path,
             capture_output=True,

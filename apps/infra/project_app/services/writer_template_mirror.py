@@ -187,7 +187,7 @@ def _refresh_quietly() -> None:
         logger.exception("Could not refresh the Writer template copy")
 
 
-def _git(*args: str, cwd: Optional[Path] = None) -> subprocess.CompletedProcess:
+def _git(*args: str, mirror: Optional[Path] = None) -> subprocess.CompletedProcess:
     env = {
         key: os.environ[key]
         for key in (
@@ -203,8 +203,7 @@ def _git(*args: str, cwd: Optional[Path] = None) -> subprocess.CompletedProcess:
     }
     env["GIT_TERMINAL_PROMPT"] = "0"
     return subprocess.run(
-        ["git", *args],
-        cwd=str(cwd) if cwd else None,
+        ["git", *([f"--git-dir={mirror}"] if mirror else []), *args],
         capture_output=True,
         text=True,
         timeout=GIT_TIMEOUT_SECONDS,
@@ -244,10 +243,10 @@ def refresh_mirror() -> bool:
         # Clones from this copy use Writer's --filter=blob:none, whose
         # checkout then asks for blobs by id.
         _check(
-            _git("config", "uploadpack.allowFilter", "true", cwd=mirror), "git config"
+            _git("config", "uploadpack.allowFilter", "true", mirror=mirror), "git config"
         )
         _check(
-            _git("config", "uploadpack.allowAnySHA1InWant", "true", cwd=mirror),
+            _git("config", "uploadpack.allowAnySHA1InWant", "true", mirror=mirror),
             "git config",
         )
         listing = _git("ls-remote", "--heads", "--tags", upstream, *refs)
@@ -278,7 +277,7 @@ def refresh_mirror() -> bool:
                 "--force",
                 upstream,
                 *[f"+{name}:{name}" for name in names],
-                cwd=mirror,
+                mirror=mirror,
             ),
             "git fetch",
         )

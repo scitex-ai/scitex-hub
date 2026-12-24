@@ -8,10 +8,10 @@ from django.shortcuts import render, get_object_or_404
 from django.http import Http404
 from django.db.models import Count
 from django.core.paginator import Paginator
-import subprocess
 import logging
 
 from apps.infra.project_app.models import Project, PullRequest, PullRequestLabel
+from apps.infra.project_app.services import project_git
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +107,7 @@ def pr_list(request, username, slug):
     current_branch = project.current_branch or "develop"
     if project_path and project_path.exists():
         try:
-            result = subprocess.run(
+            result = project_git.run(
                 ["git", "branch", "-a"],
                 cwd=project_path,
                 capture_output=True,

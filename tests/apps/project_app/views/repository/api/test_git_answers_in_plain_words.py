@@ -44,14 +44,15 @@ class Lab:
         project = Project.objects.create(name="lab", slug="lab", owner=owner)
         self.root = project.get_local_path()
         self.root.mkdir(parents=True, exist_ok=True)
-        self.server = tmp_path / "server.git"
+        self.server = tmp_path / "server/plain/lab.git"
+        self.server.parent.mkdir(parents=True)
         self.other = tmp_path / "other"
         _git(tmp_path, "init", *NO_HOOKS, "--bare", "-b", "main", str(self.server))
         _git(self.root, "init", *NO_HOOKS, "-b", "main")
         (self.root / "a.txt").write_text("one\n")
         _git(self.root, "add", "-A")
         _git(self.root, "commit", "-q", "-m", "first")
-        _git(self.root, "remote", "add", "origin", str(self.server))
+        _git(self.root, "remote", "add", "origin", f"file://{self.server}")
         _git(self.root, "push", "-q", "-u", "origin", "main")
         _git(tmp_path, "clone", *NO_HOOKS, str(self.server), str(self.other))
         self.client = Client()
@@ -77,7 +78,7 @@ class Lab:
 
 @pytest.fixture
 def lab(tmp_path):
-    with override_settings(BASE_DIR=tmp_path):
+    with override_settings(BASE_DIR=tmp_path, GITEA_URL=f"file://{tmp_path}/server"):
         yield Lab(tmp_path)
 
 
@@ -138,7 +139,8 @@ def test_a_server_that_does_not_answer_is_not_named_with_its_address(lab):
     # Arrange
     _git(lab.root, "remote", "set-url", "origin", "http://127.0.0.1:1/plain/lab.git")
     # Act
-    error = lab.error("push")
+    with override_settings(GITEA_URL="http://127.0.0.1:1"):
+        error = lab.error("push")
     # Assert
     assert error == (
         "The Git server cannot be reached now. Please try again in a few minutes."
@@ -253,9 +255,10 @@ def test_what_git_wrote_is_in_the_log(lab, caplog):
     # Arrange
     _git(lab.root, "remote", "set-url", "origin", "http://me:pass@127.0.0.1:1/x.git")
     # Act
-    lab.post("push")
+    with override_settings(GITEA_URL="http://127.0.0.1:1"):
+        lab.post("push")
     # Assert
-    assert ("http://127.0.0.1:1/x.git" in caplog.text, "pass@" in caplog.text) == (
+    assert ("http://127.0.0.1:1/plain/lab.git" in caplog.text, "pass@" in caplog.text) == (
         True,
         False,
     )

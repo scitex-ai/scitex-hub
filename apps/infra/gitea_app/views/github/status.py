@@ -3,7 +3,6 @@ GitHub Status and Sync Views
 Monitor and sync Git status for project files
 """
 
-import os
 import subprocess
 
 from django.contrib.auth.decorators import login_required
@@ -14,6 +13,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.infra.gitea_app.models import GitFileStatus
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import project_git
 
 
 @login_required
@@ -57,13 +57,9 @@ def github_sync_status(request, project_id):
         return JsonResponse({"error": "Project directory not found"}, status=400)
 
     try:
-        # Change to project directory
-        original_cwd = os.getcwd()
-        os.chdir(project_path)
-
         # Run git status to get file statuses
-        result = subprocess.run(
-            ["git", "status", "--porcelain"], capture_output=True, text=True, timeout=30
+        result = project_git.run(
+            ["git", "status", "--porcelain"], cwd=project_path, capture_output=True, text=True, timeout=30
         )
 
         if result.returncode != 0:
@@ -127,5 +123,3 @@ def github_sync_status(request, project_id):
         return JsonResponse({"error": "Git command timed out"}, status=500)
     except Exception as e:
         return JsonResponse({"error": f"Sync failed: {str(e)}"}, status=500)
-    finally:
-        os.chdir(original_cwd)

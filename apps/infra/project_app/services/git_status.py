@@ -11,8 +11,10 @@ import subprocess
 import logging
 import re
 from pathlib import Path
-from typing import Dict, List, Tuple, Optional
+from typing import Dict, List
 from dataclasses import dataclass
+
+from apps.infra.project_app.services import project_git
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +54,7 @@ def get_git_status(project_dir: Path) -> Dict[str, GitFileStatus]:
             return {}
 
         # Run git status --porcelain
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "status", "--porcelain"],
             cwd=project_dir,
             capture_output=True,
@@ -124,7 +126,7 @@ def get_file_diff(project_dir: Path, filepath: str) -> List[LineDiff]:
 
         # Run git diff HEAD -- filepath
         # Use --unified=0 to only get changed lines without context
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "diff", "HEAD", "--unified=0", "--", filepath],
             cwd=project_dir,
             capture_output=True,

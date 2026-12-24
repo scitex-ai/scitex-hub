@@ -6,19 +6,20 @@ repository itself. This adapter reads the tags and hands Live Paper the record
 (``BundleContext.paper_version``). Tag names are passed as written, in tag-date
 order (newest first): no semver parsing, no meaning read into them.
 
-Read-only git queries with a short timeout; the repository's own config cannot
-run anything (``core.fsmonitor`` off, no system config, no prompts). A missing
+Read-only git queries with a short timeout, with the settings of the Hub
+(``project_git``). A missing
 or unreadable repository gives ``None`` (Live Paper then keeps its own notice).
 """
 
 from __future__ import annotations
 
 import dataclasses
-import os
 import re
 import subprocess
 import time
 from pathlib import Path
+
+from apps.infra.project_app.services import project_git
 
 SCHEMA = "paper-version/1"
 #: Tags listed under the label, newest first.
@@ -31,29 +32,13 @@ _DESCRIBE = re.compile(r"(?P<tag>.+)-(?P<changes>\d+)-g[0-9a-f]+")
 
 
 def _git(root: Path, *args: str) -> str | None:
-    env = {
-        **os.environ,
-        "GIT_CONFIG_NOSYSTEM": "1",
-        "GIT_TERMINAL_PROMPT": "0",
-        "GIT_OPTIONAL_LOCKS": "0",
-    }
     try:
-        result = subprocess.run(
-            [
-                "git",
-                "-c",
-                f"safe.directory={root}",
-                "-c",
-                "core.fsmonitor=false",
-                "-C",
-                str(root),
-                *args,
-            ],
+        result = project_git.run(
+            ["git", *args],
+            cwd=root,
             capture_output=True,
             text=True,
             timeout=_GIT_TIMEOUT,
-            env=env,
-            check=False,
         )
     except (OSError, subprocess.SubprocessError):
         return None

@@ -18371,6 +18371,14 @@ msgid "Not sent: the commits bring a key into a public project, where everyone c
 msgstr "送っていません。コミットに鍵が入っていて、公開プロジェクトでは誰でも読めてしまいます。サービス側で新しい鍵を作り、この鍵をコミットから取り除いて、もう一度プッシュしてください。"
 
 #: apps/infra/project_app/services/git_words.py
+msgid "The Hub does not open this project's Git repository, because parts of it lie outside the project or have an unknown form. Its files are not affected. In the terminal, a new clone of the repository puts it right."
+msgstr "このプロジェクトのGitリポジトリは、一部がプロジェクトの外にあるか、未対応の形式のため、Hubでは開きません。ファイルに影響はありません。ターミナルでリポジトリをクローンし直すと直ります。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "The Hub exchanges commits only with this project's own repository here. For another address use the terminal."
+msgstr "Hubがコミットをやり取りするのは、ここにあるこのプロジェクト自身のリポジトリだけです。ほかのアドレスにはターミナルを使ってください。"
+
+#: apps/infra/project_app/services/git_words.py
 msgid "There is nothing to commit: no file has changed."
 msgstr "コミットするものがありません。変更されたファイルはありません。"
 

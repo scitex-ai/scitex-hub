@@ -7,7 +7,8 @@ Utilities for fetching repository file information and README content.
 """
 
 import logging
-import subprocess
+
+from apps.infra.project_app.services import project_git
 
 from ...services.file_findings import may_give
 from ...services.filesystem.permissions import is_vcs_metadata
@@ -135,7 +136,7 @@ def get_branches(project_path, current_branch):
         return [current_branch] if current_branch else ["develop"], current_branch
 
     try:
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "branch", "-a"],
             cwd=project_path,
             capture_output=True,
