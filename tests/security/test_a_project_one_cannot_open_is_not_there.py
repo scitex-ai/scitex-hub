@@ -143,6 +143,8 @@ def _told(world, viewer, method, address_for, asking_for=lambda slug, number: No
         return ""
     if there[0] == absent[0] and not there[3] and absent != ask("nil", ABSENT):
         return ""  # the answer holds a time or a number of its own
+    if not there[3] and ask("htq", THERE) == ask("nil", ABSENT):
+        return ""  # a search outside the site found more the second time
     return f"{there} != {absent}"[:600]
 
 
