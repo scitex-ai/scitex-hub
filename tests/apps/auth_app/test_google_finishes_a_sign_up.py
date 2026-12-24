@@ -231,21 +231,21 @@ def test_an_account_that_was_switched_off_stays_off(unfinished):
     assert request.user.is_authenticated is False
 
 
-@pytest.mark.parametrize("page", [PAGE, "/auth/signup/"])
-def test_the_line_about_google_is_there_where_google_is_configured(client, page):
+@pytest.mark.parametrize("address", [PAGE, "/auth/signup/"])
+def test_the_line_about_google_is_there_where_google_is_configured(client, address):
     # Arrange
     marker = "data-google-instead"
     # Act
-    html = client.get(page).content.decode()
+    html = client.get(address).content.decode()
     # Assert
     assert marker in html
 
 
-@pytest.mark.parametrize("page", [PAGE, "/auth/signup/"])
-def test_the_line_is_not_there_without_google(client, settings, page):
+@pytest.mark.parametrize("address", [PAGE, "/auth/signup/"])
+def test_the_line_is_not_there_without_google(client, settings, address):
     # Arrange
     settings.SOCIALACCOUNT_PROVIDERS = {}
     # Act
-    html = client.get(page).content.decode()
+    html = client.get(address).content.decode()
     # Assert
     assert "With Google you need no code" not in html
