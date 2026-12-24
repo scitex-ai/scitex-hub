@@ -356,10 +356,34 @@ def test_the_origin_names_file_script_and_check():
         text = origin_words.origin_of("589.1", answer)
     # Assert
     assert text.replace("\\", "") == (
-        "589.1 is registered from the file results/times.json (/groups/1/mean). It "
-        "was calculated by the script scripts/compare_groups.py. Record of the run: "
-        "2026Y_x. In your text it stands at results.tex:7. Checked now: the number "
-        "agrees with that file."
+        "589.1 is registered from the file results/times.json. Checked now: it "
+        "agrees with the calculated result.\n\nFor checking:\n"
+        "- results file: results/times.json (/groups/1/mean)\n"
+        "- script: scripts/compare_groups.py\n- record: 2026Y_x\n"
+        "- in your text: results.tex:7"
+    )
+
+
+def test_the_origin_says_first_what_the_number_is():
+    # Arrange: a run at 16:28 UTC is 1:28 of the next day for her.
+    match = _match(run="2026Y-12M-24D-16h28m26s_G2HY")
+    groups = [{"name": "control", "n": 20}, {"name": "sleep_loss", "n": 20}]
+    result = {"table": "data/hannou.csv", "value": "rt_ms", "groups": groups}
+    # Act
+    with translation.override("ja"):
+        text = origin_words.origin_of(
+            "589.1",
+            {"known": True, "matches": [match]},
+            results=[{"name": "times", "result": result}],
+            zone="Asia/Tokyo",
+            paper="/apps/live-paper/?project=a%2Fb",
+        ).replace("\\", "")
+    # Assert
+    assert (text.splitlines()[0], "- 計算した日時: 2026-12-25 01:28" in text) == (
+        "589.1 は、あなたの表 hannou.csv の「sleep_loss」20 行の「rt_ms」の平均です。いま"
+        "確かめたところ、計算結果と一致しています。[論文の中で見る]"
+        "(/apps/live-paper/?project=a%2Fb#claim-times_g2_mean)。",
+        True,
     )
 
 
@@ -373,9 +397,9 @@ def test_a_wrong_number_is_said_to_be_registered_and_wrong():
     # Assert
     assert (
         "registered from the file" in text,
-        "does not match" in text,
-        "The file says 554.0" in text,
-        "agrees" in text,
+        "does not agree" in text,
+        "The result says 554.0" in text,
+        "it agrees" in text,
     ) == (True, True, True, False)
 
 

@@ -29,6 +29,8 @@ from django.utils.translation import gettext_noop
 
 from ..actions import ActionContext, ActionResult, AssistantAction
 from . import (
+    front_matter,
+    front_words,
     origin,
     origin_words,
     paper,
@@ -158,6 +160,30 @@ def paper_back(ctx: ActionContext, arguments: dict) -> ActionResult:
     )
 
 
+def paper_front(ctx: ActionContext, arguments: dict) -> ActionResult:
+    """Set title and authors, in the person's own words."""
+    kind = request.FRONT
+    root = _root(ctx)
+    turn = ctx.small or ctx.asked or request.SmallTurn()
+    front = turn.front or front_matter.read(turn.message)
+    front = front or front_matter.of_ai(arguments, turn.message)
+    if root is None or not front:
+        return _failed(ctx, kind, front_words.ask(["title", "authors"]))
+    said = " ".join([front.title, *(a.name + a.affiliation for a in front.authors)])
+    if shown_names.writes_japanese(said) and not paper.can_be_japanese():
+        return _failed(ctx, kind, front_words.no_japanese())
+    try:
+        refused = paper.set_front(root, front)
+        left = front_matter.still_sample(paper.workspace_of(root))
+    except paper.CannotWrite as exc:
+        return _failed(ctx, kind, words.cannot_write(str(exc)))
+    except OSError:
+        logger.exception("title or authors of %s not written", ctx.project_ref)
+        return _failed(ctx, kind, front_words.not_written())
+    answer = front_words.front_set(front, refused, left)
+    return _said(ctx, kind, answer, {"ok": not refused})
+
+
 def paper_pdf(ctx: ActionContext, arguments: dict) -> ActionResult:
     from apps.infra.project_app.services.writer_workspace_layout import (
         get_compiled_pdf_path,
@@ -180,10 +206,13 @@ def paper_pdf(ctx: ActionContext, arguments: dict) -> ActionResult:
         return _failed(ctx, kind, words.pdf_failed(str(made.data.get("error") or "")))
     pdf = Path(get_compiled_pdf_path(root))
     shown = pdf.relative_to(root).as_posix()
+    ready = words.pdf_ready(_link(ctx)(shown), _pages(pdf))
+    if left := front_matter.still_sample(paper.workspace_of(root)):
+        ready += "\n\n" + front_words.ask(left)
     return _said(
         ctx,
         kind,
-        words.pdf_ready(_link(ctx)(shown), _pages(pdf)),
+        ready,
         {"ok": True, "pdf": shown},
         open_url=f"/apps/live-paper/?{urlencode({'project': ctx.project_ref})}",
         open_label="Live Paper",
@@ -217,7 +246,14 @@ def number_origin(ctx: ActionContext, arguments: dict) -> ActionResult:
     return _said(
         ctx,
         kind,
-        origin_words.origin_of(number or "?", answer, str(root or "")),
+        origin_words.origin_of(
+            number or "?",
+            answer,
+            str(root or ""),
+            results=paper.comparisons(root) if root is not None else [],
+            zone=turn.time_zone,
+            paper=f"/apps/live-paper/?{urlencode({'project': ctx.project_ref})}",
+        ),
         {"ok": True, "known": answer["known"]},
         alone=answer["known"] and _kept_back(ctx, root, _source_of(answer)),
     )
@@ -332,6 +368,27 @@ ACTIONS = {
             "or removal."
         ),
         run=paper_back,
+        needs_edit=True,
+        package="writer",
+        timeout_seconds=60,
+    ),
+    request.FRONT: AssistantAction(
+        name="paper_front",
+        app=APP,
+        title=gettext_noop("Set title and authors"),
+        description=(
+            "Sets the title and the authors of the paper. Copy the user's own words; "
+            "leave out what he did not write."
+        ),
+        parameters=_object(
+            title=_TEXT,
+            authors={
+                "type": "array",
+                "items": _object(name=_TEXT, affiliation=_TEXT),
+            },
+            email=_TEXT,
+        ),
+        run=paper_front,
         needs_edit=True,
         package="writer",
         timeout_seconds=60,

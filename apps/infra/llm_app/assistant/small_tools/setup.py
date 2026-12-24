@@ -18,11 +18,12 @@ from django.utils.translation import gettext as _
 
 from apps.infra.hub_api.tool_facts import Facts
 
-from . import clip, paper, questions, shown_names, undo
+from . import clip, front_matter, paper, questions, shown_names, undo
 from .request import (
     ABOUT,
     BACK,
     COMPARE,
+    FRONT,
     NAMES,
     ORIGIN,
     PDF,
@@ -186,6 +187,17 @@ def _read_question(ctx, turn: SmallTurn) -> None:
     turn.kinds = [ABOUT] if turn.topics else []
 
 
+def _read_front(ctx, turn: SmallTurn) -> None:
+    """Title and authors the message states, before the PDF it may ask for."""
+    if project_root_of(ctx) is None or not _may_edit(ctx):
+        return
+    if front := front_matter.read(turn.message):
+        turn.front = front
+        rest = [kind for kind in turn.kinds if kind != ORIGIN]
+        place = rest.index(PDF) if PDF in rest else len(rest)
+        turn.kinds = [*rest[:place], FRONT, *rest[place:]]
+
+
 def _names_it(text: str) -> bool:
     """「論文からその段落を取り消して」 says what to take out: a removal, no undo."""
     return asks_to_remove(text) and any(w in text for w in ("段落", "論文", "paragraph"))
@@ -200,7 +212,7 @@ class Prepared:
     answer: str = ""
 
 
-def prepare(ctx, prompt: str, *, small: bool) -> Prepared:
+def prepare(ctx, prompt: str, *, small: bool, time_zone=None) -> Prepared:
     """Put the message's files into the project, and read what is asked (sync).
 
     Files are put into the project for every AI; the rest is for a small one.
@@ -208,6 +220,7 @@ def prepare(ctx, prompt: str, *, small: bool) -> Prepared:
     """
     text, given = clip.split(prompt)
     turn = SmallTurn.of(text)
+    turn.time_zone = time_zone if isinstance(time_zone, str) else ""
     note = ""
     wanted = bool(given) or (small and turn.kinds)
     if wanted and ctx.project is None and not ctx.requested_project:
@@ -237,6 +250,7 @@ def prepare(ctx, prompt: str, *, small: bool) -> Prepared:
         if ctx.project is not None:
             _read_wish(ctx, turn)
             _read_question(ctx, turn)
+            _read_front(ctx, turn)
     else:
         ctx.asked = turn
     return Prepared(prompt, turn)
@@ -273,6 +287,7 @@ _FACTS = {
     ),
     WRITE: Facts(("paper",), ("claim",), ("paper",), "project", "free", True),
     BACK: Facts(("paper",), ("paper",), ("paper",), "project", "free", True),
+    FRONT: Facts(("paper",), (), ("paper",), "project", "free", True),
     PDF: Facts(("paper",), ("paper",), ("paper",), "project", "compute", True),
     ORIGIN: Facts(("claim",), ("claim",)),
     ABOUT: Facts(("statistic",), ("statistic",)),
@@ -303,7 +318,7 @@ def toolbox(ctx, usable: list, language: str | None) -> list:
     turn = ctx.small
     if ctx.project is None or not _may_edit(ctx):
         return _others(usable, turn.message, relevance, words, definition_tokens)
-    kinds = turn.kinds or [_first_step(ctx), WRITE, NAMES, PDF]
+    kinds = turn.kinds or [_first_step(ctx), WRITE, NAMES, FRONT, PDF]
     ours = [_said_in(language, with_names(ACTIONS[kind], ctx)) for kind in kinds]
     if turn.kinds:
         return ours
@@ -360,7 +375,7 @@ def next_step(ctx, actions: list):
     if turn is None:
         return None
     # 「control は通常睡眠」 and 「やっぱりいる」 are clear without a verb.
-    clear = (NAMES, BACK, ABOUT)
+    clear = (NAMES, BACK, ABOUT, FRONT)
     rest = [kind for kind in turn.kinds if kind not in clear]
     ordered = rest == [ORIGIN] or asks_to_do(turn.message)
     for kind in turn.kinds if ordered else [k for k in turn.kinds if k in clear]:

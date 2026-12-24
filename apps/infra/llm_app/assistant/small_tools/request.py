@@ -19,6 +19,8 @@ COMPARE, WRITE, PDF, ORIGIN = "compare", "write", "pdf", "origin"
 NAMES = "names"
 #: 「戻して」 after a change of the paper (``undo``).
 BACK = "back"
+#: Title and authors of the paper (``front_matter``).
+FRONT = "front"
 #: A question about the result that is there (``questions``).
 ABOUT = "about"
 
@@ -173,6 +175,10 @@ class SmallTurn:
     kept_back: bool = False
     #: What it says about names and language (``shown_names.Wish``).
     wish: object = None
+    #: The person's time zone, as his browser names it.
+    time_zone: str = ""
+    #: Title and authors it states (``front_matter.Front``).
+    front: object = None
     #: What it asks about the result, and the rows it names (``questions``).
     topics: list[str] = field(default_factory=list)
     rows: dict = field(default_factory=dict)

@@ -249,7 +249,10 @@ async def _turn_events(request, data: dict, entry):
         # asked for is read from the words (small_tools).
         with translation.override(translation.get_language()):
             prepared = await sync_to_async(setup.prepare)(
-                ctx, str(data.get("prompt") or ""), small=small
+                ctx,
+                str(data.get("prompt") or ""),
+                small=small,
+                time_zone=data.get("time_zone"),
             )
         if prepared.answer:
             yield {"type": "chunk", "text": prepared.answer}

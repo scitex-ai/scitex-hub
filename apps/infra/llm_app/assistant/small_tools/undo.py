@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 
 from . import results_paragraph as text_of
+from .front_matter import AUTHORS, TITLE
 
 logger = logging.getLogger(__name__)
 
@@ -44,8 +45,9 @@ def _path(root: Path) -> Path | None:
     return path if inside and not path.is_symlink() else None
 
 
-def keep(root: Path, section: str) -> None:
-    """Keep the paragraphs of *section*, the text before a change."""
+def keep(root: Path, section: str, files: dict[str, str] | None = None) -> None:
+    """Keep the paragraphs of *section*, the text before a change, and the whole
+    *files* of the paper (title, authors) that the change replaces."""
     from apps.infra.hub_api._files import write_atomically
 
     path = _path(root)
@@ -53,8 +55,20 @@ def keep(root: Path, section: str) -> None:
         logger.warning("no undo in %s: its folder is a link", root.name)
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    kept = {"paragraphs": text_of.blocks(section)}
+    kept = {"paragraphs": text_of.blocks(section), "files": files or {}}
     write_atomically(path, json.dumps(kept, ensure_ascii=False).encode("utf-8"))
+
+
+def kept_files(root: Path) -> dict[str, str]:
+    """The files of the paper that the last change replaced."""
+    path = _path(root)
+    try:
+        found = json.loads(path.read_text(encoding="utf-8")) if path else {}
+    except (OSError, ValueError):
+        return {}
+    files = found.get("files") if isinstance(found, dict) else None
+    known = (TITLE, AUTHORS)
+    return {f: str(files[f]) for f in known if f in files} if files else {}
 
 
 def kept(root: Path) -> dict[str, str] | None:

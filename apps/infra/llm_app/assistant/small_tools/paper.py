@@ -13,7 +13,8 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from . import results_paragraph as text_of
-from . import undo
+from . import front_matter, undo
+from .front_matter import Front, with_authors, with_title
 
 logger = logging.getLogger(__name__)
 
@@ -282,9 +283,17 @@ def put_back(root: Path, store) -> dict | None:
     section = workspace / SECTION
     before = section.read_text(encoding="utf-8")
     after = undo.as_before(before, kept) if kept is not None else before
-    if after == before:
+    files = {
+        name: (workspace / name, (workspace / name).read_text(encoding="utf-8"), text)
+        for name, text in undo.kept_files(root).items()
+    }
+    if after == before and all(now == text for _path, now, text in files.values()):
         return None
-    _change(root, section, before, after)
+    undo.keep(root, before, {name: now for name, (_p, now, _t) in files.items()})
+    for path, _now, text in files.values():
+        _replace(path, text.encode("utf-8"))
+    if after != before:
+        _replace(section, after.encode("utf-8"))
     claims = {}
     if store is not None:
         with claims_of_project(root, store):
@@ -293,7 +302,36 @@ def put_back(root: Path, store) -> dict | None:
         text_of.as_read(_without_comments(block), claims)
         for block in text_of.blocks(after).values()
     ]
-    return {"texts": texts, "file": section.relative_to(root).as_posix()}
+    return {
+        "texts": texts,
+        "file": section.relative_to(root).as_posix(),
+        "front": sorted(files),
+    }
+
+
+def set_front(root: Path, front: Front) -> list[str]:
+    """Write title and authors; the parts whose file has a form of its own."""
+    workspace = workspace_of(root)
+    wanted = []
+    if front.title:
+        wanted.append((front_matter.TITLE, lambda t: with_title(t, front.title)))
+    if front.authors:
+        people = (front.authors, front.email)
+        wanted.append((front_matter.AUTHORS, lambda t: with_authors(t, *people)))
+    before, after, refused = {}, {}, []
+    for name, change in wanted:
+        text = (workspace / name).read_text(encoding="utf-8")
+        new = change(text)
+        if new is None:
+            refused.append(name)
+        elif new != text:
+            before[name], after[name] = text, new
+    if after:
+        section = (workspace / SECTION).read_text(encoding="utf-8")
+        undo.keep(root, section, before)
+        for name, text in after.items():
+            _replace(workspace / name, text.encode("utf-8"))
+    return refused
 
 
 def _without_comments(block: str) -> str:

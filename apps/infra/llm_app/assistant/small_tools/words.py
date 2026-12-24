@@ -237,7 +237,7 @@ def failed_step() -> str:
     )
 
 
-def renamed(wish, figure: str, unfinished: bool) -> str:
+def renamed(wish, figure: str, unfinished: bool, others=()) -> str:
     """What is called otherwise from now on; "" when only the language changed."""
     lines = [
         _("I call “%(name)s” “%(to)s” from now on.")
@@ -254,6 +254,14 @@ def renamed(wish, figure: str, unfinished: bool) -> str:
         )
     if wish.refused:
         lines.append(_no_number(wish.refused))
+    if others:
+        lines.append(
+            _(
+                "%(names)s: still as in the table. For another name write for "
+                "example: “%(first)s is …”"
+            )
+            % {"names": listed(others), "first": plain(others[0])}
+        )
     return joined(lines)
 
 
@@ -393,6 +401,8 @@ def removed(was_there: bool) -> str:
 
 
 def put_back(done: dict, link) -> str:
+    if done.get("front"):
+        return _("Title and authors are as they were before the last change.")
     if not done["texts"]:
         return _(
             "The paper is as it was before the last change: without my paragraph. To "

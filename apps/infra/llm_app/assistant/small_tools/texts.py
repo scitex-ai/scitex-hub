@@ -53,6 +53,7 @@ def system_text(
         "Write short plain sentences for a person who does not program. Do not "
         "name tools, programs, tokens or levels.",
         "Files are added with the paper clip under the message box.",
+        "Never describe a menu, a page or a setting that is not named here.",
     ]
     controls = page_controls(context)
     names = ", ".join(f"「{c}」" for c in controls[:12])
