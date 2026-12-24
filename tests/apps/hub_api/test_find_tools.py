@@ -105,6 +105,25 @@ def test_a_tool_with_two_names_is_found_once(tools):
     assert [n for n in found if n in names] == ["figrecipe_plt_bar"]
 
 
+@pytest.mark.parametrize(
+    "second, own",
+    [
+        ("plt_plt_bar", "figrecipe_plt_bar"),
+        ("plt_bar", "figrecipe_plt_bar"),
+        ("plt_stx_line", "figrecipe_fr_line"),
+        ("plt_fr_line", "figrecipe_fr_line"),
+        ("plt_diagram_create", "figrecipe_diagram_create"),
+    ],
+)
+def test_every_second_name_of_a_figure_tool_is_known(second, own):
+    # Arrange
+    pool = [Tool(name, name, "") for name in (second, own)]
+    # Act
+    kept = find_tools.once(pool)
+    # Assert
+    assert [tool.name for tool in kept] == [own]
+
+
 def test_the_second_name_counts_where_there_is_no_other(tools):
     # Arrange
     only = [tool for tool in tools if tool.name == "plt_plt_bar"]

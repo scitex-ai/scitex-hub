@@ -26,6 +26,9 @@ MCP_AUTH_ROUTE = "api/v1/mcp/auth"
 #: The same tools for an AI assistant: a few listed, the others found
 #: (``hub_api._few_mcp``). The address the documentation shows first.
 MCP_FEW_ROUTE = "api/v1/mcp/few"
+#: The short list for a remote connector: it asks for a sign-in, as
+#: :data:`MCP_AUTH_ROUTE` does.
+MCP_FEW_AUTH_ROUTE = "api/v1/mcp/few/auth"
 
 
 def mcp_endpoint(*, few=False, anonymous=None, resource_metadata_url=None):
@@ -52,26 +55,32 @@ def mcp_endpoint(*, few=False, anonymous=None, resource_metadata_url=None):
         if anonymous is None
         else anonymous,
         resource_metadata_url=resource_metadata_url
-        or getattr(settings, "SCITEX_API_MCP_RESOURCE_METADATA_URL", None),
+        or getattr(
+            settings,
+            f"SCITEX_API_MCP{'_FEW' if few else ''}_RESOURCE_METADATA_URL",
+            None,
+        ),
         allowed_origins=tuple(
             getattr(settings, "SCITEX_API_MCP_ALLOWED_ORIGINS", ()) or ()
         ),
     )
 
 
-def mcp_auth_endpoint():
-    """The credential-only hosted MCP of :data:`MCP_AUTH_ROUTE`.
+def mcp_auth_endpoint(*, few=False):
+    """The credential-only hosted MCP of :data:`MCP_AUTH_ROUTE`, or with ``few`` of
+    :data:`MCP_FEW_AUTH_ROUTE`.
 
-    Its 401 challenge names the RFC 9728 document of that route
-    (``SCITEX_API_MCP_AUTH_RESOURCE_METADATA_URL``), from which a connector
-    finds the Hub's OAuth authorization server.
+    Its 401 challenge names the RFC 9728 document of that route, from which a
+    connector finds the Hub's OAuth authorization server.
     """
     from django.conf import settings
 
+    name = "MCP_FEW_AUTH" if few else "MCP_AUTH"
     return mcp_endpoint(
+        few=few,
         anonymous=False,
         resource_metadata_url=getattr(
-            settings, "SCITEX_API_MCP_AUTH_RESOURCE_METADATA_URL", None
+            settings, f"SCITEX_API_{name}_RESOURCE_METADATA_URL", None
         ),
     )
 
@@ -100,6 +109,11 @@ def v1_urlpatterns(endpoint=None, auth_endpoint=None, few_endpoint=None) -> list
                 MCP_FEW_ROUTE,
                 mcp_view(endpoint=few_endpoint or mcp_endpoint(few=True)),
                 name="api-mcp-few",
+            ),
+            path(
+                MCP_FEW_AUTH_ROUTE,
+                mcp_view(endpoint=mcp_auth_endpoint(few=True)),
+                name="api-mcp-few-auth",
             ),
             mcp_urlpattern(endpoint=endpoint or mcp_endpoint()),
         ]

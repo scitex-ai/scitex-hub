@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   steps. `SCITEX_HUB_ASSISTANT_FIND_TOOLS=false` brings the old choice back.
 - The same for AI assistants over MCP, at `/api/v1/mcp/few`: a few tools, `find_tools`, `use_reading_tool`
   (it refuses a tool that changes something) and `use_tool`. `/api/v1/mcp` lists every tool as before.
+- An assistant that signs in with OAuth gets the short list of tools too, at `/api/v1/mcp/few/auth`.
+- The chat keeps how much of each request the AI provider read from its prompt cache, where the provider
+  says so; `hub.assistant-months.get` sums it (`cached_tokens` of `cache_known_for_tokens`).
 - Every operation says what it is about, what it needs and makes (claim, file, run, script, figure ...: the
   words of Clew's graph), whom a change reaches, whether it can be undone and what it costs: in
   `catalog.json`, `/llms.txt` and the API reference. The search reads the same facts.
@@ -181,6 +184,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A tool group switched off on the MCP Tools page is off in the terminal's Claude Code too. It was left
+  out of the configuration, which means on. The switch for plotting covers FigRecipe's tools.
 - The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
   error in one line. Opening a file whose text the AI may not get is no longer shown as done.
 - The chat no longer says that a number was "confirmed" when no step read or calculated anything.
