@@ -21,6 +21,12 @@
                 {% if next_app_needs_project %}{% blocktrans with app=next_app %}{{ app }} needs a project. Once you make one, {{ app }} opens.{% endblocktrans %}{% else %}{% blocktrans with app=next_app %}Once the project is made, {{ app }} opens.{% endblocktrans %}{% endif %}
             </p>
         {% endif %}
+        {% if account_is_full %}
+            <p class="create-bring" data-account-is-full>
+                <a href="/apps/my-projects/" target="_blank" rel="noopener">{% trans "Open the list of your projects to delete one" %}</a>
+                {% trans "It opens beside this page; what you typed stays here." %}
+            </p>
+        {% endif %}
         {# Where it leads is decided in views/projects/bring_paper.py. #}
         <p class="create-bring" data-bring-paper>
             <i class="fas fa-file-import" aria-hidden="true"></i>

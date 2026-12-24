@@ -86,7 +86,25 @@ def _project_being_made(user, name):
     return project if is_preparing(project) else None
 
 
-def _render_form(request, values):
+def _typed(request):
+    """What the form holds, to show it again."""
+    fields = request.POST
+    init_type = fields.get("init_type", "empty")
+    kind = fields.get("project_type", "local")
+    return {
+        "active_tab": "remote"
+        if kind in ("remote", "trip")
+        else _tab_for(init_type, fields.get("template_type", "research")),
+        "name": fields.get("name", ""),
+        "description": fields.get("description", "").strip(),
+        "init_type": init_type,
+        "visibility": "public" if fields.get("visibility") == "public" else "private",
+        "git_url": fields.get("git_url", "").strip(),
+        "next_url": safe_next(request, fields.get(NEXT_PARAM, "")),
+    }
+
+
+def _render_form(request, values, status=200):
     """The /new/ page again, holding what the user typed."""
     context = {
         "template_map": get_template_map(),
@@ -98,7 +116,7 @@ def _render_form(request, values):
         **next_app_context(values.get("next_url", "")),
         **values,
     }
-    return render(request, "project_app/projects/create.html", context)
+    return render(request, "project_app/projects/create.html", context, status=status)
 
 
 def _still_leading_to(next_url, response):
@@ -183,13 +201,17 @@ def project_create(request):
         # The max_projects quota (config/settings/quotas.py + UserQuota) and
         # spend controls: a new project is a storage write, refused when the
         # account's storage is read-only (cap reached or restricted).
-        from apps.infra.spend_app.decorators import refusal_response
+        from apps.infra.spend_app.decorators import refusal_response, wants_json
         from apps.infra.spend_app.services import gate
 
         try:
             gate.require_new_project(request.user)
         except gate.Refused as exc:
-            return refusal_response(request, exc)
+            if wants_json(request):
+                return refusal_response(request, exc)
+            messages.error(request, exc.message)
+            typed = {**_typed(request), "account_is_full": exc.code == "quota_exceeded"}
+            return _render_form(request, typed, status=exc.http_status)
 
         name = request.POST.get("name", "")
         description = request.POST.get("description", "").strip()
@@ -241,15 +263,7 @@ def project_create(request):
         if not name and git_url and init_type in ["github", "git"]:
             name = Project.extract_repo_name_from_url(git_url)
 
-        form_values = {
-            "active_tab": _tab_for(init_type, template_type),
-            "name": name,
-            "description": description,
-            "init_type": init_type,
-            "visibility": visibility,
-            "git_url": git_url,
-            "next_url": next_url,
-        }
+        form_values = {**_typed(request), "name": name}
 
         # The same form sent again (double click, a resent POST) while its
         # project is still being made lands on that project, not on an

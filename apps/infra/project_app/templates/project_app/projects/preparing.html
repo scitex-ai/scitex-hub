@@ -20,6 +20,10 @@ creation has finished the same URL opens the app.
                 <p>
                     {% blocktrans with name=project.name %}{{ name }} is still being set up. This page continues by itself when it is ready.{% endblocktrans %}
                 </p>
+                <p data-preparing-long hidden>
+                    {% trans "It takes longer than usual. SciTeX is copying the files and running the first analysis; on a busy server this can take up to three minutes. You need not wait here: it goes on when you leave this page." %}
+                    <a href="/{{ project.owner.username }}/{{ project.slug }}/">{% trans "See the files made so far" %}</a>
+                </p>
             </div>
         </div>
     </main>

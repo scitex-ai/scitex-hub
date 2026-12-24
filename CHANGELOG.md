@@ -171,6 +171,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A new project in an account that holds as many as it may: the form keeps what was typed, says in the
+  reader's language what to do, and links to the list of projects.
+- An app opened in a project that is still being made goes on as soon as the project is ready. The waiting
+  page had the whole page of the app made only to ask, and waited for ever for an answer that did not come.
+  After 20 seconds it says what is going on.
 - The file list of a project names the last change of folders, of files with a Japanese name and of
   everything inside a folder. They said "No commit message". A file in no commit is said to be so, the date
   is in the reader's language, and a project without a history has no empty columns.
