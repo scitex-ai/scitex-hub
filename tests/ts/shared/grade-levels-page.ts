@@ -8,6 +8,8 @@ const TEXTS = {
   file: "%(title)s: only an AI cleared for %(name)s material receives it",
   folder: "Holds %(name)s material",
   clearance: "receives materials graded up to %(name)s",
+  tagLowest: "may get %(name)s files only",
+  tag: "may get files up to %(name)s",
 };
 
 /** A Hub without the setting. */

@@ -9,7 +9,7 @@
  */
 
 import { API_URLS } from "../../utils/api-urls";
-import { levelName, levelText } from "../../utils/grade-levels";
+import { clearanceStep, levelText } from "../../utils/grade-levels";
 import { DESTINATION_EVENT } from "./context-usage";
 import { renderErrorBody } from "./request-error";
 
@@ -25,6 +25,8 @@ export interface ChatDestinationRow {
   tools?: boolean;
   /** The id of the highest level of material it may receive. */
   clearance?: string;
+  /** Where the text goes, for an AI that runs outside this Hub. */
+  note?: string;
   /** The model's context window; absent when it is not known. */
   context_tokens?: number;
 }
@@ -67,9 +69,11 @@ export function chooseDestination(
   return rows.find((row) => row.id === remembered) ?? rows[0] ?? null;
 }
 
-/** ` [confidential]`: the name this Hub gives the level. */
+/** ` (may get public files only)`: about the files, not about the chat. */
 function clearanceTag(row: ChatDestinationRow): string {
-  return row.clearance ? ` [${levelName(row.clearance)}]` : "";
+  if (!row.clearance) return "";
+  const lowest = clearanceStep(row.clearance) === clearanceStep(undefined);
+  return ` (${levelText(lowest ? "tagLowest" : "tag", row.clearance)})`;
 }
 
 /** Provider, model and, for a public provider, its address (else empty). */
@@ -136,7 +140,7 @@ function fillSelects(
   }
 }
 
-/** Where the question goes, in one sentence at the input (free messages only). */
+/** Where the question goes, in one sentence at the input; empty hides it. */
 export function showDestinationNote(note: unknown): void {
   const text = typeof note === "string" ? note : "";
   const places = document.querySelectorAll<HTMLElement>(
@@ -174,11 +178,13 @@ export async function refreshChatDestination(
         : [destination];
       const chosen = chooseDestination(rows, readChoice()) ?? destination;
       showDestination(badge, chosen);
+      showDestinationNote(chosen.note ?? data.note);
       switcher = {
         rows,
         onChange: (row) => {
           writeChoice(row.id);
           showDestination(badge, row);
+          showDestinationNote(row.note ?? data.note);
           fillSelects(rows, row);
         },
       };

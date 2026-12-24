@@ -9,6 +9,7 @@ import {
   rowLabel,
   setChatRequestState,
 } from "@/components/_global-ai-chat/model-badge";
+import { THREE, forgetPageLevels, statePageLevels } from "../grade-levels-page";
 import {
   isAppPagePath,
   parentNavigationPath,
@@ -25,6 +26,7 @@ function mountStatus(): HTMLElement {
       <select data-ai-destination-select></select>
       <span id="stx-shell-ai-model-badge"></span>
     </div>
+    <span data-ai-destination-note hidden></span>
     <select data-ai-destination-select id="welcome"></select>`;
   return document.getElementById("stx-shell-ai-model-badge") as HTMLElement;
 }
@@ -37,6 +39,7 @@ function serve(body: unknown): void {
 }
 
 afterEach(() => {
+  forgetPageLevels();
   vi.unstubAllGlobals();
   window.localStorage.clear();
   document.body.innerHTML = "";
@@ -45,15 +48,17 @@ afterEach(() => {
 describe("AI destination switcher", () => {
   it("names each destination with the material grade it may receive", () => {
     // Arrange
+    statePageLevels(THREE, "internal");
     const cleared = { ...ROWS[1], clearance: "confidential" };
     // Act
     const labels = [rowLabel(cleared), rowLabel(ROWS[0])];
     // Assert
-    expect(labels).toEqual(["Qwen · TSUBAME [confidential]", "Groq"]);
+    expect(labels).toEqual(["Qwen · TSUBAME (may get files up to confidential)", "Groq"]);
   });
 
   it("shows the chosen destination's clearance on the badge", async () => {
     // Arrange
+    statePageLevels(THREE, "internal");
     const badge = mountStatus();
     const row = { ...ROWS[0], clearance: "public" };
     serve({ success: true, destination: row, destinations: [row] });
@@ -61,7 +66,7 @@ describe("AI destination switcher", () => {
     await refreshChatDestination(badge);
     // Assert
     expect([badge.textContent, badge.dataset.clearance]).toEqual([
-      "Groq · gpt-oss-20b [public]",
+      "Groq · gpt-oss-20b (may get public files only)",
       "public",
     ]);
   });
@@ -99,6 +104,25 @@ describe("AI destination switcher", () => {
       "b",
       "TSUBAME · qwen3",
       "b",
+    ]);
+  });
+
+  it("says where the text goes for the AI chosen now, and nothing for our own", async () => {
+    // Arrange
+    const badge = mountStatus();
+    const outside = { ...ROWS[0], note: "Sent to Groq (USA)." };
+    serve({ success: true, destination: outside, destinations: [outside, ROWS[1]] });
+    await refreshChatDestination(badge);
+    const note = document.querySelector<HTMLElement>("[data-ai-destination-note]")!;
+    const before = [note.textContent, note.hidden];
+    const welcome = document.getElementById("welcome") as HTMLSelectElement;
+    // Act
+    welcome.value = "b";
+    welcome.dispatchEvent(new Event("change"));
+    // Assert
+    expect([before, [note.textContent, note.hidden]]).toEqual([
+      ["Sent to Groq (USA).", false],
+      ["", true],
     ]);
   });
 

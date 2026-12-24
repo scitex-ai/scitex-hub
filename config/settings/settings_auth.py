@@ -386,5 +386,7 @@ def get_simple_jwt_settings(secret_key: str) -> dict:
         ),
     }
 
+# Days that login history is kept: the one year of the privacy policy.
+LOGIN_HISTORY_DAYS = 365
 
 # EOF

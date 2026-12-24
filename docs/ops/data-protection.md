@@ -10,9 +10,9 @@ mechanism exists, it says so and points at the ask.
 
 | ISMS expectation | Hub mechanism (evidence) | Status |
 |------------------|--------------------------|--------|
-| Backup/restore procedure exists | `docs/runbooks/backup-restore.md` — manual pg_dump + volume tar + user-data rsync, with verify steps | PROCEDURE, manual |
-| Scheduled backups | None — `backup_database.sh` (manual `pg_dump` wrapper) and `backup_workspaces.sh` (rsync snapshotter, cron line is a commented example) exist but nothing schedules them: no crontab/timer/beat entry, no compose mount of `/app/backups` (see runbook intro); `backupCount` in `settings_logging.py` is log rotation only | GAP — ask §5 of the runbook |
-| Restore rehearsal | Staging exists as the rehearsal surface (`docs/runbooks/local-staging-orochi-cloud.md`); no recorded rehearsal | GAP — rehearse + log |
+| Backup/restore procedure exists | `docs/runbooks/backup-restore.md` — restore steps, and a manual backup for a host without the timers below | PROCEDURE |
+| Scheduled backups | Yes, on the production host since 2026-12-04, twice a day (checked 2026-12-25). `scitex-pg-dump@hub.timer` dumps the databases with their roles (01:45, 13:45), then `scitex-backup-snapshot.timer` writes user files, Git, media and those dumps into an encrypted restic repository and copies it to a second host (02:15, 14:15). `scitex-backup-prune.timer` ages snapshots out and reads 10% of the data on Sundays. These units live on the host, NOT in this repository. The two scripts in `scripts/deployment/` are not used | LIVE. Open: how long copies are kept against the policy's 90 days; the plain database copies on the second host; the Clew store is not in the snapshots |
+| Restore rehearsal | `scitex-backup-restore-test.timer` is installed on the host but disabled. Staging exists as the rehearsal surface (`docs/runbooks/local-staging-orochi-cloud.md`); no recorded full rehearsal | GAP — switch it on, rehearse, log |
 | Media/object durability | `FileSystemStorage` at `MEDIA_ROOT` on `media_volume` (`settings_static.py:71-76,106`); durable only insofar as the host volume is | PARTIAL — in backup scope, no replication |
 | Git history durability | `gitea_data:/data` volume + Gitea metadata in shared Postgres (`docker-compose.yml:121-152`) | PARTIAL — in backup scope |
 | Redis persistence | `--appendonly yes` (`docker-compose.prod.yml:136`) — crash durability for sessions/cache, not a backup | EXPLICIT NON-BACKUP |
@@ -46,8 +46,8 @@ mechanism exists, it says so and points at the ask.
 Authentication, per-user file jailing, secret hygiene, and health
 supervision are implemented and evidenced above. Self-hosting is documented
 and true by construction (host-local data path). Execution sandboxing is a
-pilot, not the default. **Automated backup does not exist** — the runbook
-makes operator-run backup possible today, and its §5 lists the five infra
-asks (scheduled pg_dump, volume snapshots, user-data replication,
-rehearsal record, optional PITR) that must land before any control
-worksheet may mark backup "implemented".
+pilot, not the default. **Automated backup exists on the production host**
+(section (a)): twice a day, encrypted snapshots, a copy on a second host. What
+is missing before a control worksheet may mark backup "implemented" is a
+recorded restore rehearsal, a kept age that matches the privacy policy, and
+the host's units under version control.
