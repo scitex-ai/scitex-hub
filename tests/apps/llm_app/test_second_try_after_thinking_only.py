@@ -4,8 +4,6 @@ Real pieces, as in test_answers_that_end_at_the_limit.py: the view, the turn and
 local HTTP server standing in for the AI provider.
 """
 
-import logging
-
 import pytest
 from django.test import override_settings
 
@@ -84,7 +82,6 @@ def test_a_first_answer_that_can_be_read_is_not_asked_for_again(own):
 
 def test_how_the_second_try_ended_is_counted(own, caplog):
     # Arrange
-    caplog.set_level(logging.INFO)
     # Act
     own([THINKING, ANSWER])
     # Assert

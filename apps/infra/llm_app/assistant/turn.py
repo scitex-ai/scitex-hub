@@ -264,7 +264,7 @@ async def assistant_events(
             entry, conversation, ctx, language, meter=meter, seconds=left(), **more
         )
 
-    second_try = SecondTry(entry, left, language)
+    second_try = SecondTry(entry, lambda: deadline - time.monotonic(), language)
     steps = 0
     noted = False  # the results note is asked for once per turn
     # One Confirm card per turn: once the user is asked, the turn ends with text

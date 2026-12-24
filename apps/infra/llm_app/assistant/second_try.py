@@ -62,7 +62,8 @@ async def _with_notice(events, language) -> AsyncIterator:
 
 
 class SecondTry:
-    """The one second try of a turn. *left* says how many seconds the turn has."""
+    """The one second try of a turn. *left* says how many seconds the turn really has:
+    not the time a last round is given in any case (``CLOSING_SECONDS``)."""
 
     def __init__(self, entry, left: Callable[[], float], language: str | None = None):
         self._entry, self._left, self._language = entry, left, language
@@ -76,8 +77,9 @@ class SecondTry:
         return True
 
     def _log(self, answered: bool) -> None:
-        """Counted without content, to compare with the numbers above."""
-        logger.info(
+        """Counted without content, to compare with the numbers above. A warning, as
+        the cut-off answer before it: the site keeps no quieter lines of apps."""
+        logger.warning(
             "second try after thinking only: model=%s answered=%s",
             self._entry.model,
             "yes" if answered else "no",
