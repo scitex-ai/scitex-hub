@@ -47,7 +47,8 @@ class Layout:
     wall: float
     gate_at: float  # the way in, as a part of pi
     seed: int
-    ball: tuple  # x, y, radius
+    entrance: tuple  # the source data: the thread is tied here
+    ball: float  # its radius: it lies in the middle and holds the number
     knee: tuple  # where the thread bends before the gate
     # cards of the second part, and the number in the paper
     data: Box
@@ -81,8 +82,8 @@ class Layout:
 
 WIDE = Layout(
     name="wide", width=1400, height=3895, thread=12,
-    centre=(975, 456), inner=76, ring=40, rings=8, wall=8, gate_at=0.84, seed=577,
-    ball=(512, 730, 116), knee=(50, 40),
+    centre=(975, 456), inner=123, ring=39, rings=7, wall=8, gate_at=0.84, seed=116,
+    entrance=(492, 740), ball=110, knee=(56, 44),
     data=Box(90, 1129, 512, 126), source=(578, 1209),
     calc=Box(740, 1141, 234, 105), plot=Box(1090, 955, 240, 166),
     paper=Box(910, 1273, 420, 110), number=(1200, 1376),
@@ -96,8 +97,8 @@ WIDE = Layout(
 
 PHONE = Layout(
     name="phone", width=390, height=3580, thread=6,
-    centre=(195, 408), inner=46, ring=16.4, rings=7, wall=3.5, gate_at=0.72, seed=217,
-    ball=(72, 676, 50), knee=(18, 24),
+    centre=(195, 408), inner=62, ring=16.5, rings=6, wall=3.5, gate_at=0.72, seed=122,
+    entrance=(72, 606), ball=56, knee=(16, 20),
     data=Box(20, 1000, 286, 82), source=(275, 1082),
     calc=Box(20, 1160, 178, 74), plot=Box(216, 1140, 154, 108),
     paper=Box(20, 1320, 350, 74), number=(217, 1390),

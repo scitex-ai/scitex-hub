@@ -111,6 +111,21 @@ def test_the_longer_part_about_clew_is_folded():
     assert "landing-v2-clew-figure" in folded
 
 
+@pytest.mark.parametrize("language", ["en", "ja"])
+def test_the_receipt_makes_the_line_of_the_account(language):
+    # Arrange
+    story = _story(language)
+    slip = story.split('story__slip">', 1)[1].split("</div>")[0]
+    # Act
+    prices = [
+        float(re.sub(r"[^\d.]", "", price))
+        for price in re.findall(r"<span>([^<]+)</span>", slip)
+    ]
+    line = re.search(r'story__checked">.*?<span>([^<]+)</span>', story, re.S).group(1)
+    # Assert
+    assert sum(prices) == pytest.approx(float(re.sub(r"[^\d.]", "", line)))
+
+
 def test_every_place_it_leads_to_answers():
     # Arrange
     client = Client()

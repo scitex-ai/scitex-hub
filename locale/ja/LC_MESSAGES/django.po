@@ -20011,18 +20011,18 @@ msgstr "アリアドネの糸玉が、テセウスを迷宮の外へ導いた。
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
 msgctxt "first page story"
-msgid "Data (the start)"
-msgstr "データ（始まり）"
+msgid "Source data"
+msgstr "元のデータ"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
 msgctxt "first page story"
-msgid "Go in"
-msgstr "進む"
+msgid "Go in: record"
+msgstr "進む：記録する"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
 msgctxt "first page story"
-msgid "Come back"
-msgstr "戻る"
+msgid "Come back: check"
+msgstr "戻る：確かめる"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
 msgctxt "first page story"
@@ -20518,3 +20518,48 @@ msgstr "%(count)s 株"
 msgctxt "first page story"
 msgid "Plant B is <b>%(number)s %(unit)s</b> taller"
 msgstr "B の苗は <b>%(number)s %(unit)s</b> 高い"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Receipt"
+msgstr "レシート"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Household account"
+msgstr "家計簿"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Milk"
+msgstr "牛乳"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Bread"
+msgstr "パン"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Eggs"
+msgstr "卵"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Apples"
+msgstr "りんご"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Food"
+msgstr "食費"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Books"
+msgstr "本"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Train"
+msgstr "電車"

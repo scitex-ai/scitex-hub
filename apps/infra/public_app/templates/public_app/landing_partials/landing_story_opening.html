@@ -37,6 +37,14 @@
                 <p class="story__lead">{% trans "With the receipts, anyone can check the total of a household account. It is the same with a number in a paper." context "first page story" %}</p>
                 <p class="story__small">{% trans "The word for it: falsifiability. If a claim is wrong, it must be possible to show it." context "first page story" %}</p>
             </div>
+            <div class="story__at story__slip">
+                <h3>{% trans "Receipt" context "first page story" %}</h3>
+                {% for line in story.household.receipt %}<p>{{ line.name }}<span>{{ line.price }}</span></p>{% endfor %}
+            </div>
+            <div class="story__at story__account">
+                <h3>{% trans "Household account" context "first page story" %}</h3>
+                {% for line in story.household.account %}<p{% if forloop.first %} class="story__checked"{% endif %}>{% if forloop.first %}<i class="fa-solid fa-check" aria-hidden="true"></i>{% endif %}{{ line.name }}<span>{{ line.price }}</span></p>{% endfor %}
+            </div>
             <div class="story__at story__card story__card--plain">
                 <h3>{% trans "A number without its data" context "first page story" %}</h3>
                 <p>{% trans "A mistake is hard to notice." context "first page story" %}</p>

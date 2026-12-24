@@ -38,7 +38,8 @@ class Opening(Board):
 class Reason(Board):
     plain: tuple  # card without data: number, question mark, y
     held: tuple  # card with data: right edge, number, left edge, y
-    down: str  # from the second card to the ball of yarn
+    down: str  # from the second card to the entrance of the labyrinth
+    account: tuple  # from the receipt to its line of the account: x, x, y
 
 
 OPENING_WIDE = Opening(
@@ -50,14 +51,16 @@ OPENING_PHONE = Opening(
     robot=(66, 362, 36), sheets=(300, 34, 44, (302, 362, 422)), top=266,
 )  # fmt: skip
 REASON_WIDE = Reason(
-    name="reason-wide", kind="wide", width=1400, height=540, thread=12, reach=1130, side=1374,
-    plain=(505, 205, 402), held=(1300, 1150, 720, 402),
-    down="C685 402 685 430 685 460V475C685 555 545 510 545 600V990C545 1060 512 1070 512 1116",
+    name="reason-wide", kind="wide", width=1400, height=616, thread=12, reach=1330, side=1374,
+    plain=(505, 205, 478), held=(1300, 1150, 720, 478),
+    down="C685 478 685 506 685 536V551C685 631 492 586 492 676V1310",
+    account=(890, 1000, 157),
 )  # fmt: skip
 REASON_PHONE = Reason(
-    name="reason-phone", kind="phone", width=390, height=570, thread=6, reach=1110, side=382,
-    plain=(262, 84, 346), held=(370, 262, 20, 490),
-    down="C8 490 8 500 8 524V1000C8 1050 14 1070 34 1080",
+    name="reason-phone", kind="phone", width=390, height=704, thread=6, reach=1200, side=382,
+    plain=(262, 84, 480), held=(370, 262, 20, 624),
+    down="C8 624 8 634 8 658V1140C8 1166 14 1172 28 1172",
+    account=(170, 206, 283),
 )  # fmt: skip
 
 
@@ -111,6 +114,8 @@ def draw_reason(art) -> None:
         f"M{lay.side} -4V{row - turn}Q{lay.side} {row} {edge} {row}H{number}", "reason"
     )
     art.thread(f"M{number} {row}H{out}{lay.down}", "clew")
+    receipt, book, line = lay.account
+    art.thread(f"M{receipt} {line}H{book}", width=lay.thread * 0.7)
 
 
 def draw_board(art) -> None:

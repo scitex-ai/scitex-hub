@@ -22,7 +22,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from django.conf import settings
-from django.utils.translation import get_language
+from django.utils.translation import get_language, pgettext
 
 logger = logging.getLogger("scitex")
 
@@ -162,6 +162,31 @@ def _example_url(number: str) -> str | None:
     return f"{canonical_url(owner, slug)}#claim-{CLAIM}"
 
 
+def _household() -> dict:
+    """One receipt, and the line of the household account that it makes."""
+    where = "first page story"
+    food = [
+        (pgettext(where, "Milk"), 238),
+        (pgettext(where, "Bread"), 312),
+        (pgettext(where, "Eggs"), 298),
+        (pgettext(where, "Apples"), 432),
+    ]
+    account = [
+        (pgettext(where, "Food"), sum(price for _name, price in food)),
+        (pgettext(where, "Books"), 2450),
+        (pgettext(where, "Train"), 860),
+    ]
+    yen = (get_language() or "").startswith("ja")
+
+    def lines(entries):
+        return [
+            {"name": name, "price": f"¥{price:,}" if yen else f"${price / 100:,.2f}"}
+            for name, price in entries
+        ]
+
+    return {"receipt": lines(food), "account": lines(account)}
+
+
 def _film() -> dict:
     """The film in the language of the page, if this deployment has one."""
     language = "ja" if (get_language() or "").startswith("ja") else "en"
@@ -178,6 +203,7 @@ def landing_story() -> dict | None:
     return {
         **story,
         **_film(),
+        "household": _household(),
         "why_first": settings.LANDING_STORY == "why-first",
         "example_url": _example_url(story["number"]),
     }

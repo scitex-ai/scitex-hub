@@ -41,9 +41,9 @@
             <p class="story__at story__word" lang="en">Clew</p>
             <p class="story__at story__does">{% trans "The thread that leads from a number in a paper back to its data." context "first page story" %}</p>
             <p class="story__at story__origin"><b>{% trans "A clew is a ball of thread." context "first page story" %}</b> {% trans "Ariadne gave one to Theseus, and it led him back out of the labyrinth. Our word “clue” comes from it." context "first page story" %}</p>
-            <p class="story__at story__start"><i class="fa-solid fa-database" aria-hidden="true"></i>{% trans "Data (the start)" context "first page story" %}</p>
-            <p class="story__at story__way story__way--in">{% trans "Go in" context "first page story" %} <span aria-hidden="true">→</span></p>
-            <p class="story__at story__way story__way--out"><span aria-hidden="true">←</span> {% trans "Come back" context "first page story" %}</p>
+            <p class="story__at story__start"><i class="fa-solid fa-database" aria-hidden="true"></i>{% trans "Source data" context "first page story" %}</p>
+            <p class="story__at story__way story__way--in"><span>{% trans "Go in: record" context "first page story" %}</span> <span aria-hidden="true">→</span></p>
+            <p class="story__at story__way story__way--out"><span aria-hidden="true">←</span> <span>{% trans "Come back: check" context "first page story" %}</span></p>
             <p class="story__at story__ring"><small>{% trans "in the paper" context "first page story" %}</small>{{ story.number }}<small class="story__unit">{{ story.unit }}</small></p>
             <p class="story__at story__tries">{% trans "AI: trial and error" context "first page story" %}</p>
             <p class="story__at story__note story__note--first"><i class="fa-solid fa-seedling" aria-hidden="true"></i>{% blocktrans with number=story.number unit=story.unit context "first page story" %}Plant B is <b>{{ number }} {{ unit }}</b> taller{% endblocktrans %} {% trans "(example paper, made-up data)" context "first page story" %}</p>

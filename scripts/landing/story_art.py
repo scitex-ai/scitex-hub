@@ -58,6 +58,12 @@ DRAWINGS = (
 )
 
 
+LOOSE_END = (
+    '<path stroke-width="20" fill="none" d="M352 352C410 346 440 367 440 397'
+    'C440 420 425 442 404 441C390 440 380 429 384 418C387 408 400 406 407 414"/>'
+)
+
+
 class Art:
     def __init__(self, layout: Layout):
         self.lay, self.parts, self.defs = layout, [], []
@@ -105,7 +111,7 @@ class Art:
             ' d="M0-12a6 6 0 0 1 0 12a6 6 0 0 1 0-12zM-10 12v-2a7 7 0 0 1 7-7h6a7 7 0 0 1 7 7v2z"/>'
         )
 
-    def ball(self, place, name="ball"):
+    def ball(self, place, name="ball", loose=True):
         x, y, r = place
         clip = f"story-{self.lay.name}-{name}"
         self.defs.append(f'<clipPath id="{clip}"><circle cx="244" cy="246" r="146"/></clipPath>')
@@ -115,7 +121,8 @@ class Art:
             f'<path clip-path="url(#{clip})" stroke-width="17" d="M92 184C155 137 250 133 382 186M88 251C160 197 254 193 402 262'
             "M99 325C184 267 285 281 396 339M142 381C200 336 294 324 357 369M163 88C127 183 165 316 239 401"
             'M245 92C210 182 244 313 321 395M320 125C286 219 310 303 378 343"/>'
-            '<path stroke-width="20" fill="none" d="M352 352C410 346 440 367 440 397C440 420 425 442 404 441C390 440 380 429 384 418C387 408 400 406 407 414"/></g>'
+            + (LOOSE_END if loose else "")
+            + "</g>"
         )
 
 
@@ -123,11 +130,12 @@ def _labyrinth(art: Art):
     lay = art.lay
     maze = Labyrinth(lay, lay.seed)
     art.path(maze.walls(), "s-warp", lay.wall)
-    points, (x, y, r) = maze.path(), lay.ball
+    points = maze.path()
     gate = points[-1]
-    start = [(x + r * 0.6, y - r * 0.55), (gate[0] - lay.knee[0], gate[1] + lay.knee[1])]
+    # tied at the entrance, where the source data are, and laid on the way in
+    start = [lay.entrance, (gate[0] - lay.knee[0], gate[1] + lay.knee[1])]
     art.thread(_soft([*start, *reversed(points)]), "laid")
-    art.ball(lay.ball)
+    art.ball((*lay.centre, lay.ball), loose=False)
     dead = list(maze.dead_ends())
     step = math.ceil(len(dead) / 7)
     for place in dead[1::step]:
@@ -143,9 +151,9 @@ def _forward_and_back(art: Art):
         d = f"M{x0} {y}H{x1}M{_n(back)} {y - head}L{x1} {y}L{_n(back)} {y + head}"
         art.path(d, "s-arrow", 6 if wide else 3)
     d, c, f, a, n = lay.data, lay.calc, lay.plot, lay.paper, lay.number
-    x, y, _r = lay.ball
+    x, y = lay.entrance
     if wide:
-        down = f"M{x - 30} {y + 94}C{x - 70} 919 28 871 28 1015S24 {_n(d.cy)} {d.x} {_n(d.cy)}"
+        down = f"M{x} {y}C{x} 905 28 860 28 1015S24 {_n(d.cy)} {d.x} {_n(d.cy)}"
         sx, sy = lay.source
         steps = (
             f"M{sx} {sy}C{sx + 60} {sy + 60} {c.x - 60} {_n(c.cy - 40)} {c.x} {_n(c.cy)}"
@@ -153,7 +161,7 @@ def _forward_and_back(art: Art):
         )
         branch = f"M{c.right} {_n(c.cy)}C{c.right + 70} {_n(c.cy)} {f.x - 70} {f.cy} {f.x} {f.cy}"
     else:
-        down = f"M{x - 40} {y + 34}C-14 {y + 120} 8 850 8 930S{d.x - 14} {d.cy} {d.x} {d.cy}"
+        down = f"M{x - 44} {y}C8 {y} 8 {y + 10} 8 {y + 34}V930C8 1010 {d.x - 14} {d.cy} {d.x} {d.cy}"
         sx = lay.source[0]
         steps = (
             f"M{sx} {d.bottom}C{sx} {d.bottom + 34} {c.cx} {d.bottom + 10} {c.cx} {c.y}"
