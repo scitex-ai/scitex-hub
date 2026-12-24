@@ -91,6 +91,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- AI chat with a model of our own: an answer that was only thinking is asked for once more, and the
+  pane says so. If nothing comes again, the sentence no longer blames the length of the question.
 - An answer of an assistant model of our own may be 16384 tokens long instead of 8192:
   of 624 answers to hard questions, 597 instead of 560 were right.
 - The account pages have the usual menu at the top right; signing out is inside it, no longer
