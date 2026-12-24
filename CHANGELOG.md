@@ -103,6 +103,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Somebody who may only read a project no longer writes a file into it by looking at its Clew
+  records. A project that no run has touched yet is set up by somebody who may edit it.
 - "New file" in the console with a name that is taken leaves the file that is there as it is and says
   so. It saved an empty text under that name.
 - The contact and services forms tell people from programs that fill in every form: a field nobody
