@@ -458,11 +458,15 @@ function initDocsWorkspace(): void {
     const parts = hash.split("--");
     const slugFromHash = parts[0];
     const anchorFromHash = parts[1] || undefined;
+    // data-doc-replaces: the slugs of pages this one took the place of
+    // (MOVED_PAGES in docs_app/views.py), so an old link still opens.
     const matchedItem = Array.from(navItems).find(
-      (i) => i.dataset.docSlug === slugFromHash,
+      (i) =>
+        i.dataset.docSlug === slugFromHash ||
+        (i.dataset.docReplaces ?? "").split(" ").includes(slugFromHash),
     );
     if (matchedItem) {
-      currentSlug = slugFromHash;
+      currentSlug = matchedItem.dataset.docSlug ?? slugFromHash;
       loadDocPage(currentSlug, anchorFromHash, contentArea, sidebar, navItems);
     } else {
       loadDocPage(currentSlug, hash, contentArea, sidebar, navItems);

@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n hosted_mcp %}
 {% comment %}
 Getting Started: the first page an API customer (human or AI agent) reads.
 Every <pre data-api-example> below is executed by
@@ -34,10 +34,10 @@ body. Change an example only together with its route.
     <p>
         {% blocktrans trimmed %}
             Sign in and open <strong>Settings &gt; API keys</strong>. Name the key and keep the default
-            scope, <em>Read everything you can see</em>. To create or change things, also tick the
-            write permissions you need, for example <em>Create and edit projects</em>. The same key
-            works over MCP; no extra scope is needed. The key starts with <code>scitex_</code> and is
-            shown only once.
+            choice, <em>Read only</em>. To let a program create or change things, choose
+            <em>Assistant</em>: it is enough for every example on this page. The same key
+            works over MCP. The key starts with <code>scitex_</code> and is shown only once.
+            To withdraw it, delete it on the same page: it stops working at once.
         {% endblocktrans %}
     </p>
     <p>
@@ -100,8 +100,8 @@ body. Change an example only together with its route.
     <p>
         {% blocktrans trimmed %}
             To add DOIs, abstracts and citation counts to a BibTeX list, post its text. This is a write:
-            the key needs the <em>Enrich BibTeX</em> permission (scope <code>scholar:bibtex-entries:write</code>),
-            and every write carries an <code>Idempotency-Key</code>. The answer keeps your cite keys.
+            the key needs <em>Assistant</em> access (scope <code>scholar:bibtex-entries:write</code>),
+            and the call carries an <code>Idempotency-Key</code>. The answer keeps your cite keys.
         {% endblocktrans %}
     </p>
     <div class="api-example">
@@ -122,13 +122,15 @@ body. Change an example only together with its route.
     <h3>{% trans "Writes need an Idempotency-Key" %}</h3>
     <p>
         {% blocktrans trimmed %}
-            Every <code>POST</code>, <code>PUT</code>, <code>PATCH</code> and <code>DELETE</code> under
-            <code>/api/v1/</code> must carry an <code>Idempotency-Key</code> header: any unique string,
-            for example a UUID. Without it the call answers <code>400</code>
+            A call that changes something must carry an <code>Idempotency-Key</code> header: any
+            unique string, for example a UUID. A <code>POST</code> that only computes an answer, such as
+            a figure or a statistical test, needs none; the reference says it for every operation.
+            Without a needed one the call answers <code>400</code>
             <code>idempotency_key_required</code>. Sending the same key with the same body again
             replays the first answer with <code>Idempotent-Replayed: true</code> and does nothing a
             second time, so a retry after a timeout is safe. The same key with a different body
-            answers <code>409</code>. This call needs a key with <em>Create and edit projects</em>.
+            answers <code>409</code>. This call needs a key with <em>Assistant</em> access. The new
+            project starts with folders and an example; <code>"template": "blank"</code> makes an empty one.
         {% endblocktrans %}
     </p>
     <div class="api-example">
@@ -151,7 +153,7 @@ body. Change an example only together with its route.
         {% blocktrans trimmed %}
             <code>pip install scitex-sdk</code> gives a small client that calls any operation by its id
             (listed in the reference and in <code>catalog.json</code>). It reads the key from
-            <code>$SCITEX_API_KEY</code> and adds a fresh <code>Idempotency-Key</code> to every write.
+            <code>$SCITEX_API_KEY</code> and adds a fresh <code>Idempotency-Key</code> where one is needed.
         {% endblocktrans %}
     </p>
     <div class="api-example">
@@ -182,6 +184,23 @@ scitex-sdk api call hub.users.me</code></pre>
         <div class="api-example-body">
             <pre><code>claude mcp add --transport http scitex {{ base }}/api/v1/mcp \
   --header "Authorization: Bearer $SCITEX_API_KEY"</code></pre>
+            {% hosted_mcp_url as mcp_url %}
+            <h5>{% trans "Claude Desktop and other clients: configuration file" %}</h5>
+            <pre><code>{
+  "mcpServers": {
+    "scitex": {
+      "type": "streamable-http",
+      "url": "{{ mcp_url }}",
+      "headers": { "Authorization": "Bearer YOUR_API_KEY" }
+    }
+  }
+}</code></pre>
+            <h5>Python (fastmcp)</h5>
+            <pre><code>from fastmcp import Client
+
+async with Client("{{ mcp_url }}", auth="YOUR_API_KEY") as client:
+    for tool in await client.list_tools():
+        print(tool.name, "-", tool.description)</code></pre>
             <h5>{% trans "List the tools with plain HTTP" %}</h5>
             <pre data-api-example data-expect-status="200"><code>curl -X POST {{ base }}/api/v1/mcp \
   -H "Authorization: Bearer $SCITEX_API_KEY" \
