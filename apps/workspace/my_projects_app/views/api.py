@@ -200,7 +200,7 @@ def api_settings(request):
         "my_projects_app/partials/settings_content.html",
         {
             "project": current_project,
-            "is_owner": current_project.owner == request.user,
+            "can_manage": current_project.can_manage(request.user),
         },
         request=request,
     )

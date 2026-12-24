@@ -9,7 +9,8 @@
     manage.py app_audience clear <app>      # delete the record: public again
 
 A record restricts the app to the users, organisation members and project
-members it names (staff always see it). See services.app_audience.
+members it names (staff always see it). An API that no offered app ships is
+named by its package (``/api/v1/<package>/``). See services.app_audience.
 """
 
 from __future__ import annotations
@@ -41,6 +42,12 @@ def _project(key: str):
     )
 
 
+def _api_packages() -> set[str]:
+    from scitex_sdk.app.api_serve import admitted_plugins
+
+    return {plugin.id for _ref, plugin in admitted_plugins()}
+
+
 class Command(BaseCommand):
     help = "Restrict an app to listed users, organisations or projects."
 
@@ -69,8 +76,8 @@ class Command(BaseCommand):
         ]
         projects = [_project(p) for p in opts["project"]]
         if action == "grant":
-            if get_module(app) is None:
-                raise CommandError(f"No installed app {app!r}.")
+            if get_module(app) is None and app not in _api_packages():
+                raise CommandError(f"No installed app or API {app!r}.")
             with transaction.atomic():
                 audience, _ = AppAudience.objects.get_or_create(app_name=app)
                 audience.users.add(*users)

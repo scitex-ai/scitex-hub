@@ -18,8 +18,7 @@
 {% block content %}
     <div class="container-fluid browse-container">
         {%include "project_app/repository/file_directory_partials/file_directory_breadcrumb.html"%}
-        {% include
-        "project_app/repository/file_directory_partials/file_directory_tabs.html" %}
+        {% include "project_app/repository/file_directory_partials/file_directory_tabs.html" %}
         {%include "project_app/repository/file_directory_partials/file_directory_toolbar.html"%}
         {# Main Content Area with Sidebar #}
         <div class="repo-layout" id="repo-layout">
@@ -30,7 +29,6 @@
             </div>
         </div>
     </div>
-    {% include
-    "project_app/repository/file_directory_partials/file_directory_scripts.html" %}
+    {% include "project_app/repository/file_directory_partials/file_directory_scripts.html" %}
     {% vite_script 'project_app/shared/project_app' %}
 {% endblock %}

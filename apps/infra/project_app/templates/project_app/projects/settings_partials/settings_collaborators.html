@@ -55,8 +55,9 @@
                             </div>
                         </div>
                         <button type="submit"
-                                name="action"
-                                value="cancel_invitation"
+                                name="cancel_invitation"
+                                value="{{ invitation.pk }}"
+                                aria-label="{% blocktrans with who=invitation.invited_user.username %}Cancel the invitation of {{ who }}{% endblocktrans %}"
                                 class="btn btn-sm btn-danger"
                                 style="padding: 4px 12px;
                                        font-size: 12px">{% trans "Cancel" %}</button>
@@ -119,11 +120,7 @@
                     <div class="member-row__initial" aria-hidden="true">{{ member.user.username|slice:":1"|upper }}</div>
                     <div class="member-row__name">{{ member.user.username }}</div>
                 </div>
-                {% if member.is_owner %}
-                    <span class="settings-description">{{ member.get_role_display }}</span>
-                {% else %}
-                    {% include 'project_app/projects/settings_partials/_member_role.html' %}
-                {% endif %}
+                {% include 'project_app/projects/settings_partials/_member_role.html' with removable=True %}
             </div>
         {% endfor %}
     </div>

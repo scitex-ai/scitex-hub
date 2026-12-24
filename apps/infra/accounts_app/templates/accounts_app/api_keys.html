@@ -89,23 +89,38 @@
                                 <small>{% trans "A descriptive name to help you remember what this key is for." %}</small>
                             </div>
                             <div class="form-group">
-                                <label>{% trans "Permissions (Scopes)" %}</label>
                                 {# One source: the page's choices ARE the server's allowlist (services/api_key_scope_choices.py). #}
-                                {% for group in scope_groups %}
-                                    <fieldset class="scope-group">
-                                        <legend class="scope-group-title">{{ group.title }}</legend>
-                                        <div class="checkbox-group">
-                                            {% for choice in group.choices %}
-                                                <label {% if choice.detail %}title="{{ choice.detail }}"{% endif %}>
-                                                    <input type="checkbox" name="scopes" value="{{ choice.scope }}"{% if choice.checked %} checked{% endif %} />
-                                                    <span>{{ choice.label }}</span>
-                                                    <code class="scope-id">{{ choice.scope }}</code>
-                                                </label>
-                                            {% endfor %}
-                                        </div>
-                                    </fieldset>
-                                {% endfor %}
-                                <small>{% trans "Select which parts of your account this key can access. Pick only what the tool needs; hover a permission to see what it allows." %}</small>
+                                <fieldset class="access-choices">
+                                    <legend>{% trans "What may the program do with this key?" %}</legend>
+                                    {% for choice in access_choices %}
+                                        <label class="access-choice">
+                                            <input type="radio" name="access" value="{{ choice.id }}"{% if choice.checked %} checked{% endif %} />
+                                            <span><strong>{{ choice.label }}</strong> {{ choice.detail }}</span>
+                                        </label>
+                                    {% endfor %}
+                                    <label class="access-choice">
+                                        <input type="radio" name="access" value="single" />
+                                        <span><strong>{% trans "Single permissions" %}</strong> {% trans "Choose them one by one." %}</span>
+                                    </label>
+                                    {# Shown while "Single permissions" is chosen (api_keys.css). #}
+                                    <div class="single-permissions">
+                                        {% for group in scope_groups %}
+                                            <fieldset class="scope-group">
+                                                <legend class="scope-group-title">{{ group.title }}</legend>
+                                                <div class="checkbox-group">
+                                                    {% for choice in group.choices %}
+                                                        <label {% if choice.detail %}title="{{ choice.detail }}"{% endif %}>
+                                                            <input type="checkbox" name="scopes" value="{{ choice.scope }}" />
+                                                            <span>{{ choice.label }}</span>
+                                                            <code class="scope-id">{{ choice.scope }}</code>
+                                                        </label>
+                                                    {% endfor %}
+                                                </div>
+                                            </fieldset>
+                                        {% endfor %}
+                                    </div>
+                                </fieldset>
+                                <small>{% trans "The access of a key cannot be changed later: make a new key and delete the old one." %}</small>
                             </div>
                             <button type="submit" class="btn btn-primary">{% trans "Generate API key" %}</button>
                         </form>
@@ -134,7 +149,9 @@
                                 </div>
                                 <div class="key-scopes">
                                     <strong>{% trans "Scopes:" %}</strong>
-                                    {% if '*' in key.scopes %}
+                                    {% if key.access_label %}
+                                        {{ key.access_label }}
+                                    {% elif '*' in key.scopes %}
                                         {% trans "Full Access" %}
                                     {% else %}
                                         {{ key.scopes|join:", " }}
@@ -142,11 +159,11 @@
                                 </div>
                                 <div class="key-metadata">
                                     <p>
-                                        <strong>{% trans "Created:" %}</strong> {{ key.created_at|date:"Y-m-d H:i" }}
+                                        <strong>{% trans "Created:" %}</strong> {% include "accounts_app/partials/local_time.html" with at=key.created_at %}
                                     </p>
                                     {% if key.last_used_at %}
                                         <p>
-                                            <strong>{% trans "Last used:" %}</strong> {{ key.last_used_at|date:"Y-m-d H:i" }}
+                                            <strong>{% trans "Last used:" %}</strong> {% include "accounts_app/partials/local_time.html" with at=key.last_used_at %}
                                         </p>
                                     {% else %}
                                         <p>
@@ -155,7 +172,7 @@
                                     {% endif %}
                                     {% if key.expires_at %}
                                         <p>
-                                            <strong>{% trans "Expires:" %}</strong> {{ key.expires_at|date:"Y-m-d H:i" }}
+                                            <strong>{% trans "Expires:" %}</strong> {% include "accounts_app/partials/local_time.html" with at=key.expires_at %}
                                         </p>
                                     {% endif %}
                                 </div>
@@ -197,6 +214,7 @@
             </main>
         </div>
     </div>
+    <script src="{% static 'public_app/js/local-time.js' %}" defer></script>
     {% trans "Copied!" as copied_label %}{% trans "Failed to copy:" as copy_failed_label %}
     <script>
 function copyNewAPIKey(event) {

@@ -26,8 +26,8 @@ What is pinned:
 - anonymous requests never reach a governed mount (302 to LOGIN_URL);
 - open mounts admit any signed-in user; ``audience: staff`` additionally
   admits only staff, superusers, and ``SCITEX_HUB_PLUGIN_OPERATORS``;
-- a refused navigation renders the generic restricted page (no board,
-  fleet, or file data); a refused data fetch gets shaped JSON;
+- a refused data fetch gets shaped JSON (the page of a refused navigation is
+  pinned in ``test_an_app_not_open_for_this_account.py``);
 - ``discard_query_params`` drops client-supplied tenancy forgeries;
 - ``tenant_store`` + ``tenant_attribute`` fail closed (404 with the /new/
   hint) when no project resolves, and publish the contained store on an
@@ -257,24 +257,6 @@ def test_restricted_mount_refuses_a_plain_user_on_data_paths_as_json():
     assert seen == {}
     assert response["Content-Type"].startswith("application/json")
     assert b"plugin-mount-restricted-audience" in response.content
-
-
-def test_restricted_mount_renders_a_data_free_page_for_navigations():
-    # Arrange — a browser navigation sends text/html.
-    request = _request(
-        _user(), path="/apps/cards/", HTTP_ACCEPT="text/html,application/xhtml+xml"
-    )
-    p1, p2, p3 = _chrome_neutralized()
-
-    # Act
-    with p1, p2, p3:
-        response, seen = _run(request, table=STAFF_TABLE)
-
-    # Assert — the generic placeholder names the app and shows no board data.
-    assert response.status_code == 403
-    assert seen == {}
-    assert response["Content-Type"].startswith("text/html")
-    assert b"data-own-scope-app" in response.content
 
 
 def test_restricted_mount_admits_staff_superuser_and_listed_operators():

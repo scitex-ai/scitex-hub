@@ -82,6 +82,36 @@ def may_look(request, app: str):
     return project if can_see_app(project.owner, app) else None
 
 
+def may_look_at_paper(request):
+    """The project whose paper this Live Paper request shows, or ``None``.
+
+    For guest accounts, who do not get Live Paper itself: only a paper that an app
+    registered, in a project whose pages of that app they may look at, and only by
+    its folder (``working_dir``), as the app's own page opens it.
+    """
+    from pathlib import Path
+
+    from scitex_live_paper import registered_bundles
+
+    folders = request.GET.getlist("working_dir")
+    if request.method not in _LOOKING or len(folders) != 1:
+        return None
+    project = _project_to_look_at(request)
+    if project is None:
+        return None
+    try:
+        root = Path(project.get_local_path())
+        asked = Path(folders[0]).resolve()
+        found = [
+            e.app
+            for e in registered_bundles(root)
+            if e.directory(root).resolve() == asked
+        ]
+    except (OSError, TypeError, ValueError):
+        return None
+    return project if any(may_look(request, app) for app in found) else None
+
+
 def results_to_look_at(user, project) -> list[dict]:
     """The apps with results in *project* that this invited person may look at.
 
@@ -116,4 +146,10 @@ def results_to_look_at(user, project) -> list[dict]:
     ]
 
 
-__all__ = ["PROJECT", "look_only_apps", "may_look", "results_to_look_at"]
+__all__ = [
+    "PROJECT",
+    "look_only_apps",
+    "may_look",
+    "may_look_at_paper",
+    "results_to_look_at",
+]

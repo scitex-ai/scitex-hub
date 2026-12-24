@@ -113,6 +113,11 @@
                             <span id="academic-hint-text">{% trans "Academic email recognized." %}</span>
                         </small>
                     </div>
+                    <div class="signup-email-meant" id="email-meant" hidden>
+                        <span>{% trans "Did you mean" %} <strong id="email-meant-address"></strong>?</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="email-meant-use">{% trans "Yes, change it" %}</button>
+                    </div>
+                    {% include "auth_app/partials/google_instead.html" %}
                     {% if form.email.errors %}<div class="text-danger small">{{ form.email.errors.0 }}</div>{% endif %}
                     {% comment %}
                     The "Japanese Academic Benefits" alert (priority Japanese
@@ -184,7 +189,7 @@
                 <div class="social-login-buttons">
                     {% for provider in socialaccount_providers %}
                         {% if provider.id == "google" %}
-                            <form method="post" action="{% provider_login_url provider %}">
+                            <form id="google-signin-form" method="post" action="{% provider_login_url provider %}">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-social btn-google">
                                 <svg class="social-icon" viewBox="0 0 24 24" width="20" height="20">
@@ -238,6 +243,12 @@
     const usernameStatus = document.getElementById("username-status");
     const usernameStatusIcon = document.getElementById("username-status-icon");
     const usernameFeedback = document.getElementById("username-feedback");
+    const submitButton = form.querySelector("button[type=submit].auth-primary-cta");
+    let usernameTaken = "";
+    // Back from the next page: the button works again.
+    window.addEventListener("pageshow", function () {
+      submitButton.disabled = false;
+    });
 
     // Debounce function to avoid excessive API calls
     function debounce(func, delay) {
@@ -272,6 +283,7 @@
         // Show status indicator
         usernameStatus.style.display = "block";
         usernameFeedback.style.display = "block";
+        usernameTaken = data.available ? "" : username;
 
         if (data.available) {
           // Username is available - show green check
@@ -374,6 +386,8 @@
     // examples. Read-only hint; decides nothing about the account.
     const emailInput = document.getElementById("id_email");
     const academicHint = document.getElementById("academic-hint");
+    const emailMeant = document.getElementById("email-meant");
+    const emailMeantAddress = document.getElementById("email-meant-address");
     const checkAcademicEmail = debounce(async function (email) {
       if (!email || email.indexOf("@") < 0) {
         if (academicHint) academicHint.style.display = "none";
@@ -393,15 +407,30 @@
         if (academicHint) {
           academicHint.style.display = data.academic ? "block" : "none";
         }
+        // An answer about an address that was changed meanwhile is old.
+        if (emailInput.value.trim() === email) {
+          emailMeantAddress.textContent = data.suggestion || "";
+          emailMeant.hidden = !data.suggestion;
+        }
       } catch (error) {
         // Silently fail - the hint is a convenience, not a gate
         if (academicHint) academicHint.style.display = "none";
       }
     }, 500);
     if (emailInput) {
-      emailInput.addEventListener("input", function () {
-        checkAcademicEmail(this.value.trim());
+      const lookAtEmail = function () {
+        emailMeant.hidden = true;
+        checkAcademicEmail(emailInput.value.trim());
+        if (window.showGoogleInstead) showGoogleInstead(emailInput.value);
+      };
+      emailInput.addEventListener("input", lookAtEmail);
+      document.getElementById("email-meant-use").addEventListener("click", function () {
+        emailInput.value = emailMeantAddress.textContent;
+        lookAtEmail();
+        emailInput.focus();
       });
+      // The browser may bring the field back filled in.
+      if (emailInput.value) lookAtEmail();
     }
 
     // Form submission validation
@@ -439,7 +468,19 @@
         return;
       }
 
-      // If validation passes, allow form to submit normally to Django
+      // The name is somebody else's: say so here, instead of a code page to
+      // which no code will come. (Whether a name is taken is public.)
+      if (usernameTaken && usernameTaken === usernameInput.value.trim()) {
+        e.preventDefault();
+        errorText.textContent = usernameFeedback.textContent;
+        errorMessage.style.display = "block";
+        usernameInput.focus();
+        return;
+      }
+
+      // One press, one sign-up: the mail takes a few seconds, and a second
+      // press meanwhile asked for a second code.
+      submitButton.disabled = true;
     });
   });
 

@@ -117,7 +117,7 @@ def api_update_about(request):
             {"success": False, "error": NO_PROJECT_SELECTED}, status=400
         )
 
-    if current_project.owner != request.user:
+    if not current_project.can_manage(request.user):
         return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     import json

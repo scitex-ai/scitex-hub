@@ -66,6 +66,9 @@ class ActionContext:
     #: Tells the pane what the running step does (``step_progress``); None =
     #: nobody watches. An operation finds it on its request.
     report_step: Callable[[str], None] | None = None
+    #: What a question to an AI with a small limit asks for and what was done
+    #: (``small_tools.request.SmallTurn``); None = any other AI.
+    small: Any = None
 
     @property
     def project_ref(self) -> str:
@@ -93,6 +96,8 @@ class ActionResult:
     #: This result's own allowance in characters (a skill page,
     #: skill_budget.page_budget); None = the destination's.
     result_chars: int | None = None
+    #: Pictures of the project the step made, shown under its tag.
+    pictures: tuple = ()
 
     @property
     def ok(self) -> bool:

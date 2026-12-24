@@ -16,6 +16,21 @@
          data-ai-hint="Project creation form with tabbed options: SciTeX Minimal, Full, App, Import, Remote, TRIP, Blank">
         {% include 'project_app/projects/create_partials/create_breadcrumb.html' %}
         <h1 class="create-title">{% trans "Create new project" %}</h1>
+        {% if next_app %}
+            <p class="create-next-app" data-next-app="true">
+                {% if next_app_needs_project %}{% blocktrans with app=next_app %}{{ app }} needs a project. Once you make one, {{ app }} opens.{% endblocktrans %}{% else %}{% blocktrans with app=next_app %}Once the project is made, {{ app }} opens.{% endblocktrans %}{% endif %}
+            </p>
+        {% endif %}
+        {# Where it leads is decided in views/projects/bring_paper.py. #}
+        <p class="create-bring" data-bring-paper>
+            <i class="fas fa-file-import" aria-hidden="true"></i>
+            {% if brings_paper %}
+                {% trans "Create a project for your paper. You add its files on the next page." %}
+            {% else %}
+                {% trans "You have a paper already?" %}
+                <a href="{% url 'bring_paper' %}">{% trans "Bring its files and folders with you" %}</a>
+            {% endif %}
+        </p>
         <div class="create-two-col">
             {% comment %}
             PHONES (<=768px): the tab column below kept its 220px desktop width

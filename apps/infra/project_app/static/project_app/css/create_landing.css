@@ -15,6 +15,17 @@
   color: var(--color-fg-default);
 }
 
+/* The app this page leads to: one line under the title. */
+.create-title:has(+ .create-next-app) {
+  margin-bottom: 0.75rem;
+}
+
+.create-next-app {
+  text-align: center;
+  margin: 0 0 2rem;
+  color: var(--color-fg-default);
+}
+
 /* ============================================
    Two-Column Layout
    ============================================ */
@@ -522,4 +533,19 @@ form.create-form-card textarea.form-control {
   font-size: 0.8125rem;
   color: var(--color-fg-default, #c9d1d9);
   margin-top: 1rem;
+}
+
+/* ============================================
+   A paper that exists already
+   ============================================ */
+
+.create-bring {
+  margin: -1rem 0 2rem;
+  color: var(--color-fg-default);
+  text-align: center;
+  line-height: 1.7;
+}
+
+.create-bring a {
+  text-decoration: underline;
 }

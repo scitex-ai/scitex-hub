@@ -26,6 +26,7 @@ from apps.infra.project_app.views import (
     guest_views,
     project_create,
 )
+from apps.infra.project_app.views.projects.bring_paper import bring_paper
 from apps.infra.public_app.views import healthz
 from apps.workspace.apps_app.views import app_create as app_create_views
 from apps.workspace.apps_app.views import first_run as first_run_views
@@ -374,6 +375,7 @@ urlpatterns = [
     ),
     # --- GitHub-like operations ---
     path("new/", project_create, name="project_create"),
+    path("new/bring/", bring_paper, name="bring_paper"),
     # --- Guest access (one project, expiring; see project_app guest_access) ---
     path("invitations/guest/", guest_views.guest_home, name="guest_home"),
     path("invitations/guest/upgrade/", guest_views.guest_upgrade, name="guest_upgrade"),
@@ -414,11 +416,12 @@ urlpatterns[:0] = plugin_urlpatterns(urlpatterns)
 # is the allowlist SCITEX_API_ENABLED_OPERATIONS (default deny).
 from scitex_sdk.app.api_serve import api_not_found_pattern  # noqa: E402
 
+from apps.infra.hub_api import _faults  # noqa: E402
 from config.urls_v1 import mcp_endpoint, v1_urlpatterns  # noqa: E402
 
 _mcp_endpoint = mcp_endpoint()
 urlpatterns[:0] = v1_urlpatterns(_mcp_endpoint)
-urlpatterns.insert(len(urlpatterns) - 1, api_not_found_pattern())
+urlpatterns.insert(len(urlpatterns) - 1, _faults.guarded(api_not_found_pattern()))
 
 # --- Debug-only ---
 if settings.DEBUG:

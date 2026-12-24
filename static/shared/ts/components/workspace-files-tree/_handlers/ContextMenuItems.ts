@@ -105,6 +105,24 @@ export function buildGitRootSubmenu(gc: GitCounts): ContextMenuItem[] {
   ];
 }
 
+/** Bring files in from the person's own computer. */
+function buildAddItems(): ContextMenuItem[] {
+  return [
+    {
+      label: word("Add files"),
+      icon: "fa-upload",
+      action: "add-files",
+      cssClass: "context-add-files",
+    },
+    {
+      label: word("Add a folder"),
+      icon: "fa-folder-open",
+      action: "add-folder",
+      cssClass: "context-add-folder",
+    },
+  ];
+}
+
 /** Build root context menu (right-click on empty space) */
 export function buildRootMenuItems(
   hasClipboard: boolean,
@@ -113,6 +131,8 @@ export function buildRootMenuItems(
   gc: GitCounts,
 ): ContextMenuItem[] {
   return [
+    ...buildAddItems(),
+    { label: "", action: "", separator: true },
     {
       label: word("New File"),
       icon: "fa-file",
@@ -270,8 +290,9 @@ export function buildFileMenuItems(
     cssClass: "context-section-divider",
   });
 
-  // New file/folder
+  // Add from the computer, new file/folder
   items.push(
+    ...buildAddItems(),
     {
       label: word("New File"),
       icon: "fa-file",

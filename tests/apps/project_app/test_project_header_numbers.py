@@ -1,7 +1,7 @@
-"""The header of a project's pages states only numbers it knows.
+"""The header of a project's pages offers no page that does not exist.
 
-Its ticket pages said "0 Branches, 0 Tags" beside a selected branch
-(2026-12-23): most pages do not count branches, and tags were never counted.
+It linked to pages of all branches and all tags, which were never made (404), and
+said "0 Branches, 0 Tags" beside a selected branch (2026-12-23).
 """
 
 import re
@@ -16,15 +16,8 @@ HEADER = "project_app/repository/browse_partials/browse_header.html"
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize(
-    "known, shown",
-    [
-        ({}, ["Branches", "Tags"]),
-        ({"branches": ["main"]}, ["1 Branch", "Tags"]),
-        ({"branches": ["main", "develop"]}, ["2 Branches", "Tags"]),
-    ],
-)
-def test_the_header_states_only_known_numbers(known, shown):
+@pytest.mark.parametrize("known", [{}, {"branches": ["main", "develop"]}])
+def test_the_header_links_to_no_list_of_branches_or_tags(known):
     # Arrange
     owner = User.objects.create_user("header-owner")
     project = Project.objects.create(
@@ -32,6 +25,5 @@ def test_the_header_states_only_known_numbers(known, shown):
     )
     # Act
     html = render_to_string(HEADER, {"project": project, "user": owner, **known})
-    links = re.findall(r'class="repo-branch-count-link">(.*?)</a>', html, re.S)
     # Assert
-    assert [" ".join(re.sub(r"<[^>]+>", " ", x).split()) for x in links] == shown
+    assert re.findall(r'href="[^"]*/(?:branches|tags)/?"', html) == []

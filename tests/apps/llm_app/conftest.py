@@ -23,6 +23,15 @@ from tests.apps.llm_app.test_assistant_pane_switch_and_actions import (  # noqa:
 PACKAGE = "assistant-demo"
 
 
+@pytest.fixture(autouse=True)
+def the_long_list_of_tools():
+    """The AIs of these tests state no size and are given every tool: what they
+    test is that list. test_small_tools_research.py switches the few whole steps
+    of a small AI on, as they are by default."""
+    with override_settings(SCITEX_HUB_ASSISTANT_SMALL_TOOLS=False):
+        yield
+
+
 @pytest.fixture
 def demo_app(tmp_path):
     """Install the test plugin's distribution metadata on sys.path, then remove it."""

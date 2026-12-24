@@ -23,11 +23,16 @@ from django.test import Client
 from django.urls import reverse
 
 from apps.infra.accounts_app.models import APIKey
-from apps.infra.accounts_app.services.api_key_scope_choices import allowed_scopes
+from apps.infra.accounts_app.services.api_key_scope_choices import (
+    ASSISTANT_WRITES,
+    access_choices,
+    allowed_scopes,
+)
 from apps.infra.public_app.services import api_catalog
 from tests.mfa_session import force_login_with_mfa
 
-#: The two account-wide grants the page always offers besides the catalogue.
+#: The two account-wide grants, offered as the ready choices "Read only" and
+#: "Everything"; the boxes are the catalogue's.
 ACCOUNT_WIDE = {"*:read", "*"}
 #: Scopes only operators (staff) may mint.
 STAFF_ONLY = {"mcp"}
@@ -56,8 +61,15 @@ def _client(user):
 
 
 def _page_scopes(user):
+    """The boxes of the page, and what its ready choices stand for."""
     html = _client(user).get(reverse("accounts_app:api_keys")).content.decode()
-    return set(_CHECKBOX.findall(html))
+    ready = {
+        scope
+        for choice in access_choices(user)
+        if f'name="access" value="{choice.id}"' in html
+        for scope in choice.scopes
+    }
+    return set(_CHECKBOX.findall(html)) | ready
 
 
 def _create(user, scopes):
@@ -129,12 +141,93 @@ def test_member_page_hides_staff_scopes(member):
     assert offered & STAFF_ONLY == set()
 
 
-def test_default_read_scope_is_preselected(member):
+def _choose(user, access, scopes=()):
+    response = _client(user).post(
+        reverse("accounts_app:api_keys"),
+        {"action": "create", "name": "k", "access": access, "scopes": list(scopes)},
+        follow=True,
+    )
+    return APIKey.objects.filter(user=user).first(), response
+
+
+def test_the_page_offers_three_ready_choices_above_the_single_boxes(member):
     # Arrange
+    page = _client(member).get(reverse("accounts_app:api_keys")).content.decode()
+    # Act
+    radios = re.findall(r'name="access" value="([a-z]+)"( checked)?', page)
+    # Assert
+    assert (radios, page.index('value="single"') < page.index('name="scopes"')) == (
+        [("read", " checked"), ("assistant", ""), ("everything", ""), ("single", "")],
+        True,
+    )
+
+
+@pytest.mark.parametrize(
+    "access, scopes",
+    [
+        ("read", ["*:read"]),
+        ("assistant", ["*:read", *ASSISTANT_WRITES]),
+        ("everything", ["*"]),
+    ],
+)
+def test_a_ready_choice_gives_its_scopes_whatever_was_ticked(member, access, scopes):
+    # Arrange
+    ticked = ["hub:tokens:write"]
+    # Act
+    key, _response = _choose(member, access, ticked)
+    # Assert
+    assert key.scopes == scopes
+
+
+def test_the_assistant_cannot_reach_keys_or_money():
+    # Arrange
+    kept = ("tokens", "credits", "spend-caps", "compiles", "jobs", "searches")
+    # Act
+    reached = [s for s in ASSISTANT_WRITES if s.split(":")[1] in kept]
+    # Assert
+    assert reached == []
+
+
+@pytest.mark.parametrize("access", ["single", "root"])
+def test_no_key_without_a_permission_or_with_an_unknown_choice(member, access):
+    # Arrange
+    # Act
+    key, _response = _choose(member, access)
+    # Assert
+    assert key is None
+
+
+def test_names_of_the_boxes_say_what_they_are(member):
+    # Arrange
+    client = _client(member)
+    # Act
+    html = client.get(reverse("accounts_app:api_keys")).content.decode()
+    # Assert
+    assert [
+        w for w in ("Read docks", "start overs", "artifact openers") if w in html
+    ] == []
+
+
+def test_deleting_a_key_is_said_on_the_page(member):
+    # Arrange
+    row, _raw = APIKey.create_key(member, "old one", scopes=["*:read"])
+    # Act
+    page = _client(member).post(
+        reverse("accounts_app:api_keys"),
+        {"action": "delete", "key_id": row.pk},
+        follow=True,
+    )
+    # Assert
+    assert "old one&quot; deleted. It no longer works." in page.content.decode()
+
+
+def test_the_time_of_a_key_has_a_zone_and_the_reader_s_own(member):
+    # Arrange
+    APIKey.create_key(member, "k", scopes=["*:read"])
     # Act
     html = _client(member).get(reverse("accounts_app:api_keys")).content.decode()
     # Assert
-    assert re.search(r'value="\*:read"\s+checked', html)
+    assert re.search(r"<time [^>]*data-local-time>[\d-]+ [\d:]+ UTC</time>", html)
 
 
 def test_scopes_are_grouped_under_their_package_title(member):

@@ -46,11 +46,17 @@ Three production defects live in this file's history:
    fallback and the real cause sat in the log body. It now runs through
    the same :func:`_ensure_error_and_log` precedence the preview path
    uses, so preview and full behave identically.
+
+4. **"Completed" without a PDF.** The command carried ``--color-mode``, an
+   option no compile script has. The script answered with its help and exit
+   code 0, no LaTeX ran, and the job was "completed". Now a script gets only
+   options it knows (:data:`SCRIPT_FLAGS`), and only a NEW PDF completes a job.
 """
 
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 
 from scitex_writer.workspace_layout import compile_script_relpath, workspace_dir
@@ -196,6 +202,42 @@ def container_workspace(project_dir, root: str = CONTAINER_PROJECT_ROOT) -> str:
     return f"{root}/{relpath.as_posix()}"
 
 
+_COMMON_FLAGS = {
+    "no_figs": "--no-figs",
+    "quiet": "--quiet",
+    "verbose": "--verbose",
+    "dark_mode": "--dark-mode",
+}
+_ALL_FLAGS = {
+    **_COMMON_FLAGS,
+    "ppt2tif": "--ppt2tif",
+    "crop_tif": "--crop-tif",
+    "force": "--force",
+}
+#: The options each of scitex-writer's compile scripts has, of those the
+#: compile endpoint takes. An unknown one stops the script before LaTeX.
+SCRIPT_FLAGS = {
+    "manuscript": _ALL_FLAGS,
+    "supplementary": _ALL_FLAGS,
+    "revision": _COMMON_FLAGS,
+}
+
+
+def script_flags(doc_type: str, comp_options: dict) -> tuple:
+    """``(flags, names of asked options the script does not have)``.
+
+    ``color_mode`` ``dark`` is the scripts' ``--dark-mode``; light is what they
+    do without an option.
+    """
+    known = SCRIPT_FLAGS[doc_type]
+    asked = {name for name, value in comp_options.items() if value}
+    asked.discard("color_mode")
+    if comp_options.get("color_mode") == "dark":
+        asked.add("dark_mode")
+    flags = [flag for name, flag in known.items() if name in asked]
+    return flags, sorted(asked - set(known))
+
+
 def build_inner_cmd(
     project_dir, doc_type: str, comp_options: dict, root: str = CONTAINER_PROJECT_ROOT
 ) -> list:
@@ -208,20 +250,7 @@ def build_inner_cmd(
     """
     relpath = resolve_compile_script(project_dir, doc_type)
 
-    flags = []
-    if comp_options.get("no_figs"):
-        flags.append("--no-figs")
-    if comp_options.get("quiet"):
-        flags.append("--quiet")
-    if comp_options.get("verbose"):
-        flags.append("--verbose")
-    if comp_options.get("force"):
-        flags.append("--force")
-    if comp_options.get("track_changes"):
-        flags.append("--track-changes")
-    color = comp_options.get("color_mode", "light")
-    if color:
-        flags.extend(["--color-mode", color])
+    flags, _ = script_flags(doc_type, comp_options)
 
     return [
         "bash",
@@ -233,8 +262,14 @@ def build_inner_cmd(
     ] + flags
 
 
+#: A run that ended without an error and without a PDF is a failure.
+NO_PDF = "The compile ended, but it made no PDF. The log shows what it did."
+
+
 def build_final_result(result: dict, pdf_url) -> dict:
     """Shape a runner result for the polling endpoint, reason included.
+
+    Without a ``pdf_url`` the result is a failure, whatever the exit code.
 
     ``_ensure_error_and_log`` is the SAME function the preview path
     calls, so a full-compile failure now reaches the user with the same
@@ -254,19 +289,45 @@ def build_final_result(result: dict, pdf_url) -> dict:
             "error": result.get("error"),
         }
     )
+    if final_result["success"] and not pdf_url:
+        final_result["success"] = False
+        final_result["error"] = NO_PDF
     final_result["output_pdf"] = pdf_url
     final_result["pdf_path"] = pdf_url
     return final_result
 
 
-def locate_compiled_pdf(project_dir):
-    """The PDF a full compilation wrote, or ``None``.
+#: What each document's script writes, below the Writer workspace.
+OTHER_PDFS = {
+    "supplementary": "02_supplementary/supplementary.pdf",
+    "revision": "03_revision/revision.pdf",
+}
+
+
+def pdf_state(pdf):
+    """What tells one build of *pdf* from the next; ``None`` without a file.
+
+    Asked of the opened file: a Workspace may write it from another host, and
+    only opening it is sure to show the latest one here.
+    """
+    if pdf is None:
+        return None
+    with open(pdf, "rb") as handle:
+        info = os.fstat(handle.fileno())
+    return str(pdf), info.st_mtime_ns, info.st_size
+
+
+def locate_compiled_pdf(project_dir, doc_type="manuscript"):
+    """The PDF of ``doc_type``, or ``None``.
 
     The workspace location comes first because that is where the script
     writes (see defect 2 in the module docstring). The two project-root
     spellings stay as fallbacks for pre-workspace projects.
     """
     project_dir = Path(project_dir)
+    if doc_type in OTHER_PDFS:
+        pdf = workspace_dir(project_dir) / OTHER_PDFS[doc_type]
+        return pdf if pdf.is_file() else None
     candidates = [
         get_compiled_pdf_path(project_dir),
         project_dir / "01_manuscript" / "manuscript.pdf",
@@ -359,6 +420,12 @@ def run_compilation_async(
             if job_id in COMPILATION_JOBS:
                 COMPILATION_JOBS[job_id]["step"] = label
 
+        _, unknown = script_flags(doc_type, comp_options)
+        if unknown:
+            on_log(f"Not available for the {doc_type}: {', '.join(unknown)}")
+        # The PDF of an earlier compile does not make this one a success.
+        earlier = pdf_state(locate_compiled_pdf(project_dir, doc_type))
+
         image = project_image(project_dir, username=owner_name(project))
         on_log(f"Image: {image_label(image)}")
         with project_work.working(project):
@@ -380,14 +447,14 @@ def run_compilation_async(
 
         pdf_url = None
         if result["success"]:
-            candidate = locate_compiled_pdf(project_dir)
-            if candidate is not None:
+            candidate = locate_compiled_pdf(project_dir, doc_type)
+            if candidate is not None and pdf_state(candidate) != earlier:
                 pdf_url = f"/apps/writer/api/project/{project_id}/pdf/{candidate.name}"
 
         final_result = build_final_result(result, pdf_url)
         final_result["ran_on"] = result["ran_on"]
 
-        if result["success"]:
+        if final_result["success"]:
             # Funnel analytics: the account's FIRST successful compile only.
             # Best effort and non-raising by contract.
             from apps.infra.accounts_app.umami_events import record_first_compile
@@ -396,11 +463,11 @@ def run_compilation_async(
 
         if job_id in COMPILATION_JOBS:
             COMPILATION_JOBS[job_id]["status"] = (
-                "completed" if result["success"] else "failed"
+                "completed" if final_result["success"] else "failed"
             )
             COMPILATION_JOBS[job_id]["progress"] = 100
             COMPILATION_JOBS[job_id]["step"] = (
-                "Complete!" if result["success"] else "Failed"
+                "Complete!" if final_result["success"] else "Failed"
             )
             COMPILATION_JOBS[job_id]["result"] = final_result
 

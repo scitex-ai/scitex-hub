@@ -181,13 +181,20 @@ def _submit_in_flight(service) -> bool:
 
 
 def _finish(service, status: str, reason: str, **config) -> None:
-    from ..workload_sessions import close_workloads, mark_stopped_by_job
+    from ..workload_sessions import (
+        close_workloads,
+        mark_our_fault,
+        mark_stopped_by_job,
+    )
 
     if not update_service(service, status=status, stopped_at=timezone.now(),
                           config=config or None, status_in=LIVE):  # fmt: skip
         return  # someone else already finished it (and closed its workloads)
     job_id = (service.config or {}).get("slurm_job_id")
     if job_id:
+        if status == "error":
+            # It ended before it answered once: the user had nothing of it.
+            mark_our_fault(job_id)
         mark_stopped_by_job(job_id, reason=reason)
     else:
         # Rows from the pre-SLURM launcher were keyed by service_id.

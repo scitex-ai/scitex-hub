@@ -35,6 +35,7 @@ import time
 from dataclasses import dataclass
 from typing import Callable, Optional
 
+from apps.infra.auth_app import mail_backend
 from apps.infra.auth_app.internal_accounts import is_internal_email
 
 logger = logging.getLogger(__name__)
@@ -142,11 +143,12 @@ def deliver(
             _setting("SCITEX_HUB_MAIL_SEND_BACKOFF_SECONDS", DEFAULT_BACKOFF_SECONDS)
         )
     domain = (recipient or "").rpartition("@")[2].lower()
-    if is_internal_email(recipient):
+    domain = domain.replace("\r", "").replace("\n", "")  # one line in the log
+    if is_internal_email(recipient) or mail_backend.holds_back(recipient):
         # Visitor-pool and QA mailboxes do not exist (QA uses an RFC 2606
         # ``.invalid`` name): handing the message to SMTP could only bounce.
         # Nothing is sent and nothing is recorded as a send.
-        logger.info("Mail for %s to internal domain %s not sent", purpose, domain)
+        logger.info("Mail for %s to %s not sent: no mailbox there", purpose, domain)
         return DeliveryResult(True, SUPPRESSED_INTERNAL, None, 0)
     reason, code = "backend accepted 0 messages", None
     tries = 0
@@ -223,6 +225,30 @@ def probe_and_record():
             probe.summary(),
         )
     return probe
+
+
+def is_down() -> bool:
+    """Whether our own mail server is not taking mail right now.
+
+    Read from the newest record (every send, and the probe once an hour). A
+    refused recipient is about that address, not about us. Says nothing about
+    any account, so every reader may be told.
+    """
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.infra.auth_app.models import MailDeliveryAttempt
+
+    last = (
+        MailDeliveryAttempt.objects.filter(
+            created_at__gte=timezone.now() - timedelta(hours=2)
+        )
+        .exclude(reason="recipient refused")
+        .order_by("-created_at", "-id")
+        .first()
+    )
+    return last is not None and not last.ok
 
 
 def recent_summary(hours: int = 24) -> dict:

@@ -13,6 +13,7 @@ Patterns:
 - /<username>/<slug>/settings/members/ - Member management
 - /<username>/<slug>/settings/guests/ - Invite / revoke guests (POST)
 - /<username>/<slug>/settings/members/role/ - Change a member's role (POST)
+- /<username>/<slug>/settings/members/remove/ - Remove a member, or leave (POST)
 - /<username>/<slug>/settings/integrations/ - Integration settings
 - /<username>/<slug>/archive.zip - Download ZIP of the project's files
 """
@@ -28,7 +29,7 @@ from ..views.integration_views import (
     github_integration,
 )
 from ..views.keys import project_keys
-from ..views.member_role import member_role
+from ..views.member_role import member_remove, member_role
 from ..views.projects import (
     project_create_from_template,
     project_delete,
@@ -68,5 +69,6 @@ urlpatterns = [
     path("settings/guests/", project_guests, name="guests"),
     # Another role for somebody who is in the project (POST, JSON)
     path("settings/members/role/", member_role, name="member_role"),
+    path("settings/members/remove/", member_remove, name="member_remove"),
     path("settings/integrations/", github_integration, name="github"),
 ]

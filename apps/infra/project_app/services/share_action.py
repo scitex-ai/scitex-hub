@@ -1,7 +1,7 @@
-"""Where the owner's "Share" action points, and who gets it.
+"""Where the "Share" action points, and who gets it.
 
 Share opens Settings > Guests (invite link or guest by e-mail). It is offered
-to the project OWNER only: only the owner can invite guests
+to who manages the project: only they can invite guests
 (``guest_access.create_invite``), so a Share button for anyone else would lead
 to a page that refuses them.
 
@@ -61,6 +61,6 @@ def leaf_share_url(request) -> Optional[str]:
         if explicit
         else last_visited_project(user)
     )
-    if project is None or project.owner_id != user.pk:
+    if project is None or not project.can_manage(user):
         return None
     return share_url(project)

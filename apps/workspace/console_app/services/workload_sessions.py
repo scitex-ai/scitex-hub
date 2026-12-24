@@ -161,6 +161,18 @@ def mark_stopped_by_session(session_id, *, reason: str = StopReason.COMPLETED) -
     return _close(WorkloadSession.objects.filter(session_id=session_id), reason)
 
 
+def mark_our_fault(scheduler_job_id) -> int:
+    """Keep the workload of this SLURM job out of every count and charge."""
+    job_id = str(scheduler_job_id or "").strip()
+    rows = WorkloadSession.objects.filter(scheduler_job_id=job_id) if job_id else ()
+    for row in rows:
+        row.tags = {**(row.tags or {}), WorkloadSession.FAULT_TAG: "server"}
+        row.save(update_fields=["tags"])
+    if rows:
+        _usage_changed([row.user_id for row in rows])
+    return len(rows)
+
+
 def close_workloads(
     user, *, workload: str, reason: str, scheduler_job_id: Optional[str] = None
 ) -> int:
@@ -272,6 +284,7 @@ __all__ = [
     "bind_job",
     "close_workloads",
     "close_workloads_for_username",
+    "mark_our_fault",
     "mark_stopped_by_job",
     "mark_stopped_by_session",
     "memory_gb_from_slurm",

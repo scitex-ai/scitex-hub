@@ -1,4 +1,4 @@
-{% load tree_preseed i18n %}
+{% load tree_preseed i18n repository_tags %}
 {% comment %}
 The live workspace file tree mount (WorkspaceFilesTree, auto-init.ts). Included
 once per page: directly by workspace_worktree_pane.html, or nested under the
@@ -12,6 +12,21 @@ data-open-file  a /blob/<path> deep link's file, opened in the viewer on load.
 {% endcomment %}
 {% if current_project %}
     {% tree_preseed_script current_project %}
+{% endif %}
+{% if current_project and user.is_authenticated %}
+    {% repository_of current_project as repo %}
+    {% if repo.can_edit %}
+        {# Into the selected folder, else the project's own; wired by _ProjectTreeUI.ts. #}
+        <div class="ws-tree-add">
+            <button type="button" class="ws-tree-add__btn" data-tree-header-action="add-files">
+                <i class="fas fa-upload" aria-hidden="true"></i> {% trans "Add files" %}
+            </button>
+            <button type="button" class="ws-tree-add__btn" data-tree-header-action="add-folder">
+                <i class="fas fa-folder-open" aria-hidden="true"></i> {% trans "Add a folder" %}
+            </button>
+            <span class="ws-tree-add__hint">{% trans "or drop them here" %}</span>
+        </div>
+    {% endif %}
 {% endif %}
 <div id="ws-worktree-tree"
      data-workspace-tree

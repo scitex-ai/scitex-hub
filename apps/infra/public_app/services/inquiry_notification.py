@@ -35,6 +35,8 @@ import os
 from django.conf import settings
 from django.utils import timezone
 
+from apps.infra.auth_app.internal_accounts import is_undeliverable_email
+
 logger = logging.getLogger(__name__)
 
 __all__ = [
@@ -58,6 +60,8 @@ def notification_recipients() -> list[str]:
     for raw in candidates:
         for addr in (raw or "").split(","):
             addr = addr.strip()
+            if is_undeliverable_email(addr):
+                continue
             if addr and addr.lower() not in {s.lower() for s in seen}:
                 seen.append(addr)
     return seen

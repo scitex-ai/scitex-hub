@@ -386,6 +386,25 @@ class MountedApiTest(_AudienceCase):
         # Assert
         assert owner is None
 
+    def test_an_api_without_an_app_is_kept_by_the_name_of_its_package(self):
+        # Arrange
+        AppAudience.objects.create(app_name="loose").users.add(self.member)
+        # Act
+        owners = [
+            restricted_api_owner("/api/v1/loose/items", u)
+            for u in (self.outsider, self.member)
+        ]
+        # Assert
+        assert owners == ["loose", None]
+
+    def test_no_record_closes_the_platform_api(self):
+        # Arrange
+        AppAudience.objects.create(app_name="hub")
+        # Act
+        owner = restricted_api_owner("/api/v1/hub/projects", self.outsider)
+        # Assert
+        assert owner is None
+
     def test_api_caller_answers_404_for_outsiders(self):
         # Arrange
         request = RF.get("/api/v1/acme/items")

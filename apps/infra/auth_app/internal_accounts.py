@@ -32,6 +32,7 @@ setting (a list); the two above are always included.
 
 from __future__ import annotations
 
+from email.utils import parseaddr
 from typing import Iterable
 
 from django.db.models import Q
@@ -42,6 +43,10 @@ VISITOR_EMAIL_DOMAIN = "visitor.scitex.local"
 QA_EMAIL_DOMAIN = "qa.scitex.invalid"
 #: Always internal, whatever the settings say.
 INTERNAL_EMAIL_DOMAINS = (VISITOR_EMAIL_DOMAIN, QA_EMAIL_DOMAIN)
+#: Names no mailbox can ever stand behind: RFC 2606 / RFC 6761 (reserved for
+#: tests and documentation) and RFC 6762 (``.local``, the local network).
+RESERVED_TOP_LEVEL = ("invalid", "test", "example", "localhost", "local")
+RESERVED_DOMAINS = ("example.com", "example.net", "example.org")
 
 __all__ = [
     "INTERNAL_EMAIL_DOMAINS",
@@ -54,6 +59,7 @@ __all__ = [
     "internal_domains",
     "is_internal_account",
     "is_internal_email",
+    "is_undeliverable_email",
     "qa_email",
 ]
 
@@ -77,6 +83,23 @@ def is_internal_email(address: str | None) -> bool:
     """True when ``address`` is on an internal domain (case-insensitive)."""
     domain = (address or "").strip().rpartition("@")[2].lower()
     return bool(domain) and domain in internal_domains()
+
+
+def is_undeliverable_email(address: str | None) -> bool:
+    """True when no mailbox can exist at ``address``: internal or reserved.
+
+    Wider than :func:`is_internal_email`, which says whose account it is. This
+    one only says that a mail there could do nothing but bounce.
+    """
+    plain = parseaddr(address or "")[1]
+    domain = plain.rpartition("@")[2].lower().rstrip(".")
+    if not domain:
+        return False
+    return (
+        is_internal_email(plain)
+        or domain.rpartition(".")[2] in RESERVED_TOP_LEVEL
+        or any(domain == r or domain.endswith("." + r) for r in RESERVED_DOMAINS)
+    )
 
 
 def is_internal_account(user) -> bool:

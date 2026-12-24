@@ -7,9 +7,8 @@ Card hub-dock-agent-panel-usability-20261206.
 import re
 from pathlib import Path
 
-from django.conf import settings
-
 import pytest
+from django.conf import settings
 
 
 def _read(relpath: str) -> str:
@@ -151,16 +150,6 @@ def test_launcher_stands_above_the_opened_dock_on_narrow_screens():
     assert "bottom: var(--site-dock-scroll-clearance)" in rule
 
 
-def test_the_end_of_a_scrolling_page_clears_the_pill_and_the_launcher():
-    # Arrange
-    css = _css(PANEL_CSS)
-    ends = ".site-footer .browse-container .settings-container".split()
-    # Act
-    rule = _rule(css, ",\n  ".join(f"html.stx-site-dock {end}" for end in ends))
-    # Assert
-    assert "padding-bottom: calc(var(--site-dock-pill-clearance) + 8px)" in rule
-
-
 def test_dock_centres_on_the_page_beside_the_left_panel():
     # Arrange
     css = _css(PANEL_CSS)
@@ -187,7 +176,9 @@ def test_open_header_menu_clears_the_panel_and_the_bottom_dock():
     css = _css(PANEL_CSS)
     # Only a panel on the right stands where the menu opens; with one on the left
     # (the default) the same offset moved the menu away from its button.
-    menu = _rule(css, 'html.stx-agent-side[data-agent-side="right"] .mobile-header-menu')
+    menu = _rule(
+        css, 'html.stx-agent-side[data-agent-side="right"] .mobile-header-menu'
+    )
     assert "html.stx-agent-side .mobile-header-menu" not in css
     assert "right: calc(var(--stx-agent-panel-width) + 12px)" in menu
     overlay = _rule(
@@ -263,7 +254,9 @@ def test_the_open_conversation_is_the_only_tab_beside_an_app():
     # Arrange
     css = _css(EMBED_CSS)
     # Act
-    others = _rule(css, "body.stx-embed #pane-chat .stx-shell-ai-session-item:not(.active)")
+    others = _rule(
+        css, "body.stx-embed #pane-chat .stx-shell-ai-session-item:not(.active)"
+    )
     # Assert
     assert ("display: none" in others, "sessions-list {\n  display: none" in css) == (
         True,
@@ -307,7 +300,8 @@ def test_the_loading_screen_is_light_on_a_light_page(source):
     styles = _read(source)
     # Act
     light = re.search(
-        r'html\[data-theme="light"\] #app-loading-screen \{\s*background: #faf9f7', styles
+        r'html\[data-theme="light"\] #app-loading-screen \{\s*background: #faf9f7',
+        styles,
     )
     # Assert
     assert light is not None

@@ -1,3 +1,5 @@
+{% load hosted_mcp %}
+{% hosted_mcp_url as mcp_url %}
 <style>
     /* Anchor offset for sticky headers */
     #mcp-overview span[id],
@@ -140,15 +142,14 @@
     </h2>
     <p>
         SciTeX exposes a <strong>Model Context Protocol (MCP)</strong> server at
-        <code>https://scitex.ai/mcp</code>.
+        <code>{{ mcp_url }}</code>.
         Connect any MCP-compatible AI client — Claude Desktop, Claude Code, or your own agent —
-        to get direct access to {{ mcp_tool_count|default:"200+" }} scientific tools: plotting, statistics, literature management,
-        LaTeX compilation, and more.
+        to use SciTeX without installing anything: figures, statistics, literature, manuscripts and your projects.
     </p>
     <div class="api-callout api-callout-info">
         <i class="fas fa-info-circle"></i>
         <div>
-            <strong>Requires an API key</strong> with <em>MCP tools</em> or <em>Full Access</em> scope.
+            <strong>Use an API key.</strong> Any key works; its permissions decide which tools appear.
             Generate one at <a href="{% url 'accounts_app:api_keys' %}">Settings → API Keys</a>.
         </div>
     </div>
@@ -214,7 +215,7 @@ pip install scitex          # Core only (minimal)</code></pre>
     {# CLOUD panel #}
     <div id="mcp-cloud" class="mcp-tab-panel">
         <p>
-            Connect to the hosted MCP server at <code>https://scitex.ai/mcp</code>.
+            Connect to the hosted MCP server at <code>{{ mcp_url }}</code>.
             Requires an <a href="{% url 'accounts_app:api_keys' %}">API key</a>.
         </p>
         <h4>
@@ -228,7 +229,7 @@ pip install scitex          # Core only (minimal)</code></pre>
   "mcpServers": {
     "scitex": {
       "type": "streamable-http",
-      "url": "https://scitex.ai/mcp",
+      "url": "{{ mcp_url }}",
       "headers": { "Authorization": "Bearer YOUR_API_KEY" }
     }
   }
@@ -240,16 +241,10 @@ pip install scitex          # Core only (minimal)</code></pre>
                 <span>Python</span>
             </div>
             <pre><code>from fastmcp import Client
-async with Client(
-    "https://scitex.ai/mcp",
-    headers={"Authorization": "Bearer YOUR_API_KEY"},
-) as client:
-    tools = await client.list_tools()
-    result = await client.call_tool("stats_run_test", {
-        "test_name": "ttest_ind",
-        "data": [[1, 2, 3], [4, 5, 6]],
-    })
-    print(result)</code></pre>
+
+async with Client("{{ mcp_url }}", auth="YOUR_API_KEY") as client:
+    for tool in await client.list_tools():
+        print(tool.name, "-", tool.description)</code></pre>
         </div>
     </div>
 </section>
@@ -261,7 +256,7 @@ async with Client(
         <a href="#authentication" class="anchor-link" title="Link to this section">#</a>
     </h2>
     <p>
-        All requests to <code>/mcp</code> require a Bearer token in the <code>Authorization</code> header.
+        Send the key as a Bearer token in the <code>Authorization</code> header of every request.
     </p>
     <table class="api-table">
         <thead>
@@ -283,9 +278,8 @@ async with Client(
     </table>
     <h4>Required Scope</h4>
     <p>
-        The API key must have the <code>mcp</code> scope or <code>*</code> (Full Access).
-        Keys with only <code>project:read</code> or <code>scholar:read</code> will be rejected
-        with <code>401 Unauthorized</code>.
+        Any key works. Its permissions decide which tools appear, so give it only what the tools you use need.
+                A wrong or expired key is refused with <code>401 Unauthorized</code>.
     </p>
     <div class="api-callout api-callout-warning">
         <i class="fas fa-exclamation-triangle"></i>

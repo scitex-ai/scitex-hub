@@ -229,3 +229,20 @@ def test_idle_cleanup_closes_the_workload_as_idle(slurm, project, upstream):
     ProjectServiceManager().cleanup_idle_services(idle_hours=1)
     # Assert
     assert WorkloadSession.objects.get(pk=row.pk).stop_reason == "idle"
+
+
+@pytest.mark.parametrize("healthy, counted", [(False, False), (True, True)])
+def test_a_start_that_failed_is_kept_out_of_the_usage(
+    slurm, project, upstream, healthy, counted
+):
+    # Arrange: the job is gone; it answered before, or it never did
+    slurm.set(FAKE_SQUEUE_STATE="NODE_FAIL")
+    service = _starting(project, upstream.port)
+    service.config = {**service.config, "healthy": healthy}
+    service.save(update_fields=["config"])
+    row = _with_workload(service)
+    # Act
+    refresh_status(service)
+    row.refresh_from_db()
+    # Assert
+    assert (WorkloadSession.FAULT_TAG not in row.tags) is counted

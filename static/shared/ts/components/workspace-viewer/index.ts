@@ -15,11 +15,23 @@
  *   restored at page load is still fetching when the reader taps another
  *   file); without this the slower response won and the viewer showed a
  *   file the reader did not pick, under the tab of the one they did.
+ * - Text is edited and saved by whoever may change the project (_Draft.ts); any
+ *   other kind of file says it can be downloaded or replaced (_BinaryBar.ts).
  */
 
 import { fetchTextFile, showLoadFailure, type FetchLike } from "./_file-state";
 import { noteEncoding } from "../../utils/decode-text";
+import { word } from "../../utils/page-words";
+import { binaryBar } from "./_BinaryBar";
+import { wireDoubleClick } from "./_DoubleClick";
+import { Draft } from "./_Draft";
 import { MarkdownPreviewPanel } from "./_MarkdownPreview";
+import {
+  markdownLabel,
+  plainLabel,
+  showLabel,
+  toggleLabel,
+} from "./_ModeLabel";
 import { loadMonaco } from "./_monaco-loader";
 import { TabManager } from "./_TabManager";
 import { ViewerRouter } from "./_ViewerRouter";
@@ -88,12 +100,21 @@ function isPreviewable(filePath: string): boolean {
   return PREVIEWABLE_EXTENSIONS.has(ext);
 }
 
+export interface ProjectName {
+  owner: string;
+  slug: string;
+}
+
 export interface WorkspaceViewerConfig {
   tabsContainer: HTMLElement;
   monacoContainer: HTMLElement;
   mediaContainer: HTMLElement;
   previewContainer?: HTMLElement;
   modeToggle?: HTMLElement;
+  /** The Save button; it is there for whoever may change the project. */
+  saveButton?: HTMLButtonElement;
+  /** Whose project is open. */
+  project?: ProjectName;
   storageKey?: string;
   getFileUrl?: (filePath: string, raw?: boolean, download?: boolean) => string;
   /** Fetch used for text files; defaults to window.fetch. */
@@ -113,6 +134,9 @@ export class WorkspaceViewer {
   private tabsContainer: HTMLElement;
   private monacoEditor: any = null;
   private fetchImpl: FetchLike;
+  private canEdit: boolean;
+  private project: ProjectName;
+  private draft: Draft;
   /** Text of the file last loaded into the editor, for the markdown render. */
   private loadedText: { path: string; content: string } | null = null;
   /** Bumped by every load; a load that is no longer the latest draws nothing. */
@@ -130,14 +154,18 @@ export class WorkspaceViewer {
     this.previewContainer = config.previewContainer ?? null;
     this.modeToggle = config.modeToggle ?? null;
     this.fetchImpl = config.fetchImpl ?? ((url: string) => fetch(url));
+    this.canEdit = !!config.saveButton;
+    this.project = config.project ?? { owner: "", slug: "" };
+    this.draft = new Draft(config.saveButton ?? null);
 
     this.getFileUrl =
       config.getFileUrl ??
-      ((filePath, raw, _download) => {
+      ((filePath, raw, download) => {
         const base = `/api/workspace/file-content/${filePath}`;
         const params = new URLSearchParams();
         if (this.projectId) params.set("project_id", this.projectId);
         if (raw) params.set("raw", "true");
+        if (download) params.set("download", "true");
         return `${base}?${params.toString()}`;
       });
 
@@ -152,31 +180,50 @@ export class WorkspaceViewer {
     }
 
     this.initModeToggle();
-    this.initDoubleClickToggle();
+    wireDoubleClick(
+      [this.monacoContainer, this.mediaContainer, this.previewContainer],
+      this.tabsContainer,
+      () => {
+        const active = this.tabManager.getActiveTab();
+        if (active && isPreviewable(active)) this.switchMode();
+      },
+    );
     this.router = new ViewerRouter();
 
     this.tabManager = new TabManager({
       container: config.tabsContainer,
       storageKey: config.storageKey ?? "ws-viewer-tabs",
       onSwitch: (path) => this.handleTabSwitch(path),
+      mayClose: () => this.draft.mayLeave(),
       onClose: (path) => this.handleTabClose(path),
     });
   }
 
-  setProjectId(id: string): void {
+  setProjectId(id: string, project = this.project): void {
     this.projectId = id;
+    this.project = project;
     if (this.previewPanel) this.previewPanel.setProjectId(id);
   }
 
-  async openFile(filePath: string): Promise<void> {
+  /** Open *filePath*; false when the person stays with an unsaved file. */
+  async openFile(filePath: string): Promise<boolean> {
+    if (!this.draft.mayLeave()) return false;
+    this.draft.forget();
     const fileType = detectFileType(filePath);
     const title = filePath.split("/").pop() || filePath;
     const tabInfo: TabInfo = { path: filePath, title, fileType };
     this.tabManager.openTab(tabInfo);
     await this.renderFile(filePath);
     this.updateActiveFileHint(filePath, fileType);
+    return true;
   }
 
+  /** The file changed on the disk. What the person typed stays. */
+  async reloadFile(filePath: string): Promise<void> {
+    if (!this.draft.changed) await this.openFile(filePath);
+  }
+
+  /** The file is gone from the disk. */
   closeFile(filePath: string): void {
     this.tabManager.closeTab(filePath);
   }
@@ -201,6 +248,7 @@ export class WorkspaceViewer {
   }
 
   private handleTabClose(_path: string): void {
+    this.draft.forget();
     if (!this.tabManager.getActiveTab()) {
       this.monacoContainer.style.display = "none";
       this.mediaContainer.style.display = "none";
@@ -254,7 +302,7 @@ export class WorkspaceViewer {
   }
 
   /**
-   * Load a text file into the (read-only) editor. False when it failed, or
+   * Load a text file into the editor. False when it failed, or
    * when a later load superseded it before it arrived.
    */
   private async showTextFile(filePath: string): Promise<boolean> {
@@ -305,12 +353,38 @@ export class WorkspaceViewer {
     const monacoReady = !!monaco || (await this.tryLazyLoadMonaco());
     if (seq !== this.loadSeq) return false;
     if (monacoReady) {
-      await this.loadIntoMonaco(content, language);
+      const why = this.whyReadOnly(load.encoding);
+      await this.loadIntoMonaco(content, language, why);
+      const file = { path: filePath, projectId: this.projectId, text: content };
+      this.draft.open(this.monacoEditor, why ? null : file);
     } else {
       this.showFallbackPre(content);
     }
     noteEncoding(this.monacoContainer, load.encoding);
     return true;
+  }
+
+  /** Why this text can only be read; "" when it can be edited. */
+  private whyReadOnly(encoding: string | null): string {
+    if (!this.canEdit)
+      return word("You can read this project, but not change it.");
+    if (encoding === "UTF-8") return "";
+    return word(
+      "This file is not UTF-8 text. Editing it here would damage it: download it, or replace it.",
+    );
+  }
+
+  /** What can be done with a file that is no text (_BinaryBar.ts). */
+  private barFor(filePath: string): HTMLElement | null {
+    // A table or a diagram is text: its toggle leads to the editor.
+    if (!this.projectId || isPreviewable(filePath)) return null;
+    return binaryBar({
+      path: filePath,
+      ...this.project,
+      downloadUrl: this.getFileUrl(filePath, true, true),
+      canEdit: this.canEdit,
+      replaced: () => void this.openFile(filePath),
+    });
   }
 
   private async showMediaFile(filePath: string): Promise<void> {
@@ -321,13 +395,12 @@ export class WorkspaceViewer {
     this.mediaContainer.style.display = "block";
 
     const viewer = this.router.getViewer(filePath);
+    const bar = this.barFor(filePath);
     if (!viewer) {
+      const name = filePath.split("/").pop() ?? filePath;
       this.mediaContainer.replaceChildren(
-        createViewerPlaceholder(
-          "Cannot preview: ",
-          filePath.split("/").pop() ?? filePath,
-          true,
-        ),
+        ...(bar ? [bar] : []),
+        createViewerPlaceholder(`${word("No preview:")} `, name, true),
       );
       return;
     }
@@ -336,7 +409,8 @@ export class WorkspaceViewer {
     // that is no longer on the page, neither its result nor its error.
     const box = document.createElement("div");
     box.style.height = "100%";
-    this.mediaContainer.replaceChildren(box);
+    this.mediaContainer.replaceChildren(...(bar ? [bar] : []), box);
+    if (bar) box.style.height = `calc(100% - ${bar.offsetHeight}px)`;
     try {
       await viewer.render(box, filePath, this.projectId);
     } catch (err) {
@@ -352,70 +426,8 @@ export class WorkspaceViewer {
 
   // --- View mode toggle ---
 
-  /** Double-click (left or right) toggles edit/preview for previewable files. */
-  private initDoubleClickToggle(): void {
-    const toggleIfPreviewable = () => {
-      const active = this.tabManager.getActiveTab();
-      if (!active) return;
-      if (isPreviewable(active)) {
-        this.setViewMode(this.viewMode === "edit" ? "preview" : "edit");
-      }
-    };
-
-    // Right-double-click on content areas (Monaco / preview / media)
-    let lastRightClick = 0;
-    const handleRightDblClick = (e: MouseEvent) => {
-      const now = Date.now();
-      if (now - lastRightClick < 400) {
-        e.preventDefault();
-        e.stopPropagation();
-        toggleIfPreviewable();
-        lastRightClick = 0;
-      } else {
-        lastRightClick = now;
-      }
-    };
-    this.monacoContainer.addEventListener(
-      "contextmenu",
-      handleRightDblClick,
-      true,
-    );
-    this.mediaContainer.addEventListener(
-      "contextmenu",
-      handleRightDblClick,
-      true,
-    );
-    if (this.previewContainer) {
-      this.previewContainer.addEventListener(
-        "contextmenu",
-        handleRightDblClick,
-        true,
-      );
-    }
-
-    // Left-double-click on tabs (event delegation)
-    this.tabsContainer.addEventListener("dblclick", (e: MouseEvent) => {
-      const tab = (e.target as HTMLElement).closest(".ws-viewer-tab");
-      if (!tab) return;
-      e.preventDefault();
-      toggleIfPreviewable();
-    });
-
-    // Right-double-click on tabs
-    let lastTabRightClick = 0;
-    this.tabsContainer.addEventListener("contextmenu", (e: MouseEvent) => {
-      const tab = (e.target as HTMLElement).closest(".ws-viewer-tab");
-      if (!tab) return;
-      const now = Date.now();
-      if (now - lastTabRightClick < 400) {
-        e.preventDefault();
-        e.stopPropagation();
-        toggleIfPreviewable();
-        lastTabRightClick = 0;
-      } else {
-        lastTabRightClick = now;
-      }
-    });
+  private switchMode(): void {
+    this.setViewMode(this.viewMode === "edit" ? "preview" : "edit");
   }
 
   private initModeToggle(): void {
@@ -433,7 +445,7 @@ export class WorkspaceViewer {
       this.modeToggle.addEventListener("click", () => {
         if (clickTimer) clearTimeout(clickTimer);
         clickTimer = setTimeout(() => {
-          this.setViewMode(this.viewMode === "edit" ? "preview" : "edit");
+          this.switchMode();
           clickTimer = null;
         }, 250);
       });
@@ -447,9 +459,7 @@ export class WorkspaceViewer {
         toggleBtn?.click();
       });
     } else {
-      this.modeToggle.addEventListener("click", () => {
-        this.setViewMode(this.viewMode === "edit" ? "preview" : "edit");
-      });
+      this.modeToggle.addEventListener("click", () => this.switchMode());
     }
   }
 
@@ -471,51 +481,11 @@ export class WorkspaceViewer {
     const isEdit = this.viewMode === "edit";
     const active = this.tabManager?.getActiveTab();
     if (active && isMarkdown(active)) {
-      this.updateMarkdownToggle(isEdit);
+      this.modeToggle.dataset.markdownMode = isEdit ? "raw" : "rendered";
+      showLabel(this.modeToggle, markdownLabel(isEdit, this.canEdit));
       return;
     }
-    const iconClass = isEdit ? "fas fa-eye" : "fas fa-pencil-alt";
-    const label = isEdit ? " Viewer" : " Editor";
-
-    if (this.modeToggle.classList.contains("ws-viewer-mode-toggle-title")) {
-      this.modeToggle.innerHTML = `<i class="${iconClass}"></i>${label}`;
-    } else {
-      const icon = this.modeToggle.querySelector("i");
-      if (icon) icon.className = iconClass;
-    }
-
-    this.modeToggle.title = isEdit ? "Switch to Editor" : "Switch to Viewer";
-
-    // Sync collapsed title icon
-    const shortTitle = document.getElementById("ws-viewer-title-short");
-    if (shortTitle) {
-      shortTitle.innerHTML = `<i class="${iconClass}"></i>${label}`;
-      shortTitle.title = isEdit ? "Viewer" : "Editor";
-    }
-  }
-
-  /**
-   * Markdown's toggle names what a tap switches TO: "Raw" while rendered,
-   * "Rendered" while showing the source.
-   */
-  private updateMarkdownToggle(isRaw: boolean): void {
-    if (!this.modeToggle) return;
-    const iconClass = isRaw ? "fas fa-eye" : "fas fa-code";
-    const label = isRaw ? " Rendered" : " Raw";
-    const title = isRaw ? "Show rendered markdown" : "Show raw markdown";
-    if (this.modeToggle.classList.contains("ws-viewer-mode-toggle-title")) {
-      this.modeToggle.innerHTML = `<i class="${iconClass}"></i>${label}`;
-    } else {
-      const icon = this.modeToggle.querySelector("i");
-      if (icon) icon.className = iconClass;
-    }
-    this.modeToggle.title = title;
-    this.modeToggle.dataset.markdownMode = isRaw ? "raw" : "rendered";
-    const shortTitle = document.getElementById("ws-viewer-title-short");
-    if (shortTitle) {
-      shortTitle.innerHTML = `<i class="${iconClass}"></i>${label}`;
-      shortTitle.title = title;
-    }
+    showLabel(this.modeToggle, toggleLabel(isEdit));
   }
 
   private showModeToggle(show: boolean, fileType?: string): void {
@@ -527,18 +497,10 @@ export class WorkspaceViewer {
         this.updateToggleIcon();
       } else {
         // Non-toggleable file: show current mode label (not toggle action)
-        const isEditor = fileType === "text";
-        const iconClass = isEditor ? "fas fa-pencil-alt" : "fas fa-eye";
-        const label = isEditor ? " Editor" : " Viewer";
+        const isEditor = fileType === "text" && this.canEdit;
         this.viewMode = isEditor ? "edit" : "preview";
-        this.modeToggle.innerHTML = `<i class="${iconClass}"></i>${label}`;
-        this.modeToggle.title = label.trim();
         this.modeToggle.style.cursor = "default";
-        const shortTitle = document.getElementById("ws-viewer-title-short");
-        if (shortTitle) {
-          shortTitle.innerHTML = `<i class="${iconClass}"></i>${label}`;
-          shortTitle.title = label.trim();
-        }
+        showLabel(this.modeToggle, plainLabel(isEditor));
       }
     } else {
       this.modeToggle.style.display = show ? "inline-flex" : "none";
@@ -556,7 +518,7 @@ export class WorkspaceViewer {
       this.monacoContainer.style.display = "block";
       this.monacoContainer.style.width = "100%";
       // For non-md previewable types, load source into Monaco
-      if (!isMd && active) {
+      if (!isMd && active && !this.draft.changed) {
         await this.showTextFile(active);
       }
     } else {
@@ -567,9 +529,10 @@ export class WorkspaceViewer {
         this.previewContainer!.style.display = "block";
         this.previewContainer!.style.width = "100%";
         const text =
-          this.loadedText?.path === active
+          this.draft.textOf(active) ??
+          (this.loadedText?.path === active
             ? this.loadedText.content
-            : this.monacoEditor?.getValue();
+            : this.monacoEditor?.getValue());
         if (typeof text === "string") this.previewPanel!.render(text);
       } else if (active) {
         // Non-md previewable: render via media viewer (mermaid, graphviz, csv)
@@ -587,9 +550,14 @@ export class WorkspaceViewer {
   private async loadIntoMonaco(
     content: string,
     language: string,
+    whyReadOnly: string,
   ): Promise<void> {
     const monaco = (window as any).monaco;
     if (!monaco) return;
+    const reading = {
+      readOnly: whyReadOnly !== "",
+      readOnlyMessage: { value: whyReadOnly },
+    };
     if (!this.monacoEditor) {
       this.monacoEditor = monaco.editor.create(this.monacoContainer, {
         value: content,
@@ -601,13 +569,15 @@ export class WorkspaceViewer {
         minimap: { enabled: true },
         scrollBeyondLastLine: false,
         wordWrap: "on",
-        readOnly: true,
+        ...reading,
       });
     } else {
       const model = this.monacoEditor.getModel();
       if (model) monaco.editor.setModelLanguage(model, language);
-      this.monacoEditor.setValue(content);
-      this.monacoEditor.updateOptions({ readOnly: true });
+      // The same text again (just saved here): the cursor stays where it is.
+      if (this.monacoEditor.getValue() !== content)
+        this.monacoEditor.setValue(content);
+      this.monacoEditor.updateOptions(reading);
     }
   }
 

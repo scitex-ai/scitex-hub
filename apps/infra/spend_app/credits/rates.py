@@ -111,4 +111,18 @@ def price_event(event: dict) -> tuple[Decimal, dict]:
     }
 
 
-__all__ = ["operation_fee_for", "price_event", "resource_cost_usd"]
+def free_of_charge(breakdown: dict) -> tuple[Decimal, dict]:
+    """``(0, breakdown)`` of an event that ended by a fault on our side.
+
+    The measured seconds stay (they were used); every amount is zero.
+    """
+    zero = dict.fromkeys(("compute_usd", "egress_usd", "operation_fee_usd"), "0")
+    return Decimal("0"), {**breakdown, **zero, "fault": "server"}
+
+
+__all__ = [
+    "free_of_charge",
+    "operation_fee_for",
+    "price_event",
+    "resource_cost_usd",
+]

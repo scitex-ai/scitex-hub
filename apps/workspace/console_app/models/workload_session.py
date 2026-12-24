@@ -45,6 +45,10 @@ class WorkloadSession(models.Model):
         EXPIRED = "expired", "Time limit reached"
         LOST = "lost", "Ended without a stop record"
 
+    #: ``tags`` key of a workload that a fault on our side ended before the
+    #: user had anything of it (node lost, start failed): used, never counted.
+    FAULT_TAG = "scitex.fault"
+
     # Equals the ``session:`` value in the job's --comment.
     session_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     # SET_NULL: usage records outlive the user and the project. ``tags``

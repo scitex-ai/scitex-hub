@@ -512,4 +512,4 @@ def test_the_resend_retires_the_old_code_only_after_delivery():
 
     # Assert — the rollback delete is after the send; the retire is later still.
     assert send_at < delete_at
-    assert body.index(".exclude(pk=verification.pk).delete()") > send_at
+    assert body.index("code_was_sent(verification)") > send_at

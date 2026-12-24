@@ -38,6 +38,7 @@ import logging
 import secrets
 import time
 from contextlib import aclosing
+from functools import partial
 from typing import AsyncIterator
 
 from asgiref.sync import sync_to_async
@@ -51,6 +52,7 @@ from .actions import (
     is_safe_open_url,
 )
 from .call_arguments import read_call, sendable
+from .confirmed_numbers import UNCHECKED_NUMBER
 from .destinations import AssistantDestination
 from .errors import error_event
 from .finish_gate import FINISH_GATE, FinishGate
@@ -64,7 +66,9 @@ from .reply_end import (
     nothing_to_read,
 )
 from .scitex_way import SCITEX_WAY_BLOCK, refusal
+from .second_try import SecondTry
 from .skill_budget import is_read, read_cap, read_limit_result
+from .small_tools import unfinished
 from .step_events import (  # noqa: F401  (re-exported)
     MAX_RETURNED_URLS,
     _start_event,
@@ -72,7 +76,6 @@ from .step_events import (  # noqa: F401  (re-exported)
     returned_urls,
 )
 from .step_records import step_detail
-from .step_titles import shown_title
 from .step_runner import (  # noqa: F401  (re-exported)
     DEFAULT_STEP_MAX_TIMEOUT_SECONDS,
     DEFAULT_STEP_TIMEOUT_SECONDS,
@@ -81,6 +84,7 @@ from .step_runner import (  # noqa: F401  (re-exported)
     step_limit,
     still_running,
 )
+from .step_titles import shown_title
 from .turn_rounds import (  # noqa: F401  (re-exported)
     DEFAULT_MAX_REPLY_TOKENS,
     _check,
@@ -212,7 +216,17 @@ async def assistant_events(
     )
     if not (entry.tools and actions and ctx is not None):
         streamed, cut = "", None
-        plain = _streamed(entry, messages, language, meter, seconds=whole)
+        until = time.monotonic() + whole
+
+        def left() -> float:
+            return max(0.0, until - time.monotonic())
+
+        def answer(**sampling):
+            return _streamed(
+                entry, messages, language, meter, seconds=left(), **sampling
+            )
+
+        plain = SecondTry(entry, left, language).stream(answer)
         async with aclosing(plain) as events:
             async for event in events:
                 if event["type"] == "chunk":
@@ -247,6 +261,12 @@ async def assistant_events(
     def left() -> float:
         return max(min(CLOSING_SECONDS, whole), deadline - time.monotonic())
 
+    def ask(**more):
+        return _round(
+            entry, conversation, ctx, language, meter=meter, seconds=left(), **more
+        )
+
+    second_try = SecondTry(entry, lambda: deadline - time.monotonic(), language)
     steps = 0
     noted = False  # the results note is asked for once per turn
     # One Confirm card per turn: once the user is asked, the turn ends with text
@@ -255,8 +275,22 @@ async def assistant_events(
     # What this turn did: the final reply is checked against it (finish_gate).
     gate = FinishGate(messages, actions, called=confirmed is not None)
     # What the pane itself says after the answer (user_notes.py).
-    notes: list[str] = []
+    notes: list[str] = unfinished.notes_of(ctx)
+
+    def go_on():
+        """The steps the message asks for (small_tools)."""
+        run = partial(_run_step, ctx=ctx, entry=entry, language=language)
+        return unfinished.steps(ctx, actions, run, gate, language)
+
     try:
+        if confirmed is None and unfinished.may_go_on(ctx, actions):
+            # A clear order for whole steps needs no AI: none is asked.
+            async for event in go_on():
+                yield event
+            own = unfinished.own_words(ctx, language)
+            yield {"type": "chunk", "text": user_notes.followed_by(own, notes)}
+            yield {"type": "done"}
+            return
         if confirmed is not None:
             action, arguments = confirmed
             label = shown_title(action, language)
@@ -269,9 +303,7 @@ async def assistant_events(
             steps += 1
             gate.saw(action, result, status)
             user_notes.collect(notes, result.data)
-            for event in _step_events(
-                label, result, status, elapsed, action, ctx
-            ):
+            for event in _step_events(label, result, status, elapsed, action, ctx):
                 yield event
             conversation += [
                 {
@@ -303,17 +335,7 @@ async def assistant_events(
             steps < max_steps and rounds <= max_rounds and time.monotonic() < deadline
         ):
             rounds += 1
-            async with aclosing(
-                _round(
-                    entry,
-                    conversation,
-                    ctx,
-                    language,
-                    tools=tools,
-                    meter=meter,
-                    seconds=left(),
-                )
-            ) as events:
+            async with aclosing(second_try.round(partial(ask, tools=tools))) as events:
                 async for event in events:
                     if isinstance(event, tuple):
                         message = event[1]
@@ -323,9 +345,13 @@ async def assistant_events(
             cut = message.get("cut_off")
             why = cut["why"] if cut else LIMIT
             if not calls:
+                if (own := unfinished.answer(ctx)) is not None:
+                    yield {"type": "chunk", "text": user_notes.followed_by(own, notes)}
+                    yield {"type": "done"}
+                    return
                 text = message.get("content") or ""
                 if cut and not text.strip():
-                    # Only thinking: asked again, it would end the same way.
+                    # Only thinking, and there is no second try (any more).
                     for event in nothing_to_read(gate.changed, notes, language, why):
                         yield event
                     return
@@ -440,6 +466,11 @@ async def assistant_events(
                 )
             if asked:
                 break
+            if unfinished.over(ctx):
+                own = unfinished.answer(ctx)
+                yield {"type": "chunk", "text": user_notes.followed_by(own, notes)}
+                yield {"type": "done"}
+                return
             if cut:
                 if cut_in_a_call or why != LIMIT:
                     for event in nothing_to_read(gate.changed, notes, language, why):
@@ -460,9 +491,7 @@ async def assistant_events(
                 "say what was done and what is left for the next message.",
             }
         )
-        async with aclosing(
-            _round(entry, conversation, ctx, language, meter=meter, seconds=left())
-        ) as events:
+        async with aclosing(second_try.round(ask)) as events:
             async for event in events:
                 if isinstance(event, tuple):
                     message = event[1]
@@ -482,12 +511,16 @@ async def assistant_events(
             yield cut_off_event(language, visible=True, why=why)
         yield {"type": "done"}
     except transport.TransportError as exc:
+        done = unfinished.after_failure(ctx, gate, language)
+        if done is not None:
+            # First what was made; the pane keeps it beside the error.
+            yield {"type": "chunk", "text": user_notes.followed_by(done, notes)}
         yield error_event(exc, language)
 
 
 def _taken_back(unmet: list) -> bool:
     """Whether another text stands in place of the reply (:func:`_shown`)."""
-    return NO_TOOL_CLAIM in unmet or INVENTED_DATA in unmet
+    return bool({NO_TOOL_CLAIM, INVENTED_DATA, UNCHECKED_NUMBER}.intersection(unmet))
 
 
 async def _shown(gate, text: str, unmet: list, ctx, entry, language) -> str:

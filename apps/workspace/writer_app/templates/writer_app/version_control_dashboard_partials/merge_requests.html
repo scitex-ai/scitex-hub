@@ -13,8 +13,7 @@
                         <div class="merge-request-info">
                             <div class="merge-request-title">{{ mr.title }}</div>
                             <div class="merge-request-meta">
-                                Created by {{ mr.created_by.username }} • {{ mr.created_at|date:"M
-                                d, Y H:i" }}
+                                Created by {{ mr.created_by.username }} • {{ mr.created_at|date:"M d, Y H:i" }}
                             </div>
                             <div class="merge-request-branches">{{ mr.source_branch.name }} → {{ mr.target_branch.name }}</div>
                         </div>

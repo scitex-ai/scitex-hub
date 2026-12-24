@@ -14,14 +14,29 @@
             <div class="col-md-6">
                 <div class="card">
                     <div class="card-body text-center">
-                        <i class="fas fa-envelope-open fa-4x text-primary mb-3"></i>
-                        <h3>{% trans "Verify Your Email" %}</h3>
-                        <p>
-                            {% trans "Enter the 6-digit code sent to" %} <strong id="user-email"></strong>
+                        <i class="fas fa-envelope-open fa-3x text-primary mb-3" aria-hidden="true"></i>
+                        <h3>{% trans "Enter the code from the mail" %}</h3>
+                        {% if mail_is_down %}
+                            <p class="code-page-outage" role="alert" data-mail-is-down>
+                                <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                                {% trans "Our mail server has a problem right now, so the mail with the code may not reach you. Please try again later." %}
+                            </p>
+                        {% endif %}
+                        <p class="mb-2">
+                            {% trans "The code goes to" %} <strong id="user-email">{{ email }}</strong><br>
+                            {% trans "Sender:" %} <strong>{{ sender }}</strong>
                         </p>
                         <p class="text-muted small">
-                            <i class="fas fa-clock"></i> {% trans "Code expires in 10 minutes. An unverified signup is kept and can be resumed by requesting another code — it is not deleted on a timer." %}
+                            {% blocktrans trimmed %}It can take a minute. The code works for {{ minutes }} minutes.{% endblocktrans %}
                         </p>
+                        {% if suggestion %}
+                            <form method="post" class="code-page-meant" data-address-suggestion>
+                                {% csrf_token %}
+                                <input type="hidden" name="email" value="{{ suggestion }}" />
+                                <span>{% trans "Did you mean" %} <strong>{{ suggestion }}</strong>?</span>
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Yes, change it" %}</button>
+                            </form>
+                        {% endif %}
                         <div class="alert-banner alert-banner-success"
                              id="success-msg"
                              style="display: none;
@@ -92,9 +107,35 @@
                                        autocomplete="off"
                                        aria-label="{% blocktrans with n=6 %}Digit {{ n }} of 6{% endblocktrans %}" />
                             </div>
-                            <button type="submit" class="btn btn-primary btn-lg w-100 auth-primary-cta" id="verify-btn">{% trans "Verify Email" %}</button>
+                            <button type="submit" class="btn btn-primary btn-lg w-100 auth-primary-cta" id="verify-btn">{% trans "Confirm the code" %}</button>
                         </form>
-                        <button type="button" class="btn btn-outline-secondary mt-3 auth-secondary-cta" id="resend-btn">{% trans "Resend Code" %}</button>
+                        <section class="code-page-help" aria-labelledby="code-page-help-title">
+                            <h4 id="code-page-help-title">{% trans "No mail?" %}</h4>
+                            <p>{% trans "Please look into the spam folder first." %}</p>
+                            <button type="button" class="btn btn-outline-secondary w-100 auth-secondary-cta" id="resend-btn">{% trans "Send again" %}</button>
+                            {% if not of_an_account %}
+                                {% include "auth_app/partials/google_instead.html" with own_form=True %}
+                                <details class="code-page-address" id="change-address"{% if address_form.errors %} open{% endif %}>
+                                    <summary>{% trans "Wrong address? Change it" %}</summary>
+                                    <form method="post">
+                                        {% csrf_token %}
+                                        <input type="email"
+                                               class="form-control"
+                                               name="email"
+                                               autocomplete="email"
+                                               aria-label="{% trans "The right e-mail address" %}"
+                                               required
+                                               value="{{ address_form.email.value|default:email }}" />
+                                        {% if address_form.email.errors %}<p class="text-danger small" role="alert">{{ address_form.email.errors.0 }}</p>{% endif %}
+                                        <button type="submit" class="btn btn-outline-secondary w-100 auth-secondary-cta">{% trans "Send the code there" %}</button>
+                                    </form>
+                                </details>
+                            {% endif %}
+                            <p id="write-to-us" hidden>
+                                {% trans "Still nothing?" %}
+                                <a class="text-link" href="{% url 'public_app:contact' %}?about=sign-up-code&amp;email={{ email|urlencode:'' }}">{% trans "Write to us" %}</a>
+                            </p>
+                        </section>
                     </div>
                 </div>
             </div>
@@ -103,7 +144,18 @@
     <script>
   // The form is already parsed. Bind before autofill or fast typing can
   // arrive while deferred scripts are still delaying DOMContentLoaded.
+  {% trans "Please enter all 6 digits." as t_digits %}{% trans "Checking..." as t_checking %}{% trans "Confirm the code" as t_verify %}{% trans "Email verified successfully!" as t_done %}{% trans "That did not work. Please try again." as t_failed %}{% trans "No connection. Please try again." as t_offline %}{% trans "Sending..." as t_sending %}{% trans "Send again" as t_again %}
   (function () {
+    const text = {
+      digits: "{{ t_digits|escapejs }}",
+      checking: "{{ t_checking|escapejs }}",
+      verify: "{{ t_verify|escapejs }}",
+      done: "{{ t_done|escapejs }}",
+      failed: "{{ t_failed|escapejs }}",
+      offline: "{{ t_offline|escapejs }}",
+      sending: "{{ t_sending|escapejs }}",
+      again: "{{ t_again|escapejs }}",
+    };
     const form = document.getElementById("verify-form");
     const otpDigits = document.querySelectorAll(".otp-digit");
     const verifyBtn = document.getElementById("verify-btn");
@@ -125,6 +177,7 @@
     }
 
     userEmailSpan.textContent = email;
+    if (window.showGoogleInstead) showGoogleInstead(email);
 
     // Analytics: sign_up / email_verified are sent by the server
     // (accounts_app/umami_events.py). Firing them here too would double count,
@@ -213,13 +266,13 @@
       e.preventDefault();
       const otpCode = getOTPCode();
       if (otpCode.length !== 6) {
-        showError("Please enter all 6 digits.");
+        showError(text.digits);
         return;
       }
 
       verifyBtn.disabled = true;
       verifyBtn.innerHTML =
-        '<i class="fas fa-spinner fa-spin"></i> Verifying...';
+        '<i class="fas fa-spinner fa-spin"></i> ' + text.checking;
 
       fetch("/auth/api/verify-email/", {
         method: "POST",
@@ -232,54 +285,85 @@
         .then((response) => response.json())
         .then((data) => {
           if (data.success) {
-            showSuccess("Email verified! Redirecting...");
+            showSuccess(text.done);
             localStorage.removeItem("pending-verification-email");
             setTimeout(
               () => (window.location.href = data.redirect_url || "{% url 'root' %}"),
               2000,
             );
           } else {
-            showError(data.error || "Verification failed. Please try again.");
+            showError(data.error || text.failed);
             resetButton();
           }
         })
         .catch((error) => {
-          showError("Network error. Please try again.");
+          showError(text.offline);
           resetButton();
         });
     });
 
-    document
-      .getElementById("resend-btn")
-      .addEventListener("click", function () {
-        const btn = this;
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+    // One press, one mail: the button rests while a code is on its way, and
+    // counts down until another one may be asked for. The server holds the
+    // same time for the address, whatever a page does.
+    const resendBtn = document.getElementById("resend-btn");
+    const requests = "code-requests:" + email;
+    let waitTimer = null;
 
-        fetch("/auth/api/resend-otp/", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": "{{ csrf_token }}",
-          },
-          body: JSON.stringify({ email: email }),
+    function rest(seconds) {
+      clearInterval(waitTimer);
+      const until = Date.now() + seconds * 1000;
+      function tick() {
+        const left = Math.ceil((until - Date.now()) / 1000);
+        resendBtn.disabled = left > 0;
+        resendBtn.textContent =
+          left > 0 ? text.again + " (" + left + ")" : text.again;
+        if (left <= 0) clearInterval(waitTimer);
+      }
+      if (seconds > 0) waitTimer = setInterval(tick, 1000);
+      tick();
+    }
+
+    // The sign-up itself asked for the first code; from the second one on
+    // there is a way to a person.
+    function offerPerson() {
+      const asked = Number(sessionStorage.getItem(requests) || "1");
+      document.getElementById("write-to-us").hidden = asked < 2;
+    }
+
+    rest({{ wait_now }});
+    offerPerson();
+
+    resendBtn.addEventListener("click", function () {
+      clearInterval(waitTimer);
+      resendBtn.disabled = true;
+      resendBtn.innerHTML =
+        '<i class="fas fa-spinner fa-spin"></i> ' + text.sending;
+
+      fetch("/auth/api/resend-otp/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": "{{ csrf_token }}",
+        },
+        body: JSON.stringify({ email: email }),
+      })
+        .then((response) => response.json())
+        .then((data) => {
+          if (data.success) {
+            showSuccess(data.message);
+          } else {
+            showError(data.error || text.failed);
+          }
+          const asked = Number(sessionStorage.getItem(requests) || "1");
+          sessionStorage.setItem(requests, String(asked + 1));
+          offerPerson();
+          rest(data.wait_seconds || 0);
         })
-          .then((response) => response.json())
-          .then((data) => {
-            if (data.success) {
-              showSuccess(data.message || "New verification code sent!");
-            } else {
-              showError(data.error || "Failed to resend code.");
-            }
-            btn.disabled = false;
-            btn.innerHTML = "Resend Code";
-          })
-          .catch((error) => {
-            showError("Network error. Please try again.");
-            btn.disabled = false;
-            btn.innerHTML = "Resend Code";
-          });
-      });
+        .catch(() => {
+          showError(text.offline);
+          rest(0);
+        });
+    });
 
     function showSuccess(message) {
       document.getElementById("success-msg-text").textContent = message;
@@ -295,7 +379,7 @@
 
     function resetButton() {
       verifyBtn.disabled = false;
-      verifyBtn.innerHTML = "Verify Email";
+      verifyBtn.textContent = text.verify;
     }
   })();
     </script>

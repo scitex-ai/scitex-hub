@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n repository_tags %}
 {# GitHub-style Combined Tabs and Toolbar #}
 <div class="repo-tabs-toolbar">
     {# Left: Navigation Tabs #}
@@ -83,8 +83,14 @@
                        class="goto-file-input" />
                 <kbd class="goto-file-kbd">Ctrl+K</kbd>
             </div>
-            {# Add File Dropdown #}
-            <div class="btn-group">
+            {% repository_of project as repo %}
+            {% if repo.can_edit %}
+            {# Add File Dropdown; ts/repository/add_files.ts adds in place, and by dropping on the list #}
+            <div class="btn-group"
+                 data-add-files
+                 data-owner="{{ project.owner.username }}"
+                 data-slug="{{ project.slug }}"
+                 data-folder="{{ breadcrumb_path|default:'' }}">
                 <button class="repo-action-btn"
                         id="add-file-btn"
                         type="button"
@@ -117,7 +123,8 @@
                         </svg>
                         {% trans "Create new file" %}
                     </a>
-                    <a href="/{{ project.owner.username }}/{{ project.slug }}/upload/"
+                    <a href="/{{ project.owner.username }}/{{ project.slug }}/upload/{% if breadcrumb_path %}?path={{ breadcrumb_path|urlencode }}{% endif %}"
+                       data-add="files"
                        class="repo-dropdown-item">
                         <svg width="16"
                              height="16"
@@ -129,101 +136,20 @@
                         </svg>
                         {% trans "Upload files" %}
                     </a>
-                </div>
-            </div>
-            {# Import/Export Dropdown #}
-            <div class="btn-group">
-                <button class="repo-action-btn"
-                        id="import-export-btn"
-                        type="button"
-                        onclick="toggleImportExportDropdown()">
-                    <i class="fas fa-exchange-alt action-btn-icon-left" style="font-size:12px;"></i>
-                    {% trans "Import / Export" %}
-                    <svg width="16"
-                         height="16"
-                         viewBox="0 0 16 16"
-                         fill="currentColor"
-                         class="action-btn-icon-right">
-                        <path d="m4.427 7.427 3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427Z" />
-                    </svg>
-                </button>
-                <div class="repo-dropdown-menu wide" id="import-export-dropdown">
-                    <div class="repo-dropdown-header"
-                         style="padding:4px 12px;
-                                font-size:0.72rem;
-                                color:var(--text-muted);
-                                text-transform:uppercase;
-                                letter-spacing:0.5px">{% trans "Import" %}</div>
-                    <a href="#"
-                       class="repo-dropdown-item"
-                       onclick="event.preventDefault(); showImportModal('overleaf');">
-                        <i class="fas fa-leaf action-btn-icon-left" style="font-size:12px;color:#47a141;"></i>
-                        {% trans "From Overleaf" %}
-                        <span class="badge badge-wip" style="font-size:0.55rem;margin-left:auto;">{% trans "WIP" %}</span>
-                    </a>
-                    <a href="#"
-                       class="repo-dropdown-item"
-                       onclick="event.preventDefault(); showImportModal('connected-papers');">
-                        <i class="fas fa-project-diagram action-btn-icon-left"
-                           style="font-size:12px;
-                                  color:#6c7ae0"></i>
-                        {% trans "From Connected Papers" %}
-                        <span class="badge badge-wip" style="font-size:0.55rem;margin-left:auto;">{% trans "WIP" %}</span>
-                    </a>
-                    <a href="#"
-                       class="repo-dropdown-item"
-                       onclick="event.preventDefault(); showImportModal('zotero');">
-                        <i class="fas fa-book action-btn-icon-left" style="font-size:12px;color:#cc2936;"></i>
-                        {% trans "From Zotero" %}
-                        <span class="badge badge-wip" style="font-size:0.55rem;margin-left:auto;">{% trans "WIP" %}</span>
-                    </a>
-                    <a href="#"
-                       class="repo-dropdown-item"
-                       onclick="event.preventDefault(); showImportModal('prism');">
-                        <i class="fas fa-prism action-btn-icon-left" style="font-size:12px;color:#10a37f;"></i>
-                        {% trans "From Prism (OpenAI)" %}
-                        <span class="badge badge-wip" style="font-size:0.55rem;margin-left:auto;">{% trans "WIP" %}</span>
-                    </a>
-                    <div class="repo-dropdown-header"
-                         style="padding:4px 12px;
-                                font-size:0.72rem;
-                                color:var(--text-muted);
-                                text-transform:uppercase;
-                                letter-spacing:0.5px;
-                                border-top:1px solid var(--color-border-default,var(--border-color));
-                                margin-top:4px">{% trans "Export" %}</div>
-                    <a href="#"
-                       class="repo-dropdown-item"
-                       onclick="event.preventDefault(); handleExport('overleaf');">
-                        <i class="fas fa-leaf action-btn-icon-left" style="font-size:12px;color:#47a141;"></i>
-                        {% trans "To Overleaf" %}
-                        <span class="badge badge-wip" style="font-size:0.55rem;margin-left:auto;">{% trans "WIP" %}</span>
-                    </a>
-                    <a href="#"
-                       class="repo-dropdown-item"
-                       onclick="event.preventDefault(); handleExport('connected-papers');">
-                        <i class="fas fa-project-diagram action-btn-icon-left"
-                           style="font-size:12px;
-                                  color:#6c7ae0"></i>
-                        {% trans "To Connected Papers" %}
-                        <span class="badge badge-wip" style="font-size:0.55rem;margin-left:auto;">{% trans "WIP" %}</span>
-                    </a>
-                    <a href="#"
-                       class="repo-dropdown-item"
-                       onclick="event.preventDefault(); handleExport('zotero');">
-                        <i class="fas fa-book action-btn-icon-left" style="font-size:12px;color:#cc2936;"></i>
-                        {% trans "To Zotero" %}
-                        <span class="badge badge-wip" style="font-size:0.55rem;margin-left:auto;">{% trans "WIP" %}</span>
-                    </a>
-                    <a href="#"
-                       class="repo-dropdown-item"
-                       onclick="event.preventDefault(); handleExport('prism');">
-                        <i class="fas fa-prism action-btn-icon-left" style="font-size:12px;color:#10a37f;"></i>
-                        {% trans "To Prism (OpenAI)" %}
-                        <span class="badge badge-wip" style="font-size:0.55rem;margin-left:auto;">{% trans "WIP" %}</span>
+                    <a href="#" data-add="folder" hidden class="repo-dropdown-item">
+                        <i class="fas fa-folder-open action-btn-icon-left" aria-hidden="true"></i>
+                        {% trans "Add a folder" %}
                     </a>
                 </div>
             </div>
+            {% endif %}
+            {# Download: the one way out that works. Nothing is offered that does not. #}
+            {% if repo.zip %}
+                <a class="repo-action-btn" href="{{ repo.zip }}" data-download-zip>
+                    <i class="fas fa-download action-btn-icon-left" style="font-size:12px;" aria-hidden="true"></i>
+                    {% trans "Download ZIP" %}
+                </a>
+            {% endif %}
             {# Copy Concatenated Text Button #}
             <div class="copy-btn-group">
                 <button onclick="copyProjectToClipboard()"

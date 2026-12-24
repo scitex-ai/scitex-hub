@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext
 
 from ...models import Project
+from ...services import project_acts
 
 TEMPLATE = "project_app/projects/delete.html"
 
@@ -24,8 +25,7 @@ def project_delete(request, username, slug):
     user = get_object_or_404(User, username=username)
     project = get_object_or_404(Project, slug=slug, owner=user)
 
-    # Only project owner can delete
-    if project.owner != request.user:
+    if not project.can_manage(request.user):
         messages.error(
             request, gettext("You don't have permission to delete this project.")
         )
@@ -51,7 +51,11 @@ def project_delete(request, username, slug):
             return render(request, TEMPLATE, {"project": project})
 
         project_name = project.name
-        project.delete()
+        try:
+            project_acts.delete_project(project, request.user, request=request)
+        except project_acts.ActRefused as refused:
+            messages.error(request, refused.message)
+            return redirect("project_app:detail", username=username, slug=slug)
         messages.success(
             request,
             gettext('Project "%(name)s" deleted successfully') % {"name": project_name},

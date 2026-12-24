@@ -26,14 +26,16 @@ _NOT_A_PAGE = re.compile(r"/(api|static|media)(/|$)|\.[a-z0-9]{1,5}$")
 RELOAD_AFTER_SECONDS = 3
 
 
-def _is_page_navigation(request) -> bool:
-    if request.method not in ("GET", "HEAD"):
-        return False
-    path = request.path_info
+def is_app_page(path: str) -> bool:
+    """Whether ``path`` is a page of an app, not its API or one of its files."""
     match = _APP_PAGE.match(path)
     if match is None or match.group("app") == "workspace":
         return False
-    if _NOT_A_PAGE.search(path[match.end() - 1 :]):
+    return not _NOT_A_PAGE.search(path[match.end() - 1 :])
+
+
+def _is_page_navigation(request) -> bool:
+    if request.method not in ("GET", "HEAD") or not is_app_page(request.path_info):
         return False
     return "text/html" in request.headers.get("Accept", "")
 

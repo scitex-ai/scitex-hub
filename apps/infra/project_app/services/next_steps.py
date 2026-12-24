@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-from django.urls import Resolver404, resolve
+from django.urls import Resolver404, resolve, reverse
 from django.utils.translation import gettext_lazy as _
 
 #: (key, label, icon, app path). Keys are stable for tests and JS.
@@ -56,6 +56,14 @@ def project_next_steps(project) -> list[dict]:
         for key, label, icon, path in _APP_STEPS
         if _is_mounted(path)
     ]
+    steps.append(
+        {
+            "key": "bring-paper",
+            "label": _("Add my own files"),
+            "icon": "fas fa-file-import",
+            "href": f"{reverse('bring_paper')}?{urlencode({'project': selector})}",
+        }
+    )
     steps.append(
         {
             "key": "browse-files",

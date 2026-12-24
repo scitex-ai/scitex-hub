@@ -374,8 +374,11 @@ def test_signin_to_an_admin_disabled_account_sends_no_code(client, disabled_user
     assert mail.outbox == []
 
 
-def test_repeated_signins_stop_mailing_at_the_resend_budget(client, pending_user):
-    # Arrange
+def test_repeated_signins_stop_mailing_at_the_resend_budget(
+    client, pending_user, monkeypatch
+):
+    # Arrange: each one after the wait between two codes is over.
+    monkeypatch.setattr(ps, "RESEND_WAIT_SECONDS", 0)
     attempts = ps.RESENDS_ALLOWED_PER_WINDOW + 2
     # Act
     for _ in range(attempts):

@@ -64,6 +64,7 @@ async def _complete(
     tools=None,
     waits: asyncio.Queue | None = None,
     came: RoundStream | None = None,
+    **sampling,
 ) -> dict:
     """One model round, logged with its duration and the provider's usage.
 
@@ -90,6 +91,7 @@ async def _complete(
             tools=tools,
             on_wait=on_wait,
             stop=stop,
+            **sampling,
             max_tokens=reply_limit(entry),
             came=came,
         )
@@ -132,13 +134,23 @@ async def _complete(
 
 
 async def _round(
-    entry, conversation, ctx, language, *, tools=None, meter=None, seconds=None
+    entry,
+    conversation,
+    ctx,
+    language,
+    *,
+    tools=None,
+    meter=None,
+    seconds=None,
+    **sampling,
 ):
     """One model round as events: ``waiting`` while the provider's limit is
     waited out, then ``("message", message)``; a TransportError is raised.
 
     After *seconds* the round is stopped, and its message is what had come of a
     streamed one, marked as cut off by time (reply_end.py).
+
+    *sampling* is ``temperature`` for :func:`transport.complete` (second_try.py).
 
     *meter* (context_usage.ContextMeter) adds the round's ``context_usage``:
     estimated while it runs, then as the provider counted it."""
@@ -148,7 +160,9 @@ async def _round(
     waits: asyncio.Queue = asyncio.Queue()
     came = RoundStream()
     task = asyncio.create_task(
-        _complete(entry, conversation, ctx, tools=tools, waits=waits, came=came)
+        _complete(
+            entry, conversation, ctx, tools=tools, waits=waits, came=came, **sampling
+        )
     )
     until = None if seconds is None else time.monotonic() + seconds
     getter = None
@@ -197,7 +211,7 @@ def _count(value) -> int | None:
 
 
 async def _streamed(
-    entry, messages, language=None, meter=None, seconds=None
+    entry, messages, language=None, meter=None, seconds=None, **sampling
 ) -> AsyncIterator[dict]:
     """The events of a plain streamed answer; after *seconds* it is stopped, and
     what came stays (``cut_off`` by time)."""
@@ -205,7 +219,7 @@ async def _streamed(
         yield started
     stop = Event()
     limit = reply_limit(entry, streamed=True)
-    events = transport.stream(entry, messages, max_tokens=limit, stop=stop)
+    events = transport.stream(entry, messages, max_tokens=limit, stop=stop, **sampling)
     pending, visible = None, False
     until = None if seconds is None else time.monotonic() + seconds
     try:

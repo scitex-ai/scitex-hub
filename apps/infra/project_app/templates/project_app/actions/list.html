@@ -3,8 +3,7 @@
 {% block body_class %}browse-page{% endblock %}
 {% load static %}
 {% block title %}
-    Actions - {{
-    project.name }} - SciTeX Hub
+    Actions - {{ project.name }} - SciTeX Hub
 {% endblock %}
 {% block extra_css %}
     <link rel="stylesheet"
@@ -70,8 +69,7 @@
                             <span><i class="bi bi-check-circle"></i> {{ workflow.successful_runs }}
                             successful</span>
                             {% if workflow.last_run_at %}
-                                <span><i class="bi bi-clock"></i> Last run {{
-                                workflow.last_run_at|timesince }} ago</span>
+                                <span><i class="bi bi-clock"></i> Last run {{ workflow.last_run_at|timesince }} ago</span>
                             {% endif %}
                         </div>
                         <div class="workflow-triggers">

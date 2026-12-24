@@ -1,16 +1,32 @@
 {% load i18n %}
-{# The role menu of `member` (services.member_roles.members_of). Saved by member_role.ts. #}
+{# The role of `member` (services.member_roles.members_of), as a menu for who may #}
+{# change it. Saved by member_role.ts, which also removes a member.              #}
 <div class="member-role">
-    <select class="member-role__select"
-            autocomplete="off"
-            data-member-role="{{ member.pk }}"
-            data-member-role-url="{% url 'project_app:member_role' username=project.owner.username slug=project.slug %}"
-            data-msg-failed="{% trans 'Not saved. Reload the page and try again.' %}"
-            aria-label="{% blocktrans with who=member.user.username %}Role of {{ who }}{% endblocktrans %}"
-            aria-describedby="member-role-status-{{ member.pk }}">
-        {% for role in member.roles %}
-            <option value="{{ role.value }}"{% if role.value == member.shown_role %} selected{% endif %}>{{ role.name }}</option>
-        {% endfor %}
-    </select>
-    <span class="member-role__status" id="member-role-status-{{ member.pk }}" role="status"></span>
+    {% if member.may_change %}
+        <select class="member-role__select"
+                autocomplete="off"
+                data-member-role="{{ member.pk }}"
+                data-member-role-url="{% url 'project_app:member_role' username=project.owner.username slug=project.slug %}"
+                data-msg-failed="{% trans 'Not saved. Reload the page and try again.' %}"
+                {% if member.is_me %}data-msg-confirm="{% trans 'You will no longer manage this project. Continue?' %}"{% endif %}
+                aria-label="{% blocktrans with who=member.user.username %}Role of {{ who }}{% endblocktrans %}"
+                aria-describedby="member-role-status-{{ member.pk }}">
+            {% for role in member.roles %}
+                <option value="{{ role.value }}"{% if role.value == member.shown_role %} selected{% endif %}>{{ role.name }}</option>
+            {% endfor %}
+        </select>
+        {% if removable %}
+            <button type="button"
+                    class="btn btn-sm member-role__remove"
+                    data-member-remove="{{ member.pk }}"
+                    data-member-remove-url="{% url 'project_app:member_remove' username=project.owner.username slug=project.slug %}"
+                    data-msg-failed="{% trans 'Not saved. Reload the page and try again.' %}"
+                    data-msg-confirm="{% if member.is_me %}{% trans 'Leave this project? You will lose your access.' %}{% else %}{% blocktrans with who=member.user.username %}Remove {{ who }} from this project?{% endblocktrans %}{% endif %}"
+                    aria-label="{% if member.is_me %}{% trans 'Leave the project' %}{% else %}{% blocktrans with who=member.user.username %}Remove access for {{ who }}{% endblocktrans %}{% endif %}"
+                    aria-describedby="member-role-status-{{ member.pk }}">{% if member.is_me %}{% trans "Leave the project" %}{% else %}{% trans "Remove access" %}{% endif %}</button>
+        {% endif %}
+        <span class="member-role__status" id="member-role-status-{{ member.pk }}" role="status"></span>
+    {% else %}
+        <span class="settings-description">{{ member.role_name }}</span>
+    {% endif %}
 </div>

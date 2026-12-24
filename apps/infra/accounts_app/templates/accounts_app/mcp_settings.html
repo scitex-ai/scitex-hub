@@ -19,6 +19,14 @@
                     <p class="settings-subtitle">
                         {% trans "Toggle which SciTeX MCP tool groups are available to Claude Code and other AI agents in your terminal." %}
                     </p>
+                    <p class="settings-subtitle">
+                        {% url 'accounts_app:api_keys' as api_keys_url %}
+                        {% blocktrans trimmed %}
+                            These switches do not reach an AI outside this site. It connects with an
+                            <a href="{{ api_keys_url }}">API key</a>, and the access of that key decides
+                            which tools it gets.
+                        {% endblocktrans %}
+                    </p>
                 </div>
                 {# Server Status #}
                 <div class="mcp-status-bar mcp-status-{{ mcp_status.status }}">

@@ -12,11 +12,13 @@ import json
 import tempfile
 from pathlib import Path
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
 
 from apps.infra.accounts_app.models.api_key import APIKey
 from apps.infra.project_app.models import Project, ProjectMembership
+from apps.infra.project_app.services import grades
 
 API = "/api/v1/hub/files"
 PROJECT = "hf-owner/lab"
@@ -187,10 +189,59 @@ class HubFilesTest(TestCase):
         assert (
             data["path"],
             data["kind"],
-            data["download_url"].startswith("/signed/files/"),
+            data["download_url"].startswith(f"{settings.SITE_URL}/signed/files/"),
             download.status_code,
             body,
         ) == ("data/raw.csv", "file", True, 200, b"a,b\n1,2\n")
+
+    def _over_mcp(self, name, arguments):
+        message = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {"name": name, "arguments": arguments},
+        }
+        answer = self.client.post(
+            "/api/v1/mcp",
+            json.dumps(message),
+            content_type="application/json",
+            **_auth(self.writer),
+        )
+        return answer.json()["result"]["structuredContent"]["data"]
+
+    def test_an_ai_reads_a_small_text_file_over_mcp(self):
+        # Arrange
+        arguments = {"project": PROJECT, "file_id": "data~raw.csv"}
+        # Act
+        data = self._over_mcp("hub_files_get", arguments)
+        # Assert
+        assert (data["content"], data["content_note"]) == ("a,b\n1,2\n", None)
+
+    def test_what_is_no_small_text_is_named_and_not_cut(self):
+        # Arrange
+        (self.root / "data" / "plot.png").write_bytes(b"\x89PNG\x00\xff")
+        (self.root / "data" / "long.txt").write_text("a" * 70_000)
+        # Act
+        got = [
+            self._get(f"/data~{name}").json()["data"]
+            for name in ("plot.png", "long.txt")
+        ]
+        # Assert
+        assert [
+            (d["content"], bool(d["content_note"]), bool(d["download_url"]))
+            for d in got
+        ] == [(None, True, True)] * 2
+
+    def test_a_file_of_the_highest_grade_is_not_put_into_an_answer(self):
+        # Arrange
+        grades.set_grade(self.root, "data/raw.csv", grades.highest())
+        # Act
+        data = self._get("/data~raw.csv").json()["data"]
+        # Assert
+        assert (data["content"], grades.highest() in data["content_note"]) == (
+            None,
+            True,
+        )
 
     def test_a_tampered_download_token_is_refused(self):
         # Arrange

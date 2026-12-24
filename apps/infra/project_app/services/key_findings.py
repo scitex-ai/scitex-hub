@@ -132,13 +132,13 @@ def open_findings(project):
 
 def may_answer(user, project) -> bool:
     """Whoever may make the project public may say that a key is not a real one."""
-    return bool(user.is_authenticated) and project.owner_id == user.pk
+    return project.can_manage(user)
 
 
 def not_real(project, user, ids: Iterable) -> int:
     """Remember that the keys at these places are not real ones; how many."""
     if not may_answer(user, project):
-        raise PermissionError("only the owner of the project may answer")
+        raise PermissionError("only who manages the project may answer")
     ids = [int(i) for i in ids if str(i).isdecimal()]
     return (
         open_findings(project)
@@ -169,7 +169,7 @@ def places(found: list) -> str:
 
 
 def answer_hint(project) -> str:
-    return _("Not a real key? The owner of the project can say so here: %(url)s") % {
+    return _("Not a real key? Who manages the project can say so here: %(url)s") % {
         "url": page_url(project)
     }
 
