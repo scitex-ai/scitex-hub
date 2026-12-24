@@ -20,17 +20,17 @@ from django.contrib import messages
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
 
-from apps.infra.project_app.services.failed_answer import told
-from apps.user_content import user_file_response
-
-from .file_view_utils import build_breadcrumbs
-
 from apps.infra.project_app.services.editable_text import (
     NotEditable,
     read_editable,
     save_edited,
 )
+from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.services.keys_in_changes import KeysInChange
+from apps.infra.project_app.services.project_history import has_history
+from apps.user_content import user_file_response
+
+from .file_view_utils import build_breadcrumbs
 
 logger = logging.getLogger(__name__)
 
@@ -80,18 +80,12 @@ def handle_blame_mode(
     file_name = Path(file_path).name
     blame_lines = []
 
-    # Get git clone path for running git commands
-    git_clone_path = None
-    if hasattr(project, "git_clone_path") and project.git_clone_path:
-        git_clone_path = Path(project.git_clone_path)
-        if not git_clone_path.exists() or not (git_clone_path / ".git").exists():
-            git_clone_path = None
-
-    if not git_clone_path:
-        messages.error(
+    if not has_history(project_path):
+        messages.info(
             request,
             _(
-                "Git repository not available for blame. Please ensure the project is cloned from Gitea."
+                "This project has no Git history, so nobody can say who changed "
+                "which line."
             ),
         )
         return redirect(
@@ -104,7 +98,7 @@ def handle_blame_mode(
     try:
         blame_result = subprocess.run(
             ["git", "blame", "--porcelain", file_path],
-            cwd=git_clone_path,
+            cwd=project_path,
             capture_output=True,
             text=True,
             timeout=10,

@@ -63,9 +63,7 @@
                 <div class="d-flex gap-2 align-items-center mb-3">
                     <span id="citationsMinDisplay" class="badge bg-secondary">{{ request.GET.min_citations|default:'0' }}</span>
                     <span class="text-muted">to</span>
-                    <span id="citationsMaxDisplay" class="badge bg-secondary">{{
-                        request.GET.max_citations|default:filter_ranges.citations_max|default:'12000'
-                    }}</span>
+                    <span id="citationsMaxDisplay" class="badge bg-secondary">{{ request.GET.max_citations|default:filter_ranges.citations_max|default:'12000' }}</span>
                 </div>
                 {# SciTeX Seekbar Container (will be populated by JavaScript) #}
                 <div id="citationsSlider"
@@ -97,9 +95,7 @@
                 <div class="d-flex gap-2 align-items-center mb-3">
                     <span id="impactFactorMinDisplay" class="badge bg-secondary">{{ request.GET.min_impact_factor|default:'0.0' }}</span>
                     <span class="text-muted">to</span>
-                    <span id="impactFactorMaxDisplay" class="badge bg-secondary">{{
-                        request.GET.max_impact_factor|default:filter_ranges.impact_factor_max|default:'50.0'
-                    }}</span>
+                    <span id="impactFactorMaxDisplay" class="badge bg-secondary">{{ request.GET.max_impact_factor|default:filter_ranges.impact_factor_max|default:'50.0' }}</span>
                 </div>
                 {# SciTeX Seekbar Container (will be populated by JavaScript) #}
                 <div id="impactFactorSlider"

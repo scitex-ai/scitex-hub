@@ -146,7 +146,6 @@ def services(request):
             from ..services.inquiry_notification import (
                 dispatch_inquiry_notification,
             )
-
             from ..services.inquiry_screening import held_back
 
             held = held_back(inquiry, request.POST, source="services")
@@ -254,13 +253,6 @@ def publications(request):
 
     publications_qs = Publication.objects.filter(is_active=True)
 
-    # Build stats
-    stats = {
-        "publication_count": publications_qs.count(),
-        "institutions": "3+",
-        "countries": 2,
-    }
-
     # Convert to template-friendly format
     papers = [
         {
@@ -278,7 +270,6 @@ def publications(request):
         request,
         "public_app/pages/publications.html",
         {
-            "stats": stats,
             "papers": papers,
         },
     )

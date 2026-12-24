@@ -162,25 +162,6 @@ def project_detail(request, username, slug):
             user=request.user, project=project
         ).exists()
 
-    # Get Gitea URLs for clone button (only for local projects)
-    gitea_https_url = ""
-    gitea_ssh_url = ""
-    download_zip_url = ""
-    if not is_remote_type:
-        from django.conf import settings
-
-        gitea_url = getattr(settings, "SCITEX_HUB_GITEA_URL", "http://127.0.0.1:3000")
-        gitea_ssh_domain = getattr(settings, "SCITEX_HUB_GIT_DOMAIN", "127.0.0.1")
-        gitea_ssh_port = getattr(settings, "SCITEX_HUB_GITEA_SSH_PORT", "2222")
-
-        gitea_https_url = f"{gitea_url}/{project.owner.username}/{project.slug}.git"
-        gitea_ssh_url = f"ssh://git@{gitea_ssh_domain}:{gitea_ssh_port}/{project.owner.username}/{project.slug}.git"
-        # The Hub streams the project's files itself (views.projects.archive):
-        # the Gitea archive URL pointed at an internal host.
-        download_zip_url = reverse(
-            "project_app:archive_zip", kwargs={"username": username, "slug": slug}
-        )
-
     # Get remote config for remote projects (includes connection_mode)
     trip_config = None
     if project.project_type == "remote":
@@ -206,9 +187,6 @@ def project_detail(request, username, slug):
         "fork_count": fork_count,
         "is_watching": is_watching,
         "is_starred": is_starred,
-        "gitea_https_url": gitea_https_url,
-        "gitea_ssh_url": gitea_ssh_url,
-        "download_zip_url": download_zip_url,
         "trip_config": trip_config,
     }
 

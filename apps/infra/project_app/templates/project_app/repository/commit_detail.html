@@ -25,8 +25,7 @@
             <span class="breadcrumb-separator">/</span>
             <span style="color: var(--color-fg-default)">{{ commit.short_hash }}</span>
         </div>
-        {% include
-        'project_app/repository/commit_detail_partials/commit_detail_header.html' %}
+        {% include 'project_app/repository/commit_detail_partials/commit_detail_header.html' %}
         {# File Changes Summary #}
         {% if changed_files %}
             <div class="file-changes-summary">

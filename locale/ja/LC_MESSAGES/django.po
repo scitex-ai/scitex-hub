@@ -1116,8 +1116,8 @@ msgstr "解析コード、図表、原稿が一つのワークフローでつな
 msgid "Automated verification."
 msgstr "自動検証。"
 
-msgid "Checks whether code runs, outputs match, and results are reproducible. Maintains a state of \"reproduced,\" not just \"reproducible.\""
-msgstr "コードが動作するか、出力が一致するか、結果が再現可能かを検証します。「再現可能 (reproducible)」ではなく「再現済み (reproduced)」の状態を維持します。"
+msgid "Compares data, code and results with the hashes recorded when they were made, and shows which numbers no longer match. Results stay traceable to their sources; this alone does not reproduce them."
+msgstr "データ・コード・結果を、作成時に記録したハッシュと照合し、一致しなくなった数値を示します。結果の出どころをたどれるようにするもので、これだけで結果を再現するわけではありません。"
 
 msgid "Human-AI interoperability."
 msgstr "人間と AI の相互運用性。"
@@ -1206,8 +1206,8 @@ msgstr "研究者にとっての意味"
 msgid "Reproducibility without dependency."
 msgstr "依存に縛られない再現性。"
 
-msgid "Your workflows can be reproduced by anyone, anywhere, forever—not contingent on a company's survival or pricing decisions."
-msgstr "あなたのワークフローは、どこでも誰でも、永遠に再現できます。企業の存続や価格決定に左右されることはありません。"
+msgid "Anyone can install the same open software and run your workflow again—not contingent on a company's survival or pricing decisions."
+msgstr "同じオープンなソフトウェアを誰でも導入し、あなたのワークフローをもう一度実行できます。企業の存続や価格決定に左右されることはありません。"
 
 msgid "Transparency in computation."
 msgstr "計算の透明性。"
@@ -1383,8 +1383,8 @@ msgstr "論文"
 msgid "Code"
 msgstr "コード"
 
-msgid "No publications yet."
-msgstr "まだ出版物はありません。"
+msgid "We know of no publication made with SciTeX yet."
+msgstr "SciTeX を使った出版物は、まだ把握していません。"
 
 msgid "Submit Your Work"
 msgstr "成果を送信する"
@@ -17690,8 +17690,8 @@ msgid "Unable to get blame information. File may not be tracked in git."
 msgstr "行ごとの変更者を取得できませんでした。このファイルは Git で管理されていない可能性があります。"
 
 #: apps/infra/project_app/views/directory_views/file_view_modes.py
-msgid "Git repository not available for blame. Please ensure the project is cloned from Gitea."
-msgstr "行ごとの変更者を表示するための Git リポジトリがありません。プロジェクトが Gitea からクローンされているか確認してください。"
+msgid "This project has no Git history, so nobody can say who changed which line."
+msgstr "このプロジェクトには Git の履歴がないため、どの行を誰が変更したかは分かりません。"
 
 #: apps/infra/project_app/views/directory_views/file_view_modes.py apps/infra/project_app/views/repository/file_edit.py
 #, python-format
@@ -19166,3 +19166,31 @@ msgstr "ウェブサイトから投稿"
 
 msgid "Human"
 msgstr "人"
+
+msgid "The input data."
+msgstr "入力データです。"
+
+#, python-format
+msgid "The run recorded %(name)s under the SHA-256 hash %(hash)s…."
+msgstr "実行時に %(name)s を SHA-256 ハッシュ %(hash)s… で記録しました。"
+
+msgid "Red is on purpose: in this example clean_C.csv was changed after it was recorded, so everything made from it no longer matches."
+msgstr "赤は意図したものです。この例では、記録後に clean_C.csv を変更したため、そこから作られたものはすべて一致しなくなっています。"
+
+msgid "No history"
+msgstr "履歴はありません"
+
+msgid "This project is a set of files without a Git history, so there are no earlier versions to show."
+msgstr "このプロジェクトは Git の履歴を持たないファイルの集まりなので、以前の版はありません。"
+
+msgid "Back to the file"
+msgstr "ファイルに戻る"
+
+msgid "This project has no Git history."
+msgstr "このプロジェクトには Git の履歴がありません。"
+
+msgid "This project has no Git repository to clone."
+msgstr "このプロジェクトには、クローンできる Git リポジトリがありません。"
+
+msgid "Sign in to download a ZIP"
+msgstr "サインインして ZIP をダウンロード"
