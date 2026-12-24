@@ -123,3 +123,40 @@ def test_a_paper_of_an_unknown_app_is_not_shown(project, reader):  # noqa: F811
     readable = readable_bundle(project, reader)
     # Assert
     assert readable is None
+
+
+@pytest.mark.parametrize("invited", [True, False])
+def test_who_may_look_at_the_app_gets_its_paper(
+    project,  # noqa: F811
+    reader,
+    writer_restricted,
+    settings,
+    rf,
+    invited,
+):
+    # Arrange
+    from apps.infra.project_app.models import Project, ProjectMembership
+    from apps.infra.workspace_app.registry import get_module
+
+    settings.LOOK_ONLY_APPS = ("writer",)
+    folder = _registered(project, "result")
+    owner = type(reader).objects.create_user("lp-owner")
+    writer_restricted.users.add(owner)
+    row = Project.objects.create(
+        name="looked", slug="looked", owner=owner, visibility="private"
+    )
+    if invited:
+        ProjectMembership.objects.create(
+            project=row, user=reader, permission_level="read", role="viewer"
+        )
+    request = rf.get("/apps/live-paper/", {"project": "lp-owner/looked"})
+    request.user = reader
+    writer = get_module("writer")
+    before, writer.look_only = writer.look_only, True
+    # Act
+    try:
+        readable = readable_bundle(project, reader, request)
+    finally:
+        writer.look_only = before
+    # Assert
+    assert readable == (folder if invited else None)
