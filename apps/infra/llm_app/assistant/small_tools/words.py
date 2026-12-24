@@ -12,7 +12,7 @@ import re
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop, ngettext
 
-from .origin import NOT_SUPPORTED, SUPPORTED
+from .paper import can_be_japanese
 from .results_paragraph import EFFECTS, RANK_TESTS
 
 _MARKDOWN = re.compile(r"([\\`*_\[\]<>|#])")
@@ -70,8 +70,16 @@ def test_text(test: dict) -> str:
     return ", ".join(parts)
 
 
-def compared(done: dict, link) -> str:
-    """The answer of a finished comparison; *link* makes a link to a file."""
+def group_lines(result: dict) -> str:
+    line = _("- %(name)s: n = %(n)s, mean %(mean)s (standard deviation %(sd)s)")
+    if result["test"]["id"] in RANK_TESTS:
+        line = _("- %(name)s: n = %(n)s, median %(median)s (mean %(mean)s)")
+    return "\n".join(line % {**g, "name": plain(g["name"])} for g in result["groups"])
+
+
+def compared(done: dict, link, rows: str = "") -> str:
+    """The answer of a finished comparison; *link* makes a link to a file, *rows*
+    says which rows were not used (``result_words.rows_used``)."""
     result = done["result"]
     groups = result["groups"]
     lines = [
@@ -83,16 +91,20 @@ def compared(done: dict, link) -> str:
         },
         "",
     ]
-    line = _("- %(name)s: n = %(n)s, mean %(mean)s (standard deviation %(sd)s)")
-    if result["test"]["id"] in RANK_TESTS:
-        line = _("- %(name)s: n = %(n)s, median %(median)s (mean %(mean)s)")
-    for g in groups:
-        lines.append(line % {**g, "name": plain(g["name"])})
-    lines += ["", _finding(result), "", _design(result), ""]
-    lines.append(
-        _("Files made: the figure %(figure)s and the results %(results)s.")
-        % {"figure": link(done["figure"]), "results": link(done["results"])}
-    )
+    lines += [group_lines(result), "", finding(result), ""]
+    if rows:
+        lines += [rows, ""]
+    lines += [_design(result), ""]
+    files = {"figure": link(done["figure"]), "results": link(done["results"])}
+    if done.get("sheet"):
+        files["sheet"] = link(done["sheet"])
+        made = _(
+            "Files made: the figure %(figure)s, the results as a table %(sheet)s and "
+            "in full %(results)s."
+        )
+    else:
+        made = _("Files made: the figure %(figure)s and the results %(results)s.")
+    lines.append(made % files)
     if not done.get("registered"):
         lines.append(
             _(
@@ -105,7 +117,7 @@ def compared(done: dict, link) -> str:
     return "\n".join(lines)
 
 
-def _finding(result: dict) -> str:
+def finding(result: dict) -> str:
     groups, test = result["groups"], result["test"]
     facts = {
         "test": _(TESTS.get(test["id"], test["name"])),
@@ -155,8 +167,8 @@ def _design(result: dict) -> str:
             said = joined((said, order))
         return said
     return _(
-        "I took the groups as different people. If the same people were measured "
-        "in each group, write: “Compare again, they are the same people.”"
+        "I took the groups as separate: nobody and nothing was measured in both. If "
+        "the same people or things were, write: “Compare again, they are the same.”"
     )
 
 
@@ -225,15 +237,81 @@ def failed_step() -> str:
     )
 
 
+def renamed(wish, figure: str, unfinished: bool, others=()) -> str:
+    """What is called otherwise from now on; "" when only the language changed."""
+    lines = [
+        _("I call “%(name)s” “%(to)s” from now on.")
+        % {"name": plain(name), "to": plain(to)}
+        for name, to in wish.names.items()
+    ]
+    if wish.names:
+        lines.append(_("Your data file is unchanged."))
+    if figure:
+        lines.append(_("I drew the figure again: %(figure)s.") % {"figure": figure})
+    if unfinished:
+        lines.append(
+            _("The figure or the paper could not be changed yet. Please ask once more.")
+        )
+    if wish.refused:
+        lines.append(_no_number(wish.refused))
+    if others:
+        lines.append(
+            _(
+                "%(names)s: still as in the table. For another name write for "
+                "example: “%(first)s is …”"
+            )
+            % {"names": listed(others), "first": plain(others[0])}
+        )
+    return joined(lines)
+
+
+def _no_number(names) -> str:
+    return _(
+        "I did not take %(names)s: a new name may not bring a number into the paper "
+        "that was not calculated."
+    ) % {"names": listed(names)}
+
+
+def no_names(refused) -> str:
+    if refused:
+        return _no_number(refused)
+    return _(
+        "Which name should I change? Write the name in the table and the new one, "
+        "for example: “Write rt_ms as reaction time (ms).”"
+    )
+
+
+def no_japanese() -> str:
+    return _(
+        "The paper cannot be set in Japanese on this site yet. The paragraph stays "
+        "in English."
+    )
+
+
+def language_kept(language: str) -> str:
+    if language == "ja":
+        return _("I write the paper in Japanese from now on.")
+    return _("I write the paper in English from now on.")
+
+
 def written(done: dict, link, message_numbers=()) -> str:
     """What stands in the paper now, word by word, and how to take it out."""
+    first = _("I wrote this paragraph into the Results of the paper (%(file)s):")
+    if not done.get("changed", True):
+        first = _(
+            "I changed nothing: the paragraph in the Results of the paper (%(file)s) "
+            "is already this one. I can change its language and the names of columns "
+            "and groups; other wording you can change in the Writer."
+        )
+    wished = done.get("asked_language")
+    if wished and wished != done.get("language"):
+        first = joined((no_japanese(), first))
     lines = [
-        _("I wrote this paragraph into the Results of the paper (%(file)s):")
-        % {"file": link(done["file"])},
+        first % {"file": link(done["file"])},
         "",
         "> " + readable(done["text"]),
         "",
-        _("Every number in it was calculated in this project and is registered."),
+        _("The numbers in it were calculated in this project and are registered."),
     ]
     if done.get("words"):
         pairs = _(", ").join(
@@ -241,7 +319,7 @@ def written(done: dict, link, message_numbers=()) -> str:
         )
         lines.append(
             _(
-                "The paper's template is in English, so I used these words: %(words)s. "
+                "The paragraph is in English, so I used these words: %(words)s. "
                 "Tell me if one is wrong."
             )
             % {"words": pairs}
@@ -255,7 +333,15 @@ def written(done: dict, link, message_numbers=()) -> str:
             )
             % {"numbers": listed(other)}
         )
+    if done.get("language") == "ja":
+        other_way = _("For English, write: “The paragraph in English, please.”")
+    else:
+        other_way = _("For Japanese, write: “The paragraph in Japanese, please.”")
+        if not can_be_japanese():
+            other_way = ""
     lines += [
+        "",
+        other_way,
         "",
         _("To take it out, write: “Remove the paragraph from the paper.”"),
         "",
@@ -308,14 +394,37 @@ def cannot_write(reason: str) -> str:
 def removed(was_there: bool) -> str:
     if was_there:
         return _(
-            "I took the paragraph out of the paper. The results and the figure stay."
+            "I took the paragraph out of the paper. The results and the figure stay. "
+            "To bring it back, write: “Put it back.”"
         )
     return _("The paper holds no paragraph written by me, so nothing was changed.")
+
+
+def put_back(done: dict, link) -> str:
+    if done.get("front"):
+        return _("Title and authors are as they were before the last change.")
+    if not done["texts"]:
+        return _(
+            "The paper is as it was before the last change: without my paragraph. To "
+            "bring it back, write: “Put it back.”"
+        )
+    lines = [
+        _("The paper is as it was before the last change (%(file)s):")
+        % {"file": link(done["file"])}
+    ]
+    for text in done["texts"]:
+        lines += ["", "> " + readable(text)]
+    return "\n".join(lines)
+
+
+def nothing_to_undo() -> str:
+    return _("There is no change of the paper that I could undo.")
 
 
 def readable(latex: str) -> str:
     """The paragraph as a reader sees it, without its LaTeX signs."""
     text = re.sub(r"Figure~\\ref\{[^}]*\}", "The figure", latex)
+    text = re.sub(r"図~\\ref\{[^}]*\}", "図", text)
     text = text.replace("$", "").replace("--", "-").replace("~", " ")
     text = re.sub(r"\\([&%#_{}])", r"\1", text)
     return (
@@ -347,73 +456,6 @@ def pdf_running() -> str:
     return _(
         "The PDF is still being made. Ask for it again in a minute; nothing is lost."
     )
-
-
-def origin_of(number: str, answer: dict, root: str = "") -> str:
-    """Clew's answer in words; "not known" and nothing else when it knows none."""
-    matches = [m for m in answer.get("matches") or [] if isinstance(m, dict)]
-    if not answer.get("known") or not matches:
-        return _("It is not known where %(number)s comes from.") % {
-            "number": plain(number)
-        }
-    lines = []
-    if len(matches) > 1:
-        lines += [
-            _("%(number)s is registered in %(count)d places:")
-            % {"number": plain(number), "count": len(matches)},
-            "",
-        ]
-    for match in matches:
-        lines.append(_match(number, match, root, many=len(matches) > 1))
-    return "\n".join(lines)
-
-
-def _said(value, root: str) -> str:
-    """A value of Clew's answer as text, without the server's own path."""
-    while isinstance(value, dict):  # {"value": {"pointer": "/groups/1/mean"}}
-        value = next((v for v in value.values() if v not in (None, "")), None)
-    text = "" if value is None else str(value)
-    if root:
-        text = text.replace(root.rstrip("/") + "/", "")
-    return plain(text)
-
-
-def _match(number: str, match: dict, root: str, *, many: bool) -> str:
-    source = match.get("source") if isinstance(match.get("source"), dict) else {}
-    location = match.get("location") if isinstance(match.get("location"), dict) else {}
-    file = _said(source.get("file"), root) or _("a file that was not recorded")
-    if place := _said(source.get("locator"), root):
-        file = f"{file} ({place})"
-    lines = [
-        _("%(number)s is registered from the file %(source)s.")
-        % {"number": plain(number), "source": file}
-    ]
-    if script := _said(match.get("script"), root):
-        lines.append(
-            _("It was calculated by the script %(script)s.") % {"script": script}
-        )
-    if run := _said(match.get("run"), root):
-        lines.append(_("Record of the run: %(run)s.") % {"run": run})
-    where = _said(location.get("label"), root)
-    if where and not where.startswith("claims.json"):  # not in a text yet
-        lines.append(_("In your text it stands at %(place)s.") % {"place": where})
-    lines.append(_verdict(match, source, root))
-    return ("- " if many else "") + joined(lines)
-
-
-def _verdict(match: dict, source: dict, root: str) -> str:
-    """What Clew's check says now, with its reason; both facts for a wrong number."""
-    state, reason = str(match.get("state") or ""), _said(match.get("reason"), root)
-    if state == SUPPORTED:
-        return _("Checked now: the number agrees with that file.")
-    if state == NOT_SUPPORTED:
-        text = _("But it does not match that file.")
-        found = _said(source.get("value"), root)
-        if found:
-            text = joined((text, _("The file says %(value)s.") % {"value": found}))
-    else:
-        text = _("The check could not confirm it.")
-    return joined((text, reason))
 
 
 # EOF

@@ -3,7 +3,8 @@
 A claim check quotes what a run recorded, absolute places included. The
 package makes the project's own paths relative; a place that is still absolute
 after that lies outside the project and means nothing to the caller, so this
-host leaves it out of the answer, whatever version of the package wrote it.
+host leaves it out of the answer, whatever version of the package wrote it. So
+is the web address of a machine inside this service.
 
 :func:`shown` is applied to the answers of :data:`PACKAGES`, over REST
 (:func:`guarded`) and over MCP (:mod:`._hosted_mcp`).
@@ -14,6 +15,9 @@ from __future__ import annotations
 import functools
 import json
 import re
+from urllib.parse import urlsplit
+
+from ._common import is_internal_host
 
 #: API packages whose answers quote what a run recorded.
 PACKAGES = frozenset({"clew"})
@@ -27,18 +31,37 @@ _PLACE = re.compile(
     r"""|(?P<quote>['"])/[^'"/]+/[^'"]*(?P=quote)"""
     r"""|(?<![\w.~:/%-])/[^\s/'"(),;\[\]]+/[^\s'"(),;\[\]]*"""
 )
+#: A web address; one of a machine only this host's network reaches (its Git
+#: service, say) opens nothing for the caller.
+_ADDRESS = re.compile(r"""https?://[^\s'"<>),;\]]+""")
+INSIDE = "an address inside this service"
+
 #: Where in a JSON or YAML file a value sits (RFC 6901): looks like a path.
 _POINTER = re.compile(r"\bpointer\s+$")
 _POINTER_KEYS = frozenset({"pointer"})
 
 
-def _text(text: str) -> str:
+def _is_inner(address: str) -> bool:
+    try:
+        return is_internal_host(urlsplit(address).hostname)
+    except ValueError:
+        return True
+
+
+def _reachable(found: re.Match) -> str:
+    return INSIDE if _is_inner(found.group(0)) else found.group(0)
+
+
+def _text(text: str) -> str | None:
+    if _ADDRESS.fullmatch(text) and _is_inner(text):
+        return None  # a field that is this address and nothing else
+
     def replace(found: re.Match) -> str:
         if _POINTER.search(text[: found.start()]):
             return found.group(0)
         return ELSEWHERE
 
-    return _PLACE.sub(replace, text)
+    return _PLACE.sub(replace, _ADDRESS.sub(_reachable, text))
 
 
 def without_places(value):

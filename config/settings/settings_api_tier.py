@@ -311,6 +311,14 @@ SCITEX_API_MCP_RESOURCE_METADATA_URL = (
 SCITEX_API_MCP_AUTH_RESOURCE_METADATA_URL = (
     f"{_SITE_URL}{_PRM}/api/v1/mcp/auth" if _SITE_URL else None
 )
+#: The same two for the short list (/api/v1/mcp/few): each address is a
+#: resource of its own, and a token is good for the one it was issued for.
+SCITEX_API_MCP_FEW_RESOURCE_METADATA_URL = (
+    f"{_SITE_URL}{_PRM}/api/v1/mcp/few" if _SITE_URL else None
+)
+SCITEX_API_MCP_FEW_AUTH_RESOURCE_METADATA_URL = (
+    f"{_SITE_URL}{_PRM}/api/v1/mcp/few/auth" if _SITE_URL else None
+)
 
 #: Where an anonymous caller turned away by the tier creates a key: named in
 #: the refusal (scitex-sdk >= 0.5.1) and returned as its `link`.

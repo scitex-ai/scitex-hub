@@ -13,6 +13,10 @@ from __future__ import annotations
 
 from celery import shared_task
 
+#: ``forget_old_logins`` deletes this many rows at once, so many times a run.
+LOGIN_PART = 5_000
+LOGIN_PARTS_PER_RUN = 40
+
 
 @shared_task(name="apps.infra.auth_app.tasks.probe_mail_delivery")
 def probe_mail_delivery() -> dict:
@@ -46,3 +50,28 @@ def clear_expired_sessions() -> int:
     expired = Session.objects.filter(expire_date__lt=timezone.now()).count()
     call_command("clearsessions")
     return expired
+
+
+@shared_task(name="apps.infra.auth_app.tasks.forget_old_logins")
+def forget_old_logins() -> int:
+    """Delete login history older than ``LOGIN_HISTORY_DAYS``; how many rows.
+
+    The privacy policy keeps it for one year. The oldest rows go first, a part
+    at a time, so that no run holds the table for long; the next run goes on.
+    """
+    from datetime import timedelta
+
+    from django.conf import settings
+    from django.utils import timezone
+
+    from apps.infra.auth_app.models import LoginHistory
+
+    cutoff = timezone.now() - timedelta(days=settings.LOGIN_HISTORY_DAYS)
+    old = LoginHistory.objects.filter(timestamp__lt=cutoff).order_by("timestamp")
+    forgotten = 0
+    for _ in range(LOGIN_PARTS_PER_RUN):
+        part = list(old.values_list("pk", flat=True)[:LOGIN_PART])
+        forgotten += LoginHistory.objects.filter(pk__in=part).delete()[0]
+        if len(part) < LOGIN_PART:
+            break
+    return forgotten

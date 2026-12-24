@@ -267,8 +267,15 @@ html.stx-agent-sheet-tall .site-dock:not(.site-dock--floating) {
   pointer-events: none;
 }
 
-.site-dock-chat-loading[hidden] {
+.site-dock-chat-loading[hidden],
+.site-dock-chat-loading [hidden] {
   display: none;
+}
+
+.site-dock-chat-loading button {
+  display: block;
+  margin-top: 12px;
+  pointer-events: auto;
 }
 
 /* ── Launcher: the collapsed panel, one press restores it ──── */

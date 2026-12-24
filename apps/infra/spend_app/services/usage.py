@@ -32,6 +32,7 @@ egress     not measured anywhere yet                   always 0 until the
 from __future__ import annotations
 
 import logging
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from datetime import timezone as dt_timezone
@@ -121,16 +122,42 @@ def _overlap_seconds(start, stop, window_start, window_end) -> Decimal:
     return Decimal(max(0.0, (hi - lo).total_seconds()))
 
 
+def _unrecorded_end(row) -> datetime:
+    """Until when a row counts that has neither a stop record nor a time limit.
+
+    A program on this host (a service): its last sign of life, that is the last
+    time it was opened or something ran in it. A job of the scheduler: no job
+    may run longer than ``max_runtime_hours``.
+    """
+    from apps.workspace.console_app.models import ProjectService, WorkloadSession
+    from config.settings.quotas import SLURM_QUOTAS
+
+    if row.scheduler != WorkloadSession.SCHEDULER_LOCAL:
+        return row.started_at + timedelta(hours=SLURM_QUOTAS["max_runtime_hours"])
+    signs = [row.started_at, row.tool_active_at]
+    try:
+        service = uuid.UUID(row.scheduler_job_id)
+    except ValueError:
+        pass
+    else:
+        signs += ProjectService.objects.filter(service_id=service).values_list(
+            "last_accessed", flat=True
+        )
+    return max(sign for sign in signs if sign is not None)
+
+
 def _billed_span(row, window_start, window_end):
     """``(lo, hi, cpus, memory_gb)`` of ``row`` inside the window, or None.
 
     A row with no stop record runs to the window end, capped at its time
-    limit (``max_seconds``)."""
+    limit (``max_seconds``), or without one at :func:`_unrecorded_end`."""
     stop = row.stopped_at
     if stop is None:
         stop = window_end
         if row.max_seconds:
             stop = min(stop, row.started_at + timedelta(seconds=row.max_seconds))
+        else:
+            stop = min(stop, _unrecorded_end(row))
     lo = max(row.started_at, window_start)
     hi = min(stop, window_end)
     if hi <= lo:
@@ -287,7 +314,9 @@ class ProvisionalUsageSource:
         except Exception:  # pragma: no cover - app not installed
             jobs = []
         for job in jobs:
-            stop = job.finished_at or end
+            # A job nobody ended cannot have run longer than any task may.
+            longest = timedelta(seconds=settings.CELERY_TASK_TIME_LIMIT)
+            stop = job.finished_at or min(end, job.started_at + longest)
             secs = _overlap_seconds(job.started_at, stop, start, end)
             if secs <= 0:
                 continue

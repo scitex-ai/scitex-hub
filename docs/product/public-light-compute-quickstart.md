@@ -101,7 +101,8 @@ limit.
 
 The same operations are MCP tools named `<package>_<resource>_<verb>` (`stats_tests_run`,
 `figrecipe_figures_render`, `writer_compiles_create`, `writer_jobs_get`) on the hosted MCP endpoint
-`$BASE/api/v1/mcp`. An agent without a key sees the public tools; with a key, the tools its scopes
+`$BASE/api/v1/mcp` (`$BASE/api/v1/mcp/few` lists a few tools and finds the others with
+`find_tools`). An agent without a key sees the public tools; with a key, the tools its scopes
 grant.
 
 ## Errors you may see

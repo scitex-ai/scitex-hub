@@ -9,7 +9,8 @@ Behind nginx the bytes are handed off with ``X-Accel-Redirect`` to an
 ``internal`` location: nginx announces that location on every ``/media/``
 request it proxies (``X-Media-Accel-Prefix``, always overwritten by nginx),
 and the view only uses it when it is the configured one. Without nginx (dev
-server, tests) the view streams the file itself.
+server, tests) the view streams the file itself, and the asked part of it when the
+request names one: iPhones play a film only from a server that can do that.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from django.conf import settings
-from django.http import Http404
+from django.http import Http404, HttpResponse, StreamingHttpResponse
 from django.views.decorators.http import require_GET
 
 from apps.infra.platform_app.services.media_access import (
@@ -42,6 +43,30 @@ def _resolve(path: str) -> Path:
     return target
 
 
+def _part(request, target: Path):
+    """The answer to a ``Range`` request, or None when the whole file is asked."""
+    from apps.infra.public_app import demo_library
+
+    size = target.stat().st_size
+    bounds = demo_library.range_bounds(request.headers.get("Range", ""), size)
+    if bounds == "unsatisfiable":
+        response = HttpResponse(status=416)
+        response["Content-Range"] = f"bytes */{size}"
+        return response
+    if not isinstance(bounds, tuple):
+        return None
+    start, end = bounds
+    response = StreamingHttpResponse(
+        demo_library.file_slice(target, start, end), status=206
+    )
+    # the same type, disposition and policy as the whole file has
+    for name, value in user_file_response(b"", target.name).items():
+        response[name] = value
+    response["Content-Range"] = f"bytes {start}-{end}/{size}"
+    response["Content-Length"] = str(end - start + 1)
+    return response
+
+
 @require_GET
 def serve_media(request, path):
     rel = normalise_media_path(path)
@@ -58,7 +83,10 @@ def serve_media(request, path):
         relative = target.relative_to(Path(settings.MEDIA_ROOT).resolve()).as_posix()
         response["X-Accel-Redirect"] = ACCEL_PREFIX + quote(relative)
     else:
-        response = user_file_response(open(target, "rb"), target.name)
+        response = _part(request, target) or user_file_response(
+            open(target, "rb"), target.name
+        )
+        response["Accept-Ranges"] = "bytes"
     response["Cache-Control"] = (
         "public, max-age=604800" if public else "private, no-store"
     )

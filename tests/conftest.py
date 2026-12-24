@@ -71,6 +71,7 @@ from tests._test_postgres import (  # noqa: E402
     apply_to_django_settings,
     provide_test_environment,
 )
+from tests._test_redis import RealServer, refuse_real_servers  # noqa: E402
 
 provide_test_environment()
 
@@ -85,6 +86,7 @@ try:
     settings.ERRORS_STORE_ENABLED = False
     # pytest-django may have read DATABASES before the variables were set.
     apply_to_django_settings(settings)
+    refuse_real_servers(settings)
     if hasattr(settings, "LOGGING"):
         settings.LOGGING = {
             "version": 1,
@@ -95,6 +97,8 @@ try:
 
     django.setup()
     DJANGO_AVAILABLE = True
+except RealServer as e:
+    pytest.exit(str(e), returncode=3)
 except Exception as e:
     print(f"[conftest] Django setup skipped: {e}")
     DJANGO_AVAILABLE = False

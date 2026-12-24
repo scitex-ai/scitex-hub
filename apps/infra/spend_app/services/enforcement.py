@@ -215,7 +215,12 @@ def require_terminal(payer) -> None:
             if code.startswith("account_")
             else gate.spend_settings_url()
         )
-        raise gate.Refused(code, gate.message_for(code, status), link=link)
+        raise gate.Refused(
+            code,
+            gate.message_for(code, status),
+            link=link,
+            can_raise_cap=status.can_raise_cap,
+        )
 
 
 def terminal_verdict(username: str) -> policy.RunningVerdict:

@@ -70,6 +70,11 @@ services:
       # (Writer API compiles). django only stages jobs and reads results here;
       # TeX never runs in this container.
       - writer_compile_spool:/var/spool/scitex-writer-compiles
+      # Papers and previews are compiled in writer_slot_1 to _4 (see there).
+      - writer_slot_1:/var/spool/scitex-writer-slots/1
+      - writer_slot_2:/var/spool/scitex-writer-slots/2
+      - writer_slot_3:/var/spool/scitex-writer-slots/3
+      - writer_slot_4:/var/spool/scitex-writer-slots/4
 
       # User workspace data directory (must match SCITEX_SLURM_USER_DATA_ROOT for terminal passwd files)
       - ${SCITEX_SLURM_USER_DATA_ROOT:-/opt/scitex/data/users}:/app/data/users
@@ -184,6 +189,11 @@ services:
       # `useradd -u 1000 scitex`), the same uid as the workers, so no chown
       # happens; the setting makes the writer refuse loudly if they ever differ.
       - SCITEX_WRITER_COMPILE_SPOOL_OWNER=1000:1000
+      # Empty: compiling is not done in slots (see writer_slot_1). Set to
+      # /var/spool/scitex-writer-slots/1:/var/spool/scitex-writer-slots/2 and so on to 4
+      - SCITEX_WRITER_COMPILE_SLOTS=${SCITEX_WRITER_COMPILE_SLOTS:-}
+      # So many compiles run together; the other slots are spare (writer_slot_1).
+      - SCITEX_WRITER_COMPILE_AT_ONCE=${SCITEX_WRITER_COMPILE_AT_ONCE:-2}
     depends_on:
       pgbouncer:
         condition: service_healthy
@@ -905,6 +915,91 @@ services:
     <<: *writer_compile
     command: ["--spool", "/spool", "--pool", "member"]
 
+  # ------------------------------------------------------------------
+  # Papers and previews of the Writer app, compiled in separate containers
+  # ------------------------------------------------------------------
+  # The web process copies a project into a slot, one worker compiles it there
+  # with the engine of the Hub's own image, and the web process takes the new
+  # files back (scitex_writer/_compile/_slots.py, _slot_worker.py). It needs both
+  # SCITEX_WRITER_COMPILE_SLOTS, which names the slots, and the profile
+  # `writer-slots`. SCITEX_WRITER_COMPILE_OFF may stay set: it keeps the engine
+  # out of every other container, and the slots work all the same.
+  #
+  # The worker starts as uid 0 with nothing but the right to become another
+  # user: the engine runs as uid 2000, which can reach neither the worker nor
+  # the slot's answers. The worker ends after every job; `restart: always` gives
+  # the next one a new /tmp and no process of the last. Each slot has its own
+  # volume, so a slot never holds two projects.
+  #
+  # Four containers, two at work (SCITEX_WRITER_COMPILE_AT_ONCE). With a disk at
+  # its limit Docker took up to four minutes to bring a container back after its
+  # job (2026-12-25): the spare ones keep the next person from waiting for that.
+  # A waiting container takes some 12 MB; only those at work use their limits.
+  #
+  # `memswap_limit` equals `mem_limit`: a paper that wants more memory ends, and
+  # does not push the host into swap. /tmp counts as memory. cpu_shares far below
+  # the default 1024 lets the web server win whenever both want the processor.
+  # ------------------------------------------------------------------
+  writer_slot_init:
+    image: ${SCITEX_HUB_RESOLVED_APP_IMAGE:-scitex-hub-prod-django:latest}
+    pull_policy: never
+    profiles: ["writer-slots"]
+    init: true
+    # `in` belongs to the web server's user, `out` to the worker (uid 0).
+    entrypoint: ["sh", "-c", "for s in 1 2 3 4; do mkdir -p /slots/$$s/in /slots/$$s/out && chown 0:0 /slots/$$s /slots/$$s/out && chown 1000:1000 /slots/$$s/in && chmod 0755 /slots/$$s /slots/$$s/in /slots/$$s/out || exit 1; done"]
+    command: []
+    user: "0:0"
+    network_mode: none
+    volumes:
+      - writer_slot_1:/slots/1
+      - writer_slot_2:/slots/2
+      - writer_slot_3:/slots/3
+      - writer_slot_4:/slots/4
+    restart: "no"
+
+  writer_slot_1: &writer_slot
+    image: ${SCITEX_HUB_RESOLVED_APP_IMAGE:-scitex-hub-prod-django:latest}
+    pull_policy: never
+    profiles: ["writer-slots"]
+    # Reaps what an engine leaves behind, and passes `docker stop` on.
+    init: true
+    entrypoint: ["python3", "-I", "-c", "import runpy, importlib.util as u; runpy.run_path(u.find_spec('scitex_writer').submodule_search_locations[0] + '/_compile/_slot_worker.py', run_name='__main__')"]
+    command: ["--slot", "/slot"]
+    depends_on:
+      writer_slot_init:
+        condition: service_completed_successfully
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:size=1200m,mode=1777
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, KILL]
+    security_opt: ["no-new-privileges:true"]
+    user: "0:0"
+    pids_limit: 256
+    mem_limit: 2g
+    memswap_limit: 2g
+    cpus: 2
+    cpu_shares: 256
+    volumes:
+      - writer_slot_1:/slot
+    restart: always
+
+  writer_slot_2:
+    <<: *writer_slot
+    volumes:
+      - writer_slot_2:/slot
+
+  writer_slot_3:
+    <<: *writer_slot
+    volumes:
+      - writer_slot_3:/slot
+
+  writer_slot_4:
+    <<: *writer_slot
+    volumes:
+      - writer_slot_4:/slot
+
   # Gitea - Git server (core feature)
   gitea:
     image: gitea/gitea:1.25.2@sha256:534428e78fc00d3ac8647f3467a3f91252acf23a46ea0c872f03191e3c878f7d
@@ -1213,6 +1308,15 @@ volumes:
   # Writer compile spool (django <-> writer_compile_* workers). Transient jobs
   # only, so auto-created.
   writer_compile_spool:
+    driver: local
+  # One paper at a time each (django <-> writer_slot_*); emptied by both.
+  writer_slot_1:
+    driver: local
+  writer_slot_2:
+    driver: local
+  writer_slot_3:
+    driver: local
+  writer_slot_4:
     driver: local
 
 networks:

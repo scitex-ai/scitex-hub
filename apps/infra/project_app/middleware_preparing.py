@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 
 from asgiref.sync import iscoroutinefunction, markcoroutinefunction, sync_to_async
+from django.http import HttpResponse
 from django.template.response import TemplateResponse
 
 #: ``/apps/<app>/...`` -- every mounted app, never its API or static files.
@@ -24,6 +25,10 @@ _APP_PAGE = re.compile(r"^/apps/(?P<app>[a-z][a-z0-9-]*)/")
 _NOT_A_PAGE = re.compile(r"/(api|static|media)(/|$)|\.[a-z0-9]{1,5}$")
 #: Seconds between two questions of the preparing page.
 RELOAD_AFTER_SECONDS = 3
+#: Sent by the waiting page (preparing-wait.ts). It wants to know only whether
+#: the setup has ended; making the app's page for that took up to half a minute,
+#: and the page was then loaded, and made, a second time.
+ASKS_HEADER = "X-Project-Preparing"
 
 
 def is_app_page(path: str) -> bool:
@@ -61,6 +66,10 @@ def preparing_project_for(request):
     return project if is_preparing(project) else None
 
 
+def _only_asks(request) -> bool:
+    return ASKS_HEADER in request.headers and _is_page_navigation(request)
+
+
 def preparing_response(request, project):
     response = TemplateResponse(
         request,
@@ -90,6 +99,8 @@ class ProjectPreparingMiddleware:
         project = preparing_project_for(request)
         if project is not None:
             return preparing_response(request, project)
+        if _only_asks(request):
+            return HttpResponse(status=204)
         return self.get_response(request)
 
     async def _acall(self, request):
@@ -100,4 +111,6 @@ class ProjectPreparingMiddleware:
             return await sync_to_async(preparing_response, thread_sensitive=True)(
                 request, project
             )
+        if _only_asks(request):
+            return HttpResponse(status=204)
         return await self.get_response(request)

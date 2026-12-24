@@ -213,7 +213,7 @@ class IdleReaper:
                 + (
                     "your account is restricted after a failed payment."
                     if verdict.reason.startswith("account_")
-                    else "your monthly spend cap was reached and the grace period ended."
+                    else "your computing time for this month is used up."
                 )
                 + " Nothing was deleted.",
             )
@@ -230,13 +230,12 @@ class IdleReaper:
             and username not in self._spend_warned
         ):
             self._spend_warned.add(username)
-            when = (
-                verdict.stop_at.strftime("%H:%M UTC") if verdict.stop_at else "soon"
-            )
+            when = verdict.stop_at.strftime("%H:%M UTC") if verdict.stop_at else "soon"
             self._say(
                 ptys,
-                f"Monthly spend cap reached: this session will be stopped at {when}. "
-                "Save your work. Raise your cap in Settings > Spend controls.",
+                "Your computing time for this month is used up: this session will be "
+                f"stopped at {when}. Save your work. Settings > Spend controls shows "
+                "your usage and when sessions start again.",
             )
 
     def _stop_idle_shellless(self, live_users, now, idle_limit, cfg) -> None:

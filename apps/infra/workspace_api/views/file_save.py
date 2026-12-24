@@ -9,6 +9,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import guest_writing
 from apps.infra.project_app.services import keys_in_changes
 from apps.infra.project_app.services.editable_text import (
     ChangedMeanwhile,
@@ -20,6 +21,7 @@ from apps.infra.project_app.services.failed_answer import (
     NO_PERMISSION,
     NOT_A_TEXT_FILE,
     PATH_NOT_ALLOWED,
+    PROJECT_NOT_FOUND,
     failed_json,
 )
 from apps.infra.project_app.services.filesystem.permissions import (
@@ -50,7 +52,9 @@ def api_save_file(request):
         if not project_id or not file_path or content is None:
             return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
-        project = Project.objects.select_related("owner").get(id=project_id)
+        project = Project.objects.for_user(request.user).filter(id=project_id).first()
+        if project is None:  # not there, or not for this person: one answer
+            return JsonResponse({"error": PROJECT_NOT_FOUND}, status=404)
 
         if not project.can_edit(request.user):
             return JsonResponse({"error": NO_PERMISSION}, status=403)
@@ -61,6 +65,9 @@ def api_save_file(request):
 
         service_manager = ProjectServiceManager(project)
         project_path = service_manager.get_project_path()
+
+        if guest_writing.refuses(request.user, project_path, file_path):
+            return JsonResponse({"error": guest_writing.REFUSED}, status=403)
 
         file_full_path = project_path / file_path
 

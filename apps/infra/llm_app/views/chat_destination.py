@@ -74,11 +74,15 @@ def for_the_page(row: dict) -> dict:
 
 def managed_listing(user=None) -> dict:
     """The destinations the pane offers *user*; the first is the default."""
-    return {
-        "destinations": [
-            for_the_page(entry.as_dict()) for entry in destinations.catalog(user)
-        ]
-    }
+    return {"destinations": [_listed(entry) for entry in destinations.catalog(user)]}
+
+
+def _listed(entry) -> dict:
+    """An entry for the pane; one that runs elsewhere says where the text goes."""
+    row = for_the_page(entry.as_dict())
+    if not row.get("api_base") or entry.self_hosted:
+        return row
+    return {**row, "note": outside_note(row["provider"])}
 
 
 #: The name and country of the providers that may answer free messages.
@@ -96,6 +100,16 @@ def free_messages_label(provider: str, model: str) -> str:
     return f"{gettext('Free')} · {model.rsplit('/', 1)[-1]} ({name})"
 
 
+def outside_note(provider: str) -> str:
+    """The same for a listed AI that does not run on this Hub's own machines."""
+    name, country = _FREE_PROVIDERS.get(provider.lower(), (provider, ""))
+    where = f"{name} ({country})" if country else name
+    return gettext(
+        "This AI runs outside SciTeX: your question, this conversation and what "
+        "it reads in your project are sent to %(where)s."
+    ) % {"where": where}
+
+
 def visitor_question_note(provider: str) -> str:
     """The same for one question of a signed-out visitor: there is no conversation."""
     name, country = _FREE_PROVIDERS.get(provider, (provider, ""))
@@ -108,14 +122,15 @@ def free_messages_note(provider: str) -> str:
     name, country = _FREE_PROVIDERS.get(provider, (provider, ""))
     if not country:
         return gettext(
-            "Free messages: your question and this conversation are sent to %(name)s."
+            "Free messages are answered by an outside company: your question and "
+            "this conversation are sent to %(name)s."
         ) % {
             "name": name
         }
     return gettext(
-        "Free messages: your question and this conversation are sent to "
-        "%(name)s (%(country)s). Pictures you attach are sent too. The contents of "
-        "other files are not."
+        "Free messages are answered by an outside company: your question and "
+        "this conversation are sent to %(name)s (%(country)s). Pictures you attach "
+        "are sent too. The contents of other files are not."
     ) % {"name": name, "country": country}
 
 

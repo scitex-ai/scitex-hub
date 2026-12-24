@@ -17,6 +17,7 @@ from django.contrib.auth.models import User
 from apps.infra.gitea_app.api_client import GiteaAPIError, GiteaClient
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.failed_answer import told
+from apps.infra.project_app.services.project_creation import user_project_path
 
 logger = logging.getLogger(__name__)
 
@@ -204,6 +205,13 @@ class RepositoryHealthChecker:
                 )
 
                 _clone_gitea_repo_to_data_dir(project)
+                folder = user_project_path(self.user, project.slug)
+                if not (folder / ".git").exists():
+                    return (
+                        False,
+                        f"The repository {project_slug} could not be fetched "
+                        "now; nothing was changed.",
+                    )
                 return True, f"✓ Re-cloned repository {project_slug}"
 
             return True, f"✓ Repository {project_slug} is in sync"

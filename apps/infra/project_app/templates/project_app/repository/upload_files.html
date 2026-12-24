@@ -1,5 +1,5 @@
 {% extends "global_base.html" %}
-{% load i18n %}
+{% load i18n repository_tags %}
 {# body.browse-page: container-header.css page scrolling (no body:has()) #}
 {% block body_class %}browse-page{% endblock %}
 
@@ -43,6 +43,13 @@
                 {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
                 <div data-upload-status role="status" hidden></div>
                 <div class="editor-body">
+                    {% paper_files as paper %}
+                    <p class="upload-paper" data-which-files>
+                        {% include "project_app/projects/create_partials/which_files_become_a_paper.html" %}
+                        <a class="btn btn-secondary btn-sm"
+                           href="/apps/writer/?project={{ project.owner.username }}/{{ project.slug }}">
+                            {% if paper.word or paper.zip %}{% trans "Take over this manuscript" %}{% else %}{% trans "Open Writer" %}{% endif %}</a>
+                    </p>
                     <label for="files">{% trans "Files" %}</label>
                     <input type="file" id="files" name="files" multiple required />
                     <p class="upload-more" data-upload-more hidden>

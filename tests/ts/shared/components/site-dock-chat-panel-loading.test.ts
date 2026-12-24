@@ -1,7 +1,8 @@
 /** Agent panel: the body says the conversation is loading, never shows a blank box. */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LATE_MS } from "@/components/_site-dock/chat-loading";
 import { initChatPanel } from "@/components/_site-dock/chat-panel";
 
 function mountPanel() {
@@ -16,7 +17,10 @@ function mountPanel() {
         <button data-dock-chat-minimize>Minimize</button>
         <button data-dock-chat-close>Close</button>
       </header>
-      <p data-dock-chat-loading hidden>Loading the assistant…</p>
+      <p data-dock-chat-loading hidden>
+        <span>Loading the assistant…</span>
+        <button type="button" data-dock-chat-retry hidden>Try again</button>
+      </p>
       <iframe data-dock-chat-frame></iframe>
     </section>`;
   const one = <T extends HTMLElement>(selector: string) =>
@@ -25,6 +29,7 @@ function mountPanel() {
     dock: one("[data-site-dock]"),
     launcher: one<HTMLButtonElement>("[data-dock-chat-launcher]"),
     loading: one("[data-dock-chat-loading]"),
+    retry: one<HTMLButtonElement>("[data-dock-chat-retry]"),
     frame: one<HTMLIFrameElement>("[data-dock-chat-frame]"),
     close: one<HTMLButtonElement>("[data-dock-chat-close]"),
   };
@@ -74,6 +79,84 @@ describe("agent panel loading state", () => {
     ui.close.click();
     // Assert
     expect(ui.loading.hidden).toBe(true);
+  });
+});
+
+describe("a conversation whose load event is late or never comes", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** The frame's document becomes another one, with *ready* set or not. */
+  function arrive(frame: HTMLIFrameElement, ready: boolean) {
+    const arrived = document.implementation.createHTMLDocument("Chat");
+    arrived.body.classList.toggle("app-ready", ready);
+    Object.defineProperty(frame, "contentDocument", {
+      value: arrived,
+      configurable: true,
+    });
+  }
+
+  function opened() {
+    const ui = mountPanel();
+    initChatPanel(ui.dock, { navigate: vi.fn() });
+    ui.launcher.click();
+    return ui;
+  }
+
+  it("shows the conversation once it is ready, whatever file is still missing", () => {
+    // Arrange
+    const ui = opened();
+    // Act
+    arrive(ui.frame, true);
+    vi.advanceTimersByTime(300);
+    // Assert
+    expect([ui.loading.hidden, ui.frame.inert]).toEqual([true, false]);
+  });
+
+  it("keeps the line while the conversation is not ready", () => {
+    // Arrange
+    const ui = opened();
+    // Act
+    arrive(ui.frame, false);
+    vi.advanceTimersByTime(5_000);
+    // Assert
+    expect([ui.loading.hidden, ui.retry.hidden]).toEqual([false, true]);
+  });
+
+  it("is not deceived by the ready conversation that is being left", () => {
+    // Arrange
+    const ui = mountPanel();
+    arrive(ui.frame, true);
+    initChatPanel(ui.dock, { navigate: vi.fn() });
+    // Act
+    ui.launcher.click();
+    vi.advanceTimersByTime(5_000);
+    // Assert
+    expect(ui.frame.inert).toBe(true);
+  });
+
+  it("offers to try again when nothing arrives", () => {
+    // Arrange
+    const ui = opened();
+    // Act
+    vi.advanceTimersByTime(LATE_MS + 300);
+    // Assert
+    expect([ui.loading.hidden, ui.retry.hidden]).toEqual([false, false]);
+  });
+
+  it("loads the conversation once more on Try again", () => {
+    // Arrange
+    const ui = opened();
+    vi.advanceTimersByTime(LATE_MS + 300);
+    ui.frame.setAttribute("src", "about:blank#gone");
+    // Act
+    ui.retry.click();
+    // Assert
+    expect([ui.frame.src.includes("/chat/"), ui.retry.hidden]).toEqual([true, true]);
   });
 });
 

@@ -1,6 +1,11 @@
 {% load static i18n demo_link %}
 
-<section class="landing-v2-section landing-v2-clew" id="provenance" aria-labelledby="landing-v2-clew-title">
+{% if story.why_first %}
+{# The story has said it: the clip and the graph stay, for who wants to see more. #}
+<details class="landing-story-more">
+<summary>{% trans "More about Clew: a short film and a real graph" context "first page story" %}</summary>
+{% endif %}
+<section class="landing-v2-section landing-v2-clew"{% if not story.why_first %} id="provenance"{% endif %} aria-labelledby="landing-v2-clew-title">
     <span id="clew" class="landing-section-alias" aria-hidden="true"></span>
     <div class="container landing-v2-shell landing-v2-clew-grid">
         <div class="landing-v2-clew-copy">
@@ -40,6 +45,7 @@
         </figure>
     </div>
 </section>
+{% if story.why_first %}</details>{% endif %}
 
 <section class="landing-v2-section landing-v2-demo" id="demo" aria-labelledby="landing-v2-demo-title">
     <div class="container landing-v2-shell landing-v2-demo-grid">

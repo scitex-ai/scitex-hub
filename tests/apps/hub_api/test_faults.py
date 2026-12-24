@@ -70,9 +70,10 @@ def test_a_mistake_of_the_caller_is_not_called_ours():
 
 def test_a_refused_call_that_cost_something_says_how_much(django_user_model):
     # Arrange
-    from apps.infra.spend_app.credits import meter
+    from apps.infra.spend_app.credits import ledger, meter
 
     user = django_user_model.objects.create_user("pays-for-seconds")
+    ledger.grant(user, 1, idempotency_key="pays-for-seconds")
     meter.record_event(
         {
             "request_id": "r1",

@@ -8,12 +8,16 @@
 
 DATA:
   SAMPLE: f"./data/sample.csv"
+  SEEDLINGS: f"./data/seedlings.csv"
 
 RESULTS:
   SUMMARY: f"./results/sample_summary.json"
+  COMPARISON: f"./results/seedling_comparison.json"
+  TEST_REPORT: f"./results/seedling_test_report.json"
 
 FIGURES:
   SAMPLE_PLOT: f"./figures/sample_plot.png"
+  COMPARISON_PLOT: f"./figures/seedling_comparison.png"
 
 PAPER:
   WORKSPACE: f"./.scitex/writer"

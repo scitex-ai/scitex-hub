@@ -112,9 +112,27 @@ def get_capability(call) -> dict:
 
     level = _integer(call.params, "level", capabilities.LEVELS) or 0
     try:
-        return capabilities.row_by_id(str(call.id)[:200], level)
+        row = capabilities.row_by_id(str(call.id)[:200], level)
     except LookupError:
         raise not_found() from None
+    if row["level"] >= level:
+        return row
+    return capabilities.measured({**row, "level_note": _why_lower(row)})
+
+
+def _why_lower(row: dict) -> str:
+    """Why *row* is given at a lower level than was asked for."""
+    from apps.infra.workspace_app import capabilities
+
+    if row["kind"] == "package":
+        given = capabilities.allowed_packages()
+        if row["title"] not in given:
+            names = ", ".join(sorted(given)) or "no package"
+            return (
+                "This host gives one line of this package. It gives the whole text "
+                f"of: {names}."
+            )
+    return "More text is not given here: it is too long, or names a machine of ours."
 
 
 def list_capabilities(call) -> ApiPage:

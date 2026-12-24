@@ -27,7 +27,7 @@ from apps.infra.accounts_app.services.api_scopes import DEFAULT_SCOPES
 FULL_ACCESS = "*"
 #: What an assistant changes in the user's projects, besides reading all. Named
 #: one by one on purpose: a new operation does not widen the keys people give
-#: to a program. Left out: what costs money (compiles, jobs, web searches),
+#: to a program. Left out: what has a price or runs long (compiles, jobs, web searches),
 #: what others see (comments, reviews), and the account itself (keys, limits).
 ASSISTANT_WRITES = (
     "hub:projects:write",
@@ -140,6 +140,18 @@ def scope_groups(user) -> list:
     return groups
 
 
+def _assistant_in_words() -> str:
+    from apps.infra.spend_app.credits import in_words
+
+    if in_words.approved():
+        return str(in_words.ASSISTANT_KEY)
+    return _(
+        "Reads everything you can see, and works in your projects: creates, "
+        "changes and deletes projects and files, and registers results. "
+        "Nothing that costs money, and nothing in your account."
+    )
+
+
 def access_choices(user) -> list:
     """The ready choices, the usual one first."""
     offered = {c.scope for group in scope_groups(user) for c in group.choices}
@@ -155,11 +167,7 @@ def access_choices(user) -> list:
         AccessChoice(
             "assistant",
             _("Assistant"),
-            _(
-                "Reads everything you can see, and works in your projects: creates, "
-                "changes and deletes projects and files, and registers results. "
-                "Nothing that costs money, and nothing in your account."
-            ),
+            _assistant_in_words(),
             (*DEFAULT_SCOPES, *writes),
         ),
         AccessChoice(

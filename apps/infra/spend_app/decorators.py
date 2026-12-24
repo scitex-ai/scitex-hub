@@ -12,7 +12,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from .services import gate
 
 
-def _wants_json(request) -> bool:
+def wants_json(request) -> bool:
     accept = request.headers.get("Accept", "")
     return (
         "/api/" in request.path
@@ -23,7 +23,7 @@ def _wants_json(request) -> bool:
 
 
 def refusal_response(request, exc: gate.Refused):
-    if _wants_json(request):
+    if wants_json(request):
         return gate.refusal_json(exc)
     messages.error(request, exc.message)
     back = request.META.get("HTTP_REFERER", "")
@@ -65,4 +65,4 @@ def storage_write(view):
     return wrapper
 
 
-__all__ = ["refusal_response", "storage_write"]
+__all__ = ["refusal_response", "storage_write", "wants_json"]
