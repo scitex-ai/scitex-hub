@@ -31,19 +31,24 @@ pytestmark = pytest.mark.django_db(transaction=True)
 IMAGE = "SCITEX_WRITER_TEXLIVE_APPTAINER_SIF"
 
 
-def _has_tex() -> bool:
+def _missing() -> str:
+    """What the Writer's compile needs and this machine lacks; "" = nothing."""
+    if not shutil.which("yq"):
+        return "yq"
     if shutil.which("latexmk"):
-        return True
+        return ""
     image = (
         os.environ.get(IMAGE) or Path.home() / ".scitex/writer/containers/texlive.sif"
     )
-    return bool(shutil.which("apptainer")) and Path(image).is_file()
+    if shutil.which("apptainer") and Path(image).is_file():
+        return ""
+    return f"latexmk, or apptainer with an image ({IMAGE})"
 
 
 @pytest.fixture
 def tex():
-    if not _has_tex():
-        pytest.skip(f"no TeX here: neither latexmk nor an image ({IMAGE})")
+    if missing := _missing():
+        pytest.skip(f"no compile on this machine: {missing} is missing")
 
 
 def _compiled(person) -> tuple[dict, Path]:

@@ -174,7 +174,7 @@ def test_the_engineers_question_is_answered(tmp_path):
     # Assert
     assert (
         "B-05（再試験）: 使いました" in said,
-        "B-14（値なし、測定できず）: 使っていません" in said,
+        "B-14（値なし・測定できず）: 使っていません" in said,
         "分かりません" in said,
     ) == (True, True, False), said
 
@@ -194,7 +194,7 @@ def test_rows_left_out_and_rows_with_a_remark_are_always_said():
         said = result_words.rows_used(RESULT).replace("\\", "")
     # Assert
     assert said == (
-        "使わなかった行：B-14（値なし、測定できず）。28 行のうち 27 行を使いました。"
+        "使わなかった行：B-14（値なし・測定できず）。28 行のうち 27 行を使いました。"
         "備考のある行：B-05（再試験）。これは使いました。外すときは教えてください。"
     )
 

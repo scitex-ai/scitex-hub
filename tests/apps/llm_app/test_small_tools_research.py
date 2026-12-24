@@ -138,12 +138,23 @@ FREE_MESSAGES = {
 }
 
 
+#: A memory of the test's own. The settings take a Redis that answers on this
+#: machine, which may be a running site's: clearing it empties that site's queue.
+OWN_CACHE = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "small-tools-tests",
+    }
+}
+
+
 @contextmanager
 def _fresh(tmp_path, default_destination, way, mood="calls", *, table=True):
     """A provider, and a fresh person with a fresh project who reaches it."""
     with (
         SmallModel(mood) as model,
         override_settings(
+            CACHES=OWN_CACHE,
             BASE_DIR=tmp_path,
             SCITEX_HUB_ASSISTANT_SMALL_TOOLS=True,
             SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED=False,
