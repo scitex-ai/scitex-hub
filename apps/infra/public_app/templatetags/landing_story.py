@@ -8,10 +8,11 @@ register = template.Library()
 
 
 @register.simple_tag
-def story_shot(size: str, theme: str) -> str:
+def story_shot(size: str, theme: str, screen: str = "example") -> str:
+    """The screen of the example paper, or ("changed") the same after a change in its source table."""
     language = "ja" if (get_language() or "").startswith("ja") else "en"
     return static(
-        f"public_app/images/landing-story/example-{size}-{theme}-{language}.webp"
+        f"public_app/images/landing-story/{screen}-{size}-{theme}-{language}.webp"
     )
 
 

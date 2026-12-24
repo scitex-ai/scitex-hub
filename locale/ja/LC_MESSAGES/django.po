@@ -20491,6 +20491,16 @@ msgstr "実際の画面。見本の論文で「6.9」を選んだところ。"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
 msgctxt "first page story"
+msgid "Change one value in the source table: the numbers that rest on it turn red. The others stay green."
+msgstr "元の表を1か所変えると、それを根拠にする数字が赤くなります。ほかの数字は、緑のまま。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The same number after the source table was changed: it is marked red, and the reader says that seedlings.csv has changed since the record and that the number needs to be calculated again."
+msgstr "元の表を変えたあとの、同じ数字。赤い印が付き、seedlings.csv が記録のあとに変わったこと、もう一度計算が必要なことが表示される。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
 msgid "One workflow, from discovery to publication."
 msgstr "探すから書くまで、ひとつの流れで。"
 

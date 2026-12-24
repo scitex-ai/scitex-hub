@@ -115,9 +115,27 @@
                          alt="{% trans "The example paper in the reader: the number 6.9 is selected, and beside it stand the result file, the script and the table it came from, each with a check mark." context "first page story" %}" />
                 </picture>
             </{% if story.example_url %}a{% else %}div{% endif %}>
+            {% if story.why_first %}
+            {# The same number after one height in the source table was changed: the check fails, and is meant to. #}
+            <p class="story__at story__turn">{% trans "Change one value in the source table: the numbers that rest on it turn red. The others stay green." context "first page story" %}</p>
+            <{% if story.example_url %}a href="{{ story.example_url }}"{% else %}div{% endif %} class="story__at story__real story__real--changed">
+                <picture class="story__shot story__shot--dark">
+                    {% story_shot "phone" "dark" "changed" as phone_shot %}{% story_shot "wide" "dark" "changed" as wide_shot %}
+                    <source media="(max-width: 1023px)" srcset="{{ phone_shot }}" type="image/webp" />
+                    <img src="{{ wide_shot }}" width="1600" height="300" loading="lazy"
+                         alt="{% trans "The same number after the source table was changed: it is marked red, and the reader says that seedlings.csv has changed since the record and that the number needs to be calculated again." context "first page story" %}" />
+                </picture>
+                <picture class="story__shot story__shot--light">
+                    {% story_shot "phone" "light" "changed" as phone_shot %}{% story_shot "wide" "light" "changed" as wide_shot %}
+                    <source media="(max-width: 1023px)" srcset="{{ phone_shot }}" type="image/webp" />
+                    <img src="{{ wide_shot }}" width="1600" height="300" loading="lazy"
+                         alt="{% trans "The same number after the source table was changed: it is marked red, and the reader says that seedlings.csv has changed since the record and that the number needs to be calculated again." context "first page story" %}" />
+                </picture>
+            </{% if story.example_url %}a{% else %}div{% endif %}>
+            {% endif %}
         </section>
 
-        <section class="story__part story__part--low" aria-labelledby="landing-story-cloth">
+        <section class="story__part story__part--low story__part--after" aria-labelledby="landing-story-cloth">
             <div class="story__at story__words story__words--cloth">
                 {% if story.why_first %}<p class="story__eyebrow" lang="en">Research OS</p>{% endif %}
                 <h2 id="landing-story-cloth">{% if story.why_first %}{% trans "One workflow, from discovery to publication." context "first page story" %}{% else %}{% trans "SciTeX is one cloth." context "first page story" %}{% endif %}</h2>

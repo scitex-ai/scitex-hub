@@ -245,4 +245,35 @@ def test_the_film_stands_between_the_first_line_and_why(settings):
     assert -1 not in places and places == sorted(places)
 
 
+@pytest.mark.parametrize("language", ["en", "ja"])
+def test_the_failed_check_stands_beside_the_one_that_holds(language):
+    # Arrange
+    expected = {
+        f"{screen}-{size}-{theme}-{language}"
+        for screen in ("example", "changed")
+        for size in ("wide", "phone")
+        for theme in ("dark", "light")
+    }
+    # Act
+    names = set(re.findall(r"landing-story/([\w-]+?)(?:\.\w+)?\.webp", _story(language)))
+    # Assert
+    assert names == expected
+
+
+@pytest.mark.parametrize("language", ["en", "ja"])
+def test_every_screen_is_shipped(language):
+    # Arrange
+    folder = Path(__file__).resolve().parents[3] / "apps/infra/public_app/static"
+    pictures = folder / "public_app/images/landing-story"
+    # Act
+    missing = [
+        f"changed-{size}-{theme}-{language}.webp"
+        for size in ("wide", "phone")
+        for theme in ("dark", "light")
+        if not (pictures / f"changed-{size}-{theme}-{language}.webp").is_file()
+    ]
+    # Assert
+    assert missing == []
+
+
 # EOF
