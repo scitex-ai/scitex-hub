@@ -23,6 +23,7 @@ from scitex_sdk.host import AccessError, DownloadLink, StorageBudget
 from apps.infra.project_app.services.project_scope import accessible_projects
 
 from . import _transfer
+from ._common import full_address
 
 
 def _project(project_id: str, user):
@@ -44,6 +45,16 @@ def _user(request):
     return user
 
 
+def _address(path: str) -> str:
+    """The link in the form ``scitex_sdk.host.DownloadLink`` takes.
+
+    That is an ``https://`` address or a path on the host: a site without
+    https (a local development server) hands out the path.
+    """
+    address = full_address(path)
+    return address if address.startswith("https://") else path
+
+
 class DownloadLinks:
     """Signed, 15-minute download links for files of an authorized project."""
 
@@ -52,11 +63,11 @@ class DownloadLinks:
         project = _project(project_id, user)
         if isinstance(paths, str):
             token, expires_at = _transfer.download_token(project, paths, user)
-            return DownloadLink(f"/signed/files/{token}", expires_at)
+            return DownloadLink(_address(f"/signed/files/{token}"), expires_at)
         token, expires_at = _transfer.archive_token(
             project, list(paths), user, filename
         )
-        return DownloadLink(f"/signed/archives/{token}", expires_at)
+        return DownloadLink(_address(f"/signed/archives/{token}"), expires_at)
 
 
 class StorageGate:

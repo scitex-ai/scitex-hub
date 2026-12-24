@@ -48,7 +48,7 @@ from apps.infra.project_app.services.project_scope import accessible_projects
 from apps.infra.spend_app.services import gate
 from apps.user_content import user_file_response
 
-from ._common import rfc3339
+from ._common import full_address, rfc3339
 
 DOWNLOAD_TTL_SECONDS = 15 * 60
 UPLOAD_TTL_SECONDS = 60 * 60
@@ -139,7 +139,7 @@ def upload_token(
         "id": token,
         "path": path,
         "size_bytes": int(size_bytes),
-        "upload_url": f"/signed/uploads/{token}",
+        "upload_url": full_address(f"/signed/uploads/{token}"),
         "expires_at": expires_at,
         "state": "pending",
         "replaced": None,

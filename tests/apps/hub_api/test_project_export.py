@@ -14,6 +14,7 @@ import time
 import zipfile
 from pathlib import Path
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import signing
 from django.test import Client, TestCase, override_settings
@@ -105,7 +106,7 @@ class HubProjectExportTest(TestCase):
             response.status_code,
             data["project_id"],
             data["format"],
-            data["download_url"].startswith("/signed/exports/"),
+            data["download_url"].startswith(f"{settings.SITE_URL}/signed/exports/"),
             data["size_bytes"],
         ) == expected
 

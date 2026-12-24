@@ -35,6 +35,17 @@ def parse_rfc3339(value: str, field: str) -> datetime:
     return parsed
 
 
+def full_address(path: str) -> str:
+    """*path* of this site as an address a caller elsewhere can open.
+
+    The address is the one the API documents name (``api_catalog.base_url``).
+    A bare ``/signed/...`` was useless to an outside AI, which knows no host.
+    """
+    from apps.infra.public_app.services import api_catalog
+
+    return api_catalog.base_url() + path
+
+
 def not_found() -> ApiProblem:
     """API-E004: absent and not-yours are the same answer."""
     return ApiProblem(404, "api.not_found", "not found")
