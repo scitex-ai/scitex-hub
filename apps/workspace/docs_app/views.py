@@ -8,6 +8,7 @@ from django.conf import settings
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
 
 from ._context_builders import build_page_context
@@ -228,7 +229,9 @@ def _moved(request, slug: str, view: str):
         return None
     target = reverse(f"docs_app:{view}", kwargs={"slug": MOVED_PAGES[slug]})
     query = request.META.get("QUERY_STRING", "")
-    return redirect(f"{target}?{query}" if query else target, permanent=True)
+    if query and url_has_allowed_host_and_scheme(f"{target}?{query}", None):
+        target = f"{target}?{query}"
+    return redirect(target, permanent=True)
 
 
 DEFAULT_DOC_SLUG = "overview"

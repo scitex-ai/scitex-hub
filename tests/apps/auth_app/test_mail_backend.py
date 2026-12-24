@@ -100,7 +100,7 @@ def test_the_log_names_the_domain_only(caplog):
     # Act
     _send("somebody@example.com")
     # Assert
-    assert [("example.com" in m, "somebody" in m) for m in caplog.messages] == [
+    assert [(m.count("example.com") > 0, "somebody" in m) for m in caplog.messages] == [
         (True, False)
     ]
 

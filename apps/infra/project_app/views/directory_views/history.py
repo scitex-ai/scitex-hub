@@ -118,15 +118,12 @@ def file_history_view(request, username, slug, branch, file_path):
         if author_filter:
             git_cmd.insert(3, f"--author={author_filter}")
 
-        result = (
-            subprocess.run(
-                git_cmd, cwd=project_path, capture_output=True, text=True, timeout=30
-            )
-            if kept_history
-            else None
+        result = subprocess.run(
+            git_cmd, cwd=project_path, capture_output=True, text=True, timeout=30
         )
 
-        if result and result.returncode == 0 and result.stdout.strip():
+        # Without its own history git answers with that of a folder above it.
+        if kept_history and result.returncode == 0 and result.stdout.strip():
             for line in result.stdout.strip().split("\n"):
                 if not line:
                     continue

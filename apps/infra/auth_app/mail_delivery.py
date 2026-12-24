@@ -143,6 +143,7 @@ def deliver(
             _setting("SCITEX_HUB_MAIL_SEND_BACKOFF_SECONDS", DEFAULT_BACKOFF_SECONDS)
         )
     domain = (recipient or "").rpartition("@")[2].lower()
+    domain = domain.replace("\r", "").replace("\n", "")  # one line in the log
     if is_internal_email(recipient) or mail_backend.holds_back(recipient):
         # Visitor-pool and QA mailboxes do not exist (QA uses an RFC 2606
         # ``.invalid`` name): handing the message to SMTP could only bounce.
