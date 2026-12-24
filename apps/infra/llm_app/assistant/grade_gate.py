@@ -9,8 +9,8 @@ destination's own). A path graded higher
 refuses the call: nothing runs, and the model and the user are told why.
 
 The Hub's own operations (package ``hub``) are not checked: they return a
-file's path and metadata, never its content (``hub.files.get`` hands out a
-signed link the model does not follow).
+file's path and metadata, never its content. ``hub.files.get`` answers the pane
+with a small file's text; ``file_contents`` checks its grade before that.
 
 **The pane never lowers a grade.** A grade could otherwise be lowered first
 and the material read after: by moving or deleting the grades file (or its

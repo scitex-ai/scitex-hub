@@ -66,8 +66,14 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
         _name_project(request, access.id)
         if "endpoint" not in url_kwargs:
             # The page (not its API calls) brings the built bundle up to date.
-            _refresh_project_bundle(request, access)
-        raw = str(bundle_directory(access.root))
+            try:
+                _refresh_project_bundle(request, access)
+            except BundleNotFound:
+                # Nothing compiled in Writer; an app may have handed over a paper.
+                if not readable_bundle(Path(access.root), request.user):
+                    raise
+        paper = readable_bundle(Path(access.root), request.user)
+        raw = str(paper or access.root)
         view_selection = ProjectSelection("project", access.id)
         project_root = Path(access.root)
     candidate = Path(raw)
@@ -377,8 +383,32 @@ def _refresh_project_bundle(request, access) -> None:
         ) from None
 
 
+def readable_bundle(root: Path, user) -> Path | None:
+    """The paper *user*, a signed-in reader of the project, gets, or ``None``.
+
+    As in the package: papers an app registered (SERI's articles) come first, the
+    most recent one first. But a right to read the project is not a right to
+    every app's results: such a paper is shown only to somebody who may open the
+    app that made it. An app this Hub does not know counts as one they may not.
+    """
+    from apps.infra.workspace_app.registry import get_module
+    from apps.workspace.apps_app.services.app_audience import can_see_app
+
+    for entry in _registered(root):
+        if get_module(entry.app) is None or not can_see_app(user, entry.app):
+            continue
+        folder = entry.directory(root)
+        if (folder / "claims.json").is_file():
+            return folder
+    placed = bundle_directory(root)
+    return placed if (placed / "claims.json").is_file() else None
+
+
 def bundle_directory(root: Path) -> Path:
-    """The project's bundle directory: the first location with ``claims.json``.
+    """The bundle of a PUBLIC page: the first location with ``claims.json``.
+
+    Only where the author or the Hub placed a paper. One that an app registered
+    may be a draft and is never published by being found here.
 
     Falls back to the project root, so a project without any bundle still
     resolves to a directory and gets the viewer's "no bundle" empty state.
