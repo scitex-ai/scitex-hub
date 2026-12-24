@@ -11194,6 +11194,9 @@ msgid "Reload"
 msgstr "再読み込み"
 
 #: templates/global_base_partials/site_dock.html
+msgid "This takes unusually long. Try again"
+msgstr "時間がかかりすぎています。もう一度読み込む"
+
 msgid "Loading the assistant…"
 msgstr "アシスタントを読み込んでいます…"
 
