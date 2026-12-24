@@ -250,7 +250,10 @@ def _auth_guards_per_test(request):
         "LOGIN_THROTTLE": {
             **getattr(settings, "LOGIN_THROTTLE", {}),
             "namespace": request.node.nodeid,
-        }
+        },
+        # Tests sign up as somebody@example.com; the check itself is tested in
+        # tests/apps/auth_app/test_mail_domain.py.
+        "SIGNUP_MAIL_DOMAIN_CHECK": False,
     }
     with override_settings(**overrides):
         yield

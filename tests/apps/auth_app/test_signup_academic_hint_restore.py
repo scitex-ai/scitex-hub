@@ -76,13 +76,13 @@ class TestLiveAcademicCheckRestored:
     def test_academic_domain_recognized(self, client):
         response = _post(client, {"email": "student@u-tokyo.ac.jp"})
         assert response.status_code == 200
-        assert response.json() == {"academic": True}
+        assert response.json()["academic"] is True
 
     @pytest.mark.django_db
     def test_non_academic_domain_not_recognized(self, client):
         response = _post(client, {"email": "someone@gmail.com"})
         assert response.status_code == 200
-        assert response.json() == {"academic": False}
+        assert response.json()["academic"] is False
 
     @pytest.mark.django_db
     def test_missing_at_sign_is_not_academic(self, client):

@@ -29,7 +29,18 @@ from config._env import getenv_with_legacy_alias as _getenv_alias
 
 from ._mail_routing import parse_address_list as _parse_address_list
 
-EMAIL_BACKEND = _getenv_alias("SCITEX_HUB_EMAIL_BACKEND")
+# Every mail goes through the Hub's own backend, which never hands an address
+# to SMTP that cannot exist (apps/infra/auth_app/mail_backend.py). What
+# delivers the rest is SCITEX_HUB_EMAIL_BACKEND.
+EMAIL_BACKEND = "apps.infra.auth_app.mail_backend.EmailBackend"
+EMAIL_BACKEND_BEHIND = (
+    _getenv_alias("SCITEX_HUB_EMAIL_BACKEND")
+    or "django.core.mail.backends.smtp.EmailBackend"
+)
+# The sign-up form asks DNS whether the typed domain takes mail (2 s at most).
+SIGNUP_MAIL_DOMAIN_CHECK = (
+    _getenv_alias("SCITEX_HUB_SIGNUP_MAIL_DOMAIN_CHECK", "True") or "True"
+).lower() == "true"
 EMAIL_HOST = _getenv_alias("SCITEX_HUB_EMAIL_HOST")
 EMAIL_PORT = int(_getenv_alias("SCITEX_HUB_EMAIL_PORT", "587") or "587")
 EMAIL_USE_TLS = (

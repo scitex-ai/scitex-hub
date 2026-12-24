@@ -138,8 +138,15 @@ def check_email_academic(request):
         email = (data.get("email") or "").strip()
         if not email or "@" not in email:
             return JsonResponse({"academic": False}, status=200)
+        from .mail_domain import suggestion_for
         from .models import is_japanese_academic_email
 
-        return JsonResponse({"academic": bool(is_japanese_academic_email(email))})
+        return JsonResponse(
+            {
+                "academic": bool(is_japanese_academic_email(email)),
+                # About the domain only, never about an account.
+                "suggestion": suggestion_for(email),
+            }
+        )
     except json.JSONDecodeError:
         return JsonResponse({"academic": False}, status=200)

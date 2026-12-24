@@ -170,7 +170,7 @@ DATABASES = {
 # Email
 # ---------------------------------------
 # Console backend for staging (no actual emails sent)
-EMAIL_BACKEND = _getenv_alias(
+EMAIL_BACKEND_BEHIND = _getenv_alias(
     "SCITEX_HUB_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
 )
 

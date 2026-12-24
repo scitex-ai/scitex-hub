@@ -188,7 +188,9 @@ ABUSE_LIMITS = {
     },
     # apps/infra/auth_app/pending_signup.py: verification-mail resends per
     # address per pending-signup window.
-    "signup_resends_per_window": get_int("SCITEX_HUB_RATE_SIGNUP_RESENDS", 3),
+    "signup_resends_per_window": get_int("SCITEX_HUB_RATE_SIGNUP_RESENDS", 4),
+    # The shortest time between two of them (a second press sends nothing).
+    "signup_resend_wait_seconds": get_int("SCITEX_HUB_RATE_SIGNUP_RESEND_WAIT", 60),
     # apps/infra/accounts_app/auth.py: failed API-key presentations per client
     # address per window, before every key from it is refused unchecked.
     "failed_key_limit": get_int("SCITEX_HUB_RATE_FAILED_KEY_LIMIT", 30),

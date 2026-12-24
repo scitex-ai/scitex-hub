@@ -119,6 +119,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Signing up: the page for the code says to which address the mail went and from which sender, to
+  look into the spam folder, and offers in one place to send it again, to correct the address (the
+  rest of the sign-up stays), to go on with Google instead, and from the second code on to write to
+  us with the reason filled in. When our mail server refuses mail, the page says so.
+- One press sends one mail. A second press of the form or of "Send again" within a minute sent a
+  second one, and its code made the first one useless. A code that still works is now sent again
+  instead of being replaced, so every mail holds the right one (`SCITEX_HUB_RATE_SIGNUP_RESEND_WAIT`).
+- The sign-up form refuses a domain that receives no mail (`SCITEX_HUB_SIGNUP_MAIL_DOMAIN_CHECK`,
+  one DNS question of 2 seconds at most, and no refusal when DNS does not answer) and asks about near misses of the large
+  providers: "Did you mean ...?". A user name that is taken is said on the form.
+- Somebody who began to sign up by e-mail and then comes with Google and the same address, which
+  Google has verified, is signed in to that one account. The password of the unfinished sign-up is
+  dropped, since nobody had proven the address.
+- No mail is sent to an address that cannot exist (`example.com`, `.invalid`, `.local` and the like):
+  every mail goes through one backend of the Hub, which hands the others to
+  `SCITEX_HUB_EMAIL_BACKEND`. It also writes the `Message-ID` with the sender's domain.
+- The mail with a code is short, has the code in the subject, one link and a clean text part.
+- The fields and buttons of the sign-up, sign-in, password and code pages stand in one line.
+- Changing the address of an account: "Send again" sends the code. It did nothing.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
   process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.
