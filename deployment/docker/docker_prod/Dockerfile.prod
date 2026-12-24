@@ -676,7 +676,9 @@ RUN uv pip install --system --no-cache \
     # the C1 blanket upgrade below, so this is the version the image ships.
     # 0.55.2 (2026-12-23): months and labels on x, figure warnings, and the
     # editor built with scitex-sdk 0.5.30.
-    "figrecipe==0.55.2" \
+    # 0.56.4 (2026-12-24): an open editor notices changes by others, a template never
+    # replaces an edited figure; needs scitex-sdk 0.5.35.
+    "figrecipe==0.56.4" \
     # 0.7.2: scitex-scholar 1.30+ (pinned below) requires scitex-io>=0.7.2,
     # so the old ==0.2.3 anchor made this RUN unresolvable.
     "scitex-io==0.7.2" \
@@ -777,7 +779,8 @@ RUN uv pip install --system --no-cache \
     # 0.5.30 (2026-12-23): files shown exactly as text; 0.5.29: scitex_sdk.grades, field labels (0.5.28), localized() (0.5.27).
     # 0.5.31 (2026-12-23): numbers_in_text; the note that an AI answer may contain errors.
     # 0.5.32 (2026-12-23): a host names the levels of its grades itself (use_levels).
-    "scitex-sdk==0.5.34" \
+    # 0.5.35 (2026-12-24): messages of an app start below the header.
+    "scitex-sdk==0.5.35" \
     "scitex-clew[gui,graph]==0.63.1" \
     "scitex-scholar==1.32.0" \
     # django-allauth[mfa] (#1469 staff TOTP) pulls these; pinned to the versions verified on dev 2026-12-16.
@@ -839,6 +842,10 @@ RUN uv pip install --system --no-cache \
 # figrecipe is excluded too (release 10, 2026-12-16): its C0 pin is the
 # version the release is checked against, so it must not float here.
 #
+# Leaving a package out is not enough: --upgrade also lifts what the packages
+# below depend on (0.56.3 came in over figrecipe==0.55.2 on 2026-12-24). What a
+# release is checked against is therefore named here with its C0 version; both
+# places must agree (tests/deployment/test_prod_dockerfile_structure.py).
 RUN uv pip install --system --no-cache --upgrade \
     # Nothing here asks for it, but --upgrade also lifts what the others need:
     # 0.8.2 came in over the exact C0 pin hours after it was published.
@@ -846,6 +853,12 @@ RUN uv pip install --system --no-cache --upgrade \
     # 0.47.2 (2026-12-24): the Agents pages open only for the listed operators.
     # Exact: this package decides who may control agents.
     "scitex-agent-container==0.47.2" \
+    "figrecipe==0.56.4" \
+    "scitex-writer==2.57.1" \
+    "scitex-live-paper==0.5.66" \
+    "scitex-sdk==0.5.35" \
+    "scitex-clew==0.63.1" \
+    "scitex-scholar==1.32.0" \
     "scitex-decorators" \
     "scitex-sh" \
     "scitex-io" \

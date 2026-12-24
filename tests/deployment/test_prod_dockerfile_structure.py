@@ -9,6 +9,28 @@ DOCKERFILE = (
     / "deployment/docker/docker_prod/Dockerfile.prod"
 )
 
+#: Our own packages whose version a release is tested with. ``--upgrade`` lifts
+#: them through the packages that need them unless the upgrade names them, too.
+CHECKED_WITH_A_RELEASE = {
+    "figrecipe",
+    "scitex-agent-container",
+    "scitex-clew",
+    "scitex-live-paper",
+    "scitex-scholar",
+    "scitex-sdk",
+    "scitex-writer",
+}
+
+
+def _exact_versions():
+    """``name -> version`` of the exact pins before and in the upgrade step."""
+    exact = re.compile(
+        r'^ +"([a-z0-9-]+)(?:\[[^\]]*\])?==([^"]+)"', re.MULTILINE
+    )
+    before, after = DOCKERFILE.read_text().split("# --- Layer C1", 1)
+    upgrade = after[after.index("RUN uv pip install") :].split("\n\n", 1)[0]
+    return dict(exact.findall(before)), dict(exact.findall(upgrade))
+
 
 class ProductionDockerfileStructureTests(unittest.TestCase):
     def test_from_lines_are_image_declarations_not_accidental_prose(self):
@@ -52,6 +74,26 @@ class ProductionDockerfileStructureTests(unittest.TestCase):
         copies = source.count(instruction)
         # Assert
         self.assertEqual(copies, 1)
+
+    def test_what_a_release_is_checked_against_does_not_float(self):
+        # Arrange
+        pinned, upgraded = _exact_versions()
+        # Act
+        floating = CHECKED_WITH_A_RELEASE - upgraded.keys()
+        # Assert
+        self.assertEqual(floating, set())
+
+    def test_the_upgrade_keeps_the_pinned_versions(self):
+        # Arrange
+        pinned, upgraded = _exact_versions()
+        # Act
+        different = {
+            name: (pinned[name], version)
+            for name, version in upgraded.items()
+            if name in pinned and pinned[name] != version
+        }
+        # Assert
+        self.assertEqual(different, {})
 
 
 if __name__ == "__main__":
