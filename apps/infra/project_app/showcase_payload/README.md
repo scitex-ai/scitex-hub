@@ -17,7 +17,7 @@ with a fixed seed and with a higher mean for lamp B (`config/COMPARISON.yaml`).
 The numbers 0.8 and 7.9 are the lowest and the highest response in
 `data/sample.csv`. They were computed by one real run of
 `scripts/analyze_sample.py` on 25 December 2026
-(session `2026Y-12M-25D-01h15m36s_5K5b`). The run
+(session `2026Y-12M-25D-04h43m15s_NwzY`). The run
 
 1. read `data/sample.csv`,
 2. drew `figures/sample_plot.png`,
@@ -26,10 +26,10 @@ The numbers 0.8 and 7.9 are the lowest and the highest response in
 
 The numbers of the comparison come from one run of
 `scripts/compare_seedlings.py` on the same day
-(session `2026Y-12M-25D-01h15m49s_h0G4`). The run
+(session `2026Y-12M-25D-04h43m44s_IkSy`). The run
 
 1. read `data/seedlings.csv`, which an earlier run
-   (session `2026Y-12M-25D-01h15m46s_JNs6`) had written,
+   (session `2026Y-12M-25D-04h43m41s_8Rua`) had written,
 2. compared the two lamps with Welch's t test (SciTeX Stats),
 3. wrote `results/seedling_comparison.json` with the numbers and
    `results/seedling_test_report.json` with the full report of the test,
