@@ -167,6 +167,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The provenance picture says why it is red, the demo shows the hash its data were recorded under,
     About and Open source no longer say that results are reproduced, Publications shows no numbers
     nobody can check, and Docs and API stand in the menu of the first page.
+- Opening an app that needs a project without having one leads to the page for the first project,
+  which says so in one line and opens that app afterwards. Until now Writer and FigRecipe answered
+  an error and Clew and Live Paper stayed empty. With projects but none chosen, the list of
+  projects comes first. A `?project=` that is not available is a 404 page for a person and JSON
+  for a program. The app's manifest decides whether it needs a project.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
   process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.

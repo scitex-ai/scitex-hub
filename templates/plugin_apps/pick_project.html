@@ -3,9 +3,8 @@
 {% comment %}
 Project picker for project-scope plugin apps.
 
-Rendered by the generic mount-policy guard (plugin_project_picker.py) when a
-signed-in user navigates to a project-scope app with no resolvable project,
-e.g. the "All Projects" selection. Each choice re-opens the same app URL with
+Rendered by plugin_project_picker.py when a signed-in user with projects opens
+an app that needs one and has chosen none ("All Projects"). Each choice re-opens the same app URL with
 ?project=<owner>/<slug>. Lists only the user's own accessible projects.
 {% endcomment %}
 {% block content %}
@@ -14,7 +13,7 @@ e.g. the "All Projects" selection. Each choice re-opens the same app URL with
             <i class="fas fa-folder-open pick-project__icon" aria-hidden="true"></i>
             <h1 class="pick-project__title">{% translate "Pick a project" %}</h1>
             <p class="pick-project__lead">
-                {% blocktranslate with app=app_label %}{{ app }} works inside one project. Choose which project to open.{% endblocktranslate %}
+                {% blocktranslate with app=app_label %}{{ app }} needs a project. Choose one, and {{ app }} opens.{% endblocktranslate %}
             </p>
             <ul class="pick-project__list">
                 {% for choice in choices %}

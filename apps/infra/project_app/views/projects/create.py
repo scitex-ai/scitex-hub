@@ -13,10 +13,12 @@ the user's input and the reason (hub#1273, hub#1274).
 from __future__ import annotations
 
 import logging
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.translation import gettext, gettext_noop
 
 from ...models import Project, RemoteCredential
@@ -31,7 +33,13 @@ from ...services.project_creation import (
 from ...services.project_readiness import is_preparing
 from ...services.project_setup_background import finish_setup
 from ...services.project_utils import set_current_project
-from ...services.return_to_app import NEXT_PARAM, is_app_path, safe_next, with_project
+from ...services.return_to_app import (
+    NEXT_PARAM,
+    is_app_path,
+    next_app_context,
+    safe_next,
+    with_project,
+)
 from ...services.writer_template_mirror import prepare_writer_template
 from .create_handlers import (
     handle_app_template_creation,
@@ -83,9 +91,17 @@ def _render_form(request, values):
         "remote_credentials": RemoteCredential.objects.filter(
             user=request.user, is_active=True
         ).order_by("name"),
+        **next_app_context(values.get("next_url", "")),
         **values,
     }
     return render(request, "project_app/projects/create.html", context)
+
+
+def _still_leading_to(next_url, response):
+    """A creation sent back to the empty form keeps the app it was started for."""
+    if next_url and response.get("Location") == reverse("project_create"):
+        response["Location"] += "?" + urlencode({NEXT_PARAM: next_url})
+    return response
 
 
 def _create_local_project(request, manager, fields):
@@ -192,16 +208,22 @@ def project_create(request):
 
         # Handle remote project creation separately
         if project_type == "remote":
-            return create_remote_project(
-                request, name, description, remote_credential_id, remote_path
+            return _still_leading_to(
+                next_url,
+                create_remote_project(
+                    request, name, description, remote_credential_id, remote_path
+                ),
             )
 
         # Handle TRIP project creation separately
         if project_type == "trip":
             from .create_trip import create_trip_project
 
-            return create_trip_project(
-                request, name, description, remote_credential_id, remote_path
+            return _still_leading_to(
+                next_url,
+                create_trip_project(
+                    request, name, description, remote_credential_id, remote_path
+                ),
             )
 
         # Initialize directory manager for all init types (local projects only)
@@ -332,6 +354,7 @@ def project_create(request):
             "project_app:get_started", username=request.user.username, slug=project.slug
         )
 
+    next_url = safe_next(request, request.GET.get(NEXT_PARAM, ""))
     # GET request - unified tabbed page (type= param selects initial tab via JS)
     # The user is about to create a project: have the local Writer template
     # ready (a background fetch at most; the page never waits for it).
@@ -344,7 +367,8 @@ def project_create(request):
     context = {
         "template_map": template_map,
         "remote_credentials": remote_credentials,
-        "next_url": safe_next(request, request.GET.get(NEXT_PARAM, "")),
+        "next_url": next_url,
+        **next_app_context(next_url),
     }
 
     return render(request, "project_app/projects/create.html", context)

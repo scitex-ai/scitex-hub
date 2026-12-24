@@ -22,9 +22,8 @@ the plugin were mounted raw)::
       "writable_routes": ["dm/thread/<str:peer>"],  # non-safe methods only
                                   # here (Django converter syntax, anchored
                                   # full match on the mount sub-path)
-      "requires_project": true,   # a page navigation by a user with no
-                                  # project goes to the hub's create-project
-                                  # page instead of the leaf's 404
+      "requires_project": true,   # read by the registry, not here: see
+                                  # manifest_needs_project
     }
 
 Notes on the individual rules:
@@ -53,7 +52,11 @@ import logging
 import re
 from functools import lru_cache
 
-from .plugin_project_picker import pick_project_response, project_resolves
+from .plugin_project_picker import (
+    ask_for_project,
+    asks_for_page,
+    project_answer,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -91,21 +94,9 @@ def _configs() -> list:
 
 
 def policy_from_manifest(manifest: dict) -> dict:
-    """The mount policy a leaf manifest declares, as the guard enforces it.
-
-    A project-scope app (``scope: "project"``, the manifest fact the
-    launcher already reads to append ``?project=``) cannot open without a
-    project, so it requires one unless it says otherwise: every such app
-    gets the hub's picker on a project-less page navigation, never the
-    leaf's bare JSON 404. Only a declared policy is completed; a manifest
-    without one stays ungoverned.
-    """
+    """The mount policy a leaf manifest declares; ``{}`` leaves it ungoverned."""
     policy = manifest.get(_MOUNT_POLICY_KEY, {})
-    if not isinstance(policy, dict) or not policy:
-        return {}
-    if manifest.get("scope") == _PROJECT_SCOPE and "requires_project" not in policy:
-        return {**policy, "requires_project": True}
-    return policy
+    return policy if isinstance(policy, dict) else {}
 
 
 def _policy_of(config) -> dict:
@@ -342,11 +333,9 @@ def _wants_html(request) -> bool:
 
     WHY the path is not the discriminator here (it was, app-specifically,
     in the retired per-app middleware): the board's fetches send no JSON
-    Accept header, so content negotiation is the only generic signal. A
-    browser navigation sends ``text/html``; ``fetch``/curl send ``*/*``.
+    Accept header, so what the browser says is the only generic signal.
     """
-    accept = request.headers.get("Accept", "")
-    return "text/html" in accept and "application/json" not in accept
+    return asks_for_page(request)
 
 
 def _plugin_mount_rejection(request, mount_path: str):
@@ -367,7 +356,8 @@ def _plugin_mount_rejection(request, mount_path: str):
     if match is None:
         if not signed_in and mount_path in _undeclared_project_pages():
             return redirect_to_login(request.get_full_path(), settings.LOGIN_URL)
-        return None
+        # An app without a policy, or the workspace shell of any app.
+        return project_answer(request, front_page_only=True) if signed_in else None
     prefix, label, policy = match
     gate = _READ_ONLY_GATES.get(prefix)
     if gate is not None and gate(request):
@@ -392,15 +382,9 @@ def _plugin_mount_rejection(request, mount_path: str):
             status=403,
         )
 
-    if (
-        policy.get("requires_project")
-        and request.method in _SAFE_METHODS
-        and _wants_html(request)
-        and not project_resolves(request)
-    ):
-        # A navigation with no resolvable project gets the in-shell picker
-        # (or /new/ with nothing to pick); fetches keep the leaf's JSON.
-        return pick_project_response(request, label)
+    missing = project_answer(request)
+    if missing is not None:
+        return missing
 
     tenant_store = policy.get("tenant_store", "")
     tenant_attr = policy.get("tenant_attribute", "")
@@ -410,6 +394,8 @@ def _plugin_mount_rejection(request, mount_path: str):
     elif tenant_store and tenant_attr:
         store = resolve_plugin_tenant_store(request, tenant_store)
         if store is None:
+            if request.method in _SAFE_METHODS and _wants_html(request):
+                return ask_for_project(request, label)
             return JsonResponse(
                 {
                     "error": (

@@ -17,6 +17,7 @@ from django.utils.translation import gettext, gettext_noop
 from apps.infra.project_app.services.failed_answer import ssh_did_not_work, told
 
 from ...models import Project, RemoteCredential, RemoteProjectConfig
+from ...services.return_to_app import return_address
 from ...ssh_safety import remote_directory_check, validate_remote_path
 from .create_helpers import report_creation_failure
 
@@ -212,6 +213,9 @@ def _create_remote_project_db(
             ),
         )
 
+        back = return_address(request, project)
+        if back:
+            return redirect(back)
         return redirect("project_app:detail", username=request.user.username, slug=slug)
 
     except Exception as e:

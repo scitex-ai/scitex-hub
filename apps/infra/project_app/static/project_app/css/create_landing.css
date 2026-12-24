@@ -15,6 +15,17 @@
   color: var(--color-fg-default);
 }
 
+/* The app this page leads to: one line under the title. */
+.create-title:has(+ .create-next-app) {
+  margin-bottom: 0.75rem;
+}
+
+.create-next-app {
+  text-align: center;
+  margin: 0 0 2rem;
+  color: var(--color-fg-default);
+}
+
 /* ============================================
    Two-Column Layout
    ============================================ */

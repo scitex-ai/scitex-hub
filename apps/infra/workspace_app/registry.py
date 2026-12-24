@@ -171,6 +171,23 @@ def _resolve_scope(data: dict) -> str:
     return scope
 
 
+def manifest_needs_project(manifest: dict) -> bool:
+    """Whether an app cannot open without a project, by its own manifest.
+
+    ``mount_policy.requires_project`` decides when it is declared. Otherwise a
+    project app (``scope: "project"``) needs one, unless it declares that it
+    also works for the user alone (``scope_capabilities.user``), as the dataset
+    search does.
+    """
+    policy = manifest.get("mount_policy")
+    if isinstance(policy, dict) and "requires_project" in policy:
+        return bool(policy["requires_project"])
+    if manifest.get("scope") != "project":
+        return False
+    capabilities = manifest.get("scope_capabilities")
+    return not (isinstance(capabilities, dict) and capabilities.get("user") is True)
+
+
 def _manifest_to_module_config(data: dict) -> ModuleConfig:
     """Convert a manifest dict to a ModuleConfig dataclass."""
     name = data["name"]
@@ -201,6 +218,8 @@ def _manifest_to_module_config(data: dict) -> ModuleConfig:
         category=data.get("category", ""),
         availability=_resolve_availability(effective_data),
         scope=_resolve_scope(effective_data),
+        # The installed app knows better than the hub's copy of its manifest.
+        needs_project=manifest_needs_project(leaf or effective_data),
         availability_reason=str(effective_data.get("availability_reason", "")),
         builtin=bool(effective_data.get("builtin", True)),
         default_enabled=data.get("default_enabled", True),
