@@ -17494,6 +17494,75 @@ msgctxt "permission"
 msgid "Comment"
 msgstr "コメント"
 
+#: apps/infra/project_app/services/member_roles.py
+msgctxt "permission"
+msgid "View"
+msgstr "閲覧"
+
+#: apps/infra/project_app/services/member_roles.py
+msgctxt "permission"
+msgid "Edit"
+msgstr "編集"
+
+#: apps/infra/project_app/services/member_roles.py
+msgctxt "permission"
+msgid "Manage"
+msgstr "管理"
+
+#: apps/infra/project_app/services/member_roles.py
+msgid "looks at the project and its files."
+msgstr "プロジェクトとファイルを見られます。"
+
+#: apps/infra/project_app/services/member_roles.py
+msgid "also writes issues, comments and reviews."
+msgstr "さらに、課題・コメント・査読を書けます。"
+
+#: apps/infra/project_app/services/member_roles.py
+msgid "also changes files, runs apps and uses the AI."
+msgstr "さらに、ファイルの変更、アプリの実行、AI の利用ができます。"
+
+#: apps/infra/project_app/services/member_roles.py
+msgid "the same as Edit. Members and settings stay with the owner."
+msgstr "「編集」と同じです。メンバーと設定は所有者だけが変更できます。"
+
+#: apps/infra/project_app/services/member_roles.py
+msgid "also changes files, without apps and AI."
+msgstr "さらに、ファイルを変更できます。アプリと AI は使えません。"
+
+#: apps/infra/project_app/services/member_roles.py
+msgid "This role does not exist."
+msgstr "この役割はありません。"
+
+#: apps/infra/project_app/services/member_roles.py
+msgid "The owner's role cannot be changed."
+msgstr "所有者の役割は変更できません。"
+
+#: apps/infra/project_app/services/member_roles.py
+msgid "A guest cannot manage a project."
+msgstr "ゲストはプロジェクトを管理できません。"
+
+#: apps/infra/project_app/services/member_roles.py
+msgid "Only the owner of the project may change roles."
+msgstr "役割を変更できるのは、プロジェクトの所有者だけです。"
+
+#: apps/infra/project_app/services/member_roles.py
+msgid "This person is not a member of the project."
+msgstr "この人はプロジェクトのメンバーではありません。"
+
+#: apps/infra/project_app/services/member_roles.py
+#, python-format
+msgid "Saved. %(who)s now has the role: %(role)s."
+msgstr "保存しました。%(who)s の役割は「%(role)s」です。"
+
+#: apps/infra/project_app/services/member_roles.py
+msgid "Not saved. Reload the page and try again."
+msgstr "保存できませんでした。ページを再読み込みして、もう一度お試しください。"
+
+#: apps/infra/project_app/services/member_roles.py
+#, python-format
+msgid "Role of %(who)s"
+msgstr "%(who)s の役割"
+
 #: apps/infra/project_app/views/issues/form.py apps/infra/project_app/services/review_tickets/_common.py
 msgid "You can only view this project."
 msgstr "このプロジェクトは閲覧のみできます。"

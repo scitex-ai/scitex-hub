@@ -14,11 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A role between viewing and editing: comment. It may open issues, comment on issues, pull requests
-  and the Live Paper, and write in a review. It changes no files, runs nothing and gets no AI. It is
+  and the Live Paper, and write in a review. It changes no files, runs no apps and gets no AI. It is
   offered in the project settings, for members and for guests. Viewing alone no longer includes
   writing comments. Members (and open invitations to members) with reading rights become comment
   members, so nobody who could comment loses it. Public projects take comments from everybody
   signed in, as before.
+- The owner of a project changes the role of a member or a guest in the project settings: view,
+  comment, edit or manage (guests: up to edit). It is saved at once, and the page says what each role
+  may do. Until now the menu next to a member changed nothing. A guest's end date stays as it is.
+- Pasting files into a project and setting up its SciTeX folders ask for the right to edit.
 - Somebody invited to a project with reading rights can open the pages of an app there, not only its
   files: looking only, in that project, for as long as the invitation lasts. An app has to declare it
   (`"look_only": true` in its manifest) and the deployment to name it (`SCITEX_HUB_LOOK_ONLY_APPS`,

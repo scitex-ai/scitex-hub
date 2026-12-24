@@ -58,7 +58,10 @@ def test_the_page_says_who_closed_the_issue(people):
     page = _as(users["writer"]).get(_url(project, f"{issue.number}/")).content.decode()
     # Assert
     line = page.split('class="issue-event"')[1].split("</div>")[0]
-    assert (users["owner"].username in line, "closed this issue" in line) == (True, True)
+    assert (users["owner"].username in line, "closed this issue" in line) == (
+        True,
+        True,
+    )
 
 
 def test_comments_and_events_stand_in_the_order_they_happened(people):
@@ -91,7 +94,9 @@ def test_a_stranger_cannot_tell_an_issue_from_a_missing_one(people, verb):
     assert codes == {404}
 
 
-@pytest.mark.parametrize("rest", ["", "{n}/", "{n}/edit/", "{n}/comment/", "api/search/"])
+@pytest.mark.parametrize(
+    "rest", ["", "{n}/", "{n}/edit/", "{n}/comment/", "api/search/"]
+)
 def test_a_stranger_gets_no_page(people, rest):
     # Arrange
     users, project = people
@@ -123,7 +128,9 @@ def test_saving_a_label_or_milestone_ends_on_its_page(people, page, fields):
     # Arrange
     users, project = people
     # Act
-    answer = _as(users["owner"]).post(_url(project, page), {"action": "create", **fields})
+    answer = _as(users["owner"]).post(
+        _url(project, page), {"action": "create", **fields}
+    )
     # Assert
     assert (answer.status_code, answer["Location"]) == (302, _url(project, page))
 

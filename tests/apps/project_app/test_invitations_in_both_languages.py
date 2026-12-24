@@ -128,7 +128,9 @@ def _invite_by_mail(client, days="30", role="viewer"):
         ),
     ],
 )
-def test_guest_invite_mail_is_in_the_language_of_the_owner(project, alice, language, subject, lead, button, notice):
+def test_guest_invite_mail_is_in_the_language_of_the_owner(
+    project, alice, language, subject, lead, button, notice
+):
     # Arrange
     client = _client(alice, language)
     # Act
@@ -252,7 +254,9 @@ def _invite_bob(client, role="collaborator"):
         ),
     ],
 )
-def test_collaborator_mail_is_in_the_language_of_the_owner(project, alice, bob, language, subject, role, notice):
+def test_collaborator_mail_is_in_the_language_of_the_owner(
+    project, alice, bob, language, subject, role, notice
+):
     # Arrange
     client = _client(alice, language)
     # Act
@@ -283,7 +287,9 @@ def test_collaborator_mail_links_to_both_answers(project, alice, bob, answer):
     ("language", "role", "access"),
     [("ja", "共同作業者", "編集可"), ("en", "Collaborator", "Read/Write")],
 )
-def test_collaborator_invitation_page_names_role_and_access(project, alice, bob, language, role, access):
+def test_collaborator_invitation_page_names_role_and_access(
+    project, alice, bob, language, role, access
+):
     # Arrange
     from apps.infra.project_app.models import ProjectInvitation
 

@@ -106,46 +106,24 @@
     document.querySelectorAll("[data-copy-invite-link]").forEach(wire);
 })();
 </script>
-{# Current Collaborators #}
-{% if project.memberships.count > 0 %}
+{# Current Collaborators: a guest with an invite stands under Guests #}
+{% include 'project_app/projects/settings_partials/_roles.html' with roles=member_roles %}
+{% if members %}
     <div style="margin-bottom: 16px">
         <h6 style="color: var(--color-fg-muted);
                    font-size: 12px;
-                   margin-bottom: 8px">{% trans "COLLABORATORS" %} ({{ project.memberships.count }})</h6>
-        {% for membership in project.memberships.all %}
-            <div style="display: flex;
-                        justify-content: space-between;
-                        align-items: center;
-                        padding: 12px;
-                        border: 1px solid var(--color-border-default);
-                        border-radius: 6px;
-                        margin-bottom: 8px">
-                <div style="display: flex; align-items: center; gap: 12px">
-                    <div style="width: 32px;
-                                height: 32px;
-                                border-radius: 50%;
-                                background: var(--scitex-color-04);
-                                color: white;
-                                display: flex;
-                                align-items: center;
-                                justify-content: center;
-                                font-weight: 600">{{ membership.user.username|slice:":1"|upper }}</div>
-                    <div>
-                        <div style="font-weight: 600; color: var(--color-fg-default)">{{ membership.user.username }}</div>
-                        <div style="font-size: 12px; color: var(--color-fg-muted)">{{ membership.get_role_display }}</div>
-                    </div>
+                   margin-bottom: 8px">{% trans "COLLABORATORS" %} ({{ members|length }})</h6>
+        {% for member in members %}
+            <div class="member-row" data-member-row="{{ member.user.username }}">
+                <div class="member-row__who">
+                    <div class="member-row__initial" aria-hidden="true">{{ member.user.username|slice:":1"|upper }}</div>
+                    <div class="member-row__name">{{ member.user.username }}</div>
                 </div>
-                <select name="role_{{ membership.id }}"
-                        style="padding: 4px 8px;
-                               border: 1px solid var(--color-border-default);
-                               border-radius: 6px;
-                               background: var(--color-canvas-default);
-                               color: var(--color-fg-default)">
-                    <option value="viewer" {% if membership.role == "viewer" %}selected{% endif %}>{% trans "Read" %}</option>
-                    <option value="commenter" {% if membership.role == "commenter" %}selected{% endif %}>{% trans "Comment" context "permission" %}</option>
-                    <option value="collaborator" {% if membership.role == "collaborator" %}selected{% endif %}>{% trans "Write" %}</option>
-                    <option value="admin" {% if membership.role == "admin" %}selected{% endif %}>{% trans "Admin" %}</option>
-                </select>
+                {% if member.is_owner %}
+                    <span class="settings-description">{{ member.get_role_display }}</span>
+                {% else %}
+                    {% include 'project_app/projects/settings_partials/_member_role.html' %}
+                {% endif %}
             </div>
         {% endfor %}
     </div>
@@ -157,8 +135,8 @@
             border-radius: 6px;
             background: var(--color-canvas-subtle)">
     <h6 style="margin-bottom: 12px; color: var(--color-fg-default)">{% trans "Add collaborator" %}</h6>
-    <div style="display: flex; gap: 8px; margin-bottom: 8px">
-        <div style="flex: 1; position: relative">
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px">
+        <div style="flex: 1 1 200px; position: relative">
             <input type="text"
                    name="collaborator_username"
                    id="collaboratorUsername"
@@ -197,10 +175,9 @@
                        border-radius: 6px;
                        background: var(--color-canvas-default);
                        color: var(--color-fg-default)">
-            <option value="viewer">{% trans "Read" %}</option>
-            <option value="commenter">{% trans "Comment" context "permission" %}</option>
-            <option value="collaborator" selected>{% trans "Write" %}</option>
-            <option value="admin">{% trans "Admin" %}</option>
+            {% for role in member_roles %}
+                <option value="{{ role.value }}"{% if role.value == "collaborator" %} selected{% endif %}>{{ role.name }}</option>
+            {% endfor %}
         </select>
         <button type="submit"
                 name="action"

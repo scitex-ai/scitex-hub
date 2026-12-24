@@ -4,24 +4,25 @@ Pull Request Review
 Handles PR review submission and comments.
 """
 
-from django.shortcuts import get_object_or_404
-from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
-from django.views.decorators.http import require_POST
-from django.utils.translation import gettext
 import logging
 
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext
+from django.views.decorators.http import require_POST
+
+from apps.infra.project_app.models import (
+    Project,
+    PullRequest,
+    PullRequestComment,
+    PullRequestEvent,
+    PullRequestReview,
+)
 from apps.infra.project_app.services.failed_answer import (
     INCOMPLETE_REQUEST,
     NO_PERMISSION,
     told,
-)
-from apps.infra.project_app.models import (
-    Project,
-    PullRequest,
-    PullRequestReview,
-    PullRequestComment,
-    PullRequestEvent,
 )
 
 logger = logging.getLogger(__name__)

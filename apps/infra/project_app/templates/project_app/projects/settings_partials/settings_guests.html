@@ -34,9 +34,9 @@
             <label class="guest-field">
                 <span>{% trans "Role" %}</span>
                 <select name="role">
-                    <option value="viewer" selected>{% trans "Viewer" %}</option>
-                    <option value="commenter">{% trans "Commenter" %}</option>
-                    <option value="editor">{% trans "Editor" %}</option>
+                    <option value="viewer" selected>{% trans "View" context "permission" %}</option>
+                    <option value="commenter">{% trans "Comment" context "permission" %}</option>
+                    <option value="editor">{% trans "Edit" context "permission" %}</option>
                 </select>
             </label>
             <label class="guest-field guest-field-days">
@@ -56,6 +56,7 @@
        link (or an older ended invite) never shows two look-alike rows with
        look-alike "Revoke" buttons (dev walk 2026-12-12). Each button names what
        it ends: "Remove access" for a person, "Cancel invite" for an invite.{% endcomment %}
+    {% include 'project_app/projects/settings_partials/_roles.html' with roles=guest_roles %}
     {% for group in guest_groups %}
         {% if group.invites %}
             <h3 class="guest-group-title" data-guest-group="{{ group.key }}">{{ group.title }}</h3>
@@ -75,8 +76,7 @@
                                 {% endif %}
                             </strong>
                             <span class="guest-meta">
-                                {{ invite.get_role_display }}
-                                ·
+                                {% if not invite.member %}{{ invite.get_role_display }} · {% endif %}
                                 {% if group.key == "access" %}
                                     {% trans "until" %} {{ invite.access_expires_at|date:"Y-m-d" }}
                                 {% elif group.key == "pending" %}
@@ -88,6 +88,9 @@
                                 {% endif %}
                             </span>
                         </div>
+                        {% if invite.member %}
+                            {% include 'project_app/projects/settings_partials/_member_role.html' with member=invite.member %}
+                        {% endif %}
                         {% if group.key != "ended" %}
                             <form method="post"
                                   action="{% url 'project_app:guests' username=project.owner.username slug=project.slug %}">
@@ -134,10 +137,10 @@
     .guest-group-title { font-size: 13px; font-weight: 600; margin: 16px 0 8px; color: var(--color-fg-default); }
     .guest-list { list-style: none; padding: 0; margin: 0; }
     .guest-row {
-        display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
         padding: 10px 12px; border: 1px solid var(--color-border-default); border-radius: 6px; margin-bottom: 8px;
     }
-    .guest-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+    .guest-who { flex: 1 1 160px; display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
     .guest-meta { font-size: 12px; color: var(--color-fg-muted); }
     .guest-row[data-guest-status="expired"], .guest-row[data-guest-status="revoked"] { opacity: 0.6; }
 </style>

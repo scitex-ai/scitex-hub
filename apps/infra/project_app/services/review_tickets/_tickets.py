@@ -63,7 +63,9 @@ def is_ticket(issue) -> bool:
 def may_settle(issue, user, via: str) -> bool:
     """Whether ``user`` may resolve or reopen the ticket ``issue``."""
     viewer = viewer_of(issue.project, user, via)
-    return issue.project.can_comment(user) and aj.may_resolve_or_reopen(viewer, record(issue))
+    return issue.project.can_comment(user) and aj.may_resolve_or_reopen(
+        viewer, record(issue)
+    )
 
 
 def set_status(issue, user, status: str, *, via: str = "agent"):

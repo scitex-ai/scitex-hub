@@ -42,11 +42,11 @@ class GuestInvite(models.Model):
         (ROLE_COMMENTER, _("Commenter")),
         (ROLE_EDITOR, _("Editor")),
     ]
-    #: role of the invite -> (permission level, role) of the membership
-    GRANTS = {
-        ROLE_VIEWER: ("read", "viewer"),
-        ROLE_COMMENTER: ("comment", "commenter"),
-        ROLE_EDITOR: ("write", "collaborator"),
+    #: Role of the invite -> role of the member, which gives the level.
+    MEMBER_ROLE = {
+        ROLE_VIEWER: "viewer",
+        ROLE_COMMENTER: "commenter",
+        ROLE_EDITOR: "collaborator",
     }
 
     STATUS_PENDING = "pending"
@@ -108,11 +108,13 @@ class GuestInvite(models.Model):
 
     @property
     def permission_level(self) -> str:
-        return self.GRANTS[self.role][0]
+        from ..repository.project import ProjectMembership
+
+        return ProjectMembership.LEVEL_OF_ROLE[self.membership_role]
 
     @property
     def membership_role(self) -> str:
-        return self.GRANTS[self.role][1]
+        return self.MEMBER_ROLE[self.role]
 
     def link_is_expired(self, now=None) -> bool:
         return (now or timezone.now()) >= self.link_expires_at

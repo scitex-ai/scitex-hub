@@ -39,6 +39,14 @@ class ProjectMembership(models.Model):
         ("admin", _("Full Admin")),
     ]
 
+    #: The one place that says which level the role of a member gives.
+    LEVEL_OF_ROLE = {
+        "viewer": "read",
+        "commenter": "comment",
+        "collaborator": "write",
+        "admin": "admin",
+    }
+
     project = models.ForeignKey(
         "Project", on_delete=models.CASCADE, related_name="memberships"
     )

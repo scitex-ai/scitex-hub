@@ -17,7 +17,7 @@ from django.core.management import call_command
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import Client, RequestFactory
-from django.utils import timezone, translation
+from django.utils import timezone
 
 from apps.infra.accounts_app.models import UserProfile
 from apps.infra.accounts_app.models.api_key import APIKey
@@ -54,6 +54,8 @@ EVERYBODY = ("owner", *MEMBERS, "stranger", "visitor")
 EDIT = {"owner", "manager", "editor", "guest_editor"}
 COMMENT = EDIT | {"commenter", "guest_commenter"}
 READ = COMMENT | {"viewer", "guest_viewer"}
+#: The role menu of the form that invites a member.
+INVITED = "collaborator_role"
 #: Guest accounts reach neither pull requests nor the Live Paper app.
 GUESTS = {"guest_editor", "guest_commenter", "guest_viewer"}
 
@@ -388,19 +390,17 @@ def test_an_accepted_guest_invite_lets_them_comment(world):
     assert world.project.can_comment(stranger) and not world.project.can_edit(stranger)
 
 
-@pytest.mark.parametrize(
-    "language, words",
-    [("ja", ("コメント可", "コメント")), ("en", ("Commenter", "Comment"))],
-)
-def test_the_settings_offer_the_role(world, language, words):
+@pytest.mark.parametrize("language, word", [("ja", "コメント"), ("en", "Comment")])
+def test_the_settings_offer_the_role_to_members_and_guests(world, language, word):
     # Arrange
     client = world.client("owner")
-    with translation.override(language):
-        client.cookies["django_language"] = language
-        # Act
-        page = client.get(f"/{world.handle}/settings/").content.decode()
+    client.cookies["django_language"] = language
+    # Act
+    page = client.get(f"/{world.handle}/settings/").content.decode()
     # Assert
-    assert all(f'<option value="commenter">{word}</option>' in page for word in words)
+    forms = [page.split(f'<select name="{name}"')[1] for name in ("role", INVITED)]
+    offer = f'<option value="commenter">{word}</option>'
+    assert all(offer in form.split("</select>")[0] for form in forms)
 
 
 # --- people invited before the role existed ----------------------------------

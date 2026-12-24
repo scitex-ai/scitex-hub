@@ -164,7 +164,7 @@ def create_invite(
         raise GuestAccessError(
             gettext_lazy("Only the project owner can invite guests.")
         )
-    if role not in GuestInvite.GRANTS:
+    if role not in GuestInvite.MEMBER_ROLE:
         raise GuestAccessError(gettext_lazy("Choose viewer, commenter or editor."))
     days = _clean_days(access_days)
     email = (email or "").strip().lower()

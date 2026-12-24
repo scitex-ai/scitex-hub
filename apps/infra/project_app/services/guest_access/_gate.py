@@ -297,4 +297,3 @@ def _file_content_decision(request) -> Decision:
     if membership is None:
         return Decision(False, "not_invited")
     return Decision(True, "project_read", membership.project)
-
