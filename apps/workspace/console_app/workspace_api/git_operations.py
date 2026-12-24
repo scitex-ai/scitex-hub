@@ -39,7 +39,7 @@ def api_get_git_status(request):
     # Check permissions
     if not (
         request.user == project.owner
-        or request.user in project.collaborators.all()
+        or project.has_member(request.user)
         or project.visibility == "public"
     ):
         return JsonResponse({"error": NO_PERMISSION}, status=403)
@@ -78,7 +78,7 @@ def api_get_file_diff(request, file_path):
     # Check permissions
     if not (
         request.user == project.owner
-        or request.user in project.collaborators.all()
+        or project.has_member(request.user)
         or project.visibility == "public"
     ):
         return JsonResponse({"error": NO_PERMISSION}, status=403)

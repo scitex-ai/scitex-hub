@@ -109,6 +109,24 @@ def build_permissions_policy(policy: dict[str, list[str]]) -> str:
     )
 
 
+class PrivateAnswersMiddleware:
+    """An answer that does not say who may keep it is for the asking person only.
+
+    Without ``Cache-Control`` a server in between may keep a copy by the look
+    of the address (``.pdf``, ``.png``) and hand it to the next one who asks.
+    What a view or WhiteNoise says itself stays. The production nginx has the
+    same rule for what does not come from Django.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        response.setdefault("Cache-Control", "private, no-cache")
+        return response
+
+
 class SecurityHeadersMiddleware:
     """Add CSP (report-only by default) and Permissions-Policy.
 

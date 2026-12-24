@@ -24,18 +24,15 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Optional
 
-from django.conf import settings
-
 AVAILABLE = "available"
 EXHAUSTED = "exhausted"
 #: Signed in, but the email address is not proven yet: no allowance until it is.
 UNVERIFIED = "unverified"
 UNKNOWN = "unknown"
 
-#: Where a user without their own provider key goes, and where a paid allowance
-#: is offered. Both are existing routes, verified against the running Hub.
+#: Where a user goes on after the free messages. No plan includes messages, so
+#: none is offered here: who paid for one would have the same ten.
 BYOK_URL = "/ai-setup/"
-PAID_URL = "/pricing/"
 
 
 def _utc_label(reset_at: Optional[str]) -> str:
@@ -61,6 +58,20 @@ def _utc_label(reset_at: Optional[str]) -> str:
     return parsed.astimezone(timezone.utc).strftime("%-d %B %Y, %H:%M UTC")
 
 
+def _hours_until(reset_at: str) -> int | None:
+    """Whole hours until *reset_at*, at least 1: right in every time zone."""
+    from datetime import datetime, timezone
+
+    try:
+        at = datetime.fromisoformat(str(reset_at).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=timezone.utc)
+    seconds = (at - datetime.now(timezone.utc)).total_seconds()
+    return max(1, -(-int(seconds) // 3600))
+
+
 def allowance_context(payload: Optional[Mapping[str, Any]]) -> dict:
     """Normalise a backend allowance payload into template context.
 
@@ -69,7 +80,7 @@ def allowance_context(payload: Optional[Mapping[str, Any]]) -> dict:
     """
     if not payload:
         return {"state": UNKNOWN, "model": "", "remaining": None,
-                "total": None, "reset_at": "", "reset_label": ""}
+                "total": None, "reset_at": "", "reset_label": "", "reset_hours": None}
 
     remaining = payload.get("remaining")
     state = payload.get("state")
@@ -93,6 +104,7 @@ def allowance_context(payload: Optional[Mapping[str, Any]]) -> dict:
         # An explicit label wins; otherwise derive a readable UTC one, because the
         # partial must never print a raw timestamp at a reader.
         "reset_label": payload.get("reset_label") or _utc_label(reset_at),
+        "reset_hours": _hours_until(reset_at),
     }
 
 
@@ -106,12 +118,12 @@ def allowance_for_request(request) -> dict:
     """
     user = getattr(request, "user", None)
     if (
-        settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED
-        or user is None
+        user is None
         or not user.is_authenticated
         or getattr(request, "initial_pane", "") != "chat"
     ):
         return allowance_context(None)
+    from apps.infra.llm_app.assistant.destinations import managed_for
     from apps.infra.llm_app.funded_chat.config import (
         FundedChatConfigurationError,
         load_funded_chat_config,
@@ -119,7 +131,7 @@ def allowance_for_request(request) -> dict:
     from apps.infra.llm_app.funded_chat.service import FundedChatService
     from apps.infra.llm_app.services.llm_service import UserLLMService
 
-    if UserLLMService(user=user).connection:
+    if managed_for(user) or UserLLMService(user=user).connection:
         return allowance_context(None)
     try:
         config = load_funded_chat_config()

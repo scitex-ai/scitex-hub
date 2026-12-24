@@ -36,7 +36,7 @@ def api_switch_branch(request, username, slug):
 
     has_access = (
         project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists()
+        or project.has_member(request.user)
         or getattr(project, "visibility", None) == "public"
     )
 

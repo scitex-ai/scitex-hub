@@ -12,6 +12,8 @@ MIDDLEWARE = [
     # anything else runs. Internal callers carry no edge header and pass.
     "config.security_headers.EdgeHttpsRedirectMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Answers without Cache-Control are for the asking person's browser only.
+    "config.security_headers.PrivateAnswersMiddleware",
     # Error answers (status >= 400) never show absolute server paths: a path
     # inside a user's project becomes project-relative, any other keeps only
     # its file name; the full text is logged. Outermost after the security
@@ -80,6 +82,9 @@ MIDDLEWARE = [
     # waiting "Preparing your project" page instead of a half-made
     # workspace. After Authentication (needs the final request.user).
     "apps.infra.project_app.middleware_preparing.ProjectPreparingMiddleware",
+    # Who may not see a project gets the answer for one that does not exist,
+    # from every view of the project app. After Authentication.
+    "apps.infra.project_app.middleware_like_none.LikeNoneMiddleware",
     # A renamed project's old URL (/<owner>/<old-slug>/...) redirects to its
     # current one instead of 404, for viewers who may see it. Looks only at
     # 404 answers. After Authentication (can_view needs request.user).

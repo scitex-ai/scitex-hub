@@ -26,6 +26,8 @@ from pathlib import Path
 from django.template.loader import render_to_string
 from django.utils import translation
 
+from apps.infra.llm_app.chat_allowance import allowance_context
+
 ALLOWANCE = "chat/partials/chat_allowance.html"
 ERROR_CARD = "chat/partials/chat_error_card.html"
 
@@ -41,7 +43,7 @@ RAW_PROVIDER_TEXT = (
 # ---------------------------------------------------------------------------
 
 
-def test_an_available_allowance_shows_model_remaining_and_utc_reset():
+def test_an_available_allowance_shows_model_remaining_and_hours_to_the_reset():
     html = render_to_string(
         ALLOWANCE,
         {
@@ -52,6 +54,7 @@ def test_an_available_allowance_shows_model_remaining_and_utc_reset():
                 "total": 10,
                 "reset_at": "2026-09-18T00:00:00Z",
                 "reset_label": "2026-09-18 00:00 UTC",
+                "reset_hours": 3,
             }
         },
     )
@@ -65,7 +68,8 @@ def test_an_available_allowance_shows_model_remaining_and_utc_reset():
     text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
     assert "deepseek-chat" in text, "the selected model is not shown before sending"
     assert "10" in text
-    assert "UTC" in text, "the reset time is not stated in UTC"
+    assert "3 hours" in text, "the time to the reset is not stated"
+    assert "2026-09-18 00:00 UTC" in html, "the exact time is not in the tooltip"
 
 
 def test_an_exhausted_allowance_preserves_the_draft_and_offers_a_way_forward():
@@ -86,9 +90,33 @@ def test_an_exhausted_allowance_preserves_the_draft_and_offers_a_way_forward():
     assert 'data-allowance-state="exhausted"' in html
     # The surface must not clear or discard what the user typed.
     assert 'data-preserve-draft="true"' in html
-    # Two ways forward, both explicit.
+    # One way forward that really goes on: the own key.
     assert 'data-chat-allowance-action="byok"' in html
-    assert 'data-chat-allowance-action="paid"' in html
+    assert "/pricing/" not in html  # no plan includes messages
+
+
+def test_the_time_left_is_right_in_every_time_zone():
+    # Arrange
+    from datetime import datetime, timedelta, timezone
+
+    at = datetime.now(timezone.utc) + timedelta(hours=7, minutes=30)
+    # Act
+    context = allowance_context(
+        {"state": "exhausted", "remaining": 0, "reset_at": at.isoformat()}
+    )
+    # Assert
+    assert context["reset_hours"] == 8
+
+
+def test_who_used_all_free_messages_is_told_how_to_go_on_in_the_pane():
+    # Arrange
+    from apps.infra.llm_app.funded_chat.service import FundedChatDenied
+    from apps.infra.llm_app.views.chat import _funded_error_payload
+
+    # Act
+    payload = _funded_error_payload(FundedChatDenied("quota_reached"), model="m")
+    # Assert
+    assert payload["action_url"] == "/ai-setup/"
 
 
 def test_an_unknown_allowance_invents_no_numbers():

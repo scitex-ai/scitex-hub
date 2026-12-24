@@ -136,6 +136,19 @@ function fillSelects(
   }
 }
 
+/** Where the question goes, in one sentence at the input (free messages only). */
+export function showDestinationNote(note: unknown): void {
+  const text = typeof note === "string" ? note : "";
+  const places = document.querySelectorAll<HTMLElement>(
+    "[data-ai-destination-note]",
+  );
+  for (const place of places) {
+    place.textContent = text;
+    place.hidden = !text;
+    place.style.display = text ? "block" : "none";
+  }
+}
+
 export async function refreshChatDestination(
   badge: HTMLElement | null,
 ): Promise<boolean> {
@@ -154,6 +167,7 @@ export async function refreshChatDestination(
     const response = await fetch(API_URLS.llm.model, { cache: "no-store" });
     const data = await response.json();
     const { destination } = data;
+    showDestinationNote(data.note);
     if (response.ok && destination?.id) {
       const rows: ChatDestinationRow[] = Array.isArray(data.destinations)
         ? data.destinations.filter((row: ChatDestinationRow) => row?.id)

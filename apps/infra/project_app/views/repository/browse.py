@@ -43,7 +43,7 @@ def project_directory_dynamic(request, username, slug, directory_path):
     # Check access permissions
     has_access = (
         project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists()
+        or project.has_member(request.user)
         or getattr(project, "visibility", None) == "public"
     )
 
@@ -158,7 +158,7 @@ def project_directory_dynamic(request, username, slug, directory_path):
         "contents": contents,
         "breadcrumbs": breadcrumbs,
         "can_edit": project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists(),
+        or project.has_member(request.user),
     }
 
     return render(request, "project_app/repository/directory_browser.html", context)
@@ -179,7 +179,7 @@ def project_directory(request, username, slug, directory, subpath=None):
     # Check access permissions
     has_access = (
         project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists()
+        or project.has_member(request.user)
         or project.visibility == "public"
     )
 
@@ -335,7 +335,7 @@ def project_directory(request, username, slug, directory, subpath=None):
         "contents": contents,
         "breadcrumbs": breadcrumbs,
         "can_edit": project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists(),
+        or project.has_member(request.user),
     }
 
     return render(request, "project_app/repository/directory_browser.html", context)

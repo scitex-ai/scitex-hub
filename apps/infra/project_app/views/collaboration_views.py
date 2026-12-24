@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 def project_collaborate(request, username, slug):
     """Project collaboration management - redirects to settings with collaborators tab"""
     # Redirect to main settings page with collaborators section
+    get_object_or_404(Project, slug=slug, owner__username=username)
     return redirect(f"/{username}/{slug}/settings/#collaborators")
 
 

@@ -194,6 +194,17 @@ class ProjectMethodsMixin:
         """Check if repository is private"""
         return self.visibility == "private"
 
+    def has_member(self, user) -> bool:
+        """Whether ``user`` is a member now (a membership that ended is none).
+
+        Ask this, not ``collaborators``: that relation also holds ended ones.
+        """
+        if not getattr(user, "pk", None):
+            return False
+        from .project import active_membership_q
+
+        return self.memberships.filter(active_membership_q(), user=user).exists()
+
     def can_view(self, user):
         """Check if user can view this repository"""
         # Public repositories are viewable by anyone

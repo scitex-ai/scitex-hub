@@ -100,13 +100,13 @@ class ProjectDeleteViewTest(TransactionTestCase):
 
     # --- refusals -----------------------------------------------------------
 
-    def test_non_owner_post_is_redirected_to_the_project(self):
+    def test_somebody_else_posting_is_answered_as_if_there_were_no_project(self):
         # Arrange
-        expected = "/pdel-owner/pdel-proj/"
+        confirmation = CONFIRMATION
         # Act
-        response = self._post_as("pdel-other", CONFIRMATION)
+        response = self._post_as("pdel-other", confirmation)
         # Assert
-        assert response["Location"] == expected
+        assert response.status_code == 404
 
     def test_non_owner_post_keeps_row_and_files(self):
         # Arrange

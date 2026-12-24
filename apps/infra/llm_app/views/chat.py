@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from functools import partial
 
 from asgiref.sync import sync_to_async
-from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
@@ -18,6 +17,7 @@ from apps.infra.project_app.services.failed_answer import (
     INCOMPLETE_REQUEST,
     UNREADABLE_REQUEST,
 )
+from apps.infra.llm_app.assistant import destinations
 from apps.infra.llm_app.assistant.direct_reply import DirectReply, corrected
 from apps.infra.llm_app.assistant.reply_end import cut_off_event
 from apps.infra.llm_app.chat_limits import MAX_CHAT_HTTP_BODY_BYTES
@@ -31,6 +31,8 @@ from apps.infra.llm_app.funded_chat.service import FundedChatDenied, FundedChatS
 from apps.infra.llm_app.services import UserLLMService
 from apps.infra.llm_app.views.chat_destination import (  # noqa: F401 (re-exported)
     for_the_page,
+    free_messages_label,
+    free_messages_note,
     _chat_destination,
     _destination_changed,
     _destination_unavailable,
@@ -115,7 +117,7 @@ def _funded_error_payload(exc: FundedChatDenied, *, model: str) -> dict:
 
     card = error_card(exc.category)
     action = {}
-    if exc.category == "email_unverified":
+    if exc.category in ("email_unverified", "quota_reached"):
         # The one thing that unblocks this reader, as a link in the panel.
         action = {
             "action_url": card["action_url"],
@@ -158,14 +160,19 @@ def api_current_model(request):
     try:
         destination, funded_config, _ = _chat_destination(UserLLMService(request.user))
     except (ValueError, FundedChatConfigurationError):
-        return _destination_unavailable(status=200)
+        return _destination_unavailable(request.user, status=200)
     detail = {
         "success": True,
         "model": destination.model,
         "destination": for_the_page(destination.as_dict()),
         "funded": funded_config is not None,
     }
-    if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
+    if funded_config is not None:
+        detail["note"] = free_messages_note(funded_config.provider)
+        detail["destination"]["label"] = free_messages_label(
+            funded_config.provider, destination.model
+        )
+    if destinations.managed_for(request.user):
         detail.update(managed_listing(request.user))
         if health := sdk_chat.configured_health_status(destination):
             detail["health"] = health
@@ -265,7 +272,7 @@ async def api_chat_stream(request):
     app_name = _derive_app_name(context)
 
     entry = None
-    if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
+    if await sync_to_async(destinations.managed_for)(request.user):
         entry, refused = managed_entry(data.get("destination_id"), request.user)
         if refused is not None:
             return refused
@@ -276,7 +283,7 @@ async def api_chat_stream(request):
         try:
             destination, funded_config, use_connection = _chat_destination(service)
         except (ValueError, FundedChatConfigurationError):
-            return _destination_unavailable()
+            return _destination_unavailable(request.user)
         if not destination.matches(data.get("destination_id")):
             return _destination_changed()
     use_funded = funded_config is not None
@@ -374,7 +381,7 @@ async def api_chat(request):
 
     app_name = _derive_app_name(request_context(data))
 
-    if settings.SCITEX_HUB_MANAGED_ASSISTANT_ENABLED:
+    if await sync_to_async(destinations.managed_for)(request.user):
         entry, refused = managed_entry(data.get("destination_id"), request.user)
         if refused is not None:
             return refused
@@ -384,7 +391,7 @@ async def api_chat(request):
     try:
         destination, funded_config, use_connection = _chat_destination(service)
     except (ValueError, FundedChatConfigurationError):
-        return _destination_unavailable()
+        return _destination_unavailable(request.user)
     if not destination.matches(data.get("destination_id")):
         return _destination_changed()
 

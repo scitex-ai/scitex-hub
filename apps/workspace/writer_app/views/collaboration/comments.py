@@ -26,7 +26,7 @@ def _get_manuscript_or_error(manuscript_id, user):
     # Access check: owner or project collaborator
     if manuscript.owner_id != user.id:
         if manuscript.project and hasattr(manuscript.project, "collaborators"):
-            if not manuscript.project.collaborators.filter(id=user.id).exists():
+            if not manuscript.project.has_member(user):
                 return None, JsonResponse(
                     {"success": False, "error": "Access denied"}, status=403
                 )

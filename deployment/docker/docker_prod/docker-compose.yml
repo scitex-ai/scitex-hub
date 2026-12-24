@@ -83,6 +83,8 @@ services:
       # Key for notifications on devices (P-256 PEM). Default /dev/null = no
       # key = notifications off. See docs/ops/push-notifications.md.
       - ${SCITEX_HUB_PUSH_VAPID_KEY_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-push-vapid-key:ro
+      # the key of our own model (SCITEX_HUB_ASSISTANT_DESTINATIONS, api_key_file)
+      - ${SCITEX_HUB_MODEL_KEY_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-model-key:ro
 
       # SSH to the secret keeper for /security/keeper/ (review only: the key is
       # forced to `secret relay-review` there, and approving still needs the
@@ -573,6 +575,8 @@ services:
       # Key for notifications on devices (P-256 PEM). Default /dev/null = no
       # key = notifications off. See docs/ops/push-notifications.md.
       - ${SCITEX_HUB_PUSH_VAPID_KEY_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-push-vapid-key:ro
+      # the key of our own model (SCITEX_HUB_ASSISTANT_DESTINATIONS, api_key_file)
+      - ${SCITEX_HUB_MODEL_KEY_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-model-key:ro
       # The worker's own way to the keeper, a directory with its SSH key, config
       # and host key, to announce waiting requests. Default /dev/null = none.
       - ${SCITEX_HUB_KEEPER_NOTIFY_HOST_DIR:-/dev/null}:/run/secrets/scitex-hub-keeper-notify:ro
@@ -762,6 +766,66 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+
+  # ------------------------------------------------------------------
+  # The way to our own model on another host
+  # ------------------------------------------------------------------
+  # One ssh forward and nothing else: http://model-path:18780 inside this
+  # network is the model's port on the other host. It publishes no port, so
+  # only the Hub's containers reach it. The key on the other host may open
+  # that one address and no shell:
+  #   restrict,port-forwarding,permitopen="<target>" ssh-ed25519 ...
+  # A connection that is dead but open ends by itself (ServerAlive*), a
+  # forward that cannot be made ends at once (ExitOnForwardFailure), and
+  # restart: always starts it again. Off unless the profile is on.
+  model_path:
+    image: ${SCITEX_HUB_RESOLVED_APP_IMAGE:-scitex-hub-prod-django:latest}
+    pull_policy: never
+    profiles: ["model-path"]
+    user: "1000:1000"
+    entrypoint: ["/usr/bin/tini", "--", "/usr/bin/ssh"]
+    command:
+      - "-NT"
+      - "-F/dev/null"
+      - "-oBatchMode=yes"
+      - "-oIdentitiesOnly=yes"
+      - "-oIdentityFile=/run/secrets/scitex-hub-model-path-key"
+      - "-oStrictHostKeyChecking=yes"
+      - "-oUserKnownHostsFile=/run/secrets/scitex-hub-model-path-known-hosts"
+      - "-oExitOnForwardFailure=yes"
+      - "-oServerAliveInterval=15"
+      - "-oServerAliveCountMax=3"
+      - "-oConnectTimeout=10"
+      - "-L0.0.0.0:18780:${SCITEX_HUB_MODEL_PATH_TARGET:-}"
+      - "${SCITEX_HUB_MODEL_PATH_HOST:-}"
+    volumes:
+      - ${SCITEX_HUB_MODEL_PATH_KEY_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-model-path-key:ro
+      - ${SCITEX_HUB_MODEL_PATH_KNOWN_HOSTS_HOST_FILE:-/dev/null}:/run/secrets/scitex-hub-model-path-known-hosts:ro
+    restart: always
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    pids_limit: 32
+    networks:
+      scitex-network:
+        aliases: ["model-path"]
+    # Any answer of the model's server counts, also "key missing" (401).
+    healthcheck:
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - |
+          import urllib.error, urllib.request
+          try:
+              urllib.request.urlopen("http://127.0.0.1:18780/v1/models", timeout=8)
+          except urllib.error.HTTPError as answer:
+              raise SystemExit(answer.code >= 500)
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
 
   # ------------------------------------------------------------------
   # Sandboxed PDF compile workers (Writer API: POST /api/v1/writer/compiles)

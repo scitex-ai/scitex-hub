@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A deployment can offer its own model to named users while everybody else keeps asking with their
+  own key (`SCITEX_HUB_ASSISTANT_OWN_KEYS_ELSE`).
+- Production can reach our own model on another host through one ssh forward that only the Hub's
+  containers see (compose profile `model-path`).
 - The public Live Paper and `/demo/` have limits of their own: 300 and 60 requests a
   minute for one address (`SCITEX_HUB_RATE_PUBLIC_LIVE_PAPER_REQUESTS`,
   `SCITEX_HUB_RATE_PUBLIC_GUIDED_DEMO_REQUESTS`) instead of 30, which three visitors
@@ -96,6 +100,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- After the last free AI message of a day the pane and the chat page lead to the own API key and say
+  in how many hours there are new ones. No plan is offered there: none includes messages.
+- The AI setup page offers current models of each provider.
+- A project somebody may not see is answered like one that does not exist, by every page and API of
+  a project (one rule, `LikeNoneMiddleware`; one test asks every address).
+- Every access check counts a time-limited membership until it ends (`Project.has_member`).
+- Answers without a `Cache-Control` of their own are `private, no-cache`, from Django and from the
+  production nginx.
 - Beside a project's own pages (files, issues, reviews), the assistant works in that project
   and no longer in the one used last.
 - Lists and checks all count a time-limited membership of a project until it expires, and no

@@ -13,12 +13,10 @@ LLM_PROVIDERS: dict[str, dict] = {
         "needs_key": True,
         "model_prefix": "",
         "curated_models": [
-            "claude-opus-4-6",
-            "claude-sonnet-4-6",
-            "claude-haiku-4-5-20251001",
-            "claude-3-5-sonnet-20241022",
-            "claude-3-5-haiku-20241022",
-            "claude-3-opus-20240229",
+            "claude-opus-latest",
+            "claude-sonnet-5-6",
+            "claude-haiku-latest",
+            "claude-fable-latest",
         ],
     },
     "openai": {
@@ -26,12 +24,8 @@ LLM_PROVIDERS: dict[str, dict] = {
         "needs_key": True,
         "model_prefix": "",
         "curated_models": [
-            "gpt-4o",
-            "gpt-4o-mini",
-            "o1",
-            "o1-mini",
-            "o3",
-            "o3-mini",
+            "gpt-sol-latest",
+            "gpt-terra-latest",
         ],
     },
     "gemini": {
@@ -39,10 +33,9 @@ LLM_PROVIDERS: dict[str, dict] = {
         "needs_key": True,
         "model_prefix": "gemini/",
         "curated_models": [
-            "gemini-2.0-flash",
-            "gemini-2.0-flash-lite",
-            "gemini-1.5-pro",
-            "gemini-1.5-flash",
+            "gemini-pro-latest",
+            "gemini-flash-latest",
+            "gemini-flash-lite-latest",
         ],
     },
     "mistral": {
@@ -50,10 +43,8 @@ LLM_PROVIDERS: dict[str, dict] = {
         "needs_key": True,
         "model_prefix": "mistral/",
         "curated_models": [
-            "mistral-large-latest",
+            "mistral-medium-latest",
             "mistral-small-latest",
-            "codestral-latest",
-            "mistral-nemo",
         ],
     },
     "xai": {
@@ -61,9 +52,7 @@ LLM_PROVIDERS: dict[str, dict] = {
         "needs_key": True,
         "model_prefix": "xai/",
         "curated_models": [
-            "grok-2",
-            "grok-2-mini",
-            "grok-beta",
+            "grok-4.7-latest",
         ],
     },
     "deepseek": {
@@ -71,8 +60,8 @@ LLM_PROVIDERS: dict[str, dict] = {
         "needs_key": True,
         "model_prefix": "deepseek/",
         "curated_models": [
-            "deepseek-chat",
-            "deepseek-reasoner",
+            "deepseek-pro-latest",
+            "deepseek-flash-latest",
         ],
     },
     "mimo": {
@@ -106,7 +95,7 @@ ALL_LLM_SERVICE_IDS: set[str] = set(LLM_PROVIDERS) | set(_LEGACY_ALIASES)
 
 # Cache key includes litellm version + curated list revision so changes invalidate cache.
 _LITELLM_VERSION = importlib.metadata.version("litellm")
-_CURATED_REVISION = "3"  # bump when curated_models lists change
+_CURATED_REVISION = "4"  # bump when curated_models lists change
 _CACHE_KEY = f"llm_providers_v{_LITELLM_VERSION.replace('.', '_')}_r{_CURATED_REVISION}"
 
 

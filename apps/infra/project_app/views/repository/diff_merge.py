@@ -58,7 +58,7 @@ def diff_merge_view(request, username, slug):
     # Check access permissions
     has_access = (
         project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists()
+        or project.has_member(request.user)
         or getattr(project, "visibility", None) == "public"
     )
 
@@ -100,7 +100,7 @@ def api_compute_diff(request, username, slug):
     # Check access permissions
     has_access = (
         project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists()
+        or project.has_member(request.user)
         or getattr(project, "visibility", None) == "public"
     )
 
@@ -160,7 +160,7 @@ def api_merge_contents(request, username, slug):
     # Check access permissions
     has_access = (
         project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists()
+        or project.has_member(request.user)
         or getattr(project, "visibility", None) == "public"
     )
 
@@ -209,7 +209,7 @@ def api_load_file_from_repo(request, username, slug):
     # Check access permissions
     has_access = (
         project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists()
+        or project.has_member(request.user)
         or getattr(project, "visibility", None) == "public"
     )
 
