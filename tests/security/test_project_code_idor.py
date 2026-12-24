@@ -32,7 +32,7 @@ _PROJECT_CODE_VIEWS = (
     _CONSOLE / "project_views.py",
 )
 # The tenant-isolation barrier: the owner/collaborator/public ownership check.
-_GUARD = "project.collaborators.all()"
+_GUARD = "project.has_member(request.user)"
 
 
 def _live_code(source: str) -> str:
@@ -80,7 +80,7 @@ def test_console_project_code_duplicate_keeps_ownership_guard():
 
 def test_stripper_ignores_a_guard_named_only_in_a_comment():
     # Arrange
-    src = "def f(project, request):\n    # request.user in project.collaborators.all()\n    return True\n"
+    src = "def f(project, request):\n    # project.has_member(request.user)\n    return True\n"
     # Act
     stripped = _live_code(src)
     # Assert
@@ -89,7 +89,7 @@ def test_stripper_ignores_a_guard_named_only_in_a_comment():
 
 def test_stripper_keeps_a_live_guard_call():
     # Arrange
-    src = "def f(project, request):\n    if request.user in project.collaborators.all():\n        return True\n"
+    src = "def f(project, request):\n    if project.has_member(request.user):\n        return True\n"
     # Act
     stripped = _live_code(src)
     # Assert
