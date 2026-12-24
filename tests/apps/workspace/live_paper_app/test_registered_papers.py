@@ -7,7 +7,11 @@ from scitex_live_paper import register_bundle
 
 from apps.workspace.live_paper_app.mount import bundle_directory, hub_resolver
 
-from .test_built_bundle import _compile, _request, project  # noqa: F401 (a fixture)
+from tests.apps.workspace.live_paper_app.test_built_bundle import (  # noqa: F401
+    _compile,
+    _request,
+    project,
+)
 
 
 def _registered(root, name):
