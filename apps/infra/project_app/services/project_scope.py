@@ -82,7 +82,14 @@ def find_accessible_project(user, key: Optional[str]) -> Optional[Project]:
     lookup = project_lookup(user, key)
     if lookup is None:
         return None
-    return accessible_projects(user).filter(**lookup).first()
+    mine = accessible_projects(user)
+    project = mine.filter(**lookup).first()
+    if project is None and lookup.get("owner__username"):
+        # The address of an organisation's project names the organisation.
+        project = mine.filter(
+            slug=lookup["slug"], org_owner__slug=lookup["owner__username"]
+        ).first()
+    return project
 
 
 def last_visited_project(user) -> Optional[Project]:

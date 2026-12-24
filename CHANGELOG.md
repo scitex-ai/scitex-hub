@@ -237,6 +237,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Opening any page of a project you work in (a mailed link to a file, a folder, the issues, the Live Paper)
+  makes it the current project, so the next page is about the same one. It was the project chosen earlier. A
+  second open tab, a frame, a download or a page that loads itself again changes nothing, and a public project
+  you only visit does not become the current one.
+- A person who opens an app with a project that is not available gets the site's page, also when the browser
+  uses the site's service worker: it was a line of JSON.
 - With a spending cap of $0, calls stopped at once on a plan billed by use, although the month's credit was
   not used up. They run while credit is left; then the answer names the cap. `charged_usd` counts what a call
   takes from the credit and, up to the cap, on top of it.
