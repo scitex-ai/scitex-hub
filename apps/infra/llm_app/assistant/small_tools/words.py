@@ -233,7 +233,7 @@ def written(done: dict, link, message_numbers=()) -> str:
         "",
         "> " + readable(done["text"]),
         "",
-        _("Every number in it was calculated in this project and is registered."),
+        _("The numbers in it were calculated in this project and are registered."),
     ]
     if done.get("words"):
         pairs = _(", ").join(

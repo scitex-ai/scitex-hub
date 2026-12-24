@@ -3,16 +3,16 @@
   "schema_version": "1.6.0",
   "provider": {
     "name": "clew",
-    "version": "0.66.0"
+    "version": "0.71.0"
   },
   "project_name": "example-paper",
   "graphs": {
-    "g3f0221e9452a080a": {
+    "g3e26ab6b6b7eda83": {
       "nodes": [
         {
           "id": "p1",
           "kind": "process",
-          "label": "2026Y-12M-23D-23h49m17s_A90A",
+          "label": "2026Y-12M-25D-01h15m36s_5K5b",
           "script": {
             "file": "scripts/analyze_sample.py",
             "hash": "014d86f80bab36647afe20149e8abce086915ec5dbcc7b83a222fe9f3fc68139"
@@ -22,7 +22,7 @@
           "id": "f1",
           "kind": "input",
           "label": "config/PATH.yaml",
-          "hash": "46fd3b267d282aff22e889b198f410e5de72e3424cb0f09762238521185652fd"
+          "hash": "41b9c4c4409f8d4e7057b4e57cf71f32bb7bfc2d023442377345711ef3fd0f16"
         },
         {
           "id": "f2",
@@ -66,12 +66,95 @@
         }
       ]
     },
-    "g327a5fb4ea0a6625": {
+    "g50259071bc1dd423": {
       "nodes": [
         {
           "id": "p1",
           "kind": "process",
-          "label": "2026Y-12M-23D-23h49m17s_A90A",
+          "label": "2026Y-12M-25D-01h15m46s_JNs6",
+          "script": {
+            "file": "scripts/make_seedlings.py",
+            "hash": "7b740d3e34dfdd44173e0e6d229a66491155b70b0c6a6757726fadd3c4629078"
+          }
+        },
+        {
+          "id": "f1",
+          "kind": "input",
+          "label": "config/COMPARISON.yaml",
+          "hash": "c37aff2eb056cc8c35f7ff43aa62a7654b9fb4e78c3248c0e955ef5895a54ae8"
+        },
+        {
+          "id": "f2",
+          "kind": "input",
+          "label": "config/PATH.yaml",
+          "hash": "41b9c4c4409f8d4e7057b4e57cf71f32bb7bfc2d023442377345711ef3fd0f16"
+        },
+        {
+          "id": "f3",
+          "kind": "output",
+          "label": "scripts/make_seedlings_out/data/seedlings.csv",
+          "hash": "b53bd69d30bcbe909bed02f756703f5257b37186c06d0cf94ab5fcacc82f103f"
+        },
+        {
+          "id": "p2",
+          "kind": "process",
+          "label": "2026Y-12M-25D-01h15m49s_h0G4",
+          "script": {
+            "file": "scripts/compare_seedlings.py",
+            "hash": "baa3334ee3fbd7df7054a72048f5dcbf90f03eb359e0e9e59a991d8d061b6feb"
+          }
+        },
+        {
+          "id": "f4",
+          "kind": "output",
+          "label": "scripts/compare_seedlings_out/results/seedling_comparison.json",
+          "hash": "a7661cb56b23d659ed42d56391725b2aeef2c799c2d4e58c495e89412b7f36f3"
+        }
+      ],
+      "edges": [
+        {
+          "source": "f1",
+          "target": "p1",
+          "kind": "input"
+        },
+        {
+          "source": "f2",
+          "target": "p1",
+          "kind": "input"
+        },
+        {
+          "source": "p1",
+          "target": "f3",
+          "kind": "output"
+        },
+        {
+          "source": "f1",
+          "target": "p2",
+          "kind": "input"
+        },
+        {
+          "source": "f2",
+          "target": "p2",
+          "kind": "input"
+        },
+        {
+          "source": "f3",
+          "target": "p2",
+          "kind": "input"
+        },
+        {
+          "source": "p2",
+          "target": "f4",
+          "kind": "output"
+        }
+      ]
+    },
+    "g236390c53b8f9f85": {
+      "nodes": [
+        {
+          "id": "p1",
+          "kind": "process",
+          "label": "2026Y-12M-25D-01h15m36s_5K5b",
           "script": {
             "file": "scripts/analyze_sample.py",
             "hash": "014d86f80bab36647afe20149e8abce086915ec5dbcc7b83a222fe9f3fc68139"
@@ -81,7 +164,7 @@
           "id": "f1",
           "kind": "input",
           "label": "config/PATH.yaml",
-          "hash": "46fd3b267d282aff22e889b198f410e5de72e3424cb0f09762238521185652fd"
+          "hash": "41b9c4c4409f8d4e7057b4e57cf71f32bb7bfc2d023442377345711ef3fd0f16"
         },
         {
           "id": "f2",
@@ -120,6 +203,89 @@
         },
         {
           "source": "p1",
+          "target": "f4",
+          "kind": "output"
+        }
+      ]
+    },
+    "gdb25ca2420d31d10": {
+      "nodes": [
+        {
+          "id": "p1",
+          "kind": "process",
+          "label": "2026Y-12M-25D-01h15m46s_JNs6",
+          "script": {
+            "file": "scripts/make_seedlings.py",
+            "hash": "7b740d3e34dfdd44173e0e6d229a66491155b70b0c6a6757726fadd3c4629078"
+          }
+        },
+        {
+          "id": "f1",
+          "kind": "input",
+          "label": "config/COMPARISON.yaml",
+          "hash": "c37aff2eb056cc8c35f7ff43aa62a7654b9fb4e78c3248c0e955ef5895a54ae8"
+        },
+        {
+          "id": "f2",
+          "kind": "input",
+          "label": "config/PATH.yaml",
+          "hash": "41b9c4c4409f8d4e7057b4e57cf71f32bb7bfc2d023442377345711ef3fd0f16"
+        },
+        {
+          "id": "f3",
+          "kind": "output",
+          "label": "scripts/make_seedlings_out/data/seedlings.csv",
+          "hash": "b53bd69d30bcbe909bed02f756703f5257b37186c06d0cf94ab5fcacc82f103f"
+        },
+        {
+          "id": "p2",
+          "kind": "process",
+          "label": "2026Y-12M-25D-01h15m49s_h0G4",
+          "script": {
+            "file": "scripts/compare_seedlings.py",
+            "hash": "baa3334ee3fbd7df7054a72048f5dcbf90f03eb359e0e9e59a991d8d061b6feb"
+          }
+        },
+        {
+          "id": "f4",
+          "kind": "output",
+          "label": "scripts/compare_seedlings_out/figures/seedling_comparison.png",
+          "hash": "285d5409463a91255310726d1dfb09f6c192811e81a44ca2d6e1a31295ad6653"
+        }
+      ],
+      "edges": [
+        {
+          "source": "f1",
+          "target": "p1",
+          "kind": "input"
+        },
+        {
+          "source": "f2",
+          "target": "p1",
+          "kind": "input"
+        },
+        {
+          "source": "p1",
+          "target": "f3",
+          "kind": "output"
+        },
+        {
+          "source": "f1",
+          "target": "p2",
+          "kind": "input"
+        },
+        {
+          "source": "f2",
+          "target": "p2",
+          "kind": "input"
+        },
+        {
+          "source": "f3",
+          "target": "p2",
+          "kind": "input"
+        },
+        {
+          "source": "p2",
           "target": "f4",
           "kind": "output"
         }
@@ -170,12 +336,12 @@
           "ja": "記載の値が元資料と一致"
         },
         "label": {
-          "en": "Verified at level 2 (value re-read from the source): the stated value matches the source",
-          "ja": "レベル2で確認済み（元資料から値を再読み取り）：記載の値が元資料と一致"
+          "en": "Source match: the stated value matches the source",
+          "ja": "元資料一致：記載の値が元資料と一致"
         }
       },
       "graph": {
-        "ref": "g3f0221e9452a080a",
+        "ref": "g3e26ab6b6b7eda83",
         "nodes": [
           {
             "id": "c",
@@ -236,12 +402,12 @@
           "ja": "記載の値が元資料と一致"
         },
         "label": {
-          "en": "Verified at level 2 (value re-read from the source): the stated value matches the source",
-          "ja": "レベル2で確認済み（元資料から値を再読み取り）：記載の値が元資料と一致"
+          "en": "Source match: the stated value matches the source",
+          "ja": "元資料一致：記載の値が元資料と一致"
         }
       },
       "graph": {
-        "ref": "g3f0221e9452a080a",
+        "ref": "g3e26ab6b6b7eda83",
         "nodes": [
           {
             "id": "c",
@@ -260,6 +426,336 @@
       }
     },
     {
+      "claim_id": "seedling_ci_high",
+      "location": {
+        "file": ".scitex/writer/01_manuscript/contents/abstract.tex",
+        "line": 10,
+        "label": "abstract.tex:L10"
+      },
+      "claim_type": "value",
+      "stated_text": "12.7",
+      "stated_value": {
+        "value": 12.7
+      },
+      "state": "supported",
+      "reason": "value and sources check out against the recorded run",
+      "source": {
+        "file": "scripts/compare_seedlings_out/results/seedling_comparison.json",
+        "locator": {
+          "value": {
+            "pointer": "/difference_ci_high_mm"
+          }
+        },
+        "value": {
+          "value": 12.6552672258501
+        }
+      },
+      "details": [
+        "Source file hash matches",
+        "value[text/value]: claim text '12.7' states the registered value 12.7 (as 12.7; tolerance implied by the text's precision)",
+        "value[value]: claimed 12.7 vs source 12.6552672258501 (|diff|=0.0447328; abs_tol=0.05, rel_tol=0, implied by precision)",
+        "Chain verified (2 runs)"
+      ],
+      "provider_status": {
+        "name": "OK",
+        "code": 0
+      },
+      "verification": {
+        "verdict": "verified",
+        "achieved_level": 2,
+        "reason": {
+          "en": "the stated value matches the source",
+          "ja": "記載の値が元資料と一致"
+        },
+        "label": {
+          "en": "Source match: the stated value matches the source",
+          "ja": "元資料一致：記載の値が元資料と一致"
+        }
+      },
+      "graph": {
+        "ref": "g50259071bc1dd423",
+        "nodes": [
+          {
+            "id": "c",
+            "kind": "claim",
+            "label": "seedling_ci_high"
+          }
+        ],
+        "edges": [
+          {
+            "source": "f4",
+            "target": "c",
+            "kind": "supports"
+          }
+        ],
+        "summary": "level-1 pruned graph: 2 run(s), 4 file(s)"
+      }
+    },
+    {
+      "claim_id": "seedling_ci_low",
+      "location": {
+        "file": ".scitex/writer/01_manuscript/contents/abstract.tex",
+        "line": 10,
+        "label": "abstract.tex:L10"
+      },
+      "claim_type": "value",
+      "stated_text": "1.1",
+      "stated_value": {
+        "value": 1.1
+      },
+      "state": "supported",
+      "reason": "value and sources check out against the recorded run",
+      "source": {
+        "file": "scripts/compare_seedlings_out/results/seedling_comparison.json",
+        "locator": {
+          "value": {
+            "pointer": "/difference_ci_low_mm"
+          }
+        },
+        "value": {
+          "value": 1.1047327741499195
+        }
+      },
+      "details": [
+        "Source file hash matches",
+        "value[text/value]: claim text '1.1' states the registered value 1.1 (as 1.1; tolerance implied by the text's precision)",
+        "value[value]: claimed 1.1 vs source 1.1047327741499195 (|diff|=0.00473277; abs_tol=0.05, rel_tol=0, implied by precision)",
+        "Chain verified (2 runs)"
+      ],
+      "provider_status": {
+        "name": "OK",
+        "code": 0
+      },
+      "verification": {
+        "verdict": "verified",
+        "achieved_level": 2,
+        "reason": {
+          "en": "the stated value matches the source",
+          "ja": "記載の値が元資料と一致"
+        },
+        "label": {
+          "en": "Source match: the stated value matches the source",
+          "ja": "元資料一致：記載の値が元資料と一致"
+        }
+      },
+      "graph": {
+        "ref": "g50259071bc1dd423",
+        "nodes": [
+          {
+            "id": "c",
+            "kind": "claim",
+            "label": "seedling_ci_low"
+          }
+        ],
+        "edges": [
+          {
+            "source": "f4",
+            "target": "c",
+            "kind": "supports"
+          }
+        ],
+        "summary": "level-1 pruned graph: 2 run(s), 4 file(s)"
+      }
+    },
+    {
+      "claim_id": "seedling_ci_percent",
+      "location": {
+        "file": ".scitex/writer/01_manuscript/contents/abstract.tex",
+        "line": 10,
+        "label": "abstract.tex:L10"
+      },
+      "claim_type": "value",
+      "stated_text": "95",
+      "stated_value": {
+        "value": 95
+      },
+      "state": "supported",
+      "reason": "value and sources check out against the recorded run",
+      "source": {
+        "file": "scripts/compare_seedlings_out/results/seedling_comparison.json",
+        "locator": {
+          "value": {
+            "pointer": "/ci_percent"
+          }
+        },
+        "value": {
+          "value": 95
+        }
+      },
+      "details": [
+        "Source file hash matches",
+        "value[text/value]: claim text '95' states the registered value 95 (as 95; tolerance implied by the text's precision)",
+        "value[value]: claimed 95 vs source 95 (|diff|=0; abs_tol=0.5, rel_tol=0, implied by precision)",
+        "Chain verified (2 runs)"
+      ],
+      "provider_status": {
+        "name": "OK",
+        "code": 0
+      },
+      "verification": {
+        "verdict": "verified",
+        "achieved_level": 2,
+        "reason": {
+          "en": "the stated value matches the source",
+          "ja": "記載の値が元資料と一致"
+        },
+        "label": {
+          "en": "Source match: the stated value matches the source",
+          "ja": "元資料一致：記載の値が元資料と一致"
+        }
+      },
+      "graph": {
+        "ref": "g50259071bc1dd423",
+        "nodes": [
+          {
+            "id": "c",
+            "kind": "claim",
+            "label": "seedling_ci_percent"
+          }
+        ],
+        "edges": [
+          {
+            "source": "f4",
+            "target": "c",
+            "kind": "supports"
+          }
+        ],
+        "summary": "level-1 pruned graph: 2 run(s), 4 file(s)"
+      }
+    },
+    {
+      "claim_id": "seedling_difference",
+      "location": {
+        "file": ".scitex/writer/01_manuscript/contents/abstract.tex",
+        "line": 10,
+        "label": "abstract.tex:L10"
+      },
+      "claim_type": "value",
+      "stated_text": "6.9",
+      "stated_value": {
+        "value": 6.9
+      },
+      "state": "supported",
+      "reason": "value and sources check out against the recorded run",
+      "source": {
+        "file": "scripts/compare_seedlings_out/results/seedling_comparison.json",
+        "locator": {
+          "value": {
+            "pointer": "/difference_mm"
+          }
+        },
+        "value": {
+          "value": 6.88000000000001
+        }
+      },
+      "details": [
+        "Source file hash matches",
+        "value[text/value]: claim text '6.9' states the registered value 6.9 (as 6.9; tolerance implied by the text's precision)",
+        "value[value]: claimed 6.9 vs source 6.88000000000001 (|diff|=0.02; abs_tol=0.05, rel_tol=0, implied by precision)",
+        "Chain verified (2 runs)"
+      ],
+      "provider_status": {
+        "name": "OK",
+        "code": 0
+      },
+      "verification": {
+        "verdict": "verified",
+        "achieved_level": 2,
+        "reason": {
+          "en": "the stated value matches the source",
+          "ja": "記載の値が元資料と一致"
+        },
+        "label": {
+          "en": "Source match: the stated value matches the source",
+          "ja": "元資料一致：記載の値が元資料と一致"
+        }
+      },
+      "graph": {
+        "ref": "g50259071bc1dd423",
+        "nodes": [
+          {
+            "id": "c",
+            "kind": "claim",
+            "label": "seedling_difference"
+          }
+        ],
+        "edges": [
+          {
+            "source": "f4",
+            "target": "c",
+            "kind": "supports"
+          }
+        ],
+        "summary": "level-1 pruned graph: 2 run(s), 4 file(s)"
+      }
+    },
+    {
+      "claim_id": "seedling_p",
+      "location": {
+        "file": ".scitex/writer/01_manuscript/contents/abstract.tex",
+        "line": 10,
+        "label": "abstract.tex:L10"
+      },
+      "claim_type": "value",
+      "stated_text": "0.021",
+      "stated_value": {
+        "value": 0.021
+      },
+      "state": "supported",
+      "reason": "value and sources check out against the recorded run",
+      "source": {
+        "file": "scripts/compare_seedlings_out/results/seedling_comparison.json",
+        "locator": {
+          "value": {
+            "pointer": "/p"
+          }
+        },
+        "value": {
+          "value": 0.020822228593063777
+        }
+      },
+      "details": [
+        "Source file hash matches",
+        "value[text/value]: claim text '0.021' states the registered value 0.021 (as 0.021; tolerance implied by the text's precision)",
+        "value[value]: claimed 0.021 vs source 0.020822228593063777 (|diff|=0.000177771; abs_tol=0.0005, rel_tol=0, implied by precision)",
+        "Chain verified (2 runs)"
+      ],
+      "provider_status": {
+        "name": "OK",
+        "code": 0
+      },
+      "verification": {
+        "verdict": "verified",
+        "achieved_level": 2,
+        "reason": {
+          "en": "the stated value matches the source",
+          "ja": "記載の値が元資料と一致"
+        },
+        "label": {
+          "en": "Source match: the stated value matches the source",
+          "ja": "元資料一致：記載の値が元資料と一致"
+        }
+      },
+      "graph": {
+        "ref": "g50259071bc1dd423",
+        "nodes": [
+          {
+            "id": "c",
+            "kind": "claim",
+            "label": "seedling_p"
+          }
+        ],
+        "edges": [
+          {
+            "source": "f4",
+            "target": "c",
+            "kind": "supports"
+          }
+        ],
+        "summary": "level-1 pruned graph: 2 run(s), 4 file(s)"
+      }
+    },
+    {
       "claim_id": "fig:01_dose_response",
       "location": {
         "file": ".scitex/writer/01_manuscript/contents/figures/caption_and_media/01_dose_response.tex",
@@ -270,7 +766,7 @@
       "stated_text": "\\ref{fig:01_dose_response}",
       "stated_value": "\\ref{fig:01_dose_response}",
       "state": "supported",
-      "reason": "value and sources check out against the recorded run",
+      "reason": "the source and the run behind it are as recorded",
       "source": {
         "file": "scripts/analyze_sample_out/figures/sample_plot.png",
         "locator": null
@@ -291,12 +787,12 @@
           "ja": "元資料とのつながりを確認"
         },
         "label": {
-          "en": "Verified at level 1 (hash/link check): the link to the recorded source holds",
-          "ja": "レベル1で確認済み（つながりの確認（ハッシュ照合））：元資料とのつながりを確認"
+          "en": "Record match: the link to the recorded source holds",
+          "ja": "記録一致：元資料とのつながりを確認"
         }
       },
       "graph": {
-        "ref": "g327a5fb4ea0a6625",
+        "ref": "g236390c53b8f9f85",
         "nodes": [
           {
             "id": "c",
@@ -312,6 +808,391 @@
           }
         ],
         "summary": "level-1 pruned graph: 1 run(s), 4 file(s)"
+      }
+    },
+    {
+      "claim_id": "fig:02_seedling_comparison",
+      "location": {
+        "file": ".scitex/writer/01_manuscript/contents/figures/caption_and_media/02_seedling_comparison.tex",
+        "line": 3,
+        "label": "02_seedling_comparison.tex:L3"
+      },
+      "claim_type": "figure",
+      "stated_text": "\\ref{fig:02_seedling_comparison}",
+      "stated_value": "\\ref{fig:02_seedling_comparison}",
+      "state": "supported",
+      "reason": "the source and the run behind it are as recorded",
+      "source": {
+        "file": "scripts/compare_seedlings_out/figures/seedling_comparison.png",
+        "locator": null
+      },
+      "details": [
+        "Source file hash matches",
+        "Chain verified (2 runs)"
+      ],
+      "provider_status": {
+        "name": "OK",
+        "code": 0
+      },
+      "verification": {
+        "verdict": "verified",
+        "achieved_level": 1,
+        "reason": {
+          "en": "the link to the recorded source holds",
+          "ja": "元資料とのつながりを確認"
+        },
+        "label": {
+          "en": "Record match: the link to the recorded source holds",
+          "ja": "記録一致：元資料とのつながりを確認"
+        }
+      },
+      "graph": {
+        "ref": "gdb25ca2420d31d10",
+        "nodes": [
+          {
+            "id": "c",
+            "kind": "claim",
+            "label": "fig:02_seedling_comparison"
+          }
+        ],
+        "edges": [
+          {
+            "source": "f4",
+            "target": "c",
+            "kind": "supports"
+          }
+        ],
+        "summary": "level-1 pruned graph: 2 run(s), 4 file(s)"
+      }
+    },
+    {
+      "claim_id": "seedling_d",
+      "location": {
+        "file": ".scitex/writer/01_manuscript/contents/results.tex",
+        "line": 6,
+        "label": "results.tex:L6"
+      },
+      "claim_type": "value",
+      "stated_text": "0.76",
+      "stated_value": {
+        "value": 0.76
+      },
+      "state": "supported",
+      "reason": "value and sources check out against the recorded run",
+      "source": {
+        "file": "scripts/compare_seedlings_out/results/seedling_comparison.json",
+        "locator": {
+          "value": {
+            "pointer": "/cohens_d"
+          }
+        },
+        "value": {
+          "value": 0.7626674527829215
+        }
+      },
+      "details": [
+        "Source file hash matches",
+        "value[text/value]: claim text '0.76' states the registered value 0.76 (as 0.76; tolerance implied by the text's precision)",
+        "value[value]: claimed 0.76 vs source 0.7626674527829215 (|diff|=0.00266745; abs_tol=0.005, rel_tol=0, implied by precision)",
+        "Chain verified (2 runs)"
+      ],
+      "provider_status": {
+        "name": "OK",
+        "code": 0
+      },
+      "verification": {
+        "verdict": "verified",
+        "achieved_level": 2,
+        "reason": {
+          "en": "the stated value matches the source",
+          "ja": "記載の値が元資料と一致"
+        },
+        "label": {
+          "en": "Source match: the stated value matches the source",
+          "ja": "元資料一致：記載の値が元資料と一致"
+        }
+      },
+      "graph": {
+        "ref": "g50259071bc1dd423",
+        "nodes": [
+          {
+            "id": "c",
+            "kind": "claim",
+            "label": "seedling_d"
+          }
+        ],
+        "edges": [
+          {
+            "source": "f4",
+            "target": "c",
+            "kind": "supports"
+          }
+        ],
+        "summary": "level-1 pruned graph: 2 run(s), 4 file(s)"
+      }
+    },
+    {
+      "claim_id": "seedling_df",
+      "location": {
+        "file": ".scitex/writer/01_manuscript/contents/results.tex",
+        "line": 7,
+        "label": "results.tex:L7"
+      },
+      "claim_type": "value",
+      "stated_text": "37.9",
+      "stated_value": {
+        "value": 37.9
+      },
+      "state": "supported",
+      "reason": "value and sources check out against the recorded run",
+      "source": {
+        "file": "scripts/compare_seedlings_out/results/seedling_comparison.json",
+        "locator": {
+          "value": {
+            "pointer": "/df"
+          }
+        },
+        "value": {
+          "value": 37.9367411110696
+        }
+      },
+      "details": [
+        "Source file hash matches",
+        "value[text/value]: claim text '37.9' states the registered value 37.9 (as 37.9; tolerance implied by the text's precision)",
+        "value[value]: claimed 37.9 vs source 37.9367411110696 (|diff|=0.0367411; abs_tol=0.05, rel_tol=0, implied by precision)",
+        "Chain verified (2 runs)"
+      ],
+      "provider_status": {
+        "name": "OK",
+        "code": 0
+      },
+      "verification": {
+        "verdict": "verified",
+        "achieved_level": 2,
+        "reason": {
+          "en": "the stated value matches the source",
+          "ja": "記載の値が元資料と一致"
+        },
+        "label": {
+          "en": "Source match: the stated value matches the source",
+          "ja": "元資料一致：記載の値が元資料と一致"
+        }
+      },
+      "graph": {
+        "ref": "g50259071bc1dd423",
+        "nodes": [
+          {
+            "id": "c",
+            "kind": "claim",
+            "label": "seedling_df"
+          }
+        ],
+        "edges": [
+          {
+            "source": "f4",
+            "target": "c",
+            "kind": "supports"
+          }
+        ],
+        "summary": "level-1 pruned graph: 2 run(s), 4 file(s)"
+      }
+    },
+    {
+      "claim_id": "seedling_n_a",
+      "location": {
+        "file": ".scitex/writer/01_manuscript/contents/results.tex",
+        "line": 7,
+        "label": "results.tex:L7"
+      },
+      "claim_type": "value",
+      "stated_text": "20",
+      "stated_value": {
+        "value": 20
+      },
+      "state": "supported",
+      "reason": "value and sources check out against the recorded run",
+      "source": {
+        "file": "scripts/compare_seedlings_out/results/seedling_comparison.json",
+        "locator": {
+          "value": {
+            "pointer": "/n_a"
+          }
+        },
+        "value": {
+          "value": 20
+        }
+      },
+      "details": [
+        "Source file hash matches",
+        "value[text/value]: claim text '20' states the registered value 20 (as 20; tolerance implied by the text's precision)",
+        "value[value]: claimed 20 vs source 20 (|diff|=0; abs_tol=0.5, rel_tol=0, implied by precision)",
+        "Chain verified (2 runs)"
+      ],
+      "provider_status": {
+        "name": "OK",
+        "code": 0
+      },
+      "verification": {
+        "verdict": "verified",
+        "achieved_level": 2,
+        "reason": {
+          "en": "the stated value matches the source",
+          "ja": "記載の値が元資料と一致"
+        },
+        "label": {
+          "en": "Source match: the stated value matches the source",
+          "ja": "元資料一致：記載の値が元資料と一致"
+        }
+      },
+      "graph": {
+        "ref": "g50259071bc1dd423",
+        "nodes": [
+          {
+            "id": "c",
+            "kind": "claim",
+            "label": "seedling_n_a"
+          }
+        ],
+        "edges": [
+          {
+            "source": "f4",
+            "target": "c",
+            "kind": "supports"
+          }
+        ],
+        "summary": "level-1 pruned graph: 2 run(s), 4 file(s)"
+      }
+    },
+    {
+      "claim_id": "seedling_n_b",
+      "location": {
+        "file": ".scitex/writer/01_manuscript/contents/results.tex",
+        "line": 7,
+        "label": "results.tex:L7"
+      },
+      "claim_type": "value",
+      "stated_text": "20",
+      "stated_value": {
+        "value": 20
+      },
+      "state": "supported",
+      "reason": "value and sources check out against the recorded run",
+      "source": {
+        "file": "scripts/compare_seedlings_out/results/seedling_comparison.json",
+        "locator": {
+          "value": {
+            "pointer": "/n_b"
+          }
+        },
+        "value": {
+          "value": 20
+        }
+      },
+      "details": [
+        "Source file hash matches",
+        "value[text/value]: claim text '20' states the registered value 20 (as 20; tolerance implied by the text's precision)",
+        "value[value]: claimed 20 vs source 20 (|diff|=0; abs_tol=0.5, rel_tol=0, implied by precision)",
+        "Chain verified (2 runs)"
+      ],
+      "provider_status": {
+        "name": "OK",
+        "code": 0
+      },
+      "verification": {
+        "verdict": "verified",
+        "achieved_level": 2,
+        "reason": {
+          "en": "the stated value matches the source",
+          "ja": "記載の値が元資料と一致"
+        },
+        "label": {
+          "en": "Source match: the stated value matches the source",
+          "ja": "元資料一致：記載の値が元資料と一致"
+        }
+      },
+      "graph": {
+        "ref": "g50259071bc1dd423",
+        "nodes": [
+          {
+            "id": "c",
+            "kind": "claim",
+            "label": "seedling_n_b"
+          }
+        ],
+        "edges": [
+          {
+            "source": "f4",
+            "target": "c",
+            "kind": "supports"
+          }
+        ],
+        "summary": "level-1 pruned graph: 2 run(s), 4 file(s)"
+      }
+    },
+    {
+      "claim_id": "seedling_t",
+      "location": {
+        "file": ".scitex/writer/01_manuscript/contents/results.tex",
+        "line": 7,
+        "label": "results.tex:L7"
+      },
+      "claim_type": "value",
+      "stated_text": "2.41",
+      "stated_value": {
+        "value": 2.41
+      },
+      "state": "supported",
+      "reason": "value and sources check out against the recorded run",
+      "source": {
+        "file": "scripts/compare_seedlings_out/results/seedling_comparison.json",
+        "locator": {
+          "value": {
+            "pointer": "/t"
+          }
+        },
+        "value": {
+          "value": 2.4117662480729543
+        }
+      },
+      "details": [
+        "Source file hash matches",
+        "value[text/value]: claim text '2.41' states the registered value 2.41 (as 2.41; tolerance implied by the text's precision)",
+        "value[value]: claimed 2.41 vs source 2.4117662480729543 (|diff|=0.00176625; abs_tol=0.005, rel_tol=0, implied by precision)",
+        "Chain verified (2 runs)"
+      ],
+      "provider_status": {
+        "name": "OK",
+        "code": 0
+      },
+      "verification": {
+        "verdict": "verified",
+        "achieved_level": 2,
+        "reason": {
+          "en": "the stated value matches the source",
+          "ja": "記載の値が元資料と一致"
+        },
+        "label": {
+          "en": "Source match: the stated value matches the source",
+          "ja": "元資料一致：記載の値が元資料と一致"
+        }
+      },
+      "graph": {
+        "ref": "g50259071bc1dd423",
+        "nodes": [
+          {
+            "id": "c",
+            "kind": "claim",
+            "label": "seedling_t"
+          }
+        ],
+        "edges": [
+          {
+            "source": "f4",
+            "target": "c",
+            "kind": "supports"
+          }
+        ],
+        "summary": "level-1 pruned graph: 2 run(s), 4 file(s)"
       }
     }
   ]

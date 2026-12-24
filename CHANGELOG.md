@@ -78,6 +78,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   default). A large project says its size first, and where there is no ZIP the page says why.
 - The new-project page says that an existing paper can be brought in. `/new/bring/` leads there, in
   one place, and the project's first page offers it, too.
+- The public example paper compares two groups with a statistical test: made-up seedlings under two
+  lamps, Welch's t test, the difference with its confidence interval, and a figure. A reader can
+  follow the p-value from the text to the table and to the script that made the table up.
+  `/demo/` now says that the highlighted numbers are registered, not that every number is.
+  Run `manage.py create_showcase_project` once to bring the project up to date.
 - A role between viewing and editing: comment. It may open issues, comment on issues, pull requests
   and the Live Paper, and write in a review. It changes no files, runs no apps and gets no AI. It is
   offered in the project settings, for members and for guests. Viewing alone no longer includes
@@ -187,8 +192,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Japanese: a claim of a paper is 「主張」 everywhere. Two places called it 「クレーム」, a complaint.
-- `/demo/` no longer says that every number of the example paper is registered: numbers written as
-  words are not.
 - The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
   error in one line. Opening a file whose text the AI may not get is no longer shown as done.
 - The chat no longer says that a number was "confirmed" when no step read or calculated anything.

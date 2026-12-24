@@ -4,3 +4,9 @@
 The values are made up, not measured.
 The script \texttt{scripts/analyze\_sample.py} reads the table, draws Figure~\ref{fig:01_dose_response}, writes the lowest and the highest response to \texttt{results/sample\_summary.json}, and registers both numbers with that file as their source.
 SciTeX Clew recorded the files that the run read and wrote, with their SHA-256 hashes.
+
+A second table, \texttt{data/seedlings.csv}, holds the lamp and the height of each seedling.
+It is made up as well; no plant was grown.
+\texttt{scripts/make\_seedlings.py} drew the heights at random from normal distributions, with a fixed seed and a higher mean for lamp B, so a difference was built in.
+\texttt{scripts/compare\_seedlings.py} compares the lamps with a two-sided Welch's $t$ test, because each seedling stands under only one lamp (independent groups), the heights come from normal distributions, and this test allows unequal spread.
+It draws Figure~\ref{fig:02_seedling_comparison} and registers its numbers with \texttt{results/seedling\_comparison.json} as their source.
