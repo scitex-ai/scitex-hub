@@ -24,7 +24,20 @@ from .project_init_helpers import _initialize_scitex_structure
 logger = logging.getLogger(__name__)
 
 
-def _clone_gitea_repo_to_data_dir(project):
+def _is_clone_of(project, project_dir: Path) -> bool:
+    """Whether the repository in *project_dir* is the project's own."""
+    origin = project_git.run(
+        ["git", "remote", "get-url", "origin"],
+        cwd=project_dir,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    ).stdout.strip()
+    own = project_git.address_of(project).removeprefix(project_git.server())
+    return origin.removesuffix(".git").lower().endswith(own.removesuffix(".git").lower())
+
+
+def _clone_gitea_repo_to_data_dir(project, *, scaffold: bool = True) -> bool:
     """
     Clone Gitea repository to Django's data directory.
 
@@ -58,7 +71,7 @@ def _clone_gitea_repo_to_data_dir(project):
                 logger.warning(
                     "Not cloning %s into %s: %s", project.slug, base_dir, reason
                 )
-                return
+                return False
         base_dir.mkdir(parents=True, exist_ok=True)
 
         project_dir = base_dir / project.slug
@@ -66,7 +79,7 @@ def _clone_gitea_repo_to_data_dir(project):
         # Skip if directory already exists and is a git repo
         if project_dir.exists() and (project_dir / ".git").exists():
             logger.info(f"Project directory already exists as git repo: {project_dir}")
-            return
+            return _is_clone_of(project, project_dir)
 
         # A folder without a repository is not rubbish: many projects are only
         # files. They stay, and the history is added to them.
@@ -161,7 +174,8 @@ def _clone_gitea_repo_to_data_dir(project):
             # Update project model with clone path
             project.git_clone_path = str(project_dir)
             project.directory_created = True
-            project.save(update_fields=["git_clone_path", "directory_created"])
+            if getattr(project, "pk", 0) is not None:  # a restore saves it later
+                project.save(update_fields=["git_clone_path", "directory_created"])
 
             # Which shared image this project was made with. A template
             # creation records it after its scaffold lands: the scaffold
@@ -181,11 +195,13 @@ def _clone_gitea_repo_to_data_dir(project):
             # a template creation, whose template step owns this clone. Skip for a
             # folder that had files: this step commits and pushes all it finds.
             if (
-                not project.is_app
+                scaffold
+                and not project.is_app
                 and not had_files
                 and not getattr(project, "_template_scaffold_pending", False)
             ):
                 _initialize_scitex_structure(project, project_dir)
+            return True
 
         else:
             logger.error(f"Failed to clone repo: {why}")
@@ -195,6 +211,7 @@ def _clone_gitea_repo_to_data_dir(project):
     except Exception as e:
         logger.error(f"Failed to clone Gitea repo for {project.slug}: {e}")
         logger.exception("Full traceback:")
+    return False
 
 
 @receiver(post_save, sender=Project)

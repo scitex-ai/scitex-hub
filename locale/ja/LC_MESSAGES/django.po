@@ -21017,11 +21017,6 @@ msgstr "最初から見る"
 msgid "also changes files, the text of the paper too, as a LaTeX file. Writer, the other apps and the AI are not open to a guest account."
 msgstr "さらに、ファイルを変更できます。論文の文章も LaTeX のファイルとして直せます。Writer などのアプリと AI は、ゲストアカウントでは使えません。"
 
-#: apps/infra/spend_app/services/gate.py
-#, python-format
-msgid "You can own at most %(limit)s projects. Delete one you no longer need, then create this one."
-msgstr "お持ちいただけるプロジェクトは %(limit)s 件までです。不要なプロジェクトを削除してから、もう一度作成してください。"
-
 #: templates/global_base_partials/workspace_worktree_tree.html
 msgid "Some working files are for the project's members only."
 msgstr "作業用のファイルの一部は、プロジェクトのメンバーだけが見られます。"
@@ -21058,3 +21053,46 @@ msgstr "ゲストは、名前が「.」で始まるファイルやフォルダ�
 msgctxt "first page story"
 msgid "The Service's data is stored on servers in Japan that we manage."
 msgstr "本サービスのデータは、当社が管理する日本国内のサーバーに保存します。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+msgid "The Git server cannot be reached now; nothing was changed."
+msgstr "いまGitサーバーに接続できません。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "A project \"%(name)s\" exists already."
+msgstr "プロジェクト「%(name)s」はすでにあります。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "There is no repository \"%(name)s\" on the Git server."
+msgstr "Gitサーバーにリポジトリ「%(name)s」はありません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+msgid "A project uses this repository already."
+msgstr "このリポジトリはすでにプロジェクトで使われています。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "Another repository is called \"%(name)s\" already. Choose another name; nothing was changed."
+msgstr "「%(name)s」という名前の別のリポジトリがすでにあります。別の名前を選んでください。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "A folder \"%(name)s\" with another history is there already. Choose another name; nothing was changed."
+msgstr "「%(name)s」というフォルダーがすでにあり、別の履歴が入っています。別の名前を選んでください。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "The project \"%(name)s\" is restored, with its history."
+msgstr "プロジェクト「%(name)s」を履歴ごと復元しました。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "The Git server cannot be reached now, so the project was not restored. The repository is called \"%(name)s\" now; nothing in it was changed."
+msgstr "いまGitサーバーに接続できないため、プロジェクトを復元できませんでした。リポジトリの名前は「%(name)s」に変わりましたが、中身は変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "The project \"%(name)s\" uses this repository; it was not deleted."
+msgstr "プロジェクト「%(name)s」がこのリポジトリを使っているため、削除していません。"
