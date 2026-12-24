@@ -32,38 +32,25 @@
                 {% endblocktrans %}
             </p>
         </section>
-        {% include "docs_app/partials/interface_architecture.html" %}
         {# Start here #}
         <span id="start-here"></span>
         <section class="api-section">
             <h2>
                 <i class="fas fa-flag-checkered"></i> {% trans "Start here" %}
             </h2>
-            <p>
-                {% trans "The whole path, from sign-up to your first API call:" %}
-                <a href="{% url 'docs_app:index' %}#golden-path">{% trans "Golden path" %}</a>
-            </p>
             <ol>
                 <li>
                     <a href="{% url 'project_create' %}">{% trans "Create a project" %}</a>
                 </li>
+                <li>{% trans "Put your data, code and notes into its files." %}</li>
                 <li>
                     {% url 'root' as home_url %}
                     {% blocktrans trimmed %}
-                        Open an app from <a href="{{ home_url }}">Home</a>.
+                        Open an app from <a href="{{ home_url }}">Home</a>: Stats and FigRecipe for results, Scholar for literature, Writer for the manuscript.
                     {% endblocktrans %}
                 </li>
                 <li>
-                    {% trans "Connect an AI agent:" %}
-                    <a href="{% url 'docs_app:index' %}#mcp-tools-local">{% trans "MCP Tools (Local)" %}</a>
-                    /
-                    <a href="{% url 'docs_app:index' %}#web-api">{% trans "Web API and MCP: connect your own AI" %}</a>
-                </li>
-                <li>
-                    <a href="{% url 'docs_app:index' %}#ssh-access">{% trans "SSH Access" %}</a>
-                </li>
-                <li>
-                    <a href="{% url 'docs_app:index' %}#self-hosting">{% trans "Self-Hosting" %}</a>
+                    {% trans "Check where the numbers of the paper come from in Clew, and read the paper with its sources in Live Paper." %}
                 </li>
             </ol>
         </section>
@@ -84,5 +71,31 @@
                 </li>
             </ul>
         </section>
+        {# Programs, agents, own servers #}
+        <span id="for-programs"></span>
+        <section class="api-section">
+            <h2>
+                <i class="fas fa-plug"></i> {% trans "For programs, AI agents and your own server" %}
+            </h2>
+            <ul>
+                <li>
+                    {% trans "The whole path, from sign-up to your first API call:" %}
+                    <a href="{% url 'docs_app:index' %}#golden-path">{% trans "Golden path" %}</a>
+                </li>
+                <li>
+                    {% trans "Connect an AI agent:" %}
+                    <a href="{% url 'docs_app:index' %}#mcp-tools-local">{% trans "MCP Tools (Local)" %}</a>
+                    /
+                    <a href="{% url 'docs_app:index' %}#web-api">{% trans "Web API and MCP: connect your own AI" %}</a>
+                </li>
+                <li>
+                    <a href="{% url 'docs_app:index' %}#ssh-access">{% trans "SSH Access" %}</a>
+                </li>
+                <li>
+                    <a href="{% url 'docs_app:index' %}#self-hosting">{% trans "Self-Hosting" %}</a>
+                </li>
+            </ul>
+        </section>
+        {% include "docs_app/partials/interface_architecture.html" %}
     </div>
 {% endblock %}
