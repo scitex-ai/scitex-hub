@@ -7,6 +7,7 @@ the Compile button, then waits for the job and reports the outcome.
 
 from __future__ import annotations
 
+import os
 import re
 import time
 from pathlib import Path
@@ -36,8 +37,10 @@ _ENGINE_ERROR = re.compile(
 
 
 def _first_error(result: dict, log: list | None = None) -> str:
-    """The first real error in one line; from the output when none is stated."""
-    text = str(result.get("error") or "")
+    """The first real error in one line; from the output when none is stated, or
+    when the stated one says only that there is no PDF."""
+    stated = str(result.get("error") or "")
+    text = "" if "made no PDF" in stated else stated
     if not text.strip():
         output = "\n".join(
             [str(result.get("stdout") or ""), str(result.get("stderr") or "")]
@@ -45,7 +48,7 @@ def _first_error(result: dict, log: list | None = None) -> str:
         )
         output = _TERMINAL.sub("", output)
         found = _LATEX_ERROR.search(output) or _ENGINE_ERROR.search(output)
-        text = found[found.re.groups] if found else ""
+        text = found[found.re.groups] if found else stated
     return " ".join(text.split())[:300]
 
 
@@ -61,7 +64,11 @@ def _pdf_state(project) -> tuple[Path | None, float]:
         return None, 0.0
     pdf = Path(get_compiled_pdf_path(root))
     try:
-        return pdf, pdf.stat().st_mtime if pdf.stat().st_size else 0.0
+        # Opened: the Workspace may write it from another host, and only opening
+        # it is sure to show the latest one here.
+        with open(pdf, "rb") as handle:
+            info = os.fstat(handle.fileno())
+        return pdf, info.st_mtime if info.st_size else 0.0
     except OSError:
         return pdf, 0.0
 
@@ -98,15 +105,26 @@ def compile_pdf(ctx: ActionContext, arguments: dict) -> ActionResult:
     while job.get("status") in ("pending", "running") and time.monotonic() < deadline:
         time.sleep(POLL_SECONDS)
         job = COMPILATION_JOBS.get(job_id, {})
-    state = job.get("status", "unknown")
+    # The job is completed by a new PDF only. Looked at once more here, for the
+    # person's text as it is now: he may have changed it on the way.
+    made = doc_type != "manuscript" or _is_new(ctx.project, before)
+    return outcome(job, doc_type, ctx.project_ref, made=made)
+
+
+def outcome(
+    job: dict, doc_type: str, project_ref: str, *, made: bool = True
+) -> ActionResult:
+    """What the assistant says about a compile job: done only with a PDF."""
     result = job.get("result") or {}
-    made = bool(result.get("output_pdf"))
-    if doc_type == "manuscript":
-        made = made and _is_new(ctx.project, before)
-    outcome = _outcome(state, result, job.get("log"), made=made)
-    if outcome["ok"]:
-        outcome["project"] = ctx.project_ref
-    return ActionResult({**outcome, "doc_type": doc_type})
+    told = _outcome(
+        job.get("status", "unknown"),
+        result,
+        job.get("log"),
+        made=made and bool(result.get("output_pdf")),
+    )
+    if told["ok"]:
+        told["project"] = project_ref
+    return ActionResult({**told, "doc_type": doc_type})
 
 
 def _is_new(project, before: float) -> bool:
@@ -140,10 +158,7 @@ def _outcome(state: str, result: dict, log: list | None, *, made: bool) -> dict:
             "status": "still running",
             "note": "The compile continues; Writer shows it when it finishes.",
         }
-    spare = "The compile failed."
-    if state == "completed":
-        spare = "The compile ended without writing a PDF."
-    return {"ok": False, "error": _first_error(result, log) or spare}
+    return {"ok": False, "error": _first_error(result, log) or "The compile made no PDF."}
 
 
 ACTIONS = [

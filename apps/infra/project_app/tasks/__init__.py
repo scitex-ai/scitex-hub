@@ -7,6 +7,7 @@ is shadowed by the package and never imported, which is how the two remote
 mount tasks went unregistered (tests/apps/project_app/test_celery_task_registry.py).
 """
 
+from .act_tasks import tell_owner_of_act
 from .file_scan_tasks import scan_project_files
 from .guest_tasks import expire_guest_access
 from .key_tasks import look_for_keys, tell_owner_of_keys, tell_owners_of_keys
@@ -27,6 +28,7 @@ __all__ = [
     "delete_expired_start_overs",
     "expire_guest_access",
     "look_for_keys",
+    "tell_owner_of_act",
     "tell_owner_of_keys",
     "tell_owners_of_keys",
     "execute_workflow_run",

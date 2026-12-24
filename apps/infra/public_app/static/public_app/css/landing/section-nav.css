@@ -16,7 +16,7 @@
 
 .landing-section-nav__tabs {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   padding: 0;
   margin: 0;
   list-style: none;
@@ -54,7 +54,7 @@
   }
 
   .landing-section-nav__tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .landing-v2-hero,

@@ -246,7 +246,6 @@ def _build_profile_context(request, username):
 
 def _add_file_browser_context(request, project, context):
     """Add file browser data to context (reuses project_app helpers)."""
-    from django.conf import settings
 
     from apps.infra.project_app.models import ProjectStar, ProjectWatch
     from apps.infra.project_app.services.project_filesystem import (
@@ -285,23 +284,6 @@ def _add_file_browser_context(request, project, context):
             user=request.user, project=project
         ).exists()
 
-        # Gitea URLs
-        gitea_url = getattr(settings, "SCITEX_HUB_GITEA_URL", "http://127.0.0.1:3000")
-        ssh_domain = getattr(settings, "SCITEX_HUB_GIT_DOMAIN", "127.0.0.1")
-        ssh_port = getattr(settings, "SCITEX_HUB_GITEA_SSH_PORT", "2222")
-
-        owner_name = project.owner.username
-        slug = project.slug
-        gitea_https_url = f"{gitea_url}/{owner_name}/{slug}.git"
-        gitea_ssh_url = f"ssh://git@{ssh_domain}:{ssh_port}/{owner_name}/{slug}.git"
-        # The Hub streams the files itself; the Gitea archive was internal.
-        from django.urls import reverse
-
-        download_zip_url = reverse(
-            "project_app:archive_zip",
-            kwargs={"username": owner_name, "slug": slug},
-        )
-
         # Open PR count for tab badge
         from apps.infra.project_app.models import PullRequest
 
@@ -321,9 +303,6 @@ def _add_file_browser_context(request, project, context):
                 "fork_count": fork_count,
                 "is_watching": is_watching,
                 "is_starred": is_starred,
-                "gitea_https_url": gitea_https_url,
-                "gitea_ssh_url": gitea_ssh_url,
-                "download_zip_url": download_zip_url,
                 "open_pr_count": open_pr_count,
             }
         )

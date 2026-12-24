@@ -271,6 +271,11 @@ def _thinking(entry: AssistantDestination) -> dict:
     return {"thinking_token_budget": entry.thinking_tokens}
 
 
+def _sampling(temperature: float | None) -> dict:
+    """``None`` leaves the choice to the server."""
+    return {} if temperature is None else {"temperature": temperature}
+
+
 def _request(entry: AssistantDestination, payload: dict, *, accept: str) -> Request:
     headers = {
         "Content-Type": "application/json",
@@ -303,7 +308,7 @@ def complete(
     *,
     tools: list[dict] | None = None,
     max_tokens: int = 2048,
-    temperature: float = 0.3,
+    temperature: float | None = 0.3,
     on_wait: Callable[[float], None] | None = None,
     stop: Event | None = None,
     came: RoundStream | None = None,
@@ -327,7 +332,7 @@ def complete(
     payload: dict[str, Any] = {
         "messages": messages,
         "max_tokens": max_tokens,
-        "temperature": temperature,
+        **_sampling(temperature),
     }
     if tools:
         payload["tools"] = tools
@@ -393,7 +398,9 @@ def complete(
     return message
 
 
-def as_cut_off(entry: AssistantDestination, message: dict, limit: int, why: str) -> dict:
+def as_cut_off(
+    entry: AssistantDestination, message: dict, limit: int, why: str
+) -> dict:
     """*message*, which ended before the model was done: what can be read of it, its
     tool calls (none may run) and ``cut_off``. Logged without its content."""
     content = message.get("content")
@@ -416,7 +423,7 @@ def stream(
     messages: list[dict],
     *,
     max_tokens: int = 2048,
-    temperature: float = 0.7,
+    temperature: float | None = 0.7,
     stop: Event | None = None,
 ) -> Iterator[dict[str, Any]]:
     """Stream text events: ``chunk`` ..., then ``done`` (or one ``error``).
@@ -433,7 +440,7 @@ def stream(
     payload = {
         "messages": messages,
         "max_tokens": max_tokens,
-        "temperature": temperature,
+        **_sampling(temperature),
     }
     payload = _streamed(entry, payload)
     stop = stop or Event()

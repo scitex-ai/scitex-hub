@@ -54,11 +54,11 @@ def _invite_url(token: str) -> str:
 @login_required
 @require_POST
 def project_guests(request, username, slug):
-    """Invite a guest or revoke one (owner only); back to Settings > Guests."""
+    """Invite a guest or revoke one (who manages it); back to Settings > Guests."""
     from apps.infra.project_app.utils.project_lookup import get_project_by_owner_slug
 
     project = get_project_by_owner_slug(username, slug)
-    if project.owner_id != request.user.pk:
+    if not project.can_manage(request.user):
         raise Http404("Project not found")
     back = redirect(
         f"{reverse('project_app:settings', kwargs={'username': username, 'slug': slug})}#guests"

@@ -25,7 +25,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a table.
 - The person's own files do not go to an AI that may not receive them, and neither do the results: the
   person reads the answer, the AI is told only that it was shown.
-
+- The role "Manage" does what its name says: whoever has it opens the project settings, invites and
+  removes people, changes roles, publishes, hides and deletes the project, with the same checks and
+  confirmations as the owner. Never the owner's place: the owner, and others who manage, are changed
+  only by the owner. Guests cannot manage. Renaming, copying, the link to GitHub, compute and
+  everything of the owner's account stay with the owner. Members who had this role before get these
+  rights.
+- The owner gets a mail when somebody else publishes, hides or deletes the project, and each such act
+  is recorded with who did it.
+- Members can be removed, and can leave, in the project settings. An open invitation can be cancelled
+  there; the button did nothing before. Deleting there asks for the typed name on the server too.
 - A role between viewing and editing: comment. It may open issues, comment on issues, pull requests
   and the Live Paper, and write in a review. It changes no files, runs no apps and gets no AI. It is
   offered in the project settings, for members and for guests. Viewing alone no longer includes
@@ -104,6 +113,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- AI chat with a model of our own: an answer that was only thinking is asked for once more, and the
+  pane says so. If nothing comes again, the sentence no longer blames the length of the question.
 - An answer of an assistant model of our own may be 16384 tokens long instead of 8192:
   of 624 answers to hard questions, 597 instead of 560 were right.
 - The account pages have the usual menu at the top right; signing out is inside it, no longer
@@ -136,6 +147,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   error in one line. Opening a file whose text the AI may not get is no longer shown as done.
 - The chat no longer says that a number was "confirmed" when no step read or calculated anything.
 - When the AI service stops in the middle, the steps that ran stay on the screen, with what was made.
+- People invited to a project see the papers an app made there: Live Paper opens them by folder and
+  project, for guests too. The project menu names a guest's project, and the AI pane suggests steps
+  only to who may run them.
+- Signing up: the page for the code says to which address the mail went and from which sender, to
+  look into the spam folder, and offers in one place to send it again, to correct the address (the
+  rest of the sign-up stays), to go on with Google instead, and from the second code on to write to
+  us with the reason filled in. When our mail server refuses mail, the page says so.
+- One press sends one mail. A second press of the form or of "Send again" within a minute sent a
+  second one, and its code made the first one useless. A code that still works is now sent again
+  instead of being replaced, so every mail holds the right one (`SCITEX_HUB_RATE_SIGNUP_RESEND_WAIT`).
+- The sign-up form refuses a domain that receives no mail (`SCITEX_HUB_SIGNUP_MAIL_DOMAIN_CHECK`,
+  one DNS question of 2 seconds at most, and no refusal when DNS does not answer) and asks about near misses of the large
+  providers: "Did you mean ...?". A user name that is taken is said on the form.
+- Somebody who began to sign up by e-mail and then comes with Google and the same address, which
+  Google has verified, is signed in to that one account. The password of the unfinished sign-up is
+  dropped, since nobody had proven the address.
+- No mail is sent to an address that cannot exist (`example.com`, `.invalid`, `.local` and the like):
+  every mail goes through one backend of the Hub, which hands the others to
+  `SCITEX_HUB_EMAIL_BACKEND`. It also writes the `Message-ID` with the sender's domain.
+- The mail with a code is short, has the code in the subject, one link and a clean text part.
+- The fields and buttons of the sign-up, sign-in, password and code pages stand in one line.
+- Changing the address of an account: "Send again" sends the code. It did nothing.
+- What a visitor without an account met on the public pages:
+  - The history page of a file printed template code. Tags broken over two lines are joined in 19
+    templates, and a test reads all of them as Django does.
+  - A project without a Git history says so. History and Blame are offered only where there is one, and
+    a Git command no longer answers about the Hub's own repository. Blame works for every project with
+    a history, not only for some.
+  - The Clone panel was a white block with an empty address below the first page. The address comes with
+    the project now; a project without a repository says that there is nothing to clone.
+  - Import / Export held eight entries that did nothing. Download ZIP stands in their place. Links to
+    pages of branches and tags that never existed are gone, and "Add file" is for who may edit.
+  - The last part of a file's path no longer leads to "None".
+  - The provenance picture says why it is red, the demo shows the hash its data were recorded under,
+    About and Open source no longer say that results are reproduced, Publications shows no numbers
+    nobody can check, and Docs and API stand in the menu of the first page.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
   process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.

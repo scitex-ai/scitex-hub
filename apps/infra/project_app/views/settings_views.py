@@ -14,7 +14,7 @@ from django.utils.html import format_html
 from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import Project, ProjectInvitation, ProjectMembership
-from apps.infra.project_app.services import member_roles
+from apps.infra.project_app.services import member_roles, project_acts
 from apps.infra.project_app.services.failed_answer import told
 
 logger = logging.getLogger(__name__)
@@ -117,6 +117,9 @@ def _update_environment(request, project) -> None:
     except agent_environment.ImageVersionRefused as exc:
         messages.error(request, str(exc))
         return
+    project_acts.record(
+        "image_version_changed", project, request.user, request=request, version=version
+    )
     messages.success(request, _("This project now runs on %(id)s.") % {"id": version})
 
 
@@ -151,13 +154,14 @@ def project_settings(request, username, slug):
     user = get_object_or_404(User, username=username)
     project = get_object_or_404(Project, slug=slug, owner=user)
 
-    # Only project owner can access settings
-    if project.owner != request.user:
+    if not project.can_manage(request.user):
         messages.error(request, _("You don't have permission to access settings."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     if request.method == "POST":
         action = request.POST.get("action")
+        if "cancel_invitation" in request.POST:  # the button says which one
+            action = "cancel_invitation"
         logger.info("[Settings POST] ===== POST RECEIVED =====")
         logger.info(f"[Settings POST] Action: '{action}'")
         logger.info(f"[Settings POST] User: {request.user.username}")
@@ -183,8 +187,13 @@ def project_settings(request, username, slug):
             if not is_valid:
                 messages.error(request, error_message)
                 return redirect("project_app:settings", username=username, slug=slug)
-            project.description = request.POST.get("description", "").strip()
-            project.save(update_fields=["description", "updated_at"])
+            description = request.POST.get("description", "").strip()
+            if description != project.description:
+                project.description = description
+                project.save(update_fields=["description", "updated_at"])
+                project_acts.record(
+                    "description_changed", project, request.user, request=request
+                )
             if new_name != project.name:
                 # A real rename: URL, Gitea repository and directory move
                 # together (services/project_rename.py). A changed URL is
@@ -198,9 +207,12 @@ def project_settings(request, username, slug):
             # Update visibility
             new_visibility = request.POST.get("visibility")
             if new_visibility in ["public", "private"]:
-                project.visibility = new_visibility
                 try:
-                    project.save()
+                    project_acts.change_visibility(
+                        project, new_visibility, request.user, request=request
+                    )
+                except project_acts.ActRefused as refused:
+                    messages.error(request, refused.message)
                 except ValidationError as refused:
                     messages.error(request, " ".join(refused.messages))
                     if getattr(refused, "code", "") == "keys_in_project":
@@ -218,6 +230,18 @@ def project_settings(request, username, slug):
 
         elif action == "update_environment":
             _update_environment(request, project)
+
+        elif action == "cancel_invitation":
+            taken_back = member_roles.cancel_invitation(
+                project,
+                request.POST.get("cancel_invitation", ""),
+                request.user,
+                request=request,
+            )
+            if taken_back:
+                messages.success(request, _("Invitation cancelled."))
+            else:
+                messages.warning(request, _("This invitation is no longer waiting."))
 
         elif action == "add_collaborator":
             # Send invitation to collaborator
@@ -259,7 +283,10 @@ def project_settings(request, username, slug):
                     elif _collaborator_cap_message(project):
                         messages.error(request, _collaborator_cap_message(project))
                     else:
-                        # Create invitation
+                        # An answered one would stand in the way of a new one.
+                        ProjectInvitation.objects.filter(
+                            project=project, invited_user=collaborator
+                        ).delete()
                         try:
                             invitation = ProjectInvitation.objects.create(
                                 project=project,
@@ -268,8 +295,13 @@ def project_settings(request, username, slug):
                                 role=collaborator_role,
                                 permission_level=permission_level,
                             )
-                            logger.info(
-                                f"Created invitation: {invitation.id} for {collaborator_username}"
+                            project_acts.record(
+                                "member_invited",
+                                project,
+                                request.user,
+                                request=request,
+                                member=collaborator.username,
+                                role=collaborator_role,
                             )
 
                             # Send email notification if user has email
@@ -336,9 +368,23 @@ def project_settings(request, username, slug):
                 messages.error(request, _("Please enter a username"))
 
         elif action == "delete_repository":
-            # Delete repository
+            here = redirect("project_app:settings", username=username, slug=slug)
+            typed = request.POST.get("confirmation", "")
+            if not project_acts.names_project(project, typed):
+                messages.error(
+                    request,
+                    _(
+                        'Confirmation text does not match. Please type "%(text)s" exactly.'
+                    )
+                    % {"text": f"{username}/{project.name}"},
+                )
+                return here
             project_name = project.name
-            project.delete()
+            try:
+                project_acts.delete_project(project, request.user, request=request)
+            except project_acts.ActRefused as refused:
+                messages.error(request, refused.message)
+                return here
             messages.success(
                 request,
                 _('Repository "%(name)s" has been deleted') % {"name": project_name},
@@ -356,7 +402,7 @@ def project_settings(request, username, slug):
     guest_invites = list(
         project.guest_invites.select_related("accepted_by").order_by("-created_at")[:50]
     )
-    in_project = {m.user_id: m for m in member_roles.members_of(project)}
+    in_project = {m.user_id: m for m in member_roles.members_of(project, request.user)}
     shown_as_guests = set()
     for invite in guest_invites:
         invite.shown_status = invite.display_status()
@@ -389,6 +435,7 @@ def project_settings(request, username, slug):
     ]
     context = {
         "project": project,
+        "is_owner": project.owner_id == request.user.pk,
         "guest_invites": guest_invites,
         "guest_groups": guest_groups,
         "members": [m for m in in_project.values() if m.user_id not in shown_as_guests],

@@ -66,6 +66,7 @@ from .reply_end import (
     nothing_to_read,
 )
 from .scitex_way import SCITEX_WAY_BLOCK, refusal
+from .second_try import SecondTry
 from .skill_budget import is_read, read_cap, read_limit_result
 from .small_tools import unfinished
 from .step_events import (  # noqa: F401  (re-exported)
@@ -75,7 +76,6 @@ from .step_events import (  # noqa: F401  (re-exported)
     returned_urls,
 )
 from .step_records import step_detail
-from .step_titles import shown_title
 from .step_runner import (  # noqa: F401  (re-exported)
     DEFAULT_STEP_MAX_TIMEOUT_SECONDS,
     DEFAULT_STEP_TIMEOUT_SECONDS,
@@ -84,6 +84,7 @@ from .step_runner import (  # noqa: F401  (re-exported)
     step_limit,
     still_running,
 )
+from .step_titles import shown_title
 from .turn_rounds import (  # noqa: F401  (re-exported)
     DEFAULT_MAX_REPLY_TOKENS,
     _check,
@@ -215,7 +216,17 @@ async def assistant_events(
     )
     if not (entry.tools and actions and ctx is not None):
         streamed, cut = "", None
-        plain = _streamed(entry, messages, language, meter, seconds=whole)
+        until = time.monotonic() + whole
+
+        def left() -> float:
+            return max(0.0, until - time.monotonic())
+
+        def answer(**sampling):
+            return _streamed(
+                entry, messages, language, meter, seconds=left(), **sampling
+            )
+
+        plain = SecondTry(entry, left, language).stream(answer)
         async with aclosing(plain) as events:
             async for event in events:
                 if event["type"] == "chunk":
@@ -250,6 +261,12 @@ async def assistant_events(
     def left() -> float:
         return max(min(CLOSING_SECONDS, whole), deadline - time.monotonic())
 
+    def ask(**more):
+        return _round(
+            entry, conversation, ctx, language, meter=meter, seconds=left(), **more
+        )
+
+    second_try = SecondTry(entry, lambda: deadline - time.monotonic(), language)
     steps = 0
     noted = False  # the results note is asked for once per turn
     # One Confirm card per turn: once the user is asked, the turn ends with text
@@ -286,9 +303,7 @@ async def assistant_events(
             steps += 1
             gate.saw(action, result, status)
             user_notes.collect(notes, result.data)
-            for event in _step_events(
-                label, result, status, elapsed, action, ctx
-            ):
+            for event in _step_events(label, result, status, elapsed, action, ctx):
                 yield event
             conversation += [
                 {
@@ -320,17 +335,7 @@ async def assistant_events(
             steps < max_steps and rounds <= max_rounds and time.monotonic() < deadline
         ):
             rounds += 1
-            async with aclosing(
-                _round(
-                    entry,
-                    conversation,
-                    ctx,
-                    language,
-                    tools=tools,
-                    meter=meter,
-                    seconds=left(),
-                )
-            ) as events:
+            async with aclosing(second_try.round(partial(ask, tools=tools))) as events:
                 async for event in events:
                     if isinstance(event, tuple):
                         message = event[1]
@@ -346,7 +351,7 @@ async def assistant_events(
                     return
                 text = message.get("content") or ""
                 if cut and not text.strip():
-                    # Only thinking: asked again, it would end the same way.
+                    # Only thinking, and there is no second try (any more).
                     for event in nothing_to_read(gate.changed, notes, language, why):
                         yield event
                     return
@@ -486,9 +491,7 @@ async def assistant_events(
                 "say what was done and what is left for the next message.",
             }
         )
-        async with aclosing(
-            _round(entry, conversation, ctx, language, meter=meter, seconds=left())
-        ) as events:
+        async with aclosing(second_try.round(ask)) as events:
             async for event in events:
                 if isinstance(event, tuple):
                     message = event[1]

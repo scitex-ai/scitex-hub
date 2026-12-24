@@ -19,8 +19,7 @@
                                 {% if version.version_tag %}<span class="branch-badge">{{ version.version_tag }}</span>{% endif %}
                             </div>
                             <div class="version-meta">
-                                {{ version.created_by.username }} • {{ version.created_at|date:"M d,
-                                Y H:i" }} • {{ version.branch_name }} branch
+                                {{ version.created_by.username }} • {{ version.created_at|date:"M d, Y H:i" }} • {{ version.branch_name }} branch
                             </div>
                             {% if version.commit_message %}<div class="version-message">{{ version.commit_message }}</div>{% endif %}
                             <div class="version-stats">

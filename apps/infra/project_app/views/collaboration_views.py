@@ -7,7 +7,6 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 
@@ -26,23 +25,9 @@ def project_collaborate(request, username, slug):
 
 @login_required
 def project_members(request, username, slug):
-    """Project members management"""
-    user = get_object_or_404(User, username=username)
-    project = get_object_or_404(Project, slug=slug, owner=user)
-
-    # Only project owner can manage members
-    if project.owner != request.user:
-        messages.error(
-            request,
-            _("You don't have permission to manage members for this project."),
-        )
-        return redirect("project_app:detail", username=username, slug=slug)
-
-    context = {
-        "project": project,
-        "members": project.memberships.all(),
-    }
-    return render(request, "project_app/project_members.html", context)
+    """The members stand in the settings (this page had no template)."""
+    get_object_or_404(Project, slug=slug, owner__username=username)
+    return redirect(f"/{username}/{slug}/settings/#collaborators")
 
 
 def _invite_response(callable_, kwargs: dict, status: int | None = None):

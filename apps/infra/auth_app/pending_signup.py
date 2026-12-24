@@ -33,6 +33,7 @@ makes resume and expiry reachable at all — the defect, not a refactor.
 from __future__ import annotations
 
 import enum
+import math
 from datetime import timedelta
 
 from django.contrib.auth.models import User
@@ -62,7 +63,13 @@ PENDING_SIGNUP_WINDOW = timedelta(hours=1)
 #: user needs one, occasionally two; a mail-bomb needs thousands.
 RESENDS_ALLOWED_PER_WINDOW = int(_ABUSE_LIMITS["signup_resends_per_window"])
 
+#: Shortest time between two codes to one address. A press that seems to do
+#: nothing is pressed again: without this a second one within seconds sent a
+#: second mail (and made the first code useless).
+RESEND_WAIT_SECONDS = int(_ABUSE_LIMITS["signup_resend_wait_seconds"])
+
 _RL_PREFIX = "pending_signup:resend:"
+_WAIT_PREFIX = "pending_signup:wait:"
 
 
 class SignupCollision(enum.Enum):
@@ -396,6 +403,30 @@ def consume_resend_budget(email: str) -> bool:
         cache.set(key, 1, timeout=window)
         return True
     return used <= RESENDS_ALLOWED_PER_WINDOW
+
+
+def _wait_key(email: str) -> str:
+    return f"{_WAIT_PREFIX}{email.strip().lower()}"
+
+
+def claim_send(email: str) -> bool:
+    """Take the one place for a code to ``email``; False while one was just sent.
+
+    Asked for EVERY sign-up and every request for a new code, whatever they
+    find: what it answers later must not tell whether there is an account.
+    """
+    if RESEND_WAIT_SECONDS <= 0:
+        return True
+    until = timezone.now().timestamp() + RESEND_WAIT_SECONDS
+    return cache.add(_wait_key(email), until, timeout=RESEND_WAIT_SECONDS)
+
+
+def seconds_to_wait(email: str) -> int:
+    """Until another code may be asked for."""
+    until = cache.get(_wait_key(email))
+    if until is None:
+        return 0
+    return max(0, math.ceil(until - timezone.now().timestamp()))
 
 
 def clear_resend_budget(email: str) -> None:

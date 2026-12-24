@@ -4,7 +4,7 @@
 * ``GET    /api/v1/hub/projects/{project_id}``    one project
 * ``POST   /api/v1/hub/projects``                 create (201 + Location)
 * ``PATCH  /api/v1/hub/projects/{project_id}``    description / visibility / image version
-* ``DELETE /api/v1/hub/projects/{project_id}``    delete (owner, with confirm)
+* ``DELETE /api/v1/hub/projects/{project_id}``    delete (who manages it, with confirm)
 * ``POST   /api/v1/hub/projects/validate``        is a name available? (read-only)
 
 The public id is the handle ``owner/slug``, written ``owner~slug`` inside the
@@ -29,6 +29,7 @@ from apps.infra.project_app.models.repository.project import (
     active_membership_q,
     member_of_q,
 )
+from apps.infra.project_app.services import project_acts
 from apps.infra.project_app.services.project_from_template import (
     DEFAULT_TEMPLATE,
     TEMPLATES,
@@ -135,7 +136,7 @@ OPERATIONS = (
             _image_versions.FIELD,
         ),
         errors=(
-            ApiError("hub.owner_only", 403, "Only the owner may do this"),
+            ApiError("hub.owner_only", 403, "Only who manages the project may do this"),
             *_image_versions.ERRORS,
         ),
     ),
@@ -154,7 +155,7 @@ OPERATIONS = (
             ),
         ),
         errors=(
-            ApiError("hub.owner_only", 403, "Only the owner may do this"),
+            ApiError("hub.owner_only", 403, "Only who manages the project may do this"),
             ApiError(
                 "hub.confirmation_mismatch", 400, "confirm does not name this project"
             ),
@@ -348,6 +349,10 @@ def create_project(call) -> dict:
     return serialize(project, user)
 
 
+def _refused(refused) -> ApiProblem:
+    return ApiProblem(refused.status, f"hub.{refused.code}", refused.message)
+
+
 def update_project(call) -> dict:
     user = user_of(call)
     project = find(call.id, user)
@@ -357,12 +362,10 @@ def update_project(call) -> dict:
         raise ApiProblem(403, "api.forbidden", "you cannot edit this project")
     fields = []
     if "visibility" in call.params:
-        if project.owner_id != user.pk:
+        if not project.can_manage(user):
             raise ApiProblem(
-                403, "hub.owner_only", "only the owner may change visibility"
+                403, "hub.owner_only", "only who manages the project may do this"
             )
-        project.visibility = call.params["visibility"]
-        fields.append("visibility")
     if "description" in call.params:
         project.description = call.params["description"].strip()
         fields.append("description")
@@ -370,20 +373,28 @@ def update_project(call) -> dict:
     if "image_version" in call.params:  # may be refused: before anything is saved
         version = _image_versions.switch(project, call.params["image_version"])
         chosen = {"image_version": version}
-    if fields:
-        try:
+    try:
+        if "visibility" in call.params:
+            project_acts.change_visibility(
+                project, call.params["visibility"], user, request=call.request
+            )
+        if fields:
             project.save(update_fields=[*fields, "updated_at"])
-        except ValidationError as refused:
-            code = getattr(refused, "code", None) or "invalid"
-            raise ApiProblem(409, f"hub.{code}", " ".join(refused.messages)) from None
+    except project_acts.ActRefused as refused:
+        raise _refused(refused) from None
+    except ValidationError as refused:
+        code = getattr(refused, "code", None) or "invalid"
+        raise ApiProblem(409, f"hub.{code}", " ".join(refused.messages)) from None
     return {**serialize(project, user), **chosen}
 
 
 def delete_project(call) -> None:
     user = user_of(call)
     project = find(call.id, user)
-    if project.owner_id != user.pk:
-        raise ApiProblem(403, "hub.owner_only", "only the owner may delete a project")
+    if not project.can_manage(user):
+        raise ApiProblem(
+            403, "hub.owner_only", "only who manages the project may delete it"
+        )
     names = project_identifiers(project)
     if call.params["confirm"].strip() not in names:
         raise ApiProblem(
@@ -395,7 +406,10 @@ def delete_project(call) -> None:
         raise ApiProblem(
             422, "hub.project_protected", "the home project cannot be deleted"
         )
-    project.delete()
+    try:
+        project_acts.delete_project(project, user, request=call.request)
+    except project_acts.ActRefused as refused:
+        raise _refused(refused) from None
     return None
 
 

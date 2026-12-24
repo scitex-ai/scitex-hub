@@ -1116,8 +1116,8 @@ msgstr "解析コード、図表、原稿が一つのワークフローでつな
 msgid "Automated verification."
 msgstr "自動検証。"
 
-msgid "Checks whether code runs, outputs match, and results are reproducible. Maintains a state of \"reproduced,\" not just \"reproducible.\""
-msgstr "コードが動作するか、出力が一致するか、結果が再現可能かを検証します。「再現可能 (reproducible)」ではなく「再現済み (reproduced)」の状態を維持します。"
+msgid "Compares data, code and results with the hashes recorded when they were made, and shows which numbers no longer match. Results stay traceable to their sources; this alone does not reproduce them."
+msgstr "データ・コード・結果を、作成時に記録したハッシュと照合し、一致しなくなった数値を示します。結果の出どころをたどれるようにするもので、これだけで結果を再現するわけではありません。"
 
 msgid "Human-AI interoperability."
 msgstr "人間と AI の相互運用性。"
@@ -1206,8 +1206,8 @@ msgstr "研究者にとっての意味"
 msgid "Reproducibility without dependency."
 msgstr "依存に縛られない再現性。"
 
-msgid "Your workflows can be reproduced by anyone, anywhere, forever—not contingent on a company's survival or pricing decisions."
-msgstr "あなたのワークフローは、どこでも誰でも、永遠に再現できます。企業の存続や価格決定に左右されることはありません。"
+msgid "Anyone can install the same open software and run your workflow again—not contingent on a company's survival or pricing decisions."
+msgstr "同じオープンなソフトウェアを誰でも導入し、あなたのワークフローをもう一度実行できます。企業の存続や価格決定に左右されることはありません。"
 
 msgid "Transparency in computation."
 msgstr "計算の透明性。"
@@ -1383,8 +1383,8 @@ msgstr "論文"
 msgid "Code"
 msgstr "コード"
 
-msgid "No publications yet."
-msgstr "まだ出版物はありません。"
+msgid "We know of no publication made with SciTeX yet."
+msgstr "SciTeX を使った出版物は、まだ把握していません。"
 
 msgid "Submit Your Work"
 msgstr "成果を送信する"
@@ -12397,7 +12397,7 @@ msgstr "公開していません。キーが入っていないかを、確かめ
 
 #: apps/infra/project_app/services/key_findings.py
 #, python-format
-msgid "Not a real key? The owner of the project can say so here: %(url)s"
+msgid "Not a real key? Who manages the project can say so here: %(url)s"
 msgstr "本物のキーではないときは、プロジェクトの所有者が、ここでそう答えられます：%(url)s"
 
 #: apps/infra/project_app/services/keys_in_changes.py
@@ -12436,7 +12436,7 @@ msgid "Push again."
 msgstr "もう一度プッシュします。"
 
 #: apps/infra/project_app/services/keys_in_changes.py
-msgid "Not a real key? The owner of the project can say so here, then push again:"
+msgid "Not a real key? Who manages the project can say so here, then push again:"
 msgstr "本物のキーではないときは、プロジェクトの所有者がここでそう答えてから、もう一度プッシュしてください："
 
 #: apps/infra/project_app/services/key_mail.py
@@ -12519,8 +12519,8 @@ msgid "The AI wrote no reply, and nothing was changed. Please ask again."
 msgstr "AI から返事の文がなく、何も変更していません。もう一度お願いします。"
 
 #: apps/infra/llm_app/assistant/reply_end.py
-msgid "Please split your question into shorter ones and try again."
-msgstr "質問を短く分けて、もう一度お試しください。"
+msgid "Please try again, or ask for one thing at a time."
+msgstr "もう一度お試しいただくか、1 つずつお尋ねください。"
 
 #: apps/infra/llm_app/assistant/reply_end.py
 msgid "The conversation has become longer than this AI can read. Please start a new conversation."
@@ -12533,6 +12533,14 @@ msgstr "時間がかかりすぎたため、答えを途中で止めました。
 #: apps/infra/llm_app/assistant/reply_end.py
 msgid "The AI may be busy. Please wait a little and try again."
 msgstr "AI が混み合っているかもしれません。少し待ってから、もう一度お試しください。"
+
+#: apps/infra/llm_app/assistant/reply_end.py
+msgid "The AI used up the length of one answer before it wrote anything."
+msgstr "AI が考えるだけで 1 回分の長さを使い切り、答えを書けませんでした。"
+
+#: apps/infra/llm_app/assistant/second_try.py
+msgid "The AI did not get to an answer. It is trying once more…"
+msgstr "AI が答えにたどり着きませんでした。もう一度試しています…"
 
 #: apps/infra/llm_app/assistant/reply_end.py
 msgid "The answer became too long and stopped midway."
@@ -17503,8 +17511,8 @@ msgid "also changes files, runs apps and uses the AI."
 msgstr "さらに、ファイルの変更、アプリの実行、AI の利用ができます。"
 
 #: apps/infra/project_app/services/member_roles.py
-msgid "the same as Edit. Members and settings stay with the owner."
-msgstr "「編集」と同じです。メンバーと設定は所有者だけが変更できます。"
+msgid "also invites people, changes roles, publishes and deletes the project."
+msgstr "さらに、招待、役割の変更、プロジェクトの公開と削除ができます。"
 
 #: apps/infra/project_app/services/member_roles.py
 msgid "also changes files, without apps and AI."
@@ -17523,8 +17531,8 @@ msgid "A guest cannot manage a project."
 msgstr "ゲストはプロジェクトを管理できません。"
 
 #: apps/infra/project_app/services/member_roles.py
-msgid "Only the owner of the project may change roles."
-msgstr "役割を変更できるのは、プロジェクトの所有者だけです。"
+msgid "Only who manages the project may do this."
+msgstr "これができるのは、プロジェクトを管理する人だけです。"
 
 #: apps/infra/project_app/services/member_roles.py
 msgid "This person is not a member of the project."
@@ -17671,8 +17679,8 @@ msgid "Unable to get blame information. File may not be tracked in git."
 msgstr "行ごとの変更者を取得できませんでした。このファイルは Git で管理されていない可能性があります。"
 
 #: apps/infra/project_app/views/directory_views/file_view_modes.py
-msgid "Git repository not available for blame. Please ensure the project is cloned from Gitea."
-msgstr "行ごとの変更者を表示するための Git リポジトリがありません。プロジェクトが Gitea からクローンされているか確認してください。"
+msgid "This project has no Git history, so nobody can say who changed which line."
+msgstr "このプロジェクトには Git の履歴がないため、どの行を誰が変更したかは分かりません。"
 
 #: apps/infra/project_app/views/directory_views/file_view_modes.py apps/infra/project_app/views/repository/file_edit.py
 #, python-format
@@ -19490,3 +19498,216 @@ msgstr ""
 
 msgid "The contents of this table were not sent to an outside AI."
 msgstr "この表の中身は、外の AI に送られていません。"
+
+# Sign-up: the code and the page for it
+#, python-format
+msgid "No mail can reach %(domain)s. Please enter an address you can read."
+msgstr "%(domain)s にはメールが届きません。受信できるアドレスを入力してください。"
+
+#, python-format
+msgid "%(domain)s receives no mail. Did you mean %(address)s?"
+msgstr "%(domain)s はメールを受信できません。%(address)s ではありませんか?"
+
+#, python-format
+msgid "%(domain)s receives no mail. Please check the address."
+msgstr "%(domain)s はメールを受信できません。アドレスを確認してください。"
+
+msgid "That code does not work. Please use the one in the newest mail, or have a new one sent. If you already have an account, sign in."
+msgstr "このコードは使えません。いちばん新しいメールのコードを入力するか、もう一度送ってください。アカウントをお持ちの場合はサインインしてください。"
+
+msgid "A code was just sent. Please look into the newest mail, also in the spam folder."
+msgstr "コードを送ったばかりです。いちばん新しいメールを、迷惑メールのフォルダーも含めて確認してください。"
+
+msgid "Several codes were already sent to this address. Please look for the newest mail, also in the spam folder, or write to us."
+msgstr "このアドレスにはすでに何度かコードを送っています。迷惑メールのフォルダーも含めて新しいメールを探すか、お問い合わせください。"
+
+msgid "I signed up, but the mail with the code does not arrive."
+msgstr "登録しましたが、確認コードのメールが届きません。"
+
+msgid "Enter the code from the mail"
+msgstr "メールのコードを入力してください"
+
+msgid "Our mail server has a problem right now, so the mail with the code may not reach you. Please try again later."
+msgstr "現在、当サイトのメール送信に問題があり、コードのメールが届かないことがあります。しばらくしてからもう一度お試しください。"
+
+msgid "The code goes to"
+msgstr "コードの送り先:"
+
+msgid "Sender:"
+msgstr "差出人:"
+
+#, python-format
+msgid "It can take a minute. The code works for %(minutes)s minutes."
+msgstr "届くまで 1 分ほどかかることがあります。コードは %(minutes)s 分間使えます。"
+
+msgid "Did you mean"
+msgstr "もしかして"
+
+msgid "Yes, change it"
+msgstr "このアドレスに直す"
+
+msgid "No mail?"
+msgstr "メールが届かないとき"
+
+msgid "Please look into the spam folder first."
+msgstr "まず迷惑メールのフォルダーを確認してください。"
+
+msgid "Send again"
+msgstr "もう一度送る"
+
+msgid "Wrong address? Change it"
+msgstr "アドレスが違うときは変更する"
+
+msgid "The right e-mail address"
+msgstr "正しいメールアドレス"
+
+msgid "Send the code there"
+msgstr "このアドレスに送る"
+
+msgid "Still nothing?"
+msgstr "それでも届かないときは"
+
+msgid "Write to us"
+msgstr "お問い合わせください"
+
+msgid "Please enter all 6 digits."
+msgstr "6 桁すべてを入力してください。"
+
+msgid "Checking..."
+msgstr "確認しています..."
+
+msgid "No connection. Please try again."
+msgstr "接続できません。もう一度お試しください。"
+
+msgid "Sending..."
+msgstr "送信しています..."
+
+msgid "With Google you need no code:"
+msgstr "Google でサインインすればコードは要りません:"
+
+msgid "Continue with Google"
+msgstr "Google で続ける"
+
+#, python-format
+msgid "%(code)s is your SciTeX verification code"
+msgstr "SciTeX の確認コード: %(code)s"
+
+msgid "Confirm the code"
+msgstr "コードを確認する"
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "Only the owner may change or remove somebody who manages."
+msgstr "管理する人の変更と削除ができるのは、所有者だけです。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "Choose public or private."
+msgstr "公開か非公開を選んでください。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "The home project stays private."
+msgstr "ホームプロジェクトは公開できません。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "A running notebook could not be stopped, so nothing was deleted. Try again."
+msgstr "実行中のノートブックを止められなかったため、何も削除していません。もう一度お試しください。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "This person is in the project already."
+msgstr "この人はすでにプロジェクトのメンバーです。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "This invitation is no longer waiting."
+msgstr "この招待は、もう返事待ちではありません。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "Invitation cancelled."
+msgstr "招待を取り消しました。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+#, python-format
+msgid "Cancel the invitation of %(who)s"
+msgstr "%(who)s への招待を取り消す"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "You will no longer manage this project. Continue?"
+msgstr "このプロジェクトを管理できなくなります。続けますか？"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "Leave this project? You will lose your access."
+msgstr "このプロジェクトから抜けますか？アクセスできなくなります。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "Leave the project"
+msgstr "プロジェクトから抜ける"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+#, python-format
+msgid "Remove %(who)s from this project?"
+msgstr "%(who)s をこのプロジェクトから外しますか？"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "Only the owner can rename the project."
+msgstr "プロジェクトの名前を変えられるのは、所有者だけです。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+#, python-format
+msgid "%(who)s deleted your project %(project)s."
+msgstr "%(who)s が、あなたのプロジェクト %(project)s を削除しました。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "Its files and its Git repository are gone and cannot be brought back."
+msgstr "ファイルと Git リポジトリも削除され、元に戻せません。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+#, python-format
+msgid "%(who)s could do this because their role was: Manage."
+msgstr "%(who)s の役割が「管理」だったため、この操作ができました。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+#, python-format
+msgid "%(who)s made your project %(project)s public. Everybody can read it."
+msgstr "%(who)s が、あなたのプロジェクト %(project)s を公開しました。だれでも読めます。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+#, python-format
+msgid "%(who)s made your project %(project)s private."
+msgstr "%(who)s が、あなたのプロジェクト %(project)s を非公開にしました。"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+#, python-format
+msgid "You can change this, and the roles of its members, here: %(url)s"
+msgstr "この設定とメンバーの役割は、ここで変更できます：%(url)s"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "SciTeX: your project was deleted"
+msgstr "SciTeX：プロジェクトが削除されました"
+
+#: apps/infra/project_app/services/project_acts.py apps/infra/project_app/services/member_roles.py apps/infra/project_app/services/act_mail.py
+msgid "SciTeX: who can see your project was changed"
+msgstr "SciTeX：プロジェクトの公開範囲が変更されました"
+msgid "The input data."
+msgstr "入力データです。"
+
+#, python-format
+msgid "The run recorded %(name)s under the SHA-256 hash %(hash)s…."
+msgstr "実行時に %(name)s を SHA-256 ハッシュ %(hash)s… で記録しました。"
+
+msgid "Red is on purpose: in this example <code>clean_C.csv</code> was changed after it was recorded, so everything made from it no longer matches."
+msgstr "赤は意図したものです。この例では、記録後に <code>clean_C.csv</code> を変更したため、そこから作られたものはすべて一致しなくなっています。"
+
+msgid "No history"
+msgstr "履歴はありません"
+
+msgid "This project is a set of files without a Git history, so there are no earlier versions to show."
+msgstr "このプロジェクトは Git の履歴を持たないファイルの集まりなので、以前の版はありません。"
+
+msgid "Back to the file"
+msgstr "ファイルに戻る"
+
+msgid "This project has no Git history."
+msgstr "このプロジェクトには Git の履歴がありません。"
+
+msgid "This project has no Git repository to clone."
+msgstr "このプロジェクトには、クローンできる Git リポジトリがありません。"
+
+msgid "Sign in to download a ZIP"
+msgstr "サインインして ZIP をダウンロード"

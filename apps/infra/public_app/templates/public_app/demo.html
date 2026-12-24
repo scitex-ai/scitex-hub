@@ -32,6 +32,9 @@
                             <span class="guided-demo-step-body">
                                 <span class="guided-demo-step-title">{{ step.title }}</span>
                                 <span class="guided-demo-step-text">{{ step.text }}</span>
+                                {% for file in step.recorded %}
+                                    <span class="guided-demo-step-text" data-recorded-hash="{{ file.hash }}">{% blocktrans with name=file.name hash=file.hash|slice:":12" %}The run recorded {{ name }} under the SHA-256 hash {{ hash }}….{% endblocktrans %}</span>
+                                {% endfor %}
                             </span>
                         </a>
                         {% if step.image %}

@@ -1,5 +1,6 @@
 {% load i18n %}
-{% load static vite %}
+{% load static vite repository_tags %}
+{% repository_of project as repo %}
 
 {# Git Clone Button Component - GitHub Style #}
 <div class="git-clone-button-container">
@@ -65,6 +66,7 @@
             <div class="tab-content">
                 {# Local Tab #}
                 <div class="tab-pane fade show active" id="local-panel" role="tabpanel">
+                    {% if repo.clone %}
                     {# Clone Section Header with Clone Icon #}
                     <div class="clone-section-header">
                         <svg aria-hidden="true"
@@ -92,7 +94,7 @@
                         <div class="clone-url-container">
                             <input type="text"
                                    class="clone-url-input"
-                                   value="{{ gitea_https_url }}"
+                                   value="{{ repo.clone.https }}"
                                    id="gitea-https-url"
                                    readonly />
                             <button class="clone-copy-btn"
@@ -156,7 +158,7 @@
                         <div class="clone-url-container">
                             <input type="text"
                                    class="clone-url-input"
-                                   value="{{ gitea_ssh_url }}"
+                                   value="{{ repo.clone.ssh }}"
                                    id="gitea-ssh-url"
                                    readonly />
                             <button class="clone-copy-btn"
@@ -206,10 +208,14 @@
                             <a href="/docs/scitex-cli/" target="_blank">{% trans "Learn about SciTeX CLI →" %}</a>
                         </p>
                     </div>
+                    {% else %}
+                        <p class="clone-ssh-hint">{% trans "This project has no Git repository to clone." %}</p>
+                    {% endif %}
+                    {% if repo.zip %}
                     {# Divider #}
                     <hr class="clone-divider" />
                     {# Open with Desktop / Download ZIP #}
-                    <a class="clone-action-item" href="{{ download_zip_url }}">
+                    <a class="clone-action-item" href="{{ repo.zip }}">
                         <svg aria-hidden="true"
                              height="16"
                              viewBox="0 0 16 16"
@@ -221,8 +227,9 @@
                             <path d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.969a.749.749 0 1 1 1.06 1.06l-3.25 3.25a.749.749 0 0 1-1.06 0L4.22 6.78a.749.749 0 1 1 1.06-1.06l1.97 1.969Z">
                             </path>
                         </svg>
-                        <span>{% trans "Download ZIP" %}</span>
+                        <span>{% if user.is_authenticated %}{% trans "Download ZIP" %}{% else %}{% trans "Sign in to download a ZIP" %}{% endif %}</span>
                     </a>
+                    {% endif %}
                 </div>
                 {# Workspace Tab #}
                 <div class="tab-pane fade" id="workspace-panel" role="tabpanel">

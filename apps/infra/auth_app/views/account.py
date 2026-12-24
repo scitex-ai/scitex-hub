@@ -5,7 +5,9 @@
 from __future__ import annotations
 
 import logging
+from email.utils import parseaddr
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, logout
 from django.contrib.auth.decorators import login_required
@@ -27,8 +29,56 @@ STICKY = "sticky"
 
 
 def verify_email(request):
-    """Email verification page for account signup."""
-    return render(request, "auth_app/email_verification.html")
+    """The page the code from the mail is entered on.
+
+    A POST corrects the address of a sign-up made in this browser. Whatever it
+    finds, the answer is the page for the typed address: that an address is
+    taken, or that there is no such sign-up, is not said.
+    """
+    from config import branding
+
+    from ..forms import SignupAddressForm
+    from ..mail_delivery import is_down
+    from ..mail_domain import suggestion_for
+    from ..models import CODE_VALIDITY
+    from ..pending_signup import (
+        RESEND_WAIT_SECONDS,
+        claim_send,
+        consume_resend_budget,
+        seconds_to_wait,
+    )
+    from ..signup_address import change_address
+    from .authentication import _send_pending_signup_code, _verify_page
+
+    email = (request.GET.get("email") or "").strip()
+    change = request.session.get("pending_email_change") or {}
+    of_an_account = bool(email) and change.get("new_email") == email
+    form = SignupAddressForm()
+    if request.method == "POST" and not of_an_account:
+        form = SignupAddressForm(request.POST)
+        if form.is_valid():
+            new = form.cleaned_data["email"]
+            may_send = claim_send(new) and consume_resend_budget(new)
+            user = change_address(request, new)
+            if user is not None and may_send:
+                _send_pending_signup_code(request, user, new, logger)
+            return redirect(_verify_page(new))
+    return render(
+        request,
+        "auth_app/email_verification.html",
+        {
+            "email": email,
+            "sender": parseaddr(settings.DEFAULT_FROM_EMAIL or "")[1]
+            or branding.NOREPLY_EMAIL,
+            "minutes": int(CODE_VALIDITY.total_seconds() // 60),
+            "wait_now": seconds_to_wait(email) if email else 0,
+            "wait_seconds": RESEND_WAIT_SECONDS,
+            "of_an_account": of_an_account,
+            "address_form": form,
+            "suggestion": "" if of_an_account else suggestion_for(email),
+            "mail_is_down": is_down(),
+        },
+    )
 
 
 @login_required

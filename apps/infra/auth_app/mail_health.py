@@ -52,7 +52,11 @@ def probe_mail_backend(connection=None) -> MailProbe:
     from django.conf import settings
     from django.core.mail import get_connection
 
+    from apps.infra.auth_app import mail_backend
+
     backend = getattr(settings, "EMAIL_BACKEND", "") or "<unset>"
+    if backend == mail_backend.PATH:
+        backend = settings.EMAIL_BACKEND_BEHIND
     if connection is None:
         connection = get_connection(fail_silently=False)
     try:

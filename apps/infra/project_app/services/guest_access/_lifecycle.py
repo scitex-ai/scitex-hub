@@ -159,10 +159,13 @@ def create_invite(
     access_days=DEFAULT_ACCESS_DAYS,
     request=None,
 ):
-    """Create an invite; returns ``(invite, raw_token)``. Owner only."""
-    if invited_by is None or project.owner_id != invited_by.pk:
+    """Create an invite; returns ``(invite, raw_token)``.
+
+    For who manages the project (``Project.can_manage``).
+    """
+    if not project.can_manage(invited_by):
         raise GuestAccessError(
-            gettext_lazy("Only the project owner can invite guests.")
+            gettext_lazy("Only who manages the project may do this.")
         )
     if role not in GuestInvite.MEMBER_ROLE:
         raise GuestAccessError(gettext_lazy("Choose viewer, commenter or editor."))
@@ -175,8 +178,12 @@ def create_invite(
             raise GuestAccessError(
                 gettext_lazy("Enter a valid email address.")
             ) from None
-        if email == (invited_by.email or "").lower():
-            raise GuestAccessError(gettext_lazy("You already own this project."))
+        if email in {(u.email or "").lower() for u in (invited_by, project.owner)}:
+            raise GuestAccessError(
+                gettext_lazy("You already own this project.")
+                if invited_by == project.owner
+                else gettext_lazy("This person is in the project already.")
+            )
         if GuestInvite.objects.filter(
             project=project,
             email=email,
@@ -340,10 +347,13 @@ def _remove_membership_of(invite):
 
 
 def revoke_invite(invite, by, *, request=None):
-    """Revoke a pending or active invite. Owner only. Takes effect at once."""
-    if by is None or invite.project.owner_id != by.pk:
+    """Revoke a pending or active invite. Takes effect at once.
+
+    For who manages the project (``Project.can_manage``).
+    """
+    if not invite.project.can_manage(by):
         raise GuestAccessError(
-            gettext_lazy("Only the project owner can revoke guest access.")
+            gettext_lazy("Only who manages the project may do this.")
         )
     with transaction.atomic():
         invite = GuestInvite.objects.select_for_update().get(pk=invite.pk)

@@ -342,6 +342,17 @@ def _done_stage(package: str, user, project_ref: str) -> int | None:
     return max(stages) if stages else None
 
 
+def _may_ask_for_steps(user, project_ref: str) -> bool:
+    """Whether the pane may run steps for *user* in this project (as in
+    ``actions.toolset_for``): not in one they may only view or comment."""
+    if user is None or not project_ref:
+        return True
+    from apps.infra.project_app.services.project_scope import find_accessible_project
+
+    project = find_accessible_project(user, project_ref)
+    return project is None or bool(project.can_edit(user))
+
+
 def operation_starters(
     page: str, language: str | None = None, user=None, project_ref: str = ""
 ) -> list[dict]:
@@ -357,6 +368,8 @@ def operation_starters(
     """
     package = page_package(page)
     if not package or package not in settings.SCITEX_HUB_CHAT_PROJECT_API_PACKAGES:
+        return []
+    if not _may_ask_for_steps(user, project_ref):
         return []
     from django.utils import translation
     from django.utils.translation import gettext as _

@@ -18,6 +18,7 @@ from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
 
 from ...models import Project
+from ...services.project_history import has_history
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +76,9 @@ def get_git_info(request, project, project_path, file_path):
         dict: Git info including branch, author, commit message, etc.
     """
     git_info = {}
+    if not has_history(project_path):
+        return {"has_history": False, "current_branch": "main", "branches": []}
+    git_info["has_history"] = True
     try:
         from apps.infra.project_app.api_views_module.api_views import (
             get_current_branch_from_session,
@@ -151,6 +155,7 @@ def get_git_info(request, project, project_path, file_path):
     except Exception as e:
         logger.debug(f"Error getting git info for {file_path}: {e}")
         git_info = {
+            "has_history": True,
             "current_branch": "main",
             "branches": ["main"],
             "author_name": "",
@@ -183,7 +188,7 @@ def build_breadcrumbs(project, username, slug, file_path):
                 {"name": part, "url": f"/{username}/{slug}/{current_path}"}
             )
         else:
-            breadcrumbs.append({"name": part, "url": None})
+            breadcrumbs.append({"name": part, "url": None, "is_last": True})
     return breadcrumbs
 
 

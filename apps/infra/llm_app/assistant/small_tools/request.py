@@ -75,7 +75,7 @@ _SAME_PEOPLE = re.compile(
 #: A table the tools read, and folders whose tables are not the person's data.
 TABLES = (".csv", ".tsv", ".xlsx", ".xls")
 _NOT_DATA = {"results", "figures", "config", "node_modules", "scitex", "downloads"}
-#: The example of a new project; a person's own table goes before it.
+#: The example of a new project: compared only when the message names the file.
 _SAMPLE = "data/sample.csv"
 MAX_LOOKED_AT = 3000
 
@@ -178,7 +178,8 @@ class SmallTurn:
         for some in (attached, spoken):
             if len(some) == 1:
                 return some[0], []
-        own = [t for t in tables if t != _SAMPLE] or tables
+        # The example of a new project is not "this table" of a person without one.
+        own = [t for t in tables if t != _SAMPLE]
         return (own[0], []) if len(own) == 1 else ("", own)
 
     def say(self, kind: str, answer: str) -> None:

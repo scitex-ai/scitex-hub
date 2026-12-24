@@ -182,9 +182,9 @@ def test_a_role_that_does_not_exist_is_refused(world, role):
     assert (answer.status_code, world.held("member")) == (400, before)
 
 
-@pytest.mark.parametrize("by", ["manager", "member", "guest"])
+@pytest.mark.parametrize("by", ["member", "guest"])
 @pytest.mark.parametrize("whose", ["member", "manager", "guest"])
-def test_nobody_in_the_project_but_the_owner_changes_a_role(world, by, whose):
+def test_who_does_not_manage_changes_no_role(world, by, whose):
     # Arrange
     before = world.held(whose)
     # Act
