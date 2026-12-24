@@ -24,6 +24,7 @@ from apps.infra.platform_app.services.filevault.storage import FileVaultError
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services import placing_files
 from apps.infra.spend_app.decorators import storage_write
+from apps.user_content import user_file_response
 
 
 def _get_vault(request, app: str) -> FileVault:
@@ -104,9 +105,9 @@ def _read_file(vault: FileVault, file_path: str) -> HttpResponse:
     except FileVaultError as exc:
         return JsonResponse({"success": False, "error": str(exc)}, status=404)
 
-    response = HttpResponse(content, content_type=meta["mimetype"])
-    response["Content-Length"] = meta["size"]
-    return response
+    return user_file_response(
+        content, PurePosixPath(file_path).name, content_type=meta["mimetype"]
+    )
 
 
 def _write_file(request, vault: FileVault, file_path: str) -> JsonResponse:

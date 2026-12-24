@@ -14,6 +14,7 @@ from django.utils.translation import gettext
 from django.views.decorators.http import require_POST
 
 from apps.infra.project_app.services.failed_answer import INCOMPLETE_REQUEST
+from apps.user_pictures import NotAPicture, profile_picture
 
 from .models import Organization, OrganizationMembership
 
@@ -96,7 +97,10 @@ def api_update_general(request, username):
     org.website = website
 
     if "avatar" in request.FILES:
-        org.avatar = request.FILES["avatar"]
+        try:
+            org.avatar = profile_picture(request.FILES["avatar"])
+        except NotAPicture as exc:
+            return JsonResponse({"success": False, "error": str(exc)}, status=400)
 
     org.save()
     return JsonResponse({"success": True})

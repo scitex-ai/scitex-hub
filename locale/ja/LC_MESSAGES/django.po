@@ -19928,3 +19928,13 @@ msgid ""
 msgstr ""
 "いまはこのプロジェクトの論文を用意できなかったため、何も書いていません。計算結果は"
 "残っています。数分後にもう一度試してください。"
+
+#: apps/user_pictures.py
+msgid "This picture is too large. Choose one of up to 10 MB."
+msgstr "画像が大きすぎます。10 MB以下の画像を選んでください。"
+
+#: apps/user_pictures.py
+msgid ""
+"This file is not a picture we can show. Choose a PNG, JPEG, WebP or GIF file."
+msgstr ""
+"このファイルは画像として表示できません。PNG、JPEG、WebP、GIFのいずれかを選んでください。"
