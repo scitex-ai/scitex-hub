@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The chat says where a question goes for every listed AI that runs outside the Hub, not only for free
+  messages, and a free message says that an outside company answers it. The label beside an AI is about
+  files now ("may get public files only"): the bare "[public]" read as if the chat were public.
+- The status page says how many days were measured and how much of that time the site could be reached,
+  and no longer claims that no incidents were reported: nobody kept such a list.
 - A first piece of research works with the free AI in the chat, asked in a person's own words: compare the
   groups of a table (with the figure), write the results into the paper, make the PDF, ask where a number
   comes from. The Hub calculates (scitex-stats, FigRecipe) in a recorded run and writes the answer from the
