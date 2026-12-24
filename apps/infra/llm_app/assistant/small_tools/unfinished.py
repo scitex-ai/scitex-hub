@@ -18,6 +18,8 @@ from .words import plain
 
 #: Files named after a failure; the others are counted.
 MAX_NAMED = 8
+#: How long an AI at its limit is waited for when the step can run without it.
+PATIENCE_SECONDS = 20.0
 
 
 def _turn(ctx):
@@ -38,6 +40,11 @@ def answer(ctx) -> str | None:
 def over(ctx) -> bool:
     turn = _turn(ctx)
     return turn is not None and turn.finished()
+
+
+def may_go_on(ctx, actions) -> bool:
+    """Whether a step is asked for that needs no answer of the AI."""
+    return rescue(ctx, actions) is not None
 
 
 async def steps(ctx, actions, run, gate, language):

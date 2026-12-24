@@ -248,6 +248,8 @@ async def assistant_events(
     deadline = time.monotonic() + whole
 
     def left() -> float:
+        if unfinished.may_go_on(ctx, actions):
+            return unfinished.PATIENCE_SECONDS  # the server can do the step itself
         return max(min(CLOSING_SECONDS, whole), deadline - time.monotonic())
 
     steps = 0

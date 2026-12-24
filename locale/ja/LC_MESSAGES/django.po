@@ -11961,25 +11961,6 @@ msgid ""
 msgstr "ベータ。コアのワークフローは機能しており、検証パイプラインは拡張中です。機能は変更される場合があります。"
 
 #: apps/infra/llm_app/assistant/errors.py
-#, python-format
-msgid ""
-"The AI service is busy (its per-minute limit was reached). Try again in "
-"about %(seconds)d seconds."
-msgstr "AI サービスが混み合っています（1 分あたりの上限に達しました）。約 %(seconds)d 秒後にもう一度お試しください。"
-
-#: apps/infra/llm_app/assistant/errors.py
-msgid ""
-"The AI service is busy (its per-minute limit was reached). Try again in a "
-"minute."
-msgstr "AI サービスが混み合っています（1 分あたりの上限に達しました）。1 分ほどしてからもう一度お試しください。"
-
-#: apps/infra/llm_app/assistant/errors.py
-msgid ""
-"This request is too large for the selected AI model. Start a new "
-"conversation or ask for one step at a time."
-msgstr "この依頼は選択中の AI モデルには大きすぎます。新しい会話を始めるか、1 ステップずつ依頼してください。"
-
-#: apps/infra/llm_app/assistant/errors.py
 msgid "The AI service did not answer in time. Try again."
 msgstr "AI サービスから時間内に応答がありませんでした。もう一度お試しください。"
 
@@ -19479,3 +19460,26 @@ msgid ""
 msgstr ""
 "つまり、すべてのグループが同じとはいえません。どのグループの間に差があるかは、まだ"
 "調べていません。"
+
+#, python-format
+msgid ""
+"All users share this AI's limit per minute, and it is used up. Send your "
+"question again in about %(seconds)d seconds."
+msgstr ""
+"この AI には、全員で共有する 1 分あたりの上限があり、いまは使い切っています。約 "
+"%(seconds)d 秒後にもう一度送ってください。"
+
+msgid ""
+"All users share this AI's limit per minute, and it is used up. Send your "
+"question again in a minute."
+msgstr ""
+"この AI には、全員で共有する 1 分あたりの上限があり、いまは使い切っています。1 分ほど"
+"してから、もう一度送ってください。"
+
+msgid ""
+"This AI can take only little text at a time, and this answer needed more. Your "
+"question is fine: start a new conversation and send it again, or choose another "
+"AI."
+msgstr ""
+"この AI が一度に受け取れる文章は少なく、今回の回答には足りませんでした。質問に問題は"
+"ありません。新しい会話で送り直すか、別の AI を選んでください。"
