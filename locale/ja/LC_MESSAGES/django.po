@@ -19967,3 +19967,22 @@ msgstr "すべてのツールの一覧（プログラム向け）"
 
 msgid "This address lists every tool your key may use, with its full description. That is long: an AI assistant reads all of it before your first question."
 msgstr "このアドレスは、キーで使えるすべてのツールを、説明の全文とともに返します。長いため、AI アシスタントは最初の質問の前に全部を読むことになります。"
+msgid "Calls are paid from your credit, the free credit of each month first. When it is used up, calls that calculate something stop (on a plan billed by use they go on up to your own spending limit); reading your projects and files still works."
+msgstr "呼び出しの利用料は、あなたのクレジットから支払われます。毎月の無料クレジットが先に使われます。クレジットがなくなると、計算を伴う呼び出しは止まります（従量課金のプランでは、自分で決めた上限額まで続きます）。プロジェクトやファイルの読み取りは、そのまま使えます。"
+
+msgid "Reads everything you can see, and works in your projects: creates, changes and deletes projects and files, and registers results. It starts no PDF compiles, jobs or web searches, and touches nothing in your account."
+msgstr "見られるものをすべて読み取り、あなたのプロジェクトで作業します。プロジェクトとファイルの作成・変更・削除、結果の登録ができます。PDF の作成、ジョブの実行、ウェブ検索はできず、アカウントには触れません。"
+
+#, python-format
+msgid "Scripts and AI agents are welcome users of this API. How often you may call is described under Errors. An agent can start from <a href=\"%(llms_url)s\"><code>%(llms_url)s</code></a> (every operation, auth and the rules below, as plain text), the machine-readable <a href=\"%(catalog_url)s\"><code>catalog.json</code></a>, or the MCP server card at <a href=\"%(mcp_card_url)s\"><code>%(mcp_card_url)s</code></a>."
+msgstr "スクリプトや AI エージェントも、この API を自由に使えます。呼び出せる回数は「エラー」の項にあります。エージェントは、<a href=\"%(llms_url)s\"><code>%(llms_url)s</code></a>（すべての操作、認証、以下のルールをまとめたテキスト）、機械可読の <a href=\"%(catalog_url)s\"><code>catalog.json</code></a>、MCP サーバーカード <a href=\"%(mcp_card_url)s\"><code>%(mcp_card_url)s</code></a> のどれからでも始められます。"
+
+msgid "To complete a BibTeX list, post its text: it comes back with DOIs, citation counts and, where a literature database has it, the abstract. This is a write: the key needs <em>Assistant</em> access (scope <code>scholar:bibtex-entries:write</code>), and the call carries an <code>Idempotency-Key</code>. The answer keeps your cite keys."
+msgstr "BibTeX の文献リストを補うには、そのテキストを送ります。DOI と被引用数、文献データベースにある場合は要旨が付いて返ります。これは書き込みです。キーには<em>アシスタント</em>の権限（スコープ <code>scholar:bibtex-entries:write</code>）が必要で、<code>Idempotency-Key</code> も付けます。引用キーはそのまま残ります。"
+
+msgid "To compare two groups, send their numbers. This calculates and changes nothing, so it needs no <code>Idempotency-Key</code>. <code>GET /api/v1/stats/tests</code> lists the other tests."
+msgstr "2 つのグループを比べるには、それぞれの数値を送ります。計算するだけで何も変更しないため、<code>Idempotency-Key</code> は要りません。ほかの検定は <code>GET /api/v1/stats/tests</code> で一覧できます。"
+
+#, python-format
+msgid "The highest grade inside is %(name)s. What counts is the grade of each file."
+msgstr "中にあるファイルで最も高い等級は「%(name)s」です。実際に効くのは、ファイルごとの等級です。"

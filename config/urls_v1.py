@@ -86,7 +86,7 @@ def v1_urlpatterns(endpoint=None, auth_endpoint=None, few_endpoint=None) -> list
     from scitex_sdk.app.api_mcp_http import mcp_urlpattern, mcp_view
     from scitex_sdk.app.api_serve import api_urlpatterns
 
-    from apps.infra.hub_api import HUB_REF, _faults, _outbound
+    from apps.infra.hub_api import HUB_REF, _faults, _outbound, _paper_years
 
     quoting = tuple(f"api/v1/{package}/" for package in _outbound.PACKAGES)
     patterns = (
@@ -109,6 +109,9 @@ def v1_urlpatterns(endpoint=None, auth_endpoint=None, few_endpoint=None) -> list
             for p in api_urlpatterns(catch_all=False)
         ]
     )
+    for pattern in patterns:
+        if str(pattern.pattern) == _paper_years.ROUTE:
+            _paper_years.guarded(pattern)
     # Every answer says whose fault a failure was (outermost: it also turns an
     # exception nothing answered into a problem).
     return [_faults.guarded(p) for p in patterns]

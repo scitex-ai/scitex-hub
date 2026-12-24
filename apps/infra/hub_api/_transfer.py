@@ -141,6 +141,8 @@ def upload_token(
         "path": path,
         "size_bytes": int(size_bytes),
         "upload_url": full_address(f"/signed/uploads/{token}"),
+        "next": "PUT the file's bytes to upload_url before expires_at, for example "
+        "curl -T FILE '<upload_url>'. The address is the permission: no key.",
         "expires_at": expires_at,
         "state": "pending",
         "replaced": None,

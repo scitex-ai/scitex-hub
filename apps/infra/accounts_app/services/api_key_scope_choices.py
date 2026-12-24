@@ -27,7 +27,7 @@ from apps.infra.accounts_app.services.api_scopes import DEFAULT_SCOPES
 FULL_ACCESS = "*"
 #: What an assistant changes in the user's projects, besides reading all. Named
 #: one by one on purpose: a new operation does not widen the keys people give
-#: to a program. Left out: what costs money (compiles, jobs, web searches),
+#: to a program. Left out: what has a price or runs long (compiles, jobs, web searches),
 #: what others see (comments, reviews), and the account itself (keys, limits).
 ASSISTANT_WRITES = (
     "hub:projects:write",
@@ -158,7 +158,8 @@ def access_choices(user) -> list:
             _(
                 "Reads everything you can see, and works in your projects: creates, "
                 "changes and deletes projects and files, and registers results. "
-                "Nothing that costs money, and nothing in your account."
+                "It starts no PDF compiles, jobs or web searches, and touches nothing in "
+                "your account."
             ),
             (*DEFAULT_SCOPES, *writes),
         ),

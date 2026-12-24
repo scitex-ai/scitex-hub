@@ -46,7 +46,10 @@ OPERATIONS = (
         "uploads",
         "create",
         f"{_H}:create_upload",
-        summary="Reserve a signed PUT URL for one file of up to size_bytes",
+        summary=(
+            "Send one file of up to size_bytes in two steps: this call answers an "
+            "upload_url, then PUT the file's bytes to it (no key needed there)"
+        ),
         params=(
             ApiField("path", "string", True, "Project-relative target path"),
             ApiField(
