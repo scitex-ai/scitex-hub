@@ -72,6 +72,7 @@ def _proto_code(obj) -> str:
 def _spec(**kw) -> JobSpec:
     values = {"uid": 20001, "gid": 1_000_007,
               "project_dir": Path("/data/u/alice/proj/p"),
+              "project_folder": "64512:77",
               "dataset_root": Path("/datasets"), "session_dir": Path("/var/lib/s/x"),
               "sif_path": Path("/var/lib/sif/j.sif"),
               "apptainer": Path("/usr/bin/apptainer"), "token": None,

@@ -22,7 +22,7 @@ def ready(host, uid_is_a_group):
     host.make_project("alice", "eeg")
     host.seed_state("identities", {str(ME): "alice"})
     host.seed_state(
-        "projects", {str(PID): {"gid": GID, "path": str(host.data / "alice/proj/eeg")}}
+        "projects", {str(PID): host.project_record("alice", "eeg", GID)}
     )
     # The job uid is the test's own uid so the session dir can be chowned to it.
     host.cfg = host.config(uid_min=ME, uid_max=ME, hub_uid=FAKE_HUB_UID, hub_gid=MY_GID)

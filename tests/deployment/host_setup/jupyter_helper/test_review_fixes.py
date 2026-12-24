@@ -104,7 +104,7 @@ def test_relabel_is_bounded_by_the_configured_entry_cap(host):
 
 def _spec(**kw) -> JobSpec:
     values = dict(
-        uid=20001, gid=1_000_007, project_dir=Path("/p"), dataset_root=Path("/d"),
+        uid=20001, gid=1_000_007, project_dir=Path("/p"), project_folder="64512:77", dataset_root=Path("/d"),
         session_dir=Path("/s"), sif_path=Path("/i.sif"), apptainer=Path("/usr/bin/apptainer"),
         token="B" * 43, max_pids=256, mode="rw", max_log_mb=1, max_file_mb=2,
     )  # fmt: skip
@@ -159,7 +159,7 @@ def ready(host, uid_is_a_group):
     host.make_project("alice", "eeg")
     host.seed_state("identities", {str(ME): "alice"})
     host.seed_state(
-        "projects", {"7": {"gid": 1_000_007, "path": str(host.data / "alice/proj/eeg")}}
+        "projects", {"7": host.project_record("alice", "eeg", 1_000_007)}
     )
     host.cfg = host.config(uid_min=ME, uid_max=ME, hub_uid=FAKE_HUB_UID, hub_gid=MY_GID)
     return host

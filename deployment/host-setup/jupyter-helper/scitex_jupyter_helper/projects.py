@@ -17,6 +17,7 @@ import os
 import stat
 
 from . import acl, etc
+from .bound_folder import identity, open_below
 from .config import Config
 from .errors import HelperError
 from .state import State
@@ -51,6 +52,23 @@ def open_project_dir(cfg: Config, owner: str, slug: str) -> tuple[int, str]:
         os.close(fd)
         raise
     return fd, str(cfg.data_root / owner / "proj" / slug)
+
+
+def checked_identity(cfg: Config, project: dict) -> str:
+    """The identity of a recorded project's folder, opened now without following
+    a link. It must still be the very folder :func:`ensure_project` checked."""
+    known = project.get("folder")
+    if not known:  # recorded by an older helper; the next ensure_project adds it
+        raise HelperError("project_not_checked")
+    root = str(cfg.data_root).rstrip("/") + "/"
+    parts = project["path"].removeprefix(root).split("/")
+    fd = open_below(cfg.data_root, parts, "project_folder_changed")
+    try:
+        if identity(fd) != known:
+            raise HelperError("project_folder_changed", "another folder")
+    finally:
+        os.close(fd)
+    return known
 
 
 def _check_gid(cfg: Config, gid: int) -> None:
@@ -173,7 +191,9 @@ def ensure_project(
             _ensure_group(cfg, project_id, gid)
             _label_dir(cfg, fd, gid)
             done = bool(record and record.get("relabelled"))
-            data["projects"][str(project_id)] = {"gid": gid, "path": path, "relabelled": done}
+            data["projects"][str(project_id)] = {
+                "gid": gid, "path": path, "relabelled": done, "folder": identity(fd),
+            }  # fmt: skip
         except BaseException:
             os.close(fd)
             raise

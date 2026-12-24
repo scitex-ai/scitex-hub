@@ -21,7 +21,7 @@ SUBMIT = {"verb": "submit", "service_id": SID, "project_id": 7, "uid": 20001, "t
 
 
 def _spec(workload: str) -> JobSpec:
-    return JobSpec(uid=20001, gid=1_000_007, project_dir=Path("/data/u/alice/proj/p"),
+    return JobSpec(uid=20001, gid=1_000_007, project_dir=Path("/data/u/alice/proj/p"), project_folder="64512:77",
                    dataset_root=Path("/datasets"), session_dir=Path("/var/lib/s/x"),
                    sif_path=Path("/var/lib/sif/j.sif"), apptainer=Path("/usr/bin/apptainer"),
                    token="T" * 43, max_pids=256, mode="rw", workload=workload)  # fmt: skip

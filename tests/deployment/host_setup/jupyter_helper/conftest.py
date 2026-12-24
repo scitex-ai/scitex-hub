@@ -151,6 +151,12 @@ class Host:
         path.mkdir(parents=True)
         return path
 
+    def project_record(self, owner: str, slug: str, gid: int) -> dict:
+        """What ``ensure_project`` records for a checked folder."""
+        path = self.data / owner / "proj" / slug
+        st = path.stat()
+        return {"gid": gid, "path": str(path), "folder": f"{st.st_dev}:{st.st_ino}"}
+
     def config_dict(self, **overrides) -> dict:
         data = {
             "hub_uid": ME,
