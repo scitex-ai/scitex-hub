@@ -10078,7 +10078,7 @@ msgstr "scitex-clewは、AI for Scienceにおける来歴に基づく検証の�
 
 #: apps/infra/public_app/templates/public_app/landing_partials
 msgid "SciTeX packages provide deterministic research tools with native scitex-clew support."
-msgstr "SciTeXパッケージは、scitex-clewを標準でサポートする決定論的な研究ツールを提供します。"
+msgstr "SciTeXパッケージは、scitex-clewを標準でサポートし、毎回同じように機械的に動く研究ツールを提供します。"
 
 #: apps/infra/public_app/templates/public_app/landing_partials
 msgid "scitex-hub provides a graphical workspace and API endpoints for users and external agents."
@@ -10195,7 +10195,7 @@ msgstr "追跡し、検証できる研究"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_hero.html
 msgid "Deterministic tools for scientific workflows"
-msgstr "科学的なワークフローのための決定論的ツール"
+msgstr "研究の手順を、毎回同じように機械的に行う道具"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_hero.html
 msgid "A graphical workspace for researchers"
