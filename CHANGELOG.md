@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Somebody invited to a project with reading rights can open the pages of an app there, not only its
+  files: looking only, in that project, for as long as the invitation lasts. An app has to declare it
+  (`"look_only": true` in its manifest) and the deployment to name it (`SCITEX_HUB_LOOK_ONLY_APPS`,
+  empty by default).
+- The AI works in a project from the right to edit on. For somebody who may only view it, the chat
+  says so and offers no steps there; until now it could read the project's files for them.
 - Signed-out visitors can ask the AI on `/demo/`: 3 questions a day for one address and 200 for
   all of them, out of the money and caps of the free messages. The address itself is not stored.
   Off by default (`SCITEX_VISITOR_QUESTIONS_ENABLED`).

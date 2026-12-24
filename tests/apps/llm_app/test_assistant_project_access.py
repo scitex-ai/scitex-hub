@@ -222,7 +222,7 @@ def test_a_project_the_user_cannot_reach_is_reported_not_silently_dropped(
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_view_only_collaborator_reads_but_is_not_offered_changes(
+def test_the_ai_does_not_work_in_a_project_for_somebody_who_may_only_view_it(
     demo_app, default_destination
 ):
     # Arrange
@@ -250,7 +250,7 @@ def test_a_view_only_collaborator_reads_but_is_not_offered_changes(
         FILES_CREATE in tools,
         [i["reason"] for i in notice["items"]],
         notice["text"].startswith("You can only view this project"),
-    ) == (True, False, False, [av.READ_ONLY], True)
+    ) == (False, False, False, [av.READ_ONLY], True)
 
 
 @pytest.mark.django_db(transaction=True)
