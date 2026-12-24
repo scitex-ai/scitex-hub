@@ -31,3 +31,13 @@
   background: var(--color-neutral-muted);
   color: var(--color-fg-default);
 }
+
+.repo-dropdown-item[hidden] {
+  display: none;
+}
+
+/* Files held over the list: dropping adds them to the open folder. */
+.browse-container--dropping {
+  outline: 2px dashed var(--stx-accent, #b8956a);
+  outline-offset: -4px;
+}

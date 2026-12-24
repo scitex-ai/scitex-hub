@@ -26,6 +26,7 @@ from apps.infra.project_app.views import (
     guest_views,
     project_create,
 )
+from apps.infra.project_app.views.projects.bring_paper import bring_paper
 from apps.infra.public_app.views import healthz
 from apps.workspace.apps_app.views import app_create as app_create_views
 from apps.workspace.apps_app.views import first_run as first_run_views
@@ -374,6 +375,7 @@ urlpatterns = [
     ),
     # --- GitHub-like operations ---
     path("new/", project_create, name="project_create"),
+    path("new/bring/", bring_paper, name="bring_paper"),
     # --- Guest access (one project, expiring; see project_app guest_access) ---
     path("invitations/guest/", guest_views.guest_home, name="guest_home"),
     path("invitations/guest/upgrade/", guest_views.guest_upgrade, name="guest_upgrade"),

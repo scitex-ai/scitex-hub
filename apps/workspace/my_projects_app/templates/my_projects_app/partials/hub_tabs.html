@@ -132,7 +132,7 @@ All tabs use data-hub-tab attributes for inline navigation (no full-page links).
         {% if repo.zip %}
             <a class="repo-action-btn" href="{{ repo.zip }}" data-download-zip>
                 <i class="fas fa-download action-btn-icon-left" style="font-size:12px;" aria-hidden="true"></i>
-                {% if user.is_authenticated %}{% trans "Download ZIP" %}{% else %}{% trans "Sign in to download a ZIP" %}{% endif %}
+                {% trans "Download ZIP" %}
             </a>
         {% endif %}
         {# Copy Concatenated Text Button #}

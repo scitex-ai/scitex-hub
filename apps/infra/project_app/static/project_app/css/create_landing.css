@@ -523,3 +523,18 @@ form.create-form-card textarea.form-control {
   color: var(--color-fg-default, #c9d1d9);
   margin-top: 1rem;
 }
+
+/* ============================================
+   A paper that exists already
+   ============================================ */
+
+.create-bring {
+  margin: -1rem 0 2rem;
+  color: var(--color-fg-default);
+  text-align: center;
+  line-height: 1.7;
+}
+
+.create-bring a {
+  text-decoration: underline;
+}

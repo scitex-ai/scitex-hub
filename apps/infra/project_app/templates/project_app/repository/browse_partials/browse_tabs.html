@@ -85,8 +85,12 @@
             </div>
             {% repository_of project as repo %}
             {% if repo.can_edit %}
-            {# Add File Dropdown #}
-            <div class="btn-group">
+            {# Add File Dropdown; ts/repository/add_files.ts adds in place, and by dropping on the list #}
+            <div class="btn-group"
+                 data-add-files
+                 data-owner="{{ project.owner.username }}"
+                 data-slug="{{ project.slug }}"
+                 data-folder="{{ breadcrumb_path|default:'' }}">
                 <button class="repo-action-btn"
                         id="add-file-btn"
                         type="button"
@@ -119,7 +123,8 @@
                         </svg>
                         {% trans "Create new file" %}
                     </a>
-                    <a href="/{{ project.owner.username }}/{{ project.slug }}/upload/"
+                    <a href="/{{ project.owner.username }}/{{ project.slug }}/upload/{% if breadcrumb_path %}?path={{ breadcrumb_path|urlencode }}{% endif %}"
+                       data-add="files"
                        class="repo-dropdown-item">
                         <svg width="16"
                              height="16"
@@ -131,6 +136,10 @@
                         </svg>
                         {% trans "Upload files" %}
                     </a>
+                    <a href="#" data-add="folder" hidden class="repo-dropdown-item">
+                        <i class="fas fa-folder-open action-btn-icon-left" aria-hidden="true"></i>
+                        {% trans "Add a folder" %}
+                    </a>
                 </div>
             </div>
             {% endif %}
@@ -138,7 +147,7 @@
             {% if repo.zip %}
                 <a class="repo-action-btn" href="{{ repo.zip }}" data-download-zip>
                     <i class="fas fa-download action-btn-icon-left" style="font-size:12px;" aria-hidden="true"></i>
-                    {% if user.is_authenticated %}{% trans "Download ZIP" %}{% else %}{% trans "Sign in to download a ZIP" %}{% endif %}
+                    {% trans "Download ZIP" %}
                 </a>
             {% endif %}
             {# Copy Concatenated Text Button #}

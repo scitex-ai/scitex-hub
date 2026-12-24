@@ -19192,5 +19192,125 @@ msgstr "このプロジェクトには Git の履歴がありません。"
 msgid "This project has no Git repository to clone."
 msgstr "このプロジェクトには、クローンできる Git リポジトリがありません。"
 
-msgid "Sign in to download a ZIP"
-msgstr "サインインして ZIP をダウンロード"
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Add files"
+msgstr "ファイルを追加"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Add a folder"
+msgstr "フォルダを追加"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Switch to Viewer"
+msgstr "表示に切り替える"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Show rendered markdown"
+msgstr "整形した表示にする"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Show raw markdown"
+msgstr "元のテキストを表示する"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Edit this file"
+msgstr "このファイルを編集する"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Rendered"
+msgstr "整形表示"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Replaced"
+msgstr "置き換えました"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "No preview:"
+msgstr "表示できません:"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Choose a file of the same kind:"
+msgstr "同じ種類のファイルを選んでください:"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "The file could not be saved. Please try again."
+msgstr "ファイルを保存できませんでした。もう一度お試しください。"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "The file could not be replaced. Please try again."
+msgstr "ファイルを置き換えられませんでした。もう一度お試しください。"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "Your changes to this file are not saved. Leave it without saving?"
+msgstr "このファイルの変更は保存されていません。保存せずに離れますか？"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "You can read this project, but not change it."
+msgstr "このプロジェクトは閲覧のみで、変更できません。"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "This file is not UTF-8 text. Editing it here would damage it: download it, or replace it."
+msgstr "このファイルの文字コードは UTF-8 ではありません。ここで編集すると内容が壊れるため、ダウンロードするか、置き換えてください。"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "This kind of file cannot be edited here. Download it, or replace it."
+msgstr "この種類のファイルはここでは編集できません。ダウンロードするか、置き換えてください。"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgid "This kind of file cannot be edited here. You can download it."
+msgstr "この種類のファイルはここでは編集できません。ダウンロードはできます。"
+
+#: apps/infra/project_app/templatetags/page_words.py
+msgctxt "pane"
+msgid "Editor"
+msgstr "エディタ"
+
+#: templates/global_base_partials/workspace_worktree_tree.html
+msgid "or drop them here"
+msgstr "ここにドロップもできます"
+
+#: apps/infra/project_app/templates/project_app/repository/upload_files.html
+msgid "or drop files and folders anywhere on this page"
+msgstr "このページにファイルやフォルダをドロップしても追加できます"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Create a project for your paper. You add its files on the next page."
+msgstr "論文のプロジェクトを作ります。ファイルは次の画面で追加できます。"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "You have a paper already?"
+msgstr "すでに論文がありますか？"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Bring its files and folders with you"
+msgstr "ファイルやフォルダをそのまま持ち込めます"
+
+#: apps/infra/project_app/services/next_steps.py
+msgid "Add my own files"
+msgstr "手元のファイルを追加"
+
+#: apps/infra/project_app/views/projects/archive.py
+msgid "This project has no files on the Hub to download."
+msgstr "このプロジェクトには、ダウンロードできるファイルがありません。"
+
+#: apps/infra/project_app/views/projects/archive.py
+#, python-format
+msgid "This project holds %(count)s files, %(size)s in all. One download may hold at most %(limit)s, so please download the files you need one by one."
+msgstr "このプロジェクトは %(count)s 件、合計 %(size)s です。一度にダウンロードできるのは %(limit)s までのため、必要なファイルを一つずつダウンロードしてください。"
+
+#: apps/infra/project_app/views/projects/archive.py
+#, python-format
+msgid "This project holds %(count)s files, %(size)s in all."
+msgstr "このプロジェクトは %(count)s 件、合計 %(size)s です。"
+
+#: apps/infra/project_app/templates/project_app/projects/archive.html
+msgid "Start the download"
+msgstr "ダウンロードを始める"
+
+#: apps/infra/project_app/templates/project_app/projects/archive.html
+msgid "Back to the project"
+msgstr "プロジェクトに戻る"
+
+#: apps/infra/workspace_api/views/file_save.py
+msgid "This file was changed after you opened it, so it was not saved. Copy your text, open the file again and put your changes in."
+msgstr "このファイルは、開いたあとに変更されたため保存しませんでした。入力した文章をコピーし、ファイルを開き直してから反映してください。"

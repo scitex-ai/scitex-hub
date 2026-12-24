@@ -108,6 +108,8 @@ STORAGE_QUOTAS = {
     "project_max_gb": get_int("SCITEX_HUB_QUOTA_STORAGE_PROJECT_MAX_GB", 10),
     "file_upload_mb": get_int("SCITEX_HUB_QUOTA_STORAGE_FILE_UPLOAD_MB", 100),
     "temp_gb": get_int("SCITEX_HUB_QUOTA_STORAGE_TEMP_GB", 5),
+    # One ZIP of a public project for somebody without an account.
+    "public_archive_gb": get_int("SCITEX_HUB_QUOTA_PUBLIC_ARCHIVE_GB", 1),
 }
 
 # Directories under a user's workspace root (data/users/<username>/) that the
@@ -185,6 +187,9 @@ ABUSE_LIMITS = {
         # ten requests, and a class or an institute shares one address.
         "public_live_paper": _limit("PUBLIC_LIVE_PAPER", 300),
         "public_guided_demo": _limit("PUBLIC_GUIDED_DEMO", 60),
+        # apps/infra/project_app/views/projects/archive.py: a whole project
+        # as one ZIP, for everybody who may see the project.
+        "project_archive": _limit("PROJECT_ARCHIVE", 10),
     },
     # apps/infra/auth_app/pending_signup.py: verification-mail resends per
     # address per pending-signup window.

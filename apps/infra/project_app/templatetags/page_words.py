@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from django import template
 from django.utils.html import json_script
-from django.utils.translation import gettext, gettext_noop
+from django.utils.translation import gettext, gettext_noop, pgettext
 
 register = template.Library()
 
@@ -46,6 +46,34 @@ FILE_MENU = (
     gettext_noop("Push"),
     gettext_noop("Pull"),
 )
+#: workspace-viewer/: _ModeLabel.ts, _Draft.ts, _BinaryBar.ts, index.ts
+FILE_VIEWER = (
+    gettext_noop("Switch to Viewer"),
+    gettext_noop("Switch to Editor"),
+    gettext_noop("Show rendered markdown"),
+    gettext_noop("Show raw markdown"),
+    gettext_noop("Edit this file"),
+    gettext_noop("Edit"),
+    gettext_noop("Raw"),
+    gettext_noop("Rendered"),
+    gettext_noop("Saved"),
+    gettext_noop("Replaced"),
+    gettext_noop("Replace"),
+    gettext_noop("No preview:"),
+    gettext_noop("Choose a file of the same kind:"),
+    gettext_noop("The file could not be saved. Please try again."),
+    gettext_noop("The file could not be replaced. Please try again."),
+    gettext_noop("Your changes to this file are not saved. Leave it without saving?"),
+    gettext_noop("You can read this project, but not change it."),
+    gettext_noop(
+        "This file is not UTF-8 text. Editing it here would damage it: download it, or replace it."
+    ),
+    gettext_noop(
+        "This kind of file cannot be edited here. Download it, or replace it."
+    ),
+    gettext_noop("This kind of file cannot be edited here. You can download it."),
+)
+
 #: _global-ai-chat/tool-tags.ts. ``assistant.reply_check`` knows a step line by
 #: these words, in every language of the Hub.
 STEP_ENDS = (
@@ -65,14 +93,18 @@ STEP_QUESTION = (
     gettext_noop("The AI wants to press this on the page:"),
     gettext_noop("The AI wants to fill in this field on the page:"),
     gettext_noop("A program in your workspace wants to press this on the page:"),
-    gettext_noop("A program in your workspace wants to fill in this field on the page:"),
+    gettext_noop(
+        "A program in your workspace wants to fill in this field on the page:"
+    ),
     gettext_noop("Button or link"),
     gettext_noop("Field"),
     gettext_noop("Text to fill in"),
     gettext_noop("(empty)"),
     gettext_noop("Leads to"),
     gettext_noop("Under the heading"),
-    gettext_noop("Agree only if this is what you want. Without an answer within a minute, nothing is done."),
+    gettext_noop(
+        "Agree only if this is what you want. Without an answer within a minute, nothing is done."
+    ),
     gettext_noop("Yes, this once"),
     gettext_noop("No, do not do it"),
 )
@@ -80,7 +112,11 @@ STEP_QUESTION = (
 
 def page_words() -> dict[str, str]:
     """English word -> the word in the page's language, where it is another one."""
-    shown = {word: gettext(word) for word in (*FILE_MENU, *STEP_ENDS, *STEP_QUESTION)}
+    listed = (*FILE_MENU, *FILE_VIEWER, *STEP_ENDS, *STEP_QUESTION)
+    shown = {word: gettext(word) for word in listed}
+    # The names of the pane, not the roles a person can have.
+    shown["Viewer"] = pgettext("pane", "Viewer")
+    shown["Editor"] = pgettext("pane", "Editor")
     return {word: text for word, text in shown.items() if text != word}
 
 

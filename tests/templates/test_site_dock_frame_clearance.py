@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Reading surfaces keep their last lines clear of the phone dock.
+"""Nothing at the end of a page stays under the dock.
 
-Live Paper on an iPhone, 2026-12-07: the minimized dock pill sat over the last
-lines of the PDF and over the claim-evidence sheet, and the agent launcher sat
-on the page's right edge. The viewer's scrollers are fixed-height frames that
-end at the viewport bottom, so scrolling could never bring that text clear.
+The dock floats over the page. On an iPhone it sat on the last lines of a paper
+(2026-12-07), and on a wide screen on the last rows of a file list and on the
+buttons along FigRecipe's bottom edge (2026-12-24).
 
-The fix is opt-in: an app manifest adds ``stx-dock-clear-frame`` to its
-body_class; at phone width that page's workspace frame stops above the pill's
-band (pill + gap + iOS home-bar inset).
-Every other page keeps the true-overlay contract
+A page that scrolls has room after its last line. A full-height app has no end to
+scroll to: it opts in with ``stx-dock-clear-frame`` in its manifest's body_class,
+and its frame stops above the dock. The dock itself takes no place in the page
 (test_site_dock_overlay_contract.py), and nothing uses an ancestor ``:has()``
 (test_no_ancestor_has_selectors.py).
 """
@@ -20,6 +18,7 @@ import json
 import re
 from pathlib import Path
 
+import pytest
 from django.conf import settings
 
 ROOT = Path(settings.BASE_DIR)
@@ -35,15 +34,10 @@ def _css() -> str:
     return re.sub(r"/\*.*?\*/", "", source, flags=re.DOTALL)
 
 
-def _phone_block() -> str:
-    match = re.search(r"@media\s*\(max-width:\s*768px\)\s*\{(.*)\}\s*$", _css(), re.S)
-    return match.group(1) if match else ""
-
-
-def _phone_rules() -> list[tuple[str, str]]:
+def _rules() -> list[tuple[str, str]]:
     return [
         (" ".join(sel.split()), body)
-        for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", _phone_block())
+        for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", _css())
     ]
 
 
@@ -63,7 +57,7 @@ def _selector_parts(selector: str) -> list[str]:
 
 def _frame_rule() -> tuple[str, str]:
     return next(
-        ((s, b) for s, b in _phone_rules() if FRAME_SELECTOR in _selector_parts(s)),
+        ((s, b) for s, b in _rules() if FRAME_SELECTOR in _selector_parts(s)),
         ("", ""),
     )
 
@@ -109,9 +103,9 @@ def test_band_height_covers_pill_gap_and_home_bar_inset():
     assert all(part in token for part in parts), token
 
 
-def test_marked_page_frame_stops_above_the_pill_on_phones():
+def test_marked_page_frame_stops_above_the_dock():
     # Arrange
-    pattern = r"margin-bottom:\s*var\(--site-dock-pill-clearance\)"
+    pattern = r"margin-bottom:\s*var\(--site-dock-room\)"
     # Act
     body = _frame_body()
     # Assert
@@ -140,19 +134,13 @@ def test_frame_rule_outranks_the_workspace_pane_margin_reset():
     assert pane_form in parts, parts
 
 
-def test_every_phone_rule_is_scoped_to_the_marker():
-    """Unmarked pages keep the overlay contract: no rule here reaches them."""
+def test_only_a_marked_page_has_a_shorter_frame():
     # Arrange
-    rules = _phone_rules()
+    frames = [part for sel, _b in _rules() for part in _selector_parts(sel)]
     # Act
-    unscoped = [
-        part
-        for sel, _b in rules
-        for part in sel.split(",")
-        if f"body.{MARKER}" not in part
-    ]
+    unmarked = [p for p in frames if "#main-content" in p and f".{MARKER}" not in p]
     # Assert
-    assert rules and not unscoped, unscoped
+    assert unmarked == []
 
 
 def test_no_has_selector():
@@ -162,3 +150,33 @@ def test_no_has_selector():
     css = _css()
     # Assert
     assert needle not in css
+
+
+@pytest.mark.parametrize(
+    "end", [".site-footer", ".browse-container", ".settings-container", ".create-page"]
+)
+def test_a_page_that_scrolls_has_room_after_its_last_line(end):
+    # Arrange
+    selector = f"html.stx-site-dock {end}"
+    # Act
+    bodies = [b for s, b in _rules() if selector in _selector_parts(s)]
+    # Assert
+    assert any("padding-bottom: calc(var(--site-dock-room)" in b for b in bodies)
+
+
+def test_the_room_holds_on_every_width():
+    # Arrange
+    css = _css()
+    # Act
+    narrowed = "@media" in css
+    # Assert
+    assert narrowed is False
+
+
+def test_figrecipe_with_its_bottom_buttons_is_marked():
+    # Arrange
+    manifest = ROOT / "apps/workspace/figrecipe_app/manifest.json"
+    # Act
+    classes = json.loads(manifest.read_text(encoding="utf-8"))["body_class"].split()
+    # Assert
+    assert MARKER in classes

@@ -21,7 +21,11 @@ missing and why.
 
 Size: :func:`limit_bytes` is the smaller of :data:`MAX_EXPORT_BYTES` and the
 caller's storage quota (``spend_app.services.gate.effective_quotas``), checked
-on the uncompressed total before any byte is sent.
+on the uncompressed total before any byte is sent. Somebody without an account
+has no quota: ``STORAGE_QUOTAS["public_archive_gb"]`` is the limit.
+
+A file that goes away or cannot be read while the zip is on its way does not
+break the zip; the list in it names that file, too.
 """
 
 from __future__ import annotations
@@ -95,14 +99,24 @@ def for_user(project, files: list[tuple[Path, str]], user):
 
 def total_bytes(files: list[tuple[Path, str]]) -> int:
     """The uncompressed size of ``files``."""
-    return sum(path.stat().st_size for path, _arcname in files)
+    total = 0
+    for path, _arcname in files:
+        try:
+            total += path.stat().st_size
+        except OSError:
+            continue  # gone meanwhile; stream() names it
+    return total
 
 
 def limit_bytes(user) -> int:
     """The largest export ``user`` may take: the cap, or their storage quota."""
     from apps.infra.spend_app.services import gate
+    from config.settings.quotas import STORAGE_QUOTAS
 
-    quota_gb = int(gate.effective_quotas(user)["storage"]["total_gb"])
+    if gate.has_account(user):
+        quota_gb = int(gate.effective_quotas(user)["storage"]["total_gb"])
+    else:
+        quota_gb = int(STORAGE_QUOTAS["public_archive_gb"])
     return min(MAX_EXPORT_BYTES, quota_gb * 1024**3)
 
 
@@ -125,33 +139,41 @@ class _Sink:
         return data
 
 
-def stream(
-    files: list[tuple[Path, str]], left_out: list[str] = ()
-) -> Iterator[bytes]:
+def stream(files: list[tuple[Path, str]], left_out: list[str] = ()) -> Iterator[bytes]:
     """The zip of ``files``, chunk by chunk; ``left_out`` names what is missing."""
     sink = _Sink()
+    unread = []
     with zipfile.ZipFile(sink, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for path, arcname in files:
-            info = zipfile.ZipInfo.from_file(path, arcname)
+            try:
+                info = zipfile.ZipInfo.from_file(path, arcname)
+                src = open(path, "rb")
+            except OSError:
+                unread.append(arcname)
+                continue
             info.compress_type = zipfile.ZIP_DEFLATED
             large = info.file_size >= zipfile.ZIP64_LIMIT
-            with (
-                open(path, "rb") as src,
-                archive.open(info, "w", force_zip64=large) as dest,
-            ):
+            with src, archive.open(info, "w", force_zip64=large) as dest:
                 while chunk := src.read(_CHUNK):
                     dest.write(chunk)
                     if data := sink.drain():
                         yield data
             if data := sink.drain():
                 yield data
-        if left_out:
-            archive.writestr(
-                LEFT_OUT,
-                "A virus scan found something in these files, so only the "
-                "members of the project get them:\n\n"
-                + "".join(f"{name}\n" for name in left_out),
+        notes = [
+            f"{why}\n\n" + "".join(f"{name}\n" for name in names)
+            for why, names in (
+                (
+                    "A virus scan found something in these files, so only the "
+                    "members of the project get them:",
+                    left_out,
+                ),
+                ("These files could not be read:", unread),
             )
+            if names
+        ]
+        if notes:
+            archive.writestr(LEFT_OUT, "\n".join(notes))
     yield sink.drain()
 
 
@@ -159,7 +181,9 @@ def response(
     project, files: list[tuple[Path, str]], left_out: list[str] = ()
 ) -> StreamingHttpResponse:
     """A download of ``files`` named ``<slug>.zip``."""
-    reply = StreamingHttpResponse(stream(files, left_out), content_type="application/zip")
+    reply = StreamingHttpResponse(
+        stream(files, left_out), content_type="application/zip"
+    )
     reply.headers["Content-Disposition"] = content_disposition_header(
         True, f"{project.slug}.zip"
     )

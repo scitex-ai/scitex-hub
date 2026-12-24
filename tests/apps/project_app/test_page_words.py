@@ -13,6 +13,7 @@ SHARED = Path(__file__).resolve().parents[3] / "static/shared/ts/components"
 MENU = SHARED / "workspace-files-tree/_handlers/ContextMenuItems.ts"
 STEPS = SHARED / "_global-ai-chat/tool-tags.ts"
 QUESTION = SHARED / "ui-action/question.ts"
+VIEWER = SHARED / "workspace-viewer"
 
 
 def test_every_word_of_the_file_menu_is_listed():
@@ -22,6 +23,16 @@ def test_every_word_of_the_file_menu_is_listed():
     used = set(re.findall(r'word\("([^"]+)"\)', source))
     # Assert
     assert used == set(pw.FILE_MENU)
+
+
+def test_every_word_of_the_file_viewer_is_listed():
+    # Arrange
+    source = "".join(file.read_text(encoding="utf-8") for file in VIEWER.glob("*.ts"))
+    calls = re.findall(r"\bword\(((?:[^()]|\([^()]*\))*)\)", source)
+    # Act
+    used = {text for call in calls for text in re.findall(r'"([^"]+)"', call)}
+    # Assert
+    assert used == {*pw.FILE_VIEWER, "Viewer", "Editor", "Download"}
 
 
 def test_every_end_of_a_step_is_listed():
@@ -43,7 +54,17 @@ def test_every_text_of_the_question_before_a_step_is_listed():
     assert shown == set(pw.STEP_QUESTION)
 
 
-@pytest.mark.parametrize("word", [*pw.FILE_MENU, *pw.STEP_ENDS, *pw.STEP_QUESTION])
+@pytest.mark.parametrize(
+    "word",
+    [
+        *pw.FILE_MENU,
+        *pw.FILE_VIEWER,
+        "Viewer",
+        "Editor",
+        *pw.STEP_ENDS,
+        *pw.STEP_QUESTION,
+    ],
+)
 def test_the_word_reads_in_japanese(word):
     # Arrange
     with translation.override("ja"):
