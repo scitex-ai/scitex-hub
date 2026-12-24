@@ -794,6 +794,8 @@ dev = [
     # to be self-sufficient (no `pytest.importorskip` dance).
     "channels>=4.3",
     "websockets>=15.0",
+    # tests/apps/llm_app/test_small_tools_source_links.py reads the made PDF.
+    "pypdf>=5.0",
     # Public Suffix List: the notebook site must be another registrable domain
     # than the hub (services/jupyter_lab/_isolated.py, review H2). Bundles the
     # list; no network at runtime.
