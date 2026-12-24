@@ -20,6 +20,7 @@ from scitex_writer.workspace_layout import workspace_dir
 
 from apps.infra.project_app.models import Project, ProjectMembership
 from apps.workspace.console_app.services.user_workspace import WorkspaceUnavailable
+from apps.workspace.writer_app.services.compiler import compile_port
 from apps.workspace.writer_app.services.writer import slot_compile
 from apps.workspace.writer_app.views.editor.api.compilation_full_job import (
     COMPILATION_JOBS,
@@ -188,6 +189,30 @@ def test_a_collaborator_can(project, slots):
     )
     # Assert
     assert result["success"]
+
+
+def test_only_a_writer_that_knows_containers_is_used():
+    # Arrange
+    from scitex_writer import compile as port
+
+    knows = hasattr(port, "compiling_for")
+    # Act
+    try:
+        used = compile_port() is port
+    except RuntimeError:
+        used = False
+    # Assert
+    assert used == knows
+
+
+@pytest.mark.parametrize("value, named", [("", False), (" : ", False), ("/a:/b", True)])
+def test_an_empty_setting_names_no_container(slots, value, named):
+    # Arrange
+    os.environ[slot_compile.SLOTS] = value
+    # Act
+    answer = slot_compile.slots_are_named()
+    # Assert
+    assert answer is named
 
 
 # EOF

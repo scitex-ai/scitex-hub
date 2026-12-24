@@ -25,6 +25,8 @@ import os
 from contextlib import nullcontext
 from pathlib import Path
 
+from ..compiler import compile_port
+
 SLOTS = "SCITEX_WRITER_COMPILE_SLOTS"
 RAN_ON = "compiled in a separate container of this server"
 #: The endpoint's options scitex-writer's functions take, by document.
@@ -37,7 +39,7 @@ _OPTIONS = {
 
 def slots_are_named() -> bool:
     """Whether this server compiles papers in separate containers."""
-    return bool(os.environ.get(SLOTS, "").strip())
+    return any(folder.strip() for folder in os.environ.get(SLOTS, "").split(":"))
 
 
 def for_person(user, compile_api=None):
@@ -48,7 +50,7 @@ def for_person(user, compile_api=None):
     """
     if not slots_are_named():
         return nullcontext()
-    return (compile_api or _leaf()).compiling_for(user)
+    return (compile_api or compile_port()).compiling_for(user)
 
 
 def _claims_store(user, project, compile_api):
@@ -65,20 +67,6 @@ def _claims_store(user, project, compile_api):
     return compile_api.ClaimsStore(dsn=access.dsn, project_scope=access.project_scope)
 
 
-def _leaf():
-    """scitex-writer's compile functions; an error when it knows no slots.
-
-    An older scitex-writer would not know the setting and start the engine in
-    this process.
-    """
-    from scitex_writer import compile as compile_api
-    from scitex_writer._compile._turned_off import compile_places
-
-    if not compile_places():
-        raise RuntimeError(f"{SLOTS} names no folder")
-    return compile_api
-
-
 def compile_in_slot(
     user, project, project_dir, doc_type: str, options: dict, *, timeout, leaf=None
 ) -> dict:
@@ -91,7 +79,7 @@ def compile_in_slot(
     from apps.workspace.console_app.services.workspace_owner import require_access
 
     require_access(user, project)
-    compile_api = leaf or _leaf()
+    compile_api = leaf or compile_port()
     chosen = {name: bool(options.get(name)) for name in _OPTIONS[doc_type]}
     with for_person(user, compile_api):
         answer = getattr(compile_api, doc_type)(
