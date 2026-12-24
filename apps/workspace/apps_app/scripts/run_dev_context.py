@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Run a dev app context builder inside an Apptainer container.
+Run a dev app context builder in its author's Workspace.
 
 Called by DevAppRunner. Reads JSON from stdin, calls the context builder
-from /workspace/views.py, writes JSON result to stdout.
+from the views.py beside it, writes JSON result to stdout.
 
 Input JSON (stdin):
     {
@@ -100,7 +100,7 @@ def main() -> int:
         print(json.dumps({"success": False, "error": "Invalid runtime input"}))
         return 1
 
-    app_dir = Path("/workspace")
+    app_dir = Path(__file__).resolve().parent
     views_path = app_dir / "views.py"
 
     if not views_path.is_file():

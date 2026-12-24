@@ -8,11 +8,6 @@ A project's SciTeX tools and Writer's compile run in exactly one place
 owner, by ``srun --overlap`` into its allocation's running instance
 (:func:`run_in_user_allocation`, which requires the job). Operator
 2026-12-22 (uid 3403): no fallbacks; there is no Hub-server run for them.
-
-:func:`build_apptainer_exec_cmd` (a local ``apptainer exec``) stays only
-where the local sandbox IS the product: the dev-app runner
-(``apps_app.services.dev_app_runner``), which sandboxes a developer app's
-context builder while a page renders, and :func:`run_in_apptainer`.
 """
 
 from __future__ import annotations
@@ -30,13 +25,6 @@ from apps.workspace.console_app.services.job_temp import pycache_exec_flags
 from apps.workspace.console_app.services.user_process_env import user_process_env
 
 logger = logging.getLogger(__name__)
-
-#: Where :func:`build_apptainer_exec_cmd` binds the project.
-LOCAL_PROJECT_ROOT = "/workspace"
-
-#: HOME in :func:`build_apptainer_exec_cmd`'s container: its private,
-#: writable ``/tmp`` (``--contain``), which exists without a ``mkdir``.
-LOCAL_HOME = "/tmp"
 
 #: A command, or a function of the project's root inside the container that
 #: returns one (for a command that names a path in the project).
@@ -63,12 +51,6 @@ def resolve_inner_cmd(username: str, inner_cmd: InnerCmd, project_dir: Path) -> 
     return inner_cmd
 
 
-def _get_container_path() -> str:
-    from apps.workspace.console_app.views.terminal.config import BASE_CONTAINER_PATH
-
-    return BASE_CONTAINER_PATH
-
-
 def user_container_override(username: str) -> str:
     """The user's own ``UserProfile.apptainer_container_path``, or ``""``."""
     try:
@@ -79,18 +61,6 @@ def user_container_override(username: str) -> str:
         return str(getattr(user.profile, "apptainer_container_path", "") or "")
     except Exception:
         return ""
-
-
-def get_container_for_user(username: str) -> str:
-    """Return the Apptainer container path for a user.
-
-    Resolution order (first non-empty wins):
-    1. User's ``UserProfile.apptainer_container_path``
-    2. Shared default from ``BASE_CONTAINER_PATH``
-
-    A project's own image is ``agent_environment.project_image``.
-    """
-    return user_container_override(username) or _get_container_path()
 
 
 #: The ``WorkloadSession.tags`` key holding the image an allocation started on.
@@ -333,77 +303,6 @@ def as_job_owner(
     return as_compute_user(
         cmd, identity.uid, identity.gid, compute_home(identity.uid)
     )
-
-
-def build_apptainer_exec_cmd(
-    inner_cmd: List[str],
-    project_dir: Path,
-    extra_binds: Optional[List[str]] = None,
-    env_vars: Optional[Dict[str, str]] = None,
-    container_path: Optional[str] = None,
-) -> List[str]:
-    """Build a local ``apptainer exec`` command on the Hub server.
-
-    Only the dev-app runner's own sandbox (``dev_app_runner``), where the
-    local sandbox is the product; never a run path for a project's SciTeX
-    tools or compile (:func:`run_in_user_allocation`).
-
-    The host home is never bound (``--no-home``): the user's personal
-    config is deliberately not visible to these runs. HOME is :data:`LOCAL_HOME`
-    instead, so tools that write under ``~`` (scitex, matplotlib,
-    fontconfig, TeX caches) work; with ``--no-home``, ``--home`` only sets
-    it and binds nothing. Apptainer refuses ``--env HOME=...``, so a
-    caller's ``env_vars["HOME"]`` becomes ``--home`` and wins. The working
-    directory is the project (:data:`LOCAL_PROJECT_ROOT`).
-
-    Args:
-        container_path: Override the container to use. Defaults to shared container.
-    """
-    container = container_path or _get_container_path()
-    # Existing callers select configured SIF files or sandbox directories on
-    # the execution host. This validates native argument syntax, not image
-    # provenance or site admission; remote image URIs are outside that contract.
-    if (
-        not isinstance(container, str)
-        or not Path(container).is_absolute()
-        or any(ord(character) < 32 or ord(character) == 127 for character in container)
-    ):
-        raise ValueError("Container image must be an absolute native path")
-    env_vars = dict(env_vars or {})
-    home = env_vars.pop("HOME", LOCAL_HOME)
-    cmd = [
-        "apptainer",
-        "exec",
-        "--contain",
-        "--cleanenv",
-        "--no-home",
-        "--home",
-        home,
-        "--pwd",
-        LOCAL_PROJECT_ROOT,
-        "--bind",
-        f"{project_dir}:{LOCAL_PROJECT_ROOT}:rw",
-    ]
-    for bind in extra_binds or []:
-        cmd.extend(["--bind", bind])
-    for key, val in env_vars.items():
-        cmd.extend(["--env", f"{key}={val}"])
-    cmd.extend(["--", container])
-    cmd.extend(inner_cmd)
-    return cmd
-
-
-def run_in_apptainer(
-    inner_cmd: List[str],
-    project_dir: Path,
-    timeout: int = 300,
-    log_callback: Optional[Callable[[str], None]] = None,
-    extra_binds: Optional[List[str]] = None,
-    env_vars: Optional[Dict[str, str]] = None,
-) -> Dict[str, Any]:
-    """Local apptainer exec (used by dev_app_runner when no username available)."""
-    cmd = build_apptainer_exec_cmd(inner_cmd, project_dir, extra_binds, env_vars)
-    return _run_streaming_cmd(cmd, project_dir, timeout, log_callback)
 
 
 # EOF

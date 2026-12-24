@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-DevAppRunner — executes dev app context builders inside Apptainer.
+DevAppRunner — executes dev app context builders in their author's Workspace.
 
 Prevents dev app backend code from running inside the Django process.
 Uses JSON stdin/stdout protocol with run_dev_context.py as the sandboxed runner.
 
-Primary path: reuse the user's existing SLURM allocation via run_in_user_allocation.
-A unique public helper is staged exclusively in project_dir and removed only
+The only place is the author's running SLURM allocation; there is no other.
+A unique public helper is staged exclusively beside the app's views.py and removed only
 while its file identity still belongs to this call.
 """
 
@@ -20,14 +20,22 @@ import stat
 import subprocess
 import tempfile
 import time
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Dict, Optional
+
+from django.conf import settings
+from django.utils.translation import gettext
+
 
 logger = logging.getLogger(__name__)
 
 # Path to the runner script (inside Django container, copied to project dir at runtime)
 _RUNNER_SCRIPT = Path(__file__).parent.parent / "scripts" / "run_dev_context.py"
+
+
+class WorkspaceNotRunning(Exception):
+    """The app's program has no place to run; the text is for the user."""
 
 
 @contextmanager
@@ -61,6 +69,28 @@ def _owned_runner_file(project_dir: Path):
             logger.warning("[DevAppRunner] owned helper cleanup unavailable")
 
 
+def values_for(request, app) -> Dict[str, Any]:
+    """The values the program of *app* returns for its page.
+
+    The program is run for its author only, in the author's own workspace. For
+    anybody else it would run a stranger's code beside the viewer's files, with
+    the viewer's name on it.
+    """
+    install = app.install
+    if install is None or install.source_owner != request.user.username:
+        return {}
+    from apps.infra.project_app.services.project_utils import get_current_project
+
+    project = get_current_project(request)
+    return run_dev_context(
+        dev_install=install,
+        username=request.user.username,
+        project_id=project.id if project else None,
+        project_slug=project.slug if project else "",
+        get_params=dict(request.GET),
+    )
+
+
 def run_dev_context(
     dev_install,
     username: str,
@@ -70,13 +100,15 @@ def run_dev_context(
     timeout: int = 10,
 ) -> Dict[str, Any]:
     """
-    Run a dev app's context builder inside Apptainer.
+    Run the context builder (``views.py``) of the user's own app in their Workspace.
 
-    A unique runtime-readable helper is staged under the validated project root.
-    Request metadata and credentials use a JSON stdin envelope, never argv.
+    Never in the Hub's container: without a running Workspace it raises
+    :class:`WorkspaceNotRunning`. A unique runtime-readable helper is staged
+    beside ``views.py``. Request metadata and credentials use a JSON stdin
+    envelope, never argv.
 
     Args:
-        dev_install: DevInstallation model instance.
+        dev_install: DevInstallation model instance; its source belongs to *username*.
         username: Authenticated user's username.
         project_id: Current project ID (can be None).
         project_slug: Current project slug.
@@ -84,27 +116,34 @@ def run_dev_context(
         timeout: Max seconds to wait for context builder.
 
     Returns:
-        Dict to use as template context (empty on error).
+        Dict of values for the page (empty on error, or without a program).
     """
-    from apps.workspace.apps_app.services.dev_app_loader import resolve_dev_project_dir
-    from apps.workspace.console_app.services.apptainer_runner import (
-        _instance_name,
-        as_job_owner,
-        build_apptainer_exec_cmd,
-        get_container_for_user,
+    from apps.workspace.apps_app.services.dev_app_loader import (
+        app_package_dir,
+        resolve_dev_project_dir,
     )
-    from apps.workspace.console_app.services.job_temp import pycache_exec_flags
+    from apps.workspace.console_app.services.apptainer_runner import allocation_cmd
     from apps.workspace.console_app.services.terminal_broker.allocation import (
         Allocation,
     )
     from apps.workspace.console_app.services.workspace_activity import tool_run
 
+    if dev_install.source_owner != username:
+        raise PermissionError("an app's program runs for its author only")
     project_dir = resolve_dev_project_dir(
         dev_install.source_owner, dev_install.source_repo
     )
     if not project_dir:
         logger.warning("[DevAppRunner] project directory unavailable")
         return {}
+    app_dir = app_package_dir(project_dir)
+    if not (app_dir / "views.py").is_file():
+        return {}
+    job_ids = Allocation.find_existing_jobs(username)
+    if not job_ids:
+        raise WorkspaceNotRunning(
+            gettext("This app needs your workspace. Start your workspace first.")
+        )
 
     payload = {
         "function": _infer_function_name(dev_install),
@@ -116,41 +155,23 @@ def run_dev_context(
     app_env = {
         "SCITEX_CURRENT_APP": dev_install.module_name,
         "SCITEX_API_TOKEN": _generate_api_token(username),
-        "SCITEX_API_URL": os.environ.get("SCITEX_API_URL", "http://127.0.0.1:8000"),
+        "SCITEX_API_URL": os.environ.get("SCITEX_API_URL")
+        or getattr(settings, "SITE_URL", ""),
     }
 
     try:
-        with _owned_runner_file(project_dir) as runner_dest:
+        with _owned_runner_file(app_dir) as runner_dest:
             # Only framework-owned executable/script names enter argv. Dynamic
             # metadata and credentials are initialized inside the sandbox.
-            inner_cmd = ["python", f"/workspace/{runner_dest.name}"]
-            job_ids = Allocation.find_existing_jobs(username)
-            activity = nullcontext()
-            if job_ids:
-                activity = tool_run(job_ids[0], timeout=timeout)
-                cmd = as_job_owner(
-                    username,
-                    [
-                        "srun",
-                        "--overlap",
-                        f"--jobid={job_ids[0]}",
-                        "apptainer",
-                        "exec",
-                        *pycache_exec_flags(),
-                        f"instance://{_instance_name(username)}",
-                        *inner_cmd,
-                    ],
-                )
-            else:
-                container = getattr(
-                    dev_install, "apptainer_container_path", ""
-                ) or get_container_for_user(username)
-                cmd = build_apptainer_exec_cmd(
-                    inner_cmd, project_dir, container_path=container
-                )
-
+            staged = runner_dest.relative_to(project_dir)
+            cmd = allocation_cmd(
+                username,
+                lambda root: ["python", f"{root}/{staged}"],
+                project_dir,
+                job_ids[0],
+            )
             start = time.time()
-            with activity:
+            with tool_run(job_ids[0], timeout=timeout):
                 proc = subprocess.run(
                     cmd,
                     input=json.dumps({"payload": payload, "app_env": app_env}),

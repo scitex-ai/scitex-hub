@@ -372,7 +372,6 @@ TEMPLATES = [
             "loaders": [
                 "django.template.loaders.filesystem.Loader",
                 "django.template.loaders.app_directories.Loader",
-                "apps.workspace.apps_app.template_loader.UserAppTemplateLoader",
             ],
             # SDK UI shell tag library (card hub-sdk-ui-shell-bridge-20261007):
             # scitex_sdk.ui may or may not be in INSTALLED_APPS (label-gated

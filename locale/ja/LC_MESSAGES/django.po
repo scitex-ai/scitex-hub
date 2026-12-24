@@ -21138,3 +21138,19 @@ msgstr "空のフォルダ"
 #: apps/infra/project_app/templates/project_app/repository/file_directory_partials/file_directory_file_list.html
 msgid "This directory doesn't contain any files or folders yet."
 msgstr "このフォルダには、まだファイルもフォルダもありません。"
+
+#: apps/workspace/apps_app/services/user_app_page.py
+msgid "This app's page cannot be read."
+msgstr "このアプリのページを読めません。"
+
+#: apps/workspace/apps_app/services/user_app_page.py
+msgid "This app has no approved page."
+msgstr "このアプリには、承認されたページがありません。"
+
+#: apps/workspace/apps_app/services/user_app_page.py
+msgid "This app's page uses template tags ({% … %}). The Hub does not run them; use {{ name }} for values and a script for the rest."
+msgstr "このアプリのページには、テンプレートのタグ（{% … %}）があります。Hub はタグを実行しません。値は {{ name }} で、そのほかはスクリプトで書いてください。"
+
+#: apps/workspace/apps_app/services/dev_app_runner.py
+msgid "This app needs your workspace. Start your workspace first."
+msgstr "このアプリには、あなたのワークスペースが必要です。先にワークスペースを起動してください。"
