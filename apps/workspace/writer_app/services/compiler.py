@@ -52,6 +52,8 @@ def get_paper_claims() -> SimpleNamespace:
     return SimpleNamespace(
         load=load_store_claims, add_many=claim.add_many, render=claim.render
     )
+
+
 def finished_api_compiles(job_id: str = "") -> list:
     """The finished PDF compiles of the Writer's API that are still kept.
 
