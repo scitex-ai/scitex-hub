@@ -177,6 +177,7 @@ export const ALLOWED: { why: string; values: Record<string, string[]> }[] = [
         "renderInline(olMatch[2], projectId)",
         "renderInline(line.slice(2), projectId)",
         "renderInline(line, projectId)",
+        "code",
         "alt || src",
         "alt",
         "label",
