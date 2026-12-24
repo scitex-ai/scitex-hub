@@ -241,6 +241,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   makes it the current project, so the next page is about the same one. It was the project chosen earlier. A
   second open tab, a frame, a download or a page that loads itself again changes nothing, and a public project
   you only visit does not become the current one.
+- The chat's own page names the project a question is about, as the chat panel does, and works with it. Without
+  a project in the address it worked with none.
 - A person who opens an app with a project that is not available gets the site's page, also when the browser
   uses the site's service worker: it was a line of JSON.
 - With a spending cap of $0, calls stopped at once on a plan billed by use, although the month's credit was

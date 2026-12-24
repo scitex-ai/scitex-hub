@@ -239,3 +239,13 @@ def test_the_chat_beside_an_app_names_the_current_project(linked):
     answer = browser.get("/apps/scholar/", **OPENED).content.decode()
     # Assert
     assert f'data-active-project-key="{linked.owner.username}/p"' in answer
+
+
+def test_the_chat_s_own_page_names_the_current_project(linked):
+    # Arrange
+    browser = _with_a_project_chosen(linked.person("member"))
+    browser.get(f"/{linked.owner.username}/p/", **OPENED)
+    # Act
+    answer = browser.get("/chat/", **OPENED).content.decode()
+    # Assert
+    assert f'data-chat-scope="{linked.owner.username}/p"' in answer
