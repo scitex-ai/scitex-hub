@@ -37,6 +37,7 @@ class TestGetCurrentUser:
     def test_calls_get_user_endpoint(self, mock_request, client):
         mock_response = MagicMock()
         mock_response.raise_for_status = MagicMock()
+        mock_response.status_code = 200
         mock_response.json.return_value = {"login": "admin", "id": 1}
         mock_request.return_value = mock_response
 
@@ -61,6 +62,7 @@ class TestGetUser:
     def test_calls_users_endpoint_with_username(self, mock_request, client):
         mock_response = MagicMock()
         mock_response.raise_for_status = MagicMock()
+        mock_response.status_code = 200
         mock_response.json.return_value = {"login": "testuser", "id": 42}
         mock_request.return_value = mock_response
 
@@ -84,6 +86,7 @@ class TestCreateUser:
     def test_posts_to_admin_users_with_correct_payload(self, mock_request, client):
         mock_response = MagicMock()
         mock_response.raise_for_status = MagicMock()
+        mock_response.status_code = 200
         mock_response.json.return_value = {"login": "newuser", "id": 99}
         mock_request.return_value = mock_response
 
@@ -104,6 +107,7 @@ class TestCreateUser:
     def test_must_change_password_flag(self, mock_request, client):
         mock_response = MagicMock()
         mock_response.raise_for_status = MagicMock()
+        mock_response.status_code = 200
         mock_response.json.return_value = {"login": "newuser", "id": 99}
         mock_request.return_value = mock_response
 
@@ -127,6 +131,7 @@ class TestUserExists:
     def test_returns_true_when_user_exists(self, mock_request, client):
         mock_response = MagicMock()
         mock_response.raise_for_status = MagicMock()
+        mock_response.status_code = 200
         mock_request.return_value = mock_response
 
         assert client.user_exists("existinguser") is True
@@ -147,6 +152,7 @@ class TestUserExists:
     def test_calls_correct_endpoint(self, mock_request, client):
         mock_response = MagicMock()
         mock_response.raise_for_status = MagicMock()
+        mock_response.status_code = 200
         mock_request.return_value = mock_response
 
         client.user_exists("checkuser")
@@ -167,6 +173,7 @@ class TestDeleteUser:
     def test_sends_delete_to_admin_users(self, mock_request, client):
         mock_response = MagicMock()
         mock_response.raise_for_status = MagicMock()
+        mock_response.status_code = 200
         mock_request.return_value = mock_response
 
         result = client.delete_user("olduser")

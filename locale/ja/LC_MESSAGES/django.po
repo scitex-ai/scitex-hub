@@ -21096,3 +21096,25 @@ msgstr "いまGitサーバーに接続できないため、プロジェクトを
 #, python-format
 msgid "The project \"%(name)s\" uses this repository; it was not deleted."
 msgstr "プロジェクト「%(name)s」がこのリポジトリを使っているため、削除していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "The repository of this name belongs to the project \"%(name)s\"; nothing was changed."
+msgstr "この名前のリポジトリはプロジェクト「%(name)s」のものです。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+msgid "The history of this project is in its folder, but not on the Git server. Nothing was changed."
+msgstr "このプロジェクトの履歴はフォルダーの中にありますが、Gitサーバーにはありません。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+msgid "The files of this project are not in its usual folder. Nothing was changed."
+msgstr "このプロジェクトのファイルは通常のフォルダーにありません。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "The project \"%(name)s\" has its history now; its files are as they were."
+msgstr "プロジェクト「%(name)s」に履歴が付きました。ファイルは元のままです。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+msgid "The project has its own repository now, but its history could not be fetched. Its files are as they were. Try Sync again."
+msgstr "プロジェクト専用のリポジトリはできましたが、履歴を取得できませんでした。ファイルは元のままです。もう一度「同期」を押してください。"

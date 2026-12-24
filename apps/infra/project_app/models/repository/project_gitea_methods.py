@@ -228,12 +228,14 @@ class ProjectGiteaMethodsMixin:
         """
         from apps.infra.gitea_app.api_client import GiteaClient
 
-        if not self.gitea_enabled or not self.gitea_repo_name:
+        if not (self.gitea_enabled and self.gitea_repo_name and self.gitea_repo_id):
             return False, "No Gitea repository associated with this project"
 
         try:
             client = GiteaClient(token=user_token) if user_token else GiteaClient()
-            client.delete_repository(self.owner.username, self.gitea_repo_name)
+            client.delete_repository(
+                self.owner.username, self.gitea_repo_name, expected_id=self.gitea_repo_id
+            )
 
             # Clear Gitea integration fields
             self.gitea_repo_id = None
