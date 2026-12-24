@@ -7130,6 +7130,9 @@ msgid "%(left)s free question left today"
 msgid_plural "%(left)s free questions left today"
 msgstr[0] "今日はあと %(left)s 問、無料で聞けます"
 
+msgid "Many people are using the free AI right now. Please try again later."
+msgstr "いま、無料の AI を使う方が多くなっています。しばらくしてからもう一度お試しください。"
+
 msgid "Go on with your own API key"
 msgstr "自分の API キーで続ける"
 

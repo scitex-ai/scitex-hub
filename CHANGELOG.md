@@ -107,6 +107,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the welcome view has it too, and the dock keeps off the whole input block.
 - A question to our own model that meets a change of its engine (502 or 503) waits for it within
   `wait_through_gap_seconds`; an answer cut by the change is asked for once more. Same model only.
+- A free message the provider refuses for too many requests costs nothing: the question is given
+  back and no money is booked. The message says so plainly and leads to the own key.
 - The model names offered with an own key work: `litellm>=1.115.0`, older ones do not know them.
 - After the last free AI message of a day the pane and the chat page lead to the own API key and say
   in how many hours there are new ones. No plan is offered there: none includes messages.

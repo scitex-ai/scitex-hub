@@ -604,7 +604,11 @@ class FundedChatService:
             raise
         except Exception as exc:
             classified = classify_provider_exception(exc)
-            if bool(getattr(exc, "definitely_not_dispatched", False)):
+            # "Too many requests" is a clear no: nothing was generated and nothing
+            # is charged. Booked as unclear, some fifty of them would use up the
+            # day's money of everybody without one answer.
+            refused = classified.category == "rate_limit"
+            if refused or bool(getattr(exc, "definitely_not_dispatched", False)):
                 self._mark_pre_dispatch_failed(request.pk, exc)
             else:
                 self._mark_reconciliation_required(request.pk, exc)

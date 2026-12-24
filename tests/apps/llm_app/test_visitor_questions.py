@@ -9,11 +9,17 @@ from django.template.loader import render_to_string
 from django.test import RequestFactory
 from django.utils import translation
 
+from apps.infra.auth_app.account_linking.models import VerifiedEmail
 from apps.infra.llm_app.funded_chat import visitor
 from apps.infra.llm_app.funded_chat.config import load_funded_chat_config
 from apps.infra.llm_app.funded_chat.provider import ProviderPreDispatchError
-from apps.infra.llm_app.funded_chat.service import FundedChatDenied, ProviderResult
+from apps.infra.llm_app.funded_chat.service import (
+    FundedChatDenied,
+    FundedChatService,
+    ProviderResult,
+)
 from apps.infra.llm_app.models import (
+    FundedChatDailyQuota,
     FundedChatDailySpend,
     FundedChatRequest,
     FundedChatVisitorQuota,
@@ -146,6 +152,45 @@ def test_a_question_that_was_never_sent_costs_nothing():
     )
     # Assert
     assert (row.status, spend.reserved_subsidy_usd) == ("failed", Decimal("0"))
+
+
+def _too_many(_config, _body, _key=""):
+    error = RuntimeError("limit reached")
+    error.status_code = 429
+    raise error
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_refusal_for_too_many_requests_costs_no_money():
+    # Arrange
+    told = _ask(1, _too_many)
+    # Act
+    row, spend = (
+        FundedChatRequest.objects.get(),
+        FundedChatDailySpend.objects.get(scope=FundedChatDailySpend.GLOBAL_SCOPE),
+    )
+    # Assert
+    assert (told, row.status, spend.reserved_subsidy_usd, spend.subsidy_cost_usd) == (
+        ["rate_limit"],
+        "failed",
+        Decimal("0"),
+        Decimal("0"),
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_refusal_for_too_many_requests_gives_the_question_back(settings):
+    # Arrange
+    user = User.objects.create_user("free-refused", email="free@example.com")
+    VerifiedEmail.objects.create(user=user, email=user.email)
+    service = FundedChatService(config=load_funded_chat_config(), now=lambda: NOON)
+    # Act
+    with pytest.raises(FundedChatDenied):
+        service.execute(
+            user, idempotency_key="k" * 32, request_body=b"{}", provider_call=_too_many
+        )
+    # Assert
+    assert FundedChatDailyQuota.objects.get(user=user).claimed_count == 0
 
 
 @pytest.mark.django_db(transaction=True)
