@@ -171,6 +171,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Hub asks for scitex-stats 1.4.2, and production names that version exactly instead of taking the newest of
+  the day. Versions up to 1.3.0 gave some wrong p-values and stars: Tukey and Games-Howell after an ANOVA, the
+  two-way ANOVA with groups of different size, the repeated-measures ANOVA with three or more conditions, and
+  the normality test an AI can call.
 - The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
   error in one line. Opening a file whose text the AI may not get is no longer shown as done.
 - The chat no longer says that a number was "confirmed" when no step read or calculated anything.
