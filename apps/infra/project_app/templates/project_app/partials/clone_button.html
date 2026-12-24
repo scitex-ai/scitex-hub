@@ -244,7 +244,7 @@
                                     <small class="text-muted">{% trans "2. Add to ~/.ssh/config:" %}</small>
                                     <pre class="bg-dark text-light p-2 rounded small mb-0">Host scitex
   HostName ssh.scitex.ai
-  User {{ project.owner.username }}
+  User {{ user.username|default:"your-username" }}
   ProxyCommand cloudflared access ssh --hostname %h</pre>
                                 </div>
                                 <div class="input-group input-group-sm mb-2">

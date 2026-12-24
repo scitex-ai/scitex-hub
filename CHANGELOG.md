@@ -119,6 +119,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The documentation about SSH says what the SSH login does: a registered key opens a shell. It
+  described passwords, `ssh-copy-id`, file copies and editor connections, which are refused, and an
+  address that means the reader's own computer. The "Code" menu of a project shows a member their
+  own name to sign in with, not the owner's.
 - The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
   process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.
