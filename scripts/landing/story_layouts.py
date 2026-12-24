@@ -130,5 +130,5 @@ def why_first(layout: Layout, gap: int, height: int, end_ball: tuple) -> Layout:
     )
 
 
-WHY_WIDE = why_first(WIDE, gap=230, height=4040, end_ball=(640, 3836, 92))
-WHY_PHONE = why_first(PHONE, gap=250, height=3770, end_ball=(336, 3494, 27))
+WHY_WIDE = why_first(WIDE, gap=230, height=4070, end_ball=(640, 3836, 92))
+WHY_PHONE = why_first(PHONE, gap=250, height=3812, end_ball=(336, 3494, 27))

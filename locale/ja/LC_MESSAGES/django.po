@@ -20391,8 +20391,8 @@ msgstr "家計簿の合計は、レシートがあれば、だれでも確かめ
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
 msgctxt "first page story"
-msgid "The word for it: falsifiability. If a claim is wrong, it must be possible to show it."
-msgstr "間違っているなら、間違いだと示せること。専門の言葉では「反証可能性」といいます。"
+msgid "If a claim is wrong, it must be possible to show it."
+msgstr "間違っているなら、間違いだと示せること。"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
 msgctxt "first page story"
@@ -20496,8 +20496,8 @@ msgstr "探すから書くまで、ひとつの流れで。"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
 msgctxt "first page story"
-msgid "The tools are connected, and Clew keeps the path of the numbers."
-msgstr "道具がつながり、数字の来た道は Clew が残します。"
+msgid "Hand over an Excel or CSV table and ask in the chat: groups compared, a figure, a paragraph for the paper. No programming."
+msgstr "Excel か CSV の表を渡して、チャットで頼むだけ。グループの比較、図、論文の段落まで。プログラムは要りません。"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
 msgctxt "first page story"
@@ -20981,3 +20981,9 @@ msgstr "確かめるとき："
 msgctxt "first page story"
 msgid "Watch from the start"
 msgstr "最初から見る"
+
+# Word for word from the privacy policy, section 5 (legal/v2/privacy_ja.md).
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story_closing.html
+msgctxt "first page story"
+msgid "The Service's data is stored on servers in Japan that we manage."
+msgstr "本サービスのデータは、当社が管理する日本国内のサーバーに保存します。"
