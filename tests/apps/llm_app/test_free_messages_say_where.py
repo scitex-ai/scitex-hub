@@ -6,7 +6,11 @@ from django.test import Client
 from django.urls import reverse
 from django.utils import translation
 
-from apps.infra.llm_app.views.chat_destination import free_messages_note
+from apps.infra.llm_app.views.chat_destination import (
+    free_messages_note,
+    managed_listing,
+    outside_note,
+)
 
 
 @pytest.fixture
@@ -41,7 +45,7 @@ def test_the_sentence_is_japanese_on_a_japanese_page():
         note = free_messages_note("groq")
     # Assert
     assert note == (
-        "無料メッセージ：質問とこの会話は Groq（米国）に送られます。"
+        "無料メッセージには外部の会社の AI が答えます。質問とこの会話は Groq（米国）に送られます。"
         "添付した画像も送られます。ほかのファイルの中身は送られません。"
     )
 
@@ -52,7 +56,54 @@ def test_a_provider_without_a_known_country_is_named_at_least():
     # Act
     note = free_messages_note(provider)
     # Assert
-    assert note == "Free messages: your question and this conversation are sent to somebody."
+    assert note == (
+        "Free messages are answered by an outside company: your question and this "
+        "conversation are sent to somebody."
+    )
+
+
+def test_a_listed_ai_outside_is_named_in_japanese():
+    # Arrange
+    language = "ja"
+    # Act
+    with translation.override(language):
+        note = outside_note("Groq")
+    # Assert
+    assert note == (
+        "この AI は SciTeX の外で動いています。質問とこの会話、AI がプロジェクト内で"
+        "読んだ内容は Groq (米国) に送られます。"
+    )
+
+
+@pytest.mark.parametrize(
+    "api_base,self_hosted,told",
+    [
+        ("https://api.groq.com/openai/v1", False, True),
+        ("https://ai.example.org/v1", True, False),
+        ("http://10.0.0.5:8000/v1", False, False),
+    ],
+)
+@pytest.mark.django_db
+def test_only_an_ai_that_runs_elsewhere_carries_the_sentence(
+    settings, api_base, self_hosted, told
+):
+    # Arrange
+    settings.SCITEX_HUB_ASSISTANT_DESTINATIONS = [
+        {
+            "label": "The listed one",
+            "provider": "groq",
+            "model": "m",
+            "api_base": api_base,
+            "api_key_env": "SCITEX_TEST_API_KEY",
+            "clearance": "public",
+            "self_hosted": self_hosted,
+        }
+    ]
+    user = User.objects.create_user("listed-note")
+    # Act
+    rows = managed_listing(user)["destinations"]
+    # Assert
+    assert ["note" in r for r in rows if r["label"] == "The listed one"] == [told]
 
 
 @pytest.mark.django_db

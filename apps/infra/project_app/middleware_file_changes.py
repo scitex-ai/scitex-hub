@@ -36,7 +36,18 @@ def _body(request) -> dict:
         body = json.loads(request.body or b"{}")
     except Exception:  # noqa: BLE001 - unreadable/oversized: the view answers it
         return {}
-    return body if isinstance(body, dict) else {}
+    return _the_real_call(body) if isinstance(body, dict) else {}
+
+
+def _the_real_call(body: dict) -> dict:
+    """*body* with the tool a ``use_tool`` call runs in place of ``use_tool``."""
+    from apps.infra.hub_api.find_tools import meant
+
+    params = body.get("params")
+    if body.get("method") != "tools/call" or not isinstance(params, dict):
+        return body
+    name, arguments = meant(params.get("name"), params.get("arguments"))
+    return {**body, "params": {**params, "name": name, "arguments": arguments}}
 
 
 def _project_ref(request, body: dict) -> str:

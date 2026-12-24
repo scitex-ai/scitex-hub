@@ -329,7 +329,7 @@ scitex-pd==0.1.8
 scitex-plt==0.24.10
 scitex-repro==0.1.7
 scitex-scholar==1.32.0
-scitex-sdk==0.5.36
+scitex-sdk==0.5.37
 scitex-security==0.11.0
 scitex-session==0.8.2
 scitex-sh==0.2.0
@@ -342,7 +342,7 @@ scitex-tex==0.1.8
 scitex-types==0.1.7
 scitex-ui==0.23.1
 scitex-web==0.2.2
-scitex-writer==2.57.1
+scitex-writer==2.59.0
 seaborn==0.13.2
 secretstorage==3.5.0 ; sys_platform == 'linux'
 service-identity==26.1.0

@@ -172,17 +172,18 @@ scitex-sdk api call hub.users.me</code></pre>
     <h3>{% trans "4. Connect an agent over MCP" %}</h3>
     <p>
         {% blocktrans trimmed %}
-            The hosted MCP endpoint serves the same operations as tools. Any API key works; its scopes
-            decide which tools appear, so a read-only key lists only read tools.
+            Over MCP an AI assistant uses the same operations as tools. It gets a few of them and finds the
+            others by saying what it wants to do. Any API key works; its scopes decide which tools there are,
+            so a read-only key finds only tools that read.
         {% endblocktrans %}
     </p>
     <div class="api-example">
         <div class="api-example-header">
             <span class="method method-post">POST</span>
-            <code>/api/v1/mcp</code>
+            <code>/api/v1/mcp/few</code>
         </div>
         <div class="api-example-body">
-            <pre><code>claude mcp add --transport http scitex {{ base }}/api/v1/mcp \
+            <pre><code>claude mcp add --transport http scitex {{ base }}/api/v1/mcp/few \
   --header "Authorization: Bearer $SCITEX_API_KEY"</code></pre>
             {% hosted_mcp_url as mcp_url %}
             <h5>{% trans "Claude Desktop and other clients: configuration file" %}</h5>
@@ -201,7 +202,8 @@ scitex-sdk api call hub.users.me</code></pre>
 async with Client("{{ mcp_url }}", auth="YOUR_API_KEY") as client:
     for tool in await client.list_tools():
         print(tool.name, "-", tool.description)</code></pre>
-            <h5>{% trans "List the tools with plain HTTP" %}</h5>
+            <h5>{% trans "Every tool in one list, for programs" %}</h5>
+            <p>{% trans "This address lists every tool your key may use, with its full description. That is long: an AI assistant reads all of it before your first question." %}</p>
             <pre data-api-example data-expect-status="200"><code>curl -X POST {{ base }}/api/v1/mcp \
   -H "Authorization: Bearer $SCITEX_API_KEY" \
   -H "Content-Type: application/json" \

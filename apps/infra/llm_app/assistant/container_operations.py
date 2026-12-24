@@ -291,10 +291,18 @@ def _cached(ctx: ActionContext, parts: Container) -> list[ToolSpec] | None:
     return container_catalogue.catalogue(version)
 
 
+def first_names(names: list[str]) -> str:
+    """The first of *names*, and how many more there are."""
+    more = len(names) - MAX_FIGURE_NAMES
+    shown = ", ".join(names[:MAX_FIGURE_NAMES])
+    return f"{shown} and {more} more" if more > 0 else shown
+
+
 def figure_tools_note(
     ctx: ActionContext,
     actions: list[AssistantAction],
     *,
+    searched: bool = False,
     catalogue: list[ToolSpec] | None = None,
     container: Container | None = None,
 ) -> str:
@@ -305,7 +313,8 @@ def figure_tools_note(
     environment". A tool left out by a gate of :func:`.actions.toolset_for`
     (no project, view rights only, a model without tools) is already reported
     by :mod:`.availability`, so nothing is added for it. *catalogue* replaces
-    the cached ``list``, as in :func:`container_actions`.
+    the cached ``list``, as in :func:`container_actions`. *searched*: the AI finds
+    its tools itself (``tool_search``), so none is named.
     """
     if not enabled() or not FIGURE_GROUPS & allowed_groups():
         return (
@@ -313,11 +322,15 @@ def figure_tools_note(
             "the user asks for a figure, tell them exactly that."
         )
     names = [a.name for a in actions if not a.operation and a.package in FIGURE_GROUPS]
+    if names and searched:
+        return (
+            "You make figures yourself with FigRecipe, in the selected project. "
+            "There is a tool for each kind of figure: look for it with find_tools "
+            "('box plot', 'line with error band'), run it with use_tool, and say "
+            "where the figure was saved."
+        )
     if names:
-        shown = ", ".join(names[:MAX_FIGURE_NAMES])
-        more = len(names) - MAX_FIGURE_NAMES
-        if more > 0:
-            shown += f" and {more} more"
+        shown = first_names(names)
         return (
             "You make figures yourself with FigRecipe, in the selected "
             f"project: your figure tools are {shown}. When the user asks for a "

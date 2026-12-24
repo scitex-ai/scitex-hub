@@ -361,6 +361,11 @@ OpenAI-compatible automatic prefix caching). D4's `ContextReport` also carries
 stores it, so the **cache hit rate** can be measured per page switch (target:
 the prefix hits on ≥80% of rounds after the first).
 
+**Built 2026-12-24** (`assistant/tool_search.py`): a large AI is sent one short list of
+tools that does not depend on the page or the message, and finds every other tool with
+`find_tools`. (1) and the tools of (2) and (3) are therefore the same bytes for the whole
+conversation. Open: `cached_prompt_tokens` is not read yet, so the hit rate is not known.
+
 ### D5 — UI (req. 2, 3)
 
 - **Meter** in the pane header beside `model-badge.ts`: a thin bar + "34% of

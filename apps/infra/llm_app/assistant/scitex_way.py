@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 
 from .actions import ActionResult
-from .container_operations import FIGURE_GROUPS
+from .container_operations import FIGURE_GROUPS, first_names
 
 #: The step-log name (``AssistantStep.KIND_CHECK``) of a refused call.
 SCITEX_WAY_BLOCK = "scitex_way_block"
@@ -88,7 +88,7 @@ def refusal(action, arguments, offered) -> ActionResult | None:
     if not found:
         return None
     tools = [a.name for a in offered if a.package in FIGURE_GROUPS]
-    names = ", ".join(tools) if tools else "none (no FigRecipe tool is offered)"
+    names = first_names(tools) if tools else "none (no FigRecipe tool is offered)"
     return ActionResult(
         {
             "ok": False,

@@ -14,6 +14,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
+from ....services.writer.slot_compile import for_person
 from ..auth_utils import api_login_optional, get_user_for_request
 from .compilation_full_job import (
     COMPILATION_JOBS,
@@ -221,13 +222,14 @@ def compile_api(request, project_id):
 
         try:
             # Compile preview (serialised per (project, section, colour))
-            result = writer_service.compile_preview(
-                latex_content=content,
-                timeout=60,
-                color_mode=color_mode,
-                section_name=section_name,
-                doc_type=doc_type,
-            )
+            with for_person(user):
+                result = writer_service.compile_preview(
+                    latex_content=content,
+                    timeout=60,
+                    color_mode=color_mode,
+                    section_name=section_name,
+                    doc_type=doc_type,
+                )
         finally:
             preview_lock.release()
 

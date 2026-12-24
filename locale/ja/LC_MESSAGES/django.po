@@ -433,8 +433,8 @@ msgid "SciTeX Status"
 msgstr "SciTeX 稼働状況"
 
 #: apps/infra/public_app/templates/public_app/server_status_partials/overall_label.html
-msgid "All Systems Operational"
-msgstr "すべてのシステムが正常に稼働しています"
+msgid "All systems are working right now"
+msgstr "現在、すべてのシステムが動いています"
 
 #: apps/infra/public_app/templates/public_app/server_status_partials/overall_label.html
 msgid "Degraded performance"
@@ -449,8 +449,8 @@ msgid "Major System Outage"
 msgstr "大規模なシステム障害が発生しています"
 
 #: apps/infra/public_app/templates/public_app/server_status_partials/public_services.html
-msgid "Uptime over the past 90 days."
-msgstr "過去 90 日間の稼働率です。"
+msgid "How much of the time the site could be reached, checked once a minute. Grey days were not measured."
+msgstr "サイトを利用できた時間の割合です（1 分ごとに確認）。灰色の日は測定していません。"
 
 #: apps/infra/public_app/templates/public_app/server_status_partials/public_services.html
 msgid "Operational"
@@ -470,8 +470,8 @@ msgstr "90 日前"
 
 #: apps/infra/public_app/templates/public_app/server_status_partials/public_services.html
 #, python-format
-msgid "%(pct)s%% uptime"
-msgstr "稼働率 %(pct)s%%"
+msgid "Reachable %(pct)s%% of the time (days measured: %(days)s)"
+msgstr "利用できた時間 %(pct)s%%（測定した日数：%(days)s 日）"
 
 #: apps/infra/public_app/templates/public_app/server_status_partials/public_services.html
 msgid "Today"
@@ -491,8 +491,8 @@ msgid "Past Incidents"
 msgstr "過去の障害"
 
 #: apps/infra/public_app/templates/public_app/public_status.html
-msgid "No incidents reported."
-msgstr "報告された障害はありません。"
+msgid "There is no list of incidents yet. The bars above show every measured day, the bad ones too."
+msgstr "障害の一覧はまだありません。上の棒には、測定した日をすべて、止まった日も含めて表示しています。"
 
 #: apps/infra/public_app/templates/public_app/public_status.html
 msgid "Detailed Status"
@@ -7094,12 +7094,12 @@ msgid "Your draft is saved. With your own API key you can go on right away."
 msgstr "下書きは保存されています。ご自身の API キーを使うと、今すぐ続けられます。"
 
 #, python-format
-msgid "Free messages: your question and this conversation are sent to %(name)s."
-msgstr "無料メッセージ：質問とこの会話は %(name)s に送られます。"
+msgid "Free messages are answered by an outside company: your question and this conversation are sent to %(name)s."
+msgstr "無料メッセージには外部の会社の AI が答えます。質問とこの会話は %(name)s に送られます。"
 
 #, python-format
-msgid "Free messages: your question and this conversation are sent to %(name)s (%(country)s). Pictures you attach are sent too. The contents of other files are not."
-msgstr "無料メッセージ：質問とこの会話は %(name)s（%(country)s）に送られます。添付した画像も送られます。ほかのファイルの中身は送られません。"
+msgid "Free messages are answered by an outside company: your question and this conversation are sent to %(name)s (%(country)s). Pictures you attach are sent too. The contents of other files are not."
+msgstr "無料メッセージには外部の会社の AI が答えます。質問とこの会話は %(name)s（%(country)s）に送られます。添付した画像も送られます。ほかのファイルの中身は送られません。"
 
 msgid "USA"
 msgstr "米国"
@@ -19928,3 +19928,42 @@ msgid ""
 msgstr ""
 "いまはこのプロジェクトの論文を用意できなかったため、何も書いていません。計算結果は"
 "残っています。数分後にもう一度試してください。"
+
+#, python-format
+msgid ""
+"This AI runs outside SciTeX: your question, this conversation and what it "
+"reads in your project are sent to %(where)s."
+msgstr ""
+"この AI は SciTeX の外で動いています。質問とこの会話、AI がプロジェクト内で"
+"読んだ内容は %(where)s に送られます。"
+
+#, python-format
+msgid "may get %(name)s files only"
+msgstr "渡せるファイル：%(name)sのみ"
+
+#, python-format
+msgid "may get files up to %(name)s"
+msgstr "渡せるファイルの上限：%(name)s"
+msgid "Look for a tool"
+msgstr "ツールを探す"
+
+msgid "Use a tool"
+msgstr "ツールを使う"
+
+msgid "Needs"
+msgstr "必要なもの"
+
+msgid "Makes"
+msgstr "できるもの"
+
+msgid "What this changes cannot be taken back."
+msgstr "この操作による変更は、元に戻せません。"
+
+msgid "Over MCP an AI assistant uses the same operations as tools. It gets a few of them and finds the others by saying what it wants to do. Any API key works; its scopes decide which tools there are, so a read-only key finds only tools that read."
+msgstr "MCP では、AI アシスタントが同じ操作をツールとして使います。最初に渡されるのは一部のツールだけで、残りは、やりたいことを伝えると見つかります。API キーは、どれでも使えます。使えるツールはキーのスコープで決まり、読み取り専用のキーなら、読み取りのツールだけが見つかります。"
+
+msgid "Every tool in one list, for programs"
+msgstr "すべてのツールの一覧（プログラム向け）"
+
+msgid "This address lists every tool your key may use, with its full description. That is long: an AI assistant reads all of it before your first question."
+msgstr "このアドレスは、キーで使えるすべてのツールを、説明の全文とともに返します。長いため、AI アシスタントは最初の質問の前に全部を読むことになります。"
