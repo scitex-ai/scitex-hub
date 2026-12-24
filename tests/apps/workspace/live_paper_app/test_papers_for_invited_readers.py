@@ -4,6 +4,7 @@ Found on dev by looking (2026-12-24): a reader of a SERI project got "paper is o
 your workspace" where the article should be, and a guest the page for guests.
 """
 
+import os
 import shutil
 from datetime import timedelta
 from pathlib import Path
@@ -30,6 +31,8 @@ pytestmark = pytest.mark.django_db
 
 APP = "acme-survey"
 PAGE = "/apps/live-paper/"
+# Tests in parallel processes write into one data folder, each user into the own one.
+OWNER = f"owner-{os.getpid()}"
 
 
 @pytest.fixture
@@ -49,7 +52,10 @@ def world(settings):
         )
     )
     names = ("owner", "viewer", "editor", "guest", "former", "stranger")
-    people = {name: User.objects.create_user(name) for name in names}
+    people = {
+        name: User.objects.create_user(OWNER if name == "owner" else name)
+        for name in names
+    }
     UserProfile.objects.filter(user=people["guest"]).update(
         account_type=UserProfile.ACCOUNT_GUEST
     )
@@ -86,7 +92,7 @@ def world(settings):
     unregister_module(APP)
 
 
-def _ask(who, folder, project="owner/papers", method="GET", path=PAGE):
+def _ask(who, folder, project=f"{OWNER}/papers", method="GET", path=PAGE):
     query = {"working_dir": str(folder), "project": project}
     request = RequestFactory().generic(
         method, path, QUERY_STRING="&".join(f"{k}={v}" for k, v in query.items() if v)
@@ -193,6 +199,6 @@ def test_steps_are_suggested_to_who_may_run_them(world, name, offered):
     # Arrange
     user = world[name]
     # Act
-    may = _may_ask_for_steps(user, "owner/papers")
+    may = _may_ask_for_steps(user, f"{OWNER}/papers")
     # Assert
     assert may is offered
