@@ -9,6 +9,7 @@ Covers:
 
 import os
 import stat
+import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
@@ -139,61 +140,45 @@ class TestCreateDotfilesRepoContent:
 
 
 class TestCreateDotfilesRepoGit:
-    """subprocess.run is called for git init, add, and commit."""
+    """The folder becomes a repository with one commit in the person's name."""
 
-    @pytest.fixture(autouse=True)
-    def _run(self, tmp_path):
-        self.dotfiles_dir = _make_dotfiles_dir(tmp_path)
-
-    def _collect_git_calls(self, mock_run):
-        """Return list of first-arg tuples from all subprocess.run calls."""
-        return [c.args[0] for c in mock_run.call_args_list]
-
-    def test_git_init_called(self):
-        with patch("subprocess.run") as mock_run:
-            create_dotfiles_repo(self.dotfiles_dir, USERNAME)
-        cmds = self._collect_git_calls(mock_run)
-        assert ["git", "init"] in cmds
-
-    def test_git_add_called(self):
-        with patch("subprocess.run") as mock_run:
-            create_dotfiles_repo(self.dotfiles_dir, USERNAME)
-        cmds = self._collect_git_calls(mock_run)
-        assert ["git", "add", "-A"] in cmds
-
-    def test_git_commit_called(self):
-        with patch("subprocess.run") as mock_run:
-            create_dotfiles_repo(self.dotfiles_dir, USERNAME)
-        cmds = self._collect_git_calls(mock_run)
-        commit_cmds = [c for c in cmds if c[:2] == ["git", "commit"]]
-        assert commit_cmds, "git commit must be called"
-
-    def test_git_commit_env_contains_author_name(self):
-        with patch("subprocess.run") as mock_run:
-            create_dotfiles_repo(self.dotfiles_dir, USERNAME)
-        # Find the commit call
-        commit_call = next(
-            c for c in mock_run.call_args_list if c.args[0][:2] == ["git", "commit"]
+    @staticmethod
+    def _git(folder, *args) -> str:
+        done = subprocess.run(
+            ["git", *args], cwd=folder, capture_output=True, text=True, check=True
         )
-        env = commit_call.kwargs.get("env", {})
-        assert env.get("GIT_AUTHOR_NAME") == USERNAME
+        return done.stdout.strip()
 
-    def test_git_failure_does_not_raise(self, tmp_path):
+    @pytest.fixture
+    def dotfiles_dir(self, tmp_path):
+        folder = _make_dotfiles_dir(tmp_path)
+        create_dotfiles_repo(folder, USERNAME)
+        return folder
+
+    def test_there_is_one_commit_of_the_person(self, dotfiles_dir):
+        # Arrange
+        wanted = f"Initial dotfiles setup|{USERNAME}|{USERNAME}@scitex.ai|{USERNAME}"
+        # Act
+        told = self._git(dotfiles_dir, "log", "--format=%s|%an|%ae|%cn")
+        # Assert
+        assert told == wanted
+
+    def test_every_file_is_in_the_commit(self, dotfiles_dir):
+        # Arrange
+        # Act
+        left = self._git(dotfiles_dir, "status", "--porcelain")
+        # Assert
+        assert left == ""
+
+    def test_a_folder_git_cannot_use_does_not_raise(self, tmp_path):
         """A git failure must be swallowed (non-critical path)."""
-        dotfiles_dir = tmp_path / "dotfiles_git_fail"
-        dotfiles_dir.mkdir()
-        with patch(
-            "apps.workspace.console_app.views.terminal.dotfiles.sp.run",
-            side_effect=Exception("git not found"),
-        ):
-            # Must not raise
-            create_dotfiles_repo(dotfiles_dir, USERNAME)
-
-    def test_git_called_with_cwd_equal_to_dotfiles_dir(self):
-        with patch("subprocess.run") as mock_run:
-            create_dotfiles_repo(self.dotfiles_dir, USERNAME)
-        for c in mock_run.call_args_list:
-            assert c.kwargs.get("cwd") == self.dotfiles_dir
+        # Arrange
+        folder = _make_dotfiles_dir(tmp_path)
+        (folder / ".git").write_text("no repository")
+        # Act
+        create_dotfiles_repo(folder, USERNAME)
+        # Assert
+        assert (folder / "bashrc").exists()
 
 
 # ---------------------------------------------------------------------------
