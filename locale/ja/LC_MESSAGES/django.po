@@ -21045,3 +21045,68 @@ msgstr "ゲストは、名前が「.」で始まるファイルやフォルダ�
 msgctxt "first page story"
 msgid "The Service's data is stored on servers in Japan that we manage."
 msgstr "本サービスのデータは、当社が管理する日本国内のサーバーに保存します。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+msgid "The Git server cannot be reached now; nothing was changed."
+msgstr "いまGitサーバーに接続できません。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "A project \"%(name)s\" exists already."
+msgstr "プロジェクト「%(name)s」はすでにあります。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "There is no repository \"%(name)s\" on the Git server."
+msgstr "Gitサーバーにリポジトリ「%(name)s」はありません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+msgid "A project uses this repository already."
+msgstr "このリポジトリはすでにプロジェクトで使われています。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "Another repository is called \"%(name)s\" already. Choose another name; nothing was changed."
+msgstr "「%(name)s」という名前の別のリポジトリがすでにあります。別の名前を選んでください。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "A folder \"%(name)s\" with another history is there already. Choose another name; nothing was changed."
+msgstr "「%(name)s」というフォルダーがすでにあり、別の履歴が入っています。別の名前を選んでください。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "The project \"%(name)s\" is restored, with its history."
+msgstr "プロジェクト「%(name)s」を履歴ごと復元しました。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "The Git server cannot be reached now, so the project was not restored. The repository is called \"%(name)s\" now; nothing in it was changed."
+msgstr "いまGitサーバーに接続できないため、プロジェクトを復元できませんでした。リポジトリの名前は「%(name)s」に変わりましたが、中身は変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "The project \"%(name)s\" uses this repository; it was not deleted."
+msgstr "プロジェクト「%(name)s」がこのリポジトリを使っているため、削除していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "The repository of this name belongs to the project \"%(name)s\"; nothing was changed."
+msgstr "この名前のリポジトリはプロジェクト「%(name)s」のものです。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+msgid "The history of this project is in its folder, but not on the Git server. Nothing was changed."
+msgstr "このプロジェクトの履歴はフォルダーの中にありますが、Gitサーバーにはありません。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+msgid "The files of this project are not in its usual folder. Nothing was changed."
+msgstr "このプロジェクトのファイルは通常のフォルダーにありません。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "The project \"%(name)s\" has its history now; its files are as they were."
+msgstr "プロジェクト「%(name)s」に履歴が付きました。ファイルは元のままです。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+msgid "The project has its own repository now, but its history could not be fetched. Its files are as they were. Try Sync again."
+msgstr "プロジェクト専用のリポジトリはできましたが、履歴を取得できませんでした。ファイルは元のままです。もう一度「同期」を押してください。"
