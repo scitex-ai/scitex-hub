@@ -19742,8 +19742,8 @@ msgstr "見られるものをすべて読み取ります。何も変更しませ
 msgid "Assistant"
 msgstr "アシスタント"
 
-msgid "Reads everything you can see, and works in your projects: creates, changes and deletes projects and files, and registers results. Nothing that costs money, and nothing in your account."
-msgstr "見られるものをすべて読み取り、あなたのプロジェクトで作業します。プロジェクトとファイルの作成・変更・削除、結果の登録ができます。料金がかかる操作と、アカウントの操作はできません。"
+msgid "Reads everything you can see, and works in your projects: creates, changes and deletes projects and files, and registers results. Nothing in your account."
+msgstr "見られるものをすべて読み取り、あなたのプロジェクトで作業します。プロジェクトとファイルの作成・変更・削除、結果の登録ができます。アカウントの操作はできません。"
 
 msgid "All that you can do yourself, also with money, API keys and your account. Only for a program you trust fully."
 msgstr "あなた自身ができることのすべてです。料金、API キー、アカウントの操作も含みます。完全に信頼できるプログラムにだけ使ってください。"
@@ -19993,8 +19993,8 @@ msgstr "このアドレスは、キーで使えるすべてのツールを、説
 msgid "Calls are paid from your credit, the free credit of each month first. When it is used up, calls that calculate something stop (on a plan billed by use they go on up to your own spending limit); reading your projects and files still works."
 msgstr "呼び出しの利用料は、あなたのクレジットから支払われます。毎月の無料クレジットが先に使われます。クレジットがなくなると、計算を伴う呼び出しは止まります（従量課金のプランでは、自分で決めた上限額まで続きます）。プロジェクトやファイルの読み取りは、そのまま使えます。"
 
-msgid "Reads everything you can see, and works in your projects: creates, changes and deletes projects and files, and registers results. It starts no PDF compiles, jobs or web searches, and touches nothing in your account."
-msgstr "見られるものをすべて読み取り、あなたのプロジェクトで作業します。プロジェクトとファイルの作成・変更・削除、結果の登録ができます。PDF の作成、ジョブの実行、ウェブ検索はできず、アカウントには触れません。"
+msgid "Reads everything you can see, and works in your projects: creates, changes and deletes projects and files, and registers results. It makes no PDFs, searches no web pages and changes nothing in your account. What it calculates or fetches uses your credit."
+msgstr "見られるものをすべて読み取り、あなたのプロジェクトで作業します。プロジェクトとファイルの作成・変更・削除、結果の登録ができます。PDF の作成とウェブ検索はできず、アカウントの設定は変更しません。計算やデータの取得には、クレジットを使います。"
 
 #, python-format
 msgid "Scripts and AI agents are welcome users of this API. How often you may call is described under Errors. An agent can start from <a href=\"%(llms_url)s\"><code>%(llms_url)s</code></a> (every operation, auth and the rules below, as plain text), the machine-readable <a href=\"%(catalog_url)s\"><code>catalog.json</code></a>, or the MCP server card at <a href=\"%(mcp_card_url)s\"><code>%(mcp_card_url)s</code></a>."
@@ -21110,3 +21110,17 @@ msgstr "プロジェクト「%(name)s」に履歴が付きました。ファイ�
 #: apps/infra/project_app/services/repository_health_service.py
 msgid "The project has its own repository now, but its history could not be fetched. Its files are as they were. Try Sync again."
 msgstr "プロジェクト専用のリポジトリはできましたが、履歴を取得できませんでした。ファイルは元のままです。もう一度「同期」を押してください。"
+msgid "This key may not change who can see the project. Do it on the site, or use a key with full rights."
+msgstr "このキーでは、プロジェクトを見られる人を変更できません。サイト上で変更するか、すべての権限を持つキーを使ってください。"
+
+msgid "This key may not change which AI may receive a file. Do it on the site, or use a key with full rights."
+msgstr "このキーでは、ファイルを受け取れる AI の範囲（等級）を変更できません。サイト上で変更するか、すべての権限を持つキーを使ってください。"
+
+msgid "This key may not submit an app. Do it on the site, or use a key with full rights."
+msgstr "このキーでは、アプリを申請できません。サイト上で申請するか、すべての権限を持つキーを使ってください。"
+
+msgid "Files put into a public project are public at once."
+msgstr "公開中のプロジェクトに置いたファイルは、すぐに公開されます。"
+
+msgid "Files put into a public project are public at once. Making a project public needs “Everything”."
+msgstr "公開中のプロジェクトに置いたファイルは、すぐに公開されます。プロジェクトを公開するには「すべて」のキーが必要です。"
