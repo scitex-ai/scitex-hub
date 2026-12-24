@@ -92,7 +92,7 @@ async def funded_events(request, data, idempotency_key, config, destination, ask
         data = {
             **data,
             "prompt": prepared.prompt,
-            "history": setup.recent(data.get("history"), turn),
+            "history": setup.recent(data.get("history")),
         }
     messages = await _chat_messages(
         data, request.user, can_act=False, small_text=small_text

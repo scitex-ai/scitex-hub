@@ -211,12 +211,11 @@ def _others(usable, message, relevance, words, cost) -> list:
     return chosen
 
 
-def recent(history, turn: SmallTurn) -> list:
-    """The end of the conversation for a small AI; nothing beside a whole step,
-    whose tool finds everything in the project."""
+def recent(history) -> list:
+    """The end of the conversation, as much as a small AI gets."""
     from apps.infra.llm_app.views.chat_prompt import estimate_tokens
 
-    if turn.kinds or not isinstance(history, list):
+    if not isinstance(history, list):
         return []
     kept, left = [], HISTORY_TOKENS
     for item in reversed(history):

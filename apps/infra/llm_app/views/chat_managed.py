@@ -28,7 +28,7 @@ from apps.infra.llm_app.assistant.history_clearance import (
 )
 from apps.infra.llm_app.assistant.serving import Serving, serving_events
 from apps.infra.llm_app.assistant.skill_budget import small_budget
-from apps.infra.llm_app.assistant.small_tools import kept_back, setup
+from apps.infra.llm_app.assistant.small_tools import kept_back, setup, unfinished
 from apps.infra.llm_app.assistant.skill_reader import offered_reader, reader_namespaces
 from apps.infra.llm_app.assistant.tool_budget import fit_toolset
 from apps.infra.llm_app.assistant.context_text import context_text_event
@@ -221,17 +221,18 @@ async def _managed_turn(request, data: dict, entry):
 
 
 async def _turn_events(request, data: dict, entry):
-    refusal = None
+    refusal, chosen = None, entry
     async for item in serving_events(entry, translation.get_language()):
         if isinstance(item, Serving):
             entry, refusal = item.entry, item.refusal
         else:
             yield item
-    if entry is None:
+    ctx = await sync_to_async(_action_context)(request, request_context(data))
+    if entry is None and not setup.is_small(chosen, ctx.page):
         # The chosen model is down: an honest failure, nothing sent out.
         yield refusal
         return
-    ctx = await sync_to_async(_action_context)(request, request_context(data))
+    down, entry = entry is None, chosen
     # The chosen entry's own clearance.
     ctx.clearance, ctx.destination = entry.clearance, entry.label
     # A long read comes in parts the size this model reads (skill_reader).
@@ -254,8 +255,11 @@ async def _turn_events(request, data: dict, entry):
         data = {**data, "prompt": prepared.prompt}
     begins = not data.get("history")  # the first question of a conversation
     if small:
-        data["history"] = setup.recent(data.get("history"), prepared.turn)
+        data["history"] = setup.recent(data.get("history"))
     small_text = ""
+    if down and only_chat:
+        yield refusal
+        return
     if only_chat:
         # The user chose chat only: nothing is offered, and nothing is
         # reported missing (the user knows why).
@@ -279,6 +283,9 @@ async def _turn_events(request, data: dict, entry):
                 request_context(data),
                 language=translation.get_language(),
             )
+        if down and not unfinished.may_go_on(ctx, actions):
+            yield refusal  # only a whole step runs without the model
+            return
         # The skill reader reads FigRecipe's skill only beside figure tools sent.
         actions = await sync_to_async(offered_reader)(ctx, actions)
         # Figures are asked for on any page: the model is told what it has.

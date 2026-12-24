@@ -16,6 +16,7 @@ on the free plan; the person's file has no mark, so it may not go to it.
 """
 
 import json
+import os
 from contextlib import contextmanager
 from functools import partial
 from uuid import uuid4
@@ -23,6 +24,7 @@ from uuid import uuid4
 import pytest
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.test import Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -106,8 +108,6 @@ class Person:
 
 
 def _tenants(users) -> dict:
-    import os
-
     return {
         str(person.user.pk): {
             "tenant_id": str(uuid4()),
@@ -473,6 +473,17 @@ def test_a_question_to_the_ai_stays_under_a_third_of_the_limit(free_ai):
         person.ask("ありがとう。ところで何ができる？")
     # Assert
     assert max(model.costs) < LIMIT / 3
+
+
+def test_a_listed_ai_that_is_down_does_not_stop_a_step(listed_ai):
+    # Arrange
+    with listed_ai() as (_model, person):
+        cache.clear()
+        os.environ["SCITEX_APP_LLM_API_BASE"] = "http://127.0.0.1:9/v1"
+        # Act
+        answer = person.ask(COMPARE)
+    # Assert
+    assert _numbers_of_truth(answer) == [], answer
 
 
 def test_a_made_up_confirmation_is_not_shown(listed_ai):
