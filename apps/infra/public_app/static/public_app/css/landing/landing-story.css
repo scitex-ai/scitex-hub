@@ -20,6 +20,7 @@
   margin-left: calc(50% - 50vw);
   overflow: hidden;
   container-type: inline-size;
+  scroll-margin-top: calc(160px + env(safe-area-inset-top, 0px));
   background: var(--story-page);
   color: var(--text-primary);
 }
@@ -179,7 +180,7 @@
   transform: translate(-50%, -50%);
 }
 .story .story__ring { color: var(--story-ink); line-height: 1; }
-.story__ring small { font: 700 calc(14 * var(--u))/1.2 var(--font-sans, sans-serif); }
+.story__ring small { font: 700 max(12px, 14 * var(--u))/1.2 var(--font-sans, sans-serif); }
 .story__tries { --x: 680; --y: 453; --w: 140; --f: 14; color: var(--text-secondary); transform: translate(-50%, -50%); }
 .story__tries, .story__note { white-space: nowrap; }
 .story__tries { width: auto; padding: 0 .4em; background: var(--story-page); }
@@ -310,11 +311,12 @@
   .story__origin { --x: 20; --y: 762; --w: 350; --f: 13; }
   .story__origin b { display: inline; }
   .story__start { --x: 142; --y: 608; --w: 220; --f: 14; }
-  .story__way--in { --x: 40; --y: 571; --f: 12; }
-  .story__way--out { --x: 169; --y: 456; --f: 12; }
-  .story__ring { --x: 195; --y: 408; --w: 70; --f: 25; height: calc(70 * var(--u)); border-width: calc(3 * var(--u)); }
-  .story__ring small { font-size: calc(10 * var(--u)); }
-  .story__tries { --x: 239; --y: 281; --f: 12; }
+  .story__way--in { --x: 40; --y: 571; --f: 13; }
+  .story__way--out { --x: 169; --y: 465; --f: 13; }
+  .story__ring { --x: 195; --y: 408; --w: 86; --f: 29; height: calc(86 * var(--u)); border-width: calc(3 * var(--u)); }
+  .story__ring small { font-size: max(12px, 13 * var(--u)); }
+  .story__ring small:lang(en) { font-size: calc(11.5 * var(--u)); }
+  .story__tries { --x: 239; --y: 279; --f: 13; }
   .story__note { --f: 13; }
   .story__note--first { --x: 120; --y: 572; --w: 250; }
 
@@ -329,7 +331,8 @@
   .story__card--plot { --x: 216; --y: 1140; --w: 154; --h: 108; --f: 15; }
   .story__card--paper { --x: 20; --y: 1320; --w: 350; --h: 74; --f: 17; }
   .story .story__card h3 { margin-bottom: calc(5 * var(--u)); font-size: calc(15 * var(--u)); }
-  .story__same { font-size: calc(12 * var(--u)); }
+  .story__same { font-size: max(12px, 12 * var(--u)); }
+  .story .story__card--calc h3 { gap: .3em; }
   .story .story__cells li { padding: .3em 0; }
   .story .story__cells .story__source { border-width: calc(3 * var(--u)); padding: calc(.3em - 2 * var(--u)) 0; }
   .story__limit { --x: 20; --y: 1564; --w: 350; --f: 14; }
@@ -341,8 +344,9 @@
   .story__words--real { --y: 1688; }
   .story__real { --x: 20; --y: 1798; --w: 334; --h: 386; border-radius: 8px; }
   .story__words--cloth { --y: 2208; }
-  .story__steps { --x: 22; --y: 2374; --w: 346; --f: 12; }
-  .story__tools li { --x: 30; --f: 12; }
+  .story__steps { --x: 22; --y: 2374; --w: 346; --f: 13; }
+  .story__tools li { --x: 30; --f: 13; }
+  .story__tools small { font-size: max(12px, 12.5 * var(--u)); }
   .story__tools li:nth-child(1) { --y: 2451; }
   .story__tools li:nth-child(2) { --y: 2516; }
   .story__tools li:nth-child(3) { --y: 2581; }
@@ -361,6 +365,22 @@
   .story__foot a:last-child { margin: 0; }
   .story__note--last { --x: 20; --y: 3540; --w: 350; text-align: left; }
   .story__note--last:lang(en) { --f: 12.5; white-space: normal; }
+}
+
+/* Only this file, so only with the story: on a phone the links to the sections
+ * are one row that scrolls sideways, and the labyrinth stands higher. */
+@media (max-width: 768px) {
+  .landing-section-nav__tabs {
+    display: flex;
+    padding-right: 32px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+  }
+  .landing-section-nav__tabs li { flex: 0 0 auto; }
+  .landing-section-nav__tabs .stx-content-tabs__tab { padding-inline: 12px; white-space: nowrap; }
 }
 
 /* The thread of the labyrinth is laid once, where motion is welcome. The page is

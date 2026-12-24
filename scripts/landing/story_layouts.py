@@ -90,7 +90,7 @@ WIDE = Layout(
 
 PHONE = Layout(
     name="phone", width=390, height=3580, thread=6,
-    centre=(195, 408), inner=38, ring=17.5, rings=7, wall=3.5, gate_at=0.72, seed=217,
+    centre=(195, 408), inner=46, ring=16.4, rings=7, wall=3.5, gate_at=0.72, seed=217,
     ball=(72, 676, 50), knee=(18, 24),
     data=Box(20, 1000, 286, 82), source=(275, 1082),
     calc=Box(20, 1160, 178, 74), plot=Box(216, 1140, 154, 108),
