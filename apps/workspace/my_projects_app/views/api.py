@@ -17,6 +17,9 @@ from django.template.loader import render_to_string
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.models.repository.project_managers import (
+    public_project_count,
+)
 from apps.infra.project_app.services.failed_answer import (
     INCOMPLETE_REQUEST,
     NO_PERMISSION,
@@ -379,8 +382,8 @@ def api_explore(request):
             User.objects.filter(is_active=True)
             .exclude(username__startswith="visitor-")
             .annotate(
-                repo_count=Count("project_app_owned_projects"),
-                follower_count=Count("followers"),
+                repo_count=public_project_count(),
+                follower_count=Count("followers", distinct=True),
             )
             .order_by("-follower_count", "-repo_count")[:20]
         )

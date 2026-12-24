@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The page of an organisation lists the organisation's projects and those of its members that the viewer
+  can open. The page of starred projects and the numbers of projects beside people's names follow the same
+  rule (`Project.objects.for_user`), and so does starring.
 - A first piece of research works with the free AI in the chat, asked in a person's own words: compare the
   groups of a table (with the figure), write the results into the paper, make the PDF, ask where a number
   comes from. The Hub calculates (scitex-stats, FigRecipe) in a recorded run and writes the answer from the
