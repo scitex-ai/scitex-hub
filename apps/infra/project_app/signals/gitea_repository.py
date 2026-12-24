@@ -32,8 +32,9 @@ def create_gitea_repository(sender, instance, created, **kwargs):
         created: Boolean indicating if this is a new instance
         **kwargs: Additional keyword arguments
     """
-    # Only create repo for new projects
-    if not created:
+    # Only create repo for new projects, and none for a project that comes with
+    # one (a restored repository).
+    if not created or instance.gitea_repo_id:
         return
 
     # Gitea integration is always enabled (core feature)
