@@ -107,8 +107,7 @@ def _preamble(catalog: dict, links: dict) -> list:
         "`charged_usd` how much. `retryable` says "
         "whether the same call may work later; `Retry-After` is sent only when "
         "the time is known. MCP tools answer the same fields with `isError: "
-        "true`, and a job that failed has them in its `error`; a job that "
-        "reached its time limit is charged for the time it ran.",
+        "true`, and a job that failed has them in its `error`.",
         f"- Cost: {_cost()} `hub.credits.get` says what is left.",
         "- Files: a `file_id` is the file's path with `~` for `/` "
         "(`data/raw.csv` is `data~raw.csv`). `hub.files.get` answers the text "
