@@ -11194,6 +11194,9 @@ msgid "Reload"
 msgstr "再読み込み"
 
 #: templates/global_base_partials/site_dock.html
+msgid "This takes unusually long. Try again"
+msgstr "時間がかかりすぎています。もう一度読み込む"
+
 msgid "Loading the assistant…"
 msgstr "アシスタントを読み込んでいます…"
 
@@ -20316,8 +20319,8 @@ msgid ""
 "already this one. I can change its language and the names of columns and "
 "groups; other wording you can change in the Writer."
 msgstr ""
-"このサイトでは、まだ論文を日本語で組めないため、何も変えていません。段落は英語のまま"
-"です。"
+"何も変えていません。論文の結果の章（%(file)s）の段落は、すでにこの文です。私が変えられるのは、"
+"言語と、列やグループの呼び名です。ほかの言い回しは Writer で直せます。"
 
 #: apps/infra/spend_app/templates/spend_app/spend_settings.html
 msgid "This account is counted like every other, but the monthly limit never stops it. The operator of this site has set this."
@@ -20711,8 +20714,6 @@ msgstr "この原稿を取り込む"
 #: apps/infra/project_app/templates/project_app/write_here.html
 msgid "Write a paper or take over a manuscript"
 msgstr "論文を書く・原稿を取り込む"
-"何も変えていません。論文の結果の章（%(file)s）の段落は、すでにこの文です。私が変え"
-"られるのは、言語と、列やグループの呼び名です。ほかの言い回しは Writer で直せます。"
 
 msgid ""
 "The paper is as it was before the last change: without my paragraph. To "
