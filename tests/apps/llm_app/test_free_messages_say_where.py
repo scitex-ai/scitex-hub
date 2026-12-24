@@ -41,8 +41,8 @@ def test_the_sentence_is_japanese_on_a_japanese_page():
         note = free_messages_note("groq")
     # Assert
     assert note == (
-        "無料メッセージ：質問は Groq（米国）に送られます。"
-        "プロジェクトのファイルは送られません。"
+        "無料メッセージ：質問とこの会話は Groq（米国）に送られます。"
+        "ファイルは添付されません。"
     )
 
 
@@ -52,4 +52,15 @@ def test_a_provider_without_a_known_country_is_named_at_least():
     # Act
     note = free_messages_note(provider)
     # Assert
-    assert note == "Free messages: your question is sent to somebody."
+    assert note == "Free messages: your question and this conversation are sent to somebody."
+
+
+@pytest.mark.django_db
+def test_the_choice_names_the_model_and_not_its_routing_path(free_messages):
+    # Arrange
+    client = Client()
+    client.force_login(User.objects.create_user("free-label"))
+    # Act
+    shown = client.get(reverse("llm_app:api_current_model")).json()
+    # Assert
+    assert shown["destination"]["label"] == "Free · gpt-oss-120b (Groq)"
