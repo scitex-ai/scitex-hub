@@ -96,6 +96,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A project somebody may not see is answered like one that does not exist, by every page and API of
+  a project (one rule, `LikeNoneMiddleware`; one test asks every address).
+- Every access check counts a time-limited membership until it ends (`Project.has_member`).
+- Answers without a `Cache-Control` of their own are `private, no-cache`, from Django and from the
+  production nginx.
 - Beside a project's own pages (files, issues, reviews), the assistant works in that project
   and no longer in the one used last.
 - Lists and checks all count a time-limited membership of a project until it expires, and no

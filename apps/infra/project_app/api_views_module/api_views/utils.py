@@ -30,7 +30,7 @@ def get_project_with_access(
 
     has_access = (
         project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists()
+        or project.has_member(request.user)
         or project.visibility == "public"
     )
 

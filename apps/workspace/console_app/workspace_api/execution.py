@@ -53,7 +53,7 @@ def api_execute_script(request):
         # can actually reach execution. Same shape as api_execute_command.
         has_access = (
             request.user == project.owner
-            or request.user in project.collaborators.all()
+            or project.has_member(request.user)
         )
         if not has_access:
             return JsonResponse({"error": "Unauthorized"}, status=403)
@@ -200,7 +200,7 @@ def api_execute_command(request):
 
         # Permission: must be owner or collaborator
         has_access = (
-            request.user == project.owner or request.user in project.collaborators.all()
+            request.user == project.owner or project.has_member(request.user)
         )
         if not has_access:
             return JsonResponse({"error": "Unauthorized"}, status=403)

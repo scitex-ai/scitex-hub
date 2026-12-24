@@ -41,7 +41,7 @@ def api_get_file_content(request, file_path):
     # Check permissions
     if not (
         request.user == project.owner
-        or request.user in project.collaborators.all()
+        or project.has_member(request.user)
         or project.visibility == "public"
     ):
         return JsonResponse({"error": "Unauthorized"}, status=403)

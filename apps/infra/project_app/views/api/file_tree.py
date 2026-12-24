@@ -36,7 +36,7 @@ def api_file_tree(request, username, slug):
         request.user.is_authenticated
         and (
             project.owner == request.user
-            or project.collaborators.filter(id=request.user.id).exists()
+            or project.has_member(request.user)
         )
     )
 

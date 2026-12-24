@@ -20,7 +20,7 @@ def project_code(request, project_id):
     # (cross-tenant IDOR). 404 (not 403) so it doesn't confirm the id exists.
     if not (
         request.user == project.owner
-        or request.user in project.collaborators.all()
+        or project.has_member(request.user)
         or project.visibility == "public"
     ):
         raise Http404("Project not found")

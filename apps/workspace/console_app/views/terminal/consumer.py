@@ -59,7 +59,7 @@ def terminal_access(user, project) -> str:
         return "none"
     if user.pk == project.owner_id:
         return "owner"
-    if project.collaborators.filter(pk=user.pk).exists():
+    if project.has_member(user):
         return "collaborator"
     return "none"
 

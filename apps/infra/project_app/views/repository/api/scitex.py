@@ -54,7 +54,7 @@ def api_initialize_scitex_structure(request, username, slug):
     # Check permissions (owner or collaborator only)
     if not (
         request.user == project.owner
-        or project.collaborators.filter(id=request.user.id).exists()
+        or project.has_member(request.user)
     ):
         return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 

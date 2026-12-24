@@ -57,7 +57,7 @@ def api_capture_request(request):
     # Check access
     if (
         project.owner != request.user
-        and not project.collaborators.filter(id=request.user.id).exists()
+        and not project.has_member(request.user)
     ):
         return JsonResponse({"error": NO_PERMISSION}, status=403)
 

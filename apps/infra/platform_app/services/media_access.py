@@ -63,7 +63,7 @@ def _project_member(user, project) -> bool:
         return False
     if project.owner_id == user.pk:
         return True
-    return project.collaborators.filter(pk=user.pk).exists()
+    return project.has_member(user)
 
 
 def _manuscript_reader(user, manuscript) -> bool:

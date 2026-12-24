@@ -50,7 +50,7 @@ def api_concatenate_directory(request, username, slug, directory_path=""):
     # Check access
     has_access = (
         project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists()
+        or project.has_member(request.user)
     )
 
     if not has_access:
