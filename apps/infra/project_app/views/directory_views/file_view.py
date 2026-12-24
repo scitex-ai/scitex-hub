@@ -241,7 +241,7 @@ def _read_and_render_file(full_file_path, file_ext, file_name, file_size):
 
             file_html = render_user_markdown(
                 file_content,
-                extensions=["fenced_code", "tables", "nl2br", "codehilite"],
+                extensions=["fenced_code", "tables", "codehilite"],
             )
             return "markdown", file_content, file_html, language
 
