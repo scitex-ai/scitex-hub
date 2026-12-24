@@ -3,7 +3,25 @@
  * Handles file CRUD operations (Create, Read, Update, Delete)
  */
 
+import { showToast } from "@/utils/ui";
+
 import type { EditorConfig, OpenFile } from "../core/types";
+
+const MESSAGES = {
+  taken: {
+    en: "A file with this name is already there. Choose another name.",
+    ja: "同じ名前のファイルがあります。別の名前にしてください。",
+  },
+  notCreated: {
+    en: "The file could not be created.",
+    ja: "ファイルを作成できませんでした。",
+  },
+} as const;
+
+function say(key: keyof typeof MESSAGES): void {
+  const ja = (document.documentElement.lang || "en").startsWith("ja");
+  showToast(MESSAGES[key][ja ? "ja" : "en"], "error");
+}
 
 export class FileOperations {
   private config: EditorConfig;
@@ -124,9 +142,35 @@ export class FileOperations {
     }
   }
 
+  /**
+   * Make a new file. A name that is taken is refused and the person is told:
+   * saving an empty text under it would empty the file that is there.
+   */
   async createFile(filePath: string, content: string = ""): Promise<boolean> {
-    // Create is basically save with default empty content
-    return this.saveFile(filePath, content);
+    const project = this.config.currentProject;
+    if (!project) return false;
+
+    try {
+      const response = await fetch(
+        `/${project.owner}/${project.slug}/api/files/create/`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": this.config.csrfToken,
+          },
+          body: JSON.stringify({ path: filePath, type: "file", content }),
+        },
+      );
+      const data = await response.json();
+      if (data.success) return true;
+      say(data.code === "exists" ? "taken" : "notCreated");
+      return false;
+    } catch (err) {
+      console.error("[FileOperations] Error creating file:", err);
+      say("notCreated");
+      return false;
+    }
   }
 
   async createFolder(folderPath: string): Promise<boolean> {
