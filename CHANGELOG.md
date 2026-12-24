@@ -224,6 +224,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The terminal starts again for a person whose `bashrc` holds a character that is not UTF-8.
 - The monthly spending cap limits only what comes on top of the credit. On a plan billed by use, a cap of
   $0 stopped every call at once, although the month's credit was not used up. Calls now run while credit is
   left and then stop with a sentence that names the cap. A call that began with the last of the credit runs
