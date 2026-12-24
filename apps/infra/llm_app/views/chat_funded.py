@@ -10,6 +10,7 @@ knows the four steps.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from contextlib import aclosing
 from decimal import Decimal
@@ -21,6 +22,7 @@ from django.utils.translation import gettext as _
 
 from apps.infra.llm_app.assistant import user_notes
 from apps.infra.llm_app.assistant.chat_only import chat_only
+from apps.infra.llm_app.assistant.errors import waiting_event
 from apps.infra.llm_app.assistant.finish_gate import FinishGate
 from apps.infra.llm_app.assistant.small_tools import setup, unfinished
 from apps.infra.llm_app.assistant.turn import _run_step
@@ -31,6 +33,25 @@ from apps.infra.llm_app.funded_chat.service import (
 )
 from apps.infra.llm_app.views.chat_managed import _action_context, _chat_messages
 from apps.infra.llm_app.views.chat_prompt import request_context
+
+#: How long a busy provider is waited for: when it names no seconds, and at most.
+UNNAMED_WAIT_SECONDS, LONGEST_WAIT_SECONDS = 5, 45
+#: What ``funded_chat.errors`` says when the provider named none.
+_UNNAMED = 60
+
+
+def _seconds_until_a_second_try(exc: FundedChatDenied) -> int | None:
+    """Seconds after which a busy provider is asked once more by itself, or None.
+
+    A refused try took no message and cost nothing. The person's own limit has no
+    ``support_id``: waiting it out is not ours to decide.
+    """
+    if exc.category != "rate_limit" or not exc.support_id:
+        return None
+    seconds = exc.retry_after_seconds or _UNNAMED
+    if seconds == _UNNAMED:
+        return UNNAMED_WAIT_SECONDS
+    return seconds if seconds <= LONGEST_WAIT_SECONDS else None
 
 
 def _take_one_message(user, config, idempotency_key: str, prompt: str) -> None:
@@ -119,9 +140,17 @@ async def funded_events(request, data, idempotency_key, config, destination, ask
     messages = await _chat_messages(
         data, request.user, can_act=False, small_text=small_text
     )
-    result = await sync_to_async(ask, thread_sensitive=True)(
-        messages, idempotency_key, config, destination
-    )
+    send = sync_to_async(ask, thread_sensitive=True)
+    try:
+        result = await send(messages, idempotency_key, config, destination)
+    except FundedChatDenied as exc:
+        seconds = _seconds_until_a_second_try(exc)
+        if seconds is None:
+            raise
+        yield waiting_event(seconds, language)
+        await asyncio.sleep(seconds)
+        again = f"{idempotency_key[:190]}-again"
+        result = await send(messages, again, config, destination)
     yield {"type": "chunk", "text": user_notes.followed_by(result.text, notes)}
     if result.cut_off is not None:
         yield result.cut_off

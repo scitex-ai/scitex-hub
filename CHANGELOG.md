@@ -42,6 +42,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   only, and one sentence takes it out again. This works with the free messages (one message per request,
   whatever happens inside) and with a listed AI that has a small limit. A clear order needs no AI, so nothing
   is sent to one, and it works while the AI service is busy.
+- The results paragraph is Japanese for a person who writes Japanese, and 「段落を英語にして」 or
+  「日本語に直して」 rewrites it. 「rt_ms は反応時間（ミリ秒）にして」 or 「control は通常睡眠」 changes the name
+  shown in the paragraph, the figure and later answers. The data file and the registered numbers stay.
+  Both work in one message with another order, and without an AI.
+- Every number of that paragraph is linked with its source in the PDF and in Live Paper. Before, the
+  digits were typed, and Live Paper found none of them. A paragraph written before is linked once it is
+  written again.
+- An AI without tools for the page is no longer told to call one, and an answer refused for that or for
+  the provider's limit is asked for once more by itself. A page without a project means the last one used.
 - A file added with the paper clip becomes a file of the project (`data/`). Without an open project the
   only or last one is used, or a private one is made. Numbers typed or pasted into the message are read as
   a table.

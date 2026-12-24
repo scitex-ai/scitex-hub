@@ -15,6 +15,8 @@ from pathlib import Path
 from . import typed_data
 
 COMPARE, WRITE, PDF, ORIGIN = "compare", "write", "pdf", "origin"
+#: The person's own names and language; read by ``shown_names``, not by words here.
+NAMES = "names"
 
 _NUMBER = re.compile(r"(?<![A-Za-z0-9_.])\d+(?:[.,]\d+)*")
 _KINDS = {
@@ -104,6 +106,11 @@ def asks_to_do(message: str) -> bool:
     return bool(_DO_IT.search(message or ""))
 
 
+def reads_a_text(message: str) -> bool:
+    """Whether the message is about somebody else's text (要約, 翻訳, 文献)."""
+    return bool(_READING.search(message or ""))
+
+
 def asks_to_remove(message: str) -> bool:
     """Whether the paragraph is to be taken out of the paper, not written."""
     return bool(_REMOVE.search(message or ""))
@@ -156,6 +163,8 @@ class SmallTurn:
     said: list[str] = field(default_factory=list)
     #: The answer holds the person's own material, which no outside AI got.
     kept_back: bool = False
+    #: What it says about names and language (``shown_names.Wish``).
+    wish: object = None
     #: Said after the answer, whoever wrote it (a project was made).
     note: str = ""
 

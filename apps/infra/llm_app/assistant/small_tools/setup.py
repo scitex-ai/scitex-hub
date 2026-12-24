@@ -18,8 +18,19 @@ from django.utils.translation import gettext as _
 
 from apps.infra.hub_api.tool_facts import Facts
 
-from . import clip
-from .request import COMPARE, ORIGIN, PDF, WRITE, SmallTurn, asks_to_do
+from . import clip, paper, shown_names
+from .request import (
+    COMPARE,
+    NAMES,
+    ORIGIN,
+    PDF,
+    WRITE,
+    SmallTurn,
+    asks_to_do,
+    reads_a_text,
+    tables_in,
+)
+from .step_base import project_root_of
 from .tools import ACTIONS, with_names
 
 logger = logging.getLogger(__name__)
@@ -119,7 +130,34 @@ def project_for(user, message: str) -> tuple[object, str]:
     ) % {"name": made.name, "link": f"/{user.username}/{made.slug}/"}
 
 
+def _last_project(user):
+    """The project of the person's last question, for a page that names none."""
+    last = cache.get(_LAST.format(user.pk))
+    return next((p for p in _own_projects(user) if p.pk == last), None)
+
+
 # -------------------------------------------------------------------- turn
+
+
+def _read_wish(ctx, turn: SmallTurn) -> None:
+    """What the message says about names and the paper's language, as a step.
+
+    A language counts where a paragraph stands or one is asked for: 「日本語で」
+    alone is about the chat.
+    """
+    root, text = project_root_of(ctx), turn.message
+    if root is None or not text or not _may_edit(ctx):
+        return
+    if reads_a_text(text) and "段落" not in text:
+        return
+    wish = shown_names.read(text, shown_names.known(root))
+    made = paper.comparisons(root)[:1]
+    stands = bool(made) and paper.stands(root, made[0]["name"])
+    if stands or WRITE in turn.kinds:
+        wish.language = shown_names.language_in(text)
+    # A language beside "write it" is taken by that step.
+    if wish.names or wish.refused or (wish.language and WRITE not in turn.kinds):
+        turn.wish, turn.kinds = wish, [NAMES, *turn.kinds]
 
 
 @dataclasses.dataclass
@@ -163,6 +201,10 @@ def prepare(ctx, prompt: str, *, small: bool) -> Prepared:
         cache.set(_LAST.format(ctx.user.pk), ctx.project.pk, LAST_SECONDS)
     if small:
         ctx.small = turn
+        if ctx.project is None and not ctx.requested_project:
+            ctx.project = _last_project(ctx.user)
+        if ctx.project is not None:
+            _read_wish(ctx, turn)
     else:
         ctx.asked = turn
     return Prepared(prompt, turn)
@@ -186,6 +228,9 @@ def _said_in(language: str | None, action):
 
 #: What the whole steps are about, in the words of ``hub_api.tool_facts``.
 _FACTS = {
+    NAMES: Facts(
+        ("paper", "figure"), ("table",), ("paper", "figure"), "project", "compute", True
+    ),
     COMPARE: Facts(
         ("statistic", "figure"),
         ("table",),
@@ -273,9 +318,10 @@ def next_step(ctx, actions: list):
     turn = getattr(ctx, "small", None)
     if turn is None:
         return None
-    if turn.kinds != [ORIGIN] and not asks_to_do(turn.message):
-        return None
-    for kind in turn.kinds:
+    rest = [kind for kind in turn.kinds if kind != NAMES]
+    ordered = rest == [ORIGIN] or asks_to_do(turn.message)
+    # 「control は通常睡眠」 is clear without a verb.
+    for kind in turn.kinds if ordered else [k for k in turn.kinds if k == NAMES]:
         action = next((a for a in actions if a.name == ACTIONS[kind].name), None)
         if kind not in turn.done and action is not None:
             return action
@@ -309,16 +355,18 @@ def system_text(
         f"The user is on the page: {page}." if page else "",
     ]
     if ctx.project is not None:
-        lines.append(f"Open project: {ctx.project.name}.")
+        lines += [f"Open project: {ctx.project.name}.", _there(ctx)]
     lines += [
         "Your tools do whole steps: compare the groups of a table (with the "
-        "figure), write the results into the paper, make the PDF, look up where a "
+        "figure), write the results into the paper, use the user's own names and "
+        "language in both, make the PDF, look up where a "
         "number comes from. When the user asks for one, call its tool at once; "
         "leave out what he did not say. The server then writes the answer."
         if tools
-        else "You have no tools in this chat, but the server does four things by "
+        else "You have no tools in this chat: call none. The server does these by "
         "itself when the user sends such a sentence: 「この表をグループで比べて」, "
-        "「結果を論文に書いて」, 「PDFで見せて」, 「この12.3はどこから来た数字？」. If he "
+        "「結果を論文に書いて」, 「段落を日本語にして」, 「列名は新しい名前にして」, "
+        "「PDFで見せて」, 「この12.3はどこから来た数字？」. If he "
         "wants one of them, tell him the sentence to send.",
         "Never calculate or estimate numbers yourself, and never say that you did, "
         "checked or saved something without a tool result of this answer.",
@@ -337,6 +385,19 @@ def system_text(
     )
     lines.append(allowance_line(free))
     return "\n".join(line for line in lines if line)
+
+
+def _there(ctx) -> str:
+    """What the project already has; no name and no value of it."""
+    root = project_root_of(ctx)
+    if root is None or not tables_in(root):
+        return ""
+    has, made = "the user's table", paper.comparisons(root)[:1]
+    if made:
+        has += ", its comparison with the figure"
+    if made and paper.stands(root, made[0]["name"]):
+        has += ", and the paragraph in the paper"
+    return f"The project already has {has}. Never ask him to add the table again."
 
 
 def allowance_line(free: tuple[int, int] | None) -> str:
