@@ -13,6 +13,7 @@ from decimal import Decimal
 import pytest
 from django.utils import timezone
 
+from apps.infra.hub_api import _faults
 from apps.infra.spend_app.credits import give_back, ledger, meter
 from apps.infra.spend_app.credits import rates as credit_rates
 from apps.infra.spend_app.services import catalog, usage
@@ -200,6 +201,7 @@ def _compile(spool, job_id, *, code=None, status=500, token="scitex_abc"):
     folder = spool / "member" / "done" / job_id
     folder.mkdir()
     _pool.write_json(folder / "job.json", record)
+    return record
 
 
 def _accepted(user, number=1):
@@ -261,3 +263,79 @@ def test_nobody_gets_the_price_of_another_key(user, spool):
     settled = give_back.settle_all()
     # Assert
     assert (settled, _spent(user)) == (0, FEE)
+
+
+# --- the answer says what the ledger holds -------------------------------
+
+
+@pytest.mark.parametrize(
+    "limit, code",
+    [
+        ("wall_seconds", "writer.time_limit_reached"),
+        ("cpu_seconds", "writer.time_limit_reached"),
+        ("max_pages", "writer.document_too_large"),
+        ("max_pdf_bytes", "writer.document_too_large"),
+    ],
+)
+def test_a_compile_over_a_limit_names_the_cause_and_the_price(user, spool, limit, code):
+    # Arrange
+    _accepted(user)
+    record = _compile(spool, JOB, code="writer.limits_exceeded", status=422)
+    job = {**record, "error": {**record["error"], "limit": limit}}
+    # Act
+    error = _faults.finished({"data": job}, "writer")["data"]["error"]
+    # Assert
+    assert (error["code"], error["charged"], error["charged_usd"]) == (
+        code,
+        True,
+        "0.1",
+    )
+
+
+def test_a_compile_we_ended_says_that_it_cost_nothing(user, spool):
+    # Arrange
+    _accepted(user)
+    record = _compile(spool, JOB, code="writer.internal_error")
+    # Act
+    error = _faults.finished({"data": record}, "writer")["data"]["error"]
+    # Assert
+    assert (error["fault"], error["charged"], _spent(user)) == ("server", False, 0)
+
+
+@pytest.mark.parametrize(
+    "state, scheduler_state, fault, charged",
+    [
+        ("timeout", "TIMEOUT", "caller", True),
+        ("failed", "NODE_FAIL", "server", False),
+    ],
+)
+def test_a_job_that_was_ended_says_why_and_what_it_cost(
+    settings, user, state, scheduler_state, fault, charged
+):
+    # Arrange
+    settings.SCITEX_HUB_LIGHT_JOBS_ENABLED = "true"
+    row = _job(user)
+    row.scheduler_job_id = "42"
+    HubLightJobRunner(_Helper(state, scheduler_state))._refresh(row)
+    job = {"id": str(row.session_id), "state": "failed"}
+    # Act
+    told = _faults.finished({"data": job}, "compute")["data"]
+    # Assert
+    assert (told["error"]["fault"], told["error"]["charged"], told["charged"]) == (
+        fault,
+        charged,
+        charged,
+    )
+
+
+def test_a_job_that_worked_says_what_it_cost(settings, user):
+    # Arrange
+    settings.SCITEX_HUB_LIGHT_JOBS_ENABLED = "true"
+    row = _job(user)
+    row.scheduler_job_id = "42"
+    HubLightJobRunner(_Helper("completed", "COMPLETED"))._refresh(row)
+    job = {"id": str(row.session_id), "state": "succeeded"}
+    # Act
+    told = _faults.finished({"data": job}, "compute")["data"]
+    # Assert
+    assert (Decimal(told["charged_usd"]), "error" in told) == (_spent(user), False)

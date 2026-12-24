@@ -22,6 +22,7 @@ import hashlib
 import json
 import logging
 from datetime import datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 from django.db import transaction
@@ -71,6 +72,22 @@ def _is_owner(debit: CreditEntry, owner: str) -> bool:
     return hashlib.sha256(identity.encode()).hexdigest() == owner
 
 
+def _debits_of(record: dict) -> list:
+    """The debits that can be the one of the compile job *record*, oldest first."""
+    accepted = datetime.fromisoformat(record["created_at"].replace("Z", "+00:00"))
+    # The record's time is cut to the second.
+    window = (accepted - timedelta(seconds=1), accepted + WINDOW)
+    debits = CreditEntry.objects.filter(
+        operation_id=COMPILE,
+        kind=CreditEntry.Kind.DEBIT,
+        created_at__range=window,
+        rated_usd__gt=0,
+    ).select_related("account")
+    return [
+        d for d in debits.order_by("created_at", "pk") if _is_owner(d, record["owner"])
+    ]
+
+
 def _settle(record: dict) -> bool:
     """Give back what the finished compile job *record* cost, if we ended it."""
     error = record.get("error") or {}
@@ -79,15 +96,7 @@ def _settle(record: dict) -> bool:
         return False
     if CreditEntry.objects.filter(idempotency_key=f"{KEY}{job_id}").exists():
         return False
-    accepted = datetime.fromisoformat(record["created_at"].replace("Z", "+00:00"))
-    # The record's time is cut to the second.
-    window = (accepted - timedelta(seconds=1), accepted + WINDOW)
-    debits = CreditEntry.objects.filter(
-        operation_id=COMPILE, kind=CreditEntry.Kind.DEBIT, created_at__range=window
-    ).select_related("account")
-    mine = [
-        d for d in debits.order_by("created_at", "pk") if _is_owner(d, record["owner"])
-    ]
+    mine = _debits_of(record)
     if not mine:
         return False
     with transaction.atomic():
@@ -97,7 +106,7 @@ def _settle(record: dict) -> bool:
                 idempotency_key__startswith=KEY, account=mine[0].account
             ).values_list("detail__gives_back", flat=True)
         )
-        open_ = [d for d in mine if d.rated_usd > 0 and d.idempotency_key not in done]
+        open_ = [d for d in mine if d.idempotency_key not in done]
         if not open_:
             return False
         return give_back(open_[0], job_id=job_id, reason=str(error.get("code") or ""))
@@ -113,13 +122,34 @@ def _spool() -> Path | None:
         return None
 
 
-def settle_compile(job_id) -> bool:
-    """Settle one compile job by its id; a job of another service is none."""
+def _record(job_id) -> dict | None:
+    """The compile service's record of a job; ``None`` for another service's."""
     from scitex_writer._rest._pool import find_job
 
     place = _spool()
     found = find_job(place, str(job_id or "")) if place is not None else None
-    return _settle(found[1]) if found else False
+    return found[1] if found else None
+
+
+def settle_compile(job_id) -> bool:
+    """Settle one compile job by its id."""
+    record = _record(job_id)
+    return _settle(record) if record else False
+
+
+def price_of_compile(job_id) -> Decimal:
+    """USD the caller paid for a compile job and did not get back.
+
+    Every accepted compile costs the same, so with several at once any of the
+    caller's debits of that moment names the amount.
+    """
+    record = _record(job_id)
+    if not record:
+        return Decimal("0")
+    if CreditEntry.objects.filter(idempotency_key=f"{KEY}{record['id']}").exists():
+        return Decimal("0")
+    debits = _debits_of(record)
+    return debits[0].rated_usd if debits else Decimal("0")
 
 
 def settle_all() -> int:
@@ -138,7 +168,7 @@ def settle_all() -> int:
     return count
 
 
-__all__ = ["give_back", "settle_all", "settle_compile"]
+__all__ = ["give_back", "price_of_compile", "settle_all", "settle_compile"]
 
 
 # EOF

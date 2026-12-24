@@ -449,6 +449,40 @@ def read_log_tail(root: Path, session_id: str, max_bytes: int) -> dict:
     }
 
 
+def outcome(job_id) -> dict:
+    """What an answer about a finished job says besides the job itself.
+
+    ``charged`` (with ``charged_usd``) from the ledger, and ``error`` when the
+    time limit or our side ended it; ``{}`` while it runs.
+    """
+    from apps.infra.spend_app.credits import charged
+
+    row = WorkloadSession.objects.filter(
+        session_id=job_id, label=LABEL, stopped_at__isnull=False
+    ).first()
+    if row is None:
+        return {}
+    said = charged.told(charged.for_compute_job(job_id))
+    if (row.tags or {}).get(WorkloadSession.FAULT_TAG):
+        said["error"] = {
+            "code": "compute.job_lost",
+            "status": 500,
+            "title": "Job lost",
+            "detail": "the machine or the record of this job was lost",
+            "retryable": True,
+        }
+    elif row.stop_reason == StopReason.EXPIRED:
+        said["error"] = {
+            "code": "compute.time_limit_reached",
+            "status": 422,
+            "title": "Time limit reached",
+            "detail": f"the job reached its time limit of "
+            f"{(row.max_seconds or 0) // 60} minutes (time_limit_minutes)",
+            "retryable": False,
+        }
+    return said
+
+
 def meter_job(row) -> None:
     """Debit the job's compute from the caller's credit, once per job.
 
