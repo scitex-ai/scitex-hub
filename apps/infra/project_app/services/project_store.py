@@ -65,7 +65,7 @@ class HubProjectStore:
             configured = self._configured_access(entry, project, owner_role)
             if configured is not None:
                 return configured
-        return self._provisioned_access(project, owner_role)
+        return self._provisioned_access(project, owner_role, user)
 
     @staticmethod
     @sensitive_variables()
@@ -96,7 +96,7 @@ class HubProjectStore:
 
     @staticmethod
     @sensitive_variables()
-    def _provisioned_access(project, owner_role):
+    def _provisioned_access(project, owner_role, user):
         """The Hub-provisioned store; provisioned now if this is its first use.
 
         This is what makes Clew work for an owner nobody configured by hand
@@ -104,6 +104,10 @@ class HubProjectStore:
         a store provisions the owner's tenant and the project's scope through
         the separate administration connection, then reads with the tenant
         login like every later request.
+
+        Setting up a project that no run has touched yet writes its Clew id
+        into the project's files, so only somebody who may edit does that. For
+        everybody else the project has no records yet.
         """
         from cryptography.fernet import InvalidToken
 
@@ -111,6 +115,7 @@ class HubProjectStore:
 
         from .project_store_provisioning import (
             ProvisioningUnavailable,
+            has_store_id,
             provision_project_store,
             provisioning_configured,
         )
@@ -126,6 +131,8 @@ class HubProjectStore:
             ) from None
         if scope is None or not dsn:
             if not provisioning_configured():
+                raise CapabilityUnavailable(not_yet)
+            if not project.can_edit(user) and not has_store_id(project):
                 raise CapabilityUnavailable(not_yet)
             try:
                 scope = provision_project_store(project)

@@ -109,9 +109,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
+  process, and two people's figures could have mixed.
 - Who is at work in a manuscript is shown between the members of the project, also when it is public.
 - The production image holds exactly the versions of our packages that a release was tested with; an
   upgrade step could lift them. FigRecipe 0.56.4 and scitex-sdk 0.5.36.
+- Somebody who may only read a project no longer writes a file into it by looking at its Clew
+  records. A project that no run has touched yet is set up by somebody who may edit it.
+- AI chat: a step that breaks off with an internal error tells the AI the kind of error and that
+  part of the work may be done, so it says so instead of just repeating the step.
 - "New file" in the console with a name that is taken leaves the file that is there as it is and says
   so. It saved an empty text under that name.
 - The contact and services forms tell people from programs that fill in every form: a field nobody

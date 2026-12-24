@@ -31,6 +31,7 @@ from scitex_dev.store import TenantScope
 
 from apps.infra.project_app.models import (
     Project,
+    ProjectMembership,
     ProjectStoreScope,
     ProjectStoreTenant,
 )
@@ -208,6 +209,40 @@ class ClewStoreProvisioningTest(TransactionTestCase):
         response = self.stats()
         # Assert
         assert (response.status_code, ProjectStoreTenant.objects.count()) == (404, 0)
+
+    def _member(self, permission_level):
+        """``self.other`` in the project, signed in."""
+        ProjectMembership.objects.create(
+            project=self.project, user=self.other, permission_level=permission_level
+        )
+        self.client.force_login(self.other)
+
+    def test_a_reader_writes_nothing_into_an_untouched_project(self):
+        # Arrange
+        self._member("read")
+        # Act
+        self.stats()
+        # Assert
+        assert list(self.root.rglob("*")) == []
+
+    def test_a_reader_sees_the_records_of_a_project_that_has_its_id(self):
+        # Arrange
+        id_file = self.root / ".scitex/clew/project-id"
+        id_file.parent.mkdir(parents=True)
+        id_file.write_text("clew-" + uuid4().hex)
+        self._member("read")
+        # Act
+        response = self.stats()
+        # Assert
+        assert response.status_code == 200, response.content
+
+    def test_an_editor_sets_up_an_untouched_project(self):
+        # Arrange
+        self._member("write")
+        # Act
+        response = self.stats()
+        # Assert
+        assert response.status_code == 200, response.content
 
     def test_without_a_provisioner_an_unconfigured_owner_stays_unavailable(self):
         # Arrange

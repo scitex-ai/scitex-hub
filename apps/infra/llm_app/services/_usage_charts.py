@@ -1,4 +1,8 @@
-"""Chart generator for LLM usage dashboard — returns PNG bytes."""
+"""Chart generator for LLM usage dashboard — returns PNG bytes.
+
+pyplot belongs to the whole process and the site answers requests in threads, so
+every chart takes the turn that figrecipe keeps for drawing (``drawing``).
+"""
 
 import io
 import logging
@@ -10,6 +14,7 @@ matplotlib.use("Agg")
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import numpy as np
+from figrecipe._host._turn import drawing
 from matplotlib.ticker import MaxNLocator
 
 logger = logging.getLogger("scitex")
@@ -56,6 +61,7 @@ def _style_axes(ax):
     ax.yaxis.label.set_color(_THEME["tick"])
 
 
+@drawing()
 def generate_cost_chart(time_series: List[Dict], days: int = 30) -> bytes:
     """Daily cost line chart.
 
@@ -99,6 +105,7 @@ def generate_cost_chart(time_series: List[Dict], days: int = 30) -> bytes:
     return _fig_to_bytes(fig)
 
 
+@drawing()
 def generate_tokens_chart(time_series: List[Dict], days: int = 30) -> bytes:
     """Daily token usage bar chart.
 
@@ -141,6 +148,7 @@ def generate_tokens_chart(time_series: List[Dict], days: int = 30) -> bytes:
     return _fig_to_bytes(fig)
 
 
+@drawing()
 def generate_model_breakdown_chart(model_data: List[Dict]) -> bytes:
     """Horizontal bar chart of token usage by model.
 
@@ -195,4 +203,24 @@ def generate_model_breakdown_chart(model_data: List[Dict]) -> bytes:
     ax.set_xlabel("Tokens", fontsize=10)
     _style_axes(ax)
     fig.tight_layout()
+    return _fig_to_bytes(fig)
+
+
+@drawing()
+def empty_chart() -> bytes:
+    """The picture shown while the user has no AI connection."""
+    fig, ax = plt.subplots(figsize=(_FIG_W, _FIG_H))
+    fig.patch.set_alpha(0)
+    ax.patch.set_alpha(0)
+    ax.text(
+        0.5,
+        0.5,
+        "No LLM connection",
+        transform=ax.transAxes,
+        ha="center",
+        va="center",
+        color=_THEME["tick"],
+        fontsize=12,
+    )
+    ax.axis("off")
     return _fig_to_bytes(fig)

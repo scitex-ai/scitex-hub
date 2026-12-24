@@ -8,6 +8,7 @@ python -m django test tests.security.test_clew_tenant_store \
 """
 
 import os
+import tempfile
 from pathlib import Path
 from uuid import uuid4
 
@@ -29,6 +30,9 @@ class QuietAccountsApp(AppConfig):
 
 
 BASE_DIR = Path(__file__).resolve().parents[2]
+# Clew keeps its working files here, never in the home of whoever runs the tests.
+_runtime = tempfile.TemporaryDirectory(prefix="clew-store-tests-")
+os.environ["SCITEX_DIR"] = _runtime.name
 SECRET_KEY = "synthetic-test-only-not-a-deployment-key"  # pragma: allowlist secret
 INSTALLED_APPS = [
     "django.contrib.auth",
