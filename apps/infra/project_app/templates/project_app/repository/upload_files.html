@@ -41,6 +41,12 @@
                            placeholder="{% trans '(project root)' %}" />
                 </div>
                 {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+                {% if brings_paper %}
+                    <p class="upload-paper" data-which-files>
+                        {% include "project_app/projects/create_partials/which_files_become_a_paper.html" %}
+                        <a href="/apps/writer/?project={{ project.owner.username }}/{{ project.slug }}">{% trans "Open Writer" %}</a>
+                    </p>
+                {% endif %}
                 <div data-upload-status role="status" hidden></div>
                 <div class="editor-body">
                     <label for="files">{% trans "Files" %}</label>

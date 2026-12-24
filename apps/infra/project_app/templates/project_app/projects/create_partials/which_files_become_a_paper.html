@@ -1,0 +1,7 @@
+{% load i18n %}
+{# writer_takes_a_zip: services/paper_import.py asks the installed Writer. #}
+{% if writer_takes_a_zip %}
+    {% trans "Writer takes over a finished LaTeX paper from a ZIP file, one from Overleaf for example. From other files, Word for example, you paste the text into Writer." %}
+{% else %}
+    {% trans "The files come along, but Writer does not make a paper of them yet, neither of LaTeX nor of Word or a ZIP file. You paste the text into Writer, section by section. It takes over your pictures (PNG, JPEG, TIFF) and your .bib file." %}
+{% endif %}

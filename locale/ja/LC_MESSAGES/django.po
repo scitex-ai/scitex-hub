@@ -19928,3 +19928,11 @@ msgid ""
 msgstr ""
 "いまはこのプロジェクトの論文を用意できなかったため、何も書いていません。計算結果は"
 "残っています。数分後にもう一度試してください。"
+
+#: apps/infra/project_app/templates/project_app/projects/create_partials/which_files_become_a_paper.html
+msgid "Writer takes over a finished LaTeX paper from a ZIP file, one from Overleaf for example. From other files, Word for example, you paste the text into Writer."
+msgstr "LaTeX で書き上げた論文は、ZIP ファイル（Overleaf から書き出したものなど）のまま Writer に取り込めます。Word など、ほかのファイルの本文は Writer に貼り付けてください。"
+
+#: apps/infra/project_app/templates/project_app/projects/create_partials/which_files_become_a_paper.html
+msgid "The files come along, but Writer does not make a paper of them yet, neither of LaTeX nor of Word or a ZIP file. You paste the text into Writer, section by section. It takes over your pictures (PNG, JPEG, TIFF) and your .bib file."
+msgstr "ファイルは持ち込めますが、Writer の論文にはまだ自動でなりません（LaTeX、Word、ZIP のいずれも）。本文は Writer に節ごとに貼り付けてください。図（PNG・JPEG・TIFF）と .bib ファイルは Writer で取り込めます。"

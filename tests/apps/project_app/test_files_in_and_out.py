@@ -12,10 +12,16 @@ import zipfile
 import pytest
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.template.loader import render_to_string
 from django.test import Client
+from django.utils import translation
 
 from apps.infra.project_app.models import Project, ProjectMembership
-from apps.infra.project_app.services import guest_access, project_archive
+from apps.infra.project_app.services import (
+    guest_access,
+    paper_import,
+    project_archive,
+)
 from apps.infra.project_app.services.filesystem.paths import get_user_base_path
 from apps.infra.project_app.views.projects import archive
 
@@ -293,7 +299,7 @@ def test_bringing_a_paper_to_a_project_adds_files_there(private):
     # Act
     answer = client.get(f"/new/bring/?project={name}/p")
     # Assert
-    assert answer["Location"] == f"/{name}/p/upload/"
+    assert answer["Location"] == f"/{name}/p/upload/?paper=1"
 
 
 def test_a_project_one_may_only_read_takes_no_paper(private):
@@ -303,3 +309,53 @@ def test_a_project_one_may_only_read_takes_no_paper(private):
     answer = client.get(f"/new/bring/?project={private.owner.username}/p")
     # Assert
     assert answer["Location"].startswith("/new/")
+
+
+def test_the_new_project_page_says_what_becomes_a_paper(private):
+    # Arrange
+    client = private.person("owner")
+    # Act
+    page = client.get("/new/").content.decode()
+    # Assert
+    assert ("ZIP file" in page, "data-which-files" in page) == (True, True)
+
+
+@pytest.mark.parametrize("query, said", [("?paper=1", True), ("", False)])
+def test_adding_the_files_of_a_paper_says_it_again(private, query, said):
+    # Arrange
+    client = private.person("owner")
+    # Act
+    page = client.get(f"/{private.owner.username}/p/upload/{query}").content.decode()
+    # Assert
+    assert ("data-which-files" in page) is said
+
+
+@pytest.mark.parametrize(
+    "takes, words",
+    [(True, "from Overleaf"), (False, "does not make a paper of them yet")],
+)
+def test_the_sentence_follows_the_installed_writer(takes, words):
+    # Arrange
+    name = "project_app/projects/create_partials/which_files_become_a_paper.html"
+    # Act
+    with translation.override("en"):
+        text = render_to_string(name, {"writer_takes_a_zip": takes})
+    # Assert
+    assert words in text
+
+
+@pytest.mark.parametrize(
+    "module, there",
+    [
+        ("scitex_writer.compile", True),
+        ("scitex_writer.no_such_part", False),
+        ("no_such_package.import_paper", False),
+    ],
+)
+def test_the_installed_package_is_asked(module, there):
+    # Arrange
+    ask = paper_import.writer_takes_a_zip
+    # Act
+    answer = ask(module)
+    # Assert
+    assert answer is there

@@ -171,6 +171,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- "Bring its files and folders with you" says which files become a paper. Today none does by itself:
+  the text is pasted into Writer, which takes over pictures and a .bib file. As soon as the installed
+  Writer can import a ZIP, the sentence says that instead.
 - The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
   error in one line. Opening a file whose text the AI may not get is no longer shown as done.
 - The chat no longer says that a number was "confirmed" when no step read or calculated anything.

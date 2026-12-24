@@ -30,6 +30,7 @@
                 {% trans "You have a paper already?" %}
                 <a href="{% url 'bring_paper' %}">{% trans "Bring its files and folders with you" %}</a>
             {% endif %}
+            <small class="create-bring-note" data-which-files>{% include "project_app/projects/create_partials/which_files_become_a_paper.html" %}</small>
         </p>
         <div class="create-two-col">
             {% comment %}

@@ -16,6 +16,8 @@ from django.utils.translation import gettext as _
 
 from ...models import Project
 from ...services import keys_in_changes, placing_files
+from ...services.paper_import import writer_takes_a_zip
+from ..projects.bring_paper import PAPER_PARAM
 from .api.file_ops_utils import get_project_path, validate_change_path
 from .api.permissions import check_project_write_access
 from apps.infra.spend_app.decorators import storage_write
@@ -105,6 +107,8 @@ def project_upload_files(request, username, slug):
     context = {
         "project": project,
         "directory": request.GET.get("path", ""),
+        "brings_paper": PAPER_PARAM in request.GET,
+        "writer_takes_a_zip": writer_takes_a_zip(),
         "error": "",
     }
     if request.method != "POST":

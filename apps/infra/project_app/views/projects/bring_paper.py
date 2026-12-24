@@ -17,12 +17,17 @@ from ...services.project_scope import PROJECT_QUERY_PARAM, find_accessible_proje
 from ...services.return_to_app import NEXT_PARAM
 
 
+#: In the query of the "Add files" page: it says what becomes a paper.
+PAPER_PARAM = "paper"
+
+
 def bring_paper_url(project) -> str:
-    """Where a paper is put into *project*: for now, its "Add files" page."""
-    return reverse(
+    """Where a paper is put into *project*: its "Add files" page."""
+    page = reverse(
         "project_app:upload_files",
         kwargs={"username": project.owner.username, "slug": project.slug},
     )
+    return f"{page}?{PAPER_PARAM}=1"
 
 
 def brings_paper(path: str) -> bool:
