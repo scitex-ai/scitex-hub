@@ -107,7 +107,7 @@ def test_the_form_refuses_a_reserved_domain():
     # Act
     form = SignupForm({**fields, "password": "Gx7-quiet-harbour-42"})
     # Assert
-    assert "example.com" in form.errors["email"][0]
+    assert form.errors["email"][0].count("example.com") == 1
 
 
 def test_our_own_release_checks_may_sign_up():

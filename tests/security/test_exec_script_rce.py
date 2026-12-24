@@ -135,7 +135,7 @@ class _StubProject:
         self.collaborators = _StubCollaborators()
 
     def can_edit(self, user):
-        """The view's rule for people without a membership: the owner."""
+        """As the model answers for a project without members."""
         return user == self.owner
 
 

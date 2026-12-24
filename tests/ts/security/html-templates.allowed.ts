@@ -102,7 +102,6 @@ export const ALLOWED: { why: string; values: Record<string, string[]> }[] = [
       "static/shared/ts/components/sidebar/context-menu.ts": ["act.icon", "act.label"],
       "static/shared/ts/components/workspace-files-tree/_FileGrade.ts": ["levelIcon(grade)"],
       "static/shared/ts/components/workspace-files-tree/_TreeRenderer.ts": ["icon", "action"],
-      "static/shared/ts/components/workspace-viewer/index.ts": ["label"],
       "static/shared/ts/components/zen-mode.ts": ["message"],
       "static/shared/ts/utils/_element-inspector/_LabelRenderer.ts": ["tag"],
       "static/shared/ts/utils/_element-inspector/_LayerPickerPanel.ts": ["tag"],
@@ -150,6 +149,7 @@ export const ALLOWED: { why: string; values: Record<string, string[]> }[] = [
       "apps/workspace/writer_app/static/writer_app/ts/modules/_compilation/compilation-ui.ts": ["content", "newLogsHtml"],
       "static/shared/ts/components/_global-ai-chat/chat-config-limits.ts": ["renderLimits(resp)"],
       "static/shared/ts/components/_global-ai-chat/config-mode.ts": ["html", "safe"],
+      "static/shared/ts/components/_global-ai-chat/hint-note.ts": ["renderMarkdown(text.trim())"],
       "static/shared/ts/components/_global-ai-chat/markdown-render.ts": ["href", "url"],
       "static/shared/ts/components/_global-ai-chat/stored-message.ts": ["renderMarkdown(text)"],
       "static/shared/ts/components/_global-ai-chat/stream-handler.ts": [
