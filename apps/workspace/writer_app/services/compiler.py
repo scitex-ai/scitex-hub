@@ -7,6 +7,7 @@ Provides live compilation and PDF generation for manuscripts.
 import logging
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Callable, Dict, Optional
 
 # Lazy imports to avoid pydantic/fastmcp version conflict at startup
@@ -37,6 +38,20 @@ def _get_compilation_result_class():
 
         _CompilationResult = CompilationResult
     return _CompilationResult
+
+
+def get_paper_claims() -> SimpleNamespace:
+    """The Writer's functions for the claims of a paper: load, add_many, render.
+
+    To be replaced by the public port ``scitex_writer.claims`` with the names
+    ``load_claims``, ``add_claims`` and ``render_claims`` once the Writer has it.
+    """
+    from scitex_writer import claim
+    from scitex_writer._mcp.handlers._claim_store import load_store_claims
+
+    return SimpleNamespace(
+        load=load_store_claims, add_many=claim.add_many, render=claim.render
+    )
 
 
 class CompilerService:
