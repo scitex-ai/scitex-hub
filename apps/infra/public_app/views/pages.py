@@ -134,11 +134,6 @@ def services(request):
             errors["name"] = _("Please enter your name.")
         if not form["request"]:
             errors["request"] = _("Please enter what you would like to discuss.")
-        from ..services.inquiry_screening import refused_as_automated
-
-        automated = refused_as_automated(request.POST, source="services")
-        if automated and not errors:
-            errors["send"] = automated
         if not errors:
             from ..models import ServiceInquiry
 
@@ -152,9 +147,15 @@ def services(request):
                 dispatch_inquiry_notification,
             )
 
-            dispatch_inquiry_notification(inquiry, source="services")
-            submitted = True
-            form = {"name": "", "affiliation": "", "request": "", "budget": ""}
+            from ..services.inquiry_screening import held_back
+
+            held = held_back(inquiry, request.POST, source="services")
+            if held:
+                errors["send"] = held
+            else:
+                dispatch_inquiry_notification(inquiry, source="services")
+                submitted = True
+                form = {"name": "", "affiliation": "", "request": "", "budget": ""}
 
     from ..pricing import load_pricing, published_price_rows
     from ..pricing_pages import pricing_page_context

@@ -28,7 +28,7 @@ from .. import legal_v2
 from ..pricing import annotate_jpy_reference, get_usd_jpy_rate, published_price_rows
 from ..pricing_pages import rate_card
 from ..services.inquiry_screening import form_context as inquiry_form_context
-from ..services.inquiry_screening import refused_as_automated
+from ..services.inquiry_screening import held_back
 
 
 def donate(request):
@@ -59,9 +59,6 @@ def contact(request):
             errors["name"] = translation.gettext("Please enter your name.")
         if not form["request"]:
             errors["request"] = translation.gettext("Please describe your inquiry.")
-        automated = refused_as_automated(request.POST, source="contact")
-        if automated and not errors:
-            errors["send"] = automated
         if not errors:
             from ..models import ServiceInquiry
 
@@ -75,9 +72,13 @@ def contact(request):
                 dispatch_inquiry_notification,
             )
 
-            dispatch_inquiry_notification(inquiry, source="contact")
-            submitted = True
-            form = {"name": "", "email": "", "type": "support", "request": ""}
+            held = held_back(inquiry, request.POST, source="contact")
+            if held:
+                errors["send"] = held
+            else:
+                dispatch_inquiry_notification(inquiry, source="contact")
+                submitted = True
+                form = {"name": "", "email": "", "type": "support", "request": ""}
 
     return render(
         request,

@@ -5,9 +5,10 @@ and a signed note of when the page was opened. A program fills in the trap, or
 posts at once, or posts without having opened the page. Nothing about the
 visitor is stored and nobody else is asked.
 
-A refused inquiry is not dropped in silence: the form comes back with what was
-typed and asks to send it again. For a person that works, as some seconds have
-passed by then.
+Nothing is lost if this is wrong: the inquiry is stored as every other one and
+marked as held back in the admin list; only the mail to the operator is left
+out. The form comes back with what was typed and asks to send it again. For a
+person that works, as some seconds have passed by then.
 """
 
 from __future__ import annotations
@@ -22,6 +23,9 @@ logger = logging.getLogger(__name__)
 #: The trap. The name invites programs; the template hides the field.
 TRAP_FIELD = "website"
 OPENED_FIELD = "opened"
+
+#: How the admin list marks an inquiry nobody was told about on purpose.
+HELD_BACK = "held back"
 
 _SALT = "public_app.inquiry"
 #: Nobody reads the form, types a name and a request, and sends it faster.
@@ -50,12 +54,16 @@ def _reason(post) -> str:
     return "sent at once"
 
 
-def refused_as_automated(post, *, source: str) -> str:
-    """The sentence for the person if this looks automated, else ``""``."""
+def held_back(inquiry, post, *, source: str) -> str:
+    """Mark a stored inquiry that looks automated.
+
+    Returns the sentence for the person, or ``""`` when it is to be sent on.
+    """
     reason = _reason(post)
     if not reason:
         return ""
-    logger.info("[inquiry] not taken from %s: %s", source, reason)
+    inquiry.record_notification(ok=False, error=f"{HELD_BACK}: {reason}")
+    logger.info("[inquiry] %s from %s held back: %s", inquiry.pk, source, reason)
     return gettext("This could not be sent yet. Please press Send once more.")
 
 

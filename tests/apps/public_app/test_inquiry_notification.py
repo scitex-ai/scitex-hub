@@ -161,16 +161,23 @@ def test_the_notification_subject_names_the_inquirer(delivered):
     assert subject == "[SciTeX inquiry] services: Test Inquirer"
 
 
-def test_the_notification_carries_the_request_and_the_admin_link(delivered):
+def test_the_notification_carries_the_request_and_its_number(delivered):
     # Arrange
     _resp, state, row = delivered
-    link = "https://hub.example.com" + reverse(
-        "admin:public_app_serviceinquiry_change", args=[row.pk]
-    )
     # Act
     body = state.messages[0].message.get_payload(decode=True).decode()
     # Assert
-    assert SERVICES_POST["request"] in body and link in body
+    assert SERVICES_POST["request"] in body and f"number {row.pk} " in body
+
+
+def test_the_notification_names_no_admin_address(delivered):
+    # Arrange
+    _resp, state, _row = delivered
+    admin_pages = reverse("admin:index")
+    # Act
+    body = state.messages[0].message.get_payload(decode=True).decode()
+    # Assert
+    assert admin_pages not in body
 
 
 def test_a_delivered_notification_is_recorded_on_the_row(delivered):
