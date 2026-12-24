@@ -21,6 +21,8 @@
                     <a href="{% url 'auth_app:signin' %}" class="story__button">{% trans "Log in" %}</a>
                 </div>
                 {% if story.example_url %}<a class="story__try" href="{{ story.example_url }}">{% trans "Explore a verifiable paper (no sign-up)" context "first page story" %} <span aria-hidden="true">→</span></a>{% endif %}
+                {# A sentence of the privacy policy, word for word (section 5). #}
+                {% if story.says_where_data_are %}<p class="story__data"><i class="fa-solid fa-lock" aria-hidden="true"></i>{% trans "The Service's data is stored on servers in Japan that we manage." context "first page story" %}</p>{% endif %}
                 <p class="story__links">
                     <a href="#pricing">{% trans "Pricing" %}</a>
                     <a href="{% url 'public_app:contact' %}">{% trans "For universities and institutes" context "first page story" %}</a>

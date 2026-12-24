@@ -6,7 +6,7 @@
  */
 .story--why-first .story__stage--opening { --shift: 0; height: calc(500 * var(--u)); }
 .story--why-first .story__stage--reason { --shift: 0; height: calc(616 * var(--u)); }
-.story--why-first .story__stage--main { --gap: 230; height: calc((4040 - 40) * var(--u)); }
+.story--why-first .story__stage--main { --gap: 230; height: calc((4070 - 40) * var(--u)); }
 .story--why-first .story__part--low { --shift: calc(40 - var(--gap)); }
 
 .story__eyebrow { color: var(--story-navy); font-size: max(13px, 19 * var(--u)); font-weight: 700; }
@@ -24,12 +24,12 @@
 .story__say--discovery { --x: 1050; --y: 40; }
 .story__say--verification { --x: 1310; --y: 244; }
 
-.story__words--why > :is(.story__lead, .story__small) { max-width: calc(582 * var(--u)); }
+.story__words--why > .story__lead { max-width: calc(582 * var(--u)); }
 
 /* --- why --------------------------------------------------------------------------- */
 .story__words--why { --y: 20; --w: 1180; --f: 25; }
 .story__words--why:lang(en) { --f: 24; }
-.story .story__words--why .story__small { font-size: max(12px, 14.4 * var(--u)); }
+.story__meaning { color: var(--text-secondary); font-size: max(14px, 19 * var(--u)); }
 .story .story__card--plain,
 .story .story__card--held { --y: 312; --w: 580; --h: 240; --f: 19; }
 .story .story__card--plain { --x: 70; border-style: dashed; background: none; }
@@ -95,7 +95,7 @@
 .story__box li { color: var(--text-secondary); font-size: .92em; }
 .story .story__box li { padding-left: 1.1em; }
 .story__box li::before { content: "·"; float: left; margin-left: -.8em; font-weight: 700; }
-.story--why-first .story__words--cloth { --y: 2434; }
+.story--why-first .story__words--cloth { --y: 2434; --f: 21; }
 .story--why-first .story__words--real .story__eyebrow,
 .story--why-first .story__words--cloth .story__eyebrow { position: absolute; bottom: 100%; }
 
@@ -112,6 +112,8 @@
 .story__links { display: flex; flex-wrap: wrap; column-gap: 24px; }
 .story .story__links { margin-top: calc(14 * var(--u)); }
 .story__links a { padding: 10px 0; color: var(--text-primary); font-size: max(14px, 17 * var(--u)); text-decoration: underline; text-underline-offset: 4px; }
+.story__data i { margin-right: .5em; color: var(--story-navy); }
+.story .story__data { margin-top: calc(8 * var(--u)); }
 .story__made-up { color: var(--text-secondary); font-size: max(12px, 14 * var(--u)); }
 
 /* Today's longer part about Clew: folded, as the story has said it. */
@@ -145,10 +147,10 @@
 
 /* --- phones and upright tablets ---------------------------------------------------------- */
 @media (max-width: 1023px) {
-  .story__words--why > :is(.story__lead, .story__small) { max-width: none; }
+  .story__words--why > .story__lead { max-width: none; }
   .story--why-first .story__stage--opening { height: calc(480 * var(--u)); }
   .story--why-first .story__stage--reason { height: calc(704 * var(--u)); }
-  .story--why-first .story__stage--main { --shift: 138; --gap: 250; height: calc((3770 - 138) * var(--u)); }
+  .story--why-first .story__stage--main { --shift: 138; --gap: 250; height: calc((3812 - 138) * var(--u)); }
   .story--why-first .story__part--low { --shift: calc(138 - var(--gap)); }
   .story__eyebrow { font-size: calc(14 * var(--u)); }
 
@@ -164,7 +166,7 @@
 
   .story__words--why { --y: 20; --w: 344; --f: 16; }
   .story__words--why:lang(en) { --f: 15.5; }
-  .story .story__words--why .story__small { font-size: calc(13 * var(--u)); }
+  .story__meaning { font-size: calc(14 * var(--u)); }
   .story .story__card--plain,
   .story .story__card--held { --x: 20; --w: 350; --h: 134; --f: 13.5; }
   .story .story__card--plain { --y: 392; }
