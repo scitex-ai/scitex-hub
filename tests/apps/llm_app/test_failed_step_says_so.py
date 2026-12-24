@@ -66,12 +66,15 @@ def test_an_app_that_breaks_off_without_a_reason_may_have_done_part():
     assert "500" in error and "Part of it may have been done" in error
 
 
-def test_the_reason_an_app_gives_is_passed_on():
+def test_the_reason_an_app_gives_is_passed_on_with_whose_fault_it_was():
     # Arrange
     # Act
     error = _error_of(JsonResponse({"detail": "The publisher is slow."}, status=503))
     # Assert
-    assert error == "The publisher is slow."
+    assert error == (
+        "This was not done because of a fault on our side. Nothing was charged. "
+        "The publisher is slow."
+    )
 
 
 def test_a_refusal_without_a_reason_keeps_its_title():

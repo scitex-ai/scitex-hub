@@ -44,7 +44,7 @@ def test_a_fault_of_ours_says_so_and_costs_nothing(status):
     # Arrange
     view = _view(ApiProblem(status, "x.off", "the service is off", retryable=True))
     # Act
-    body = _ask(view).json()
+    body = json.loads(_ask(view).content)
     # Assert
     assert {k: body.get(k) for k in (*OURS, "retryable", "code", "detail")} == {
         **OURS,
@@ -58,7 +58,7 @@ def test_a_mistake_of_the_caller_is_not_called_ours():
     # Arrange
     view = _view(ApiProblem(400, "api.invalid_parameter", "q must not be blank"))
     # Act
-    body = _ask(view).json()
+    body = json.loads(_ask(view).content)
     # Assert
     assert (body["fault"], body["retryable"], body["charged"], "message" in body) == (
         "caller",
@@ -85,7 +85,7 @@ def test_a_refused_call_that_cost_something_says_how_much(django_user_model):
     )
     view = _view(ApiProblem(422, "stats.bad_data", "the groups are too small"))
     # Act
-    body = _ask(view).json()
+    body = json.loads(_ask(view).content)
     # Assert
     assert (body["fault"], body["charged"], body["charged_usd"]) == (
         "caller",
@@ -118,7 +118,7 @@ def test_an_exception_nobody_answered_is_a_problem_too():
 
     # Act
     response = _ask(_faults.told(view))
-    body = response.json()
+    body = json.loads(response.content)
     # Assert
     assert (response.status_code, body["fault"], "/srv" in str(body)) == (
         500,

@@ -109,8 +109,13 @@ def _compute_job(job: dict) -> dict:
     return {**job, **said}
 
 
-def finished(body, package: str = ""):
-    """The JSON *body* of an answer of an operation of ``package``, as it goes out."""
+def finished(body, package: str | None = ""):
+    """The JSON *body* of an answer of an operation of ``package``, as it goes out.
+
+    ``None``: the address is no operation, so no call was booked.
+    """
+    if is_problem(body) and package is None:
+        return with_fault(body)
     if is_problem(body):
         from apps.infra.spend_app.credits import charged
 
@@ -142,7 +147,7 @@ def _crashed(request) -> HttpResponse:
     return response
 
 
-def told(view, package: str = ""):
+def told(view, package: str | None = ""):
     """*view* of an operation, its answers in the form above."""
 
     @functools.wraps(view)
@@ -171,7 +176,10 @@ def told(view, package: str = ""):
 
 def guarded(pattern):
     """The URL *pattern* of an operation with :func:`told` around its view."""
-    package = str(pattern.pattern).removeprefix("api/v1/").partition("/")[0]
+    route = str(pattern.pattern)
+    package = None
+    if route.startswith("api/v1/"):  # not the catch-all for unknown addresses
+        package = route.removeprefix("api/v1/").partition("/")[0]
     pattern.callback = told(pattern.callback, package)
     return pattern
 
