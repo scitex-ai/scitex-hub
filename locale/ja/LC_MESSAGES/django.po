@@ -19351,6 +19351,9 @@ msgstr "PDF ができました（%(size)s）: %(link)s"
 msgid "The PDF is ready: %(link)s"
 msgstr "PDF ができました: %(link)s"
 
+msgid "No PDF was made, because our server could not do it just now. That is our fault; your text is right as it is and unchanged. Please try again in a few minutes."
+msgstr "PDF はできませんでした。こちらのサーバーの都合で、文章のせいではありません。文章はそのままです。数分後にもう一度お試しください。"
+
 #, python-format
 msgid "No PDF was made. The first error was: %(reason)s. Your text is unchanged."
 msgstr "PDF はできませんでした。最初のエラー: %(reason)s。文章はそのままです。"

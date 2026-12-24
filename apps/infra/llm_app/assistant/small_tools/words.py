@@ -444,11 +444,24 @@ def pdf_ready(link_text: str, pages: int | None) -> str:
     return _("The PDF is ready: %(link)s") % {"link": link_text}
 
 
+#: Writer's words for a compile that never got its turn or ended on the server's
+#: side (its ``_slot_words.py``): no error of the person's text.
+_SERVER_SIDE = re.compile(
+    r"our fault|our server|Many people are making PDFs", re.IGNORECASE
+)
+
+
 def pdf_failed(reason: str) -> str:
+    if _SERVER_SIDE.search(reason):
+        return _(
+            "No PDF was made, because our server could not do it just now. That is our "
+            "fault; your text is right as it is and unchanged. Please try again in a "
+            "few minutes."
+        )
     if reason:
         return _(
             "No PDF was made. The first error was: %(reason)s. Your text is unchanged."
-        ) % {"reason": plain(reason).rstrip(".")}
+        ) % {"reason": _MARKDOWN.sub(r"\\\1", " ".join(reason.split())).rstrip(".")}
     return _("No PDF was made, and the program gave no reason. Your text is unchanged.")
 
 
