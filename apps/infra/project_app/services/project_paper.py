@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .file_findings import may_give
-from .filesystem.permissions import resolve_repository_path
+from .filesystem.permissions import is_project_member, resolve_repository_path
 from .guest_access import is_guest
 from .writer_workspace_layout import get_compiled_pdf_path, get_writer_workspace_path
 
@@ -27,8 +27,11 @@ def paper_of(project, user) -> dict | None:
     """What *user* may see of the project's paper; ``None`` without one.
 
     A paper has a title of its own, or a PDF of the whole. The way into Writer is
-    there for who may write in it, which a guest account may not.
+    there for who may write in it, which a guest account may not. Writer keeps the
+    paper in a hidden folder, which a project shows to its members only.
     """
+    if not is_project_member(user, project):
+        return None
     if getattr(project, "project_type", "local") == "remote" or project.is_app:
         return None
     root = project.get_local_path()

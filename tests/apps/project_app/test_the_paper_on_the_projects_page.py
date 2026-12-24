@@ -8,7 +8,6 @@ import sys
 from pathlib import Path
 
 import pytest
-from django.contrib.auth.models import AnonymousUser
 
 from apps.infra.project_app.services import guest_access
 from apps.infra.project_app.services.member_roles import GUEST_ROLES
@@ -112,6 +111,20 @@ def test_a_paper_without_a_pdf_is_shown_with_its_title(place):
     assert (found["title"], found["pdf"], found["older"]) == ("Basil", "", False)
 
 
+def test_a_visitor_is_led_to_no_file_that_is_not_published(db):
+    # Arrange
+    place = Place("public")
+    _title(place, "Basil")
+    _write(place, PDF, "%PDF-1.4", 3_000)
+    # Act
+    try:
+        page = _page(place, "visitor")
+    finally:
+        place.end()
+    # Assert
+    assert ("scitex-tree-" in page, "data-project-paper" in page) == (True, False)
+
+
 def test_a_pdf_outside_the_project_is_not_the_projects(place, tmp_path):
     # Arrange
     (tmp_path / "other.pdf").write_text("%PDF-1.4")
@@ -119,7 +132,7 @@ def test_a_pdf_outside_the_project_is_not_the_projects(place, tmp_path):
     link.parent.mkdir(parents=True)
     link.symlink_to(tmp_path / "other.pdf")
     # Act
-    found = paper_of(place.project, AnonymousUser())
+    found = paper_of(place.project, place.owner)
     # Assert
     assert found is None
 

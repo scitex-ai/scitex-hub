@@ -171,9 +171,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The address of a file without `blob/`, as a link in a README has it, leads to the file. It ended in an
+  error page.
 - A project's page shows its paper at the top: the title, the last PDF of the whole with its date, said to
-  be older than the text when it is, and "Open the manuscript". Guests see it too, without the way into
-  Writer, which their account does not open.
+  be older than the text when it is, and "Open the manuscript". The members of the project see it, guests
+  too, but a guest account without the way into Writer, which it does not open.
 - A guest with the role "Edit" can save in the file editor; the button was refused. The role says what such
   a guest can change, and the sharing page says who is a collaborator and who is a guest.
 - A new project in an account that holds as many as it may: the form keeps what was typed, says in the

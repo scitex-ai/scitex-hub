@@ -73,8 +73,6 @@ from .projects import (
 from .repository import (
     commit_detail,
     file_history_view,
-    project_directory,
-    project_directory_dynamic,
     project_file_edit,
     project_file_view,
 )
@@ -144,8 +142,6 @@ __all__ = [
     "api_issue_milestone",
     "api_issue_search",
     # Repository Views
-    "project_directory_dynamic",
-    "project_directory",
     "project_file_view",
     "project_file_edit",
     "file_history_view",
