@@ -5,7 +5,7 @@
 #
 # Usage:
 #   Dev:     docker compose up                    (auto-loads docker-compose.override.yml)
-#   Staging: docker compose -f docker-compose.yml -f docker-compose.staging.yml up
+#   Staging: docker compose --env-file envs/.env.staging -f docker-compose.yml -f docker-compose.staging.yml up
 #   Prod:    docker compose -f docker-compose.yml -f docker-compose.prod.yml up
 #
 # Or use: make ENV=dev|staging|prod up
@@ -44,7 +44,7 @@ services:
     environment:
       POSTGRES_DB: ${SCITEX_HUB_POSTGRES_DB:-scitex_hub}
       POSTGRES_USER: ${SCITEX_HUB_POSTGRES_USER:-scitex}
-      POSTGRES_PASSWORD: ${SCITEX_HUB_POSTGRES_PASSWORD:-scitex_2025}
+      POSTGRES_PASSWORD: ${SCITEX_HUB_POSTGRES_PASSWORD:?no database password is set. Write a long random value into deployment/docker/envs/.env.dev or .env.staging (template .env.example)}
     restart: unless-stopped
     healthcheck: *healthcheck-postgres
     networks:
@@ -61,7 +61,7 @@ services:
     env_file:
       - ./envs/.env.${SCITEX_ENV:-dev}
     environment:
-      DATABASE_URL: postgresql://${SCITEX_HUB_POSTGRES_USER:-scitex}:${SCITEX_HUB_POSTGRES_PASSWORD:-scitex_2025}@postgres:5432/${SCITEX_HUB_POSTGRES_DB:-scitex_hub}
+      DATABASE_URL: postgresql://${SCITEX_HUB_POSTGRES_USER:-scitex}:${SCITEX_HUB_POSTGRES_PASSWORD:?no database password is set. Write a long random value into deployment/docker/envs/.env.dev or .env.staging (template .env.example)}@postgres:5432/${SCITEX_HUB_POSTGRES_DB:-scitex_hub}
     depends_on:
       postgres:
         condition: service_healthy
@@ -133,7 +133,7 @@ services:
       GITEA__database__HOST: postgres:5432
       GITEA__database__NAME: ${SCITEX_HUB_POSTGRES_DB:-scitex_hub}
       GITEA__database__USER: ${SCITEX_HUB_POSTGRES_USER:-scitex}
-      GITEA__database__PASSWD: ${SCITEX_HUB_POSTGRES_PASSWORD:-scitex_2025}
+      GITEA__database__PASSWD: ${SCITEX_HUB_POSTGRES_PASSWORD:?no database password is set. Write a long random value into deployment/docker/envs/.env.dev or .env.staging (template .env.example)}
       GITEA__security__INSTALL_LOCK: "true"
     depends_on:
       postgres:
@@ -159,7 +159,7 @@ services:
       # Umami connects with its own least-privilege role (owns only the umami DB;
       # see deployment/docker/common/postgres/umami-least-privilege-role.sql).
       # Without SCITEX_HUB_UMAMI_DB_USER it falls back to the shared role (dev).
-      DATABASE_URL: postgresql://${SCITEX_HUB_UMAMI_DB_USER:-${SCITEX_HUB_POSTGRES_USER:-scitex}}:${SCITEX_HUB_UMAMI_DB_PASSWORD:-${SCITEX_HUB_POSTGRES_PASSWORD:-scitex_2025}}@postgres:5432/umami
+      DATABASE_URL: postgresql://${SCITEX_HUB_UMAMI_DB_USER:-${SCITEX_HUB_POSTGRES_USER:-scitex}}:${SCITEX_HUB_UMAMI_DB_PASSWORD:-${SCITEX_HUB_POSTGRES_PASSWORD:?no database password is set. Write a long random value into deployment/docker/envs/.env.dev or .env.staging (template .env.example)}}@postgres:5432/umami
       DATABASE_TYPE: postgresql
       APP_SECRET: ${SCITEX_HUB_UMAMI_APP_SECRET:?required — set a long random value in the env file}
       DISABLE_TELEMETRY: 1

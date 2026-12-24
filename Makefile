@@ -196,8 +196,6 @@ ifdef ENV
     DOCKER_DIR := $(DOCKER_BASE_DIR)/docker_prod
     # --env-file (ABSOLUTE) feeds SCITEX_HUB_*_PROD vars at compose-time
     # (cloudflared token, ports). Symmetric with staging COMPOSE_CMD above.
-    # Closes RC-6's compose-time-substitution sibling gap surfaced in the
-    # 2026-06-06 cutover (docs/incidents/2026-06-06-prod-cutover-cloud-to-hub.md).
     # ABSOLUTE (not cwd-relative ../envs/.env.prod): compose resolves --env-file
     # from the caller's cwd, so a relative path silently loads nothing whenever
     # a target does not cd into DOCKER_DIR first. Mirrors compose_env.sh
@@ -435,7 +433,7 @@ stop-all:
 			COMPOSE="docker compose"; \
 			COMPOSE_DIR="docker_dev"; \
 		elif [ "$$env" = "staging" ]; then \
-			COMPOSE="docker compose -f docker-compose.yml -f docker-compose.staging.yml"; \
+			COMPOSE="docker compose --env-file envs/.env.staging -f docker-compose.yml -f docker-compose.staging.yml"; \
 			COMPOSE_DIR="."; \
 		else \
 			COMPOSE="docker compose --env-file ../envs/.env.prod"; \
