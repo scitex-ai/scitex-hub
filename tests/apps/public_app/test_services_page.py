@@ -19,6 +19,8 @@ from django.utils import translation
 
 from apps.infra.public_app.models import ServiceInquiry
 
+from ._inquiry_forms import opened
+
 PROJECT_ROOT = (
     Path(__file__).resolve().parents[3]
 )  # tests/apps/public_app/ -> repo root
@@ -61,6 +63,7 @@ def valid_payload():
         "affiliation": "〇〇大学 △△研究室",
         "request": "Python の解析代行をお願いしたいです。",
         "budget": "10万円くらい",
+        **opened(),
     }
 
 

@@ -27,6 +27,8 @@ from django.utils import translation
 from .. import legal_v2
 from ..pricing import annotate_jpy_reference, get_usd_jpy_rate, published_price_rows
 from ..pricing_pages import rate_card
+from ..services.inquiry_screening import form_context as inquiry_form_context
+from ..services.inquiry_screening import held_back
 
 
 def donate(request):
@@ -70,14 +72,23 @@ def contact(request):
                 dispatch_inquiry_notification,
             )
 
-            dispatch_inquiry_notification(inquiry, source="contact")
-            submitted = True
-            form = {"name": "", "email": "", "type": "support", "request": ""}
+            held = held_back(inquiry, request.POST, source="contact")
+            if held:
+                errors["send"] = held
+            else:
+                dispatch_inquiry_notification(inquiry, source="contact")
+                submitted = True
+                form = {"name": "", "email": "", "type": "support", "request": ""}
 
     return render(
         request,
         "public_app/legal/contact.html",
-        {"submitted": submitted, "errors": errors, "form": form},
+        {
+            "submitted": submitted,
+            "errors": errors,
+            "form": form,
+            **inquiry_form_context(),
+        },
     )
 
 

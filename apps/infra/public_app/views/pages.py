@@ -147,12 +147,19 @@ def services(request):
                 dispatch_inquiry_notification,
             )
 
-            dispatch_inquiry_notification(inquiry, source="services")
-            submitted = True
-            form = {"name": "", "affiliation": "", "request": "", "budget": ""}
+            from ..services.inquiry_screening import held_back
+
+            held = held_back(inquiry, request.POST, source="services")
+            if held:
+                errors["send"] = held
+            else:
+                dispatch_inquiry_notification(inquiry, source="services")
+                submitted = True
+                form = {"name": "", "affiliation": "", "request": "", "budget": ""}
 
     from ..pricing import load_pricing, published_price_rows
     from ..pricing_pages import pricing_page_context
+    from ..services.inquiry_screening import form_context
 
     return render(
         request,
@@ -161,6 +168,7 @@ def services(request):
             "submitted": submitted,
             "errors": errors,
             "form": form,
+            **form_context(),
             # Prices come from data/pricing.json — the single source of truth
             # (SSOT Provisional v1.0, USD). /pricing/ calls the same
             # pricing_page_context(), so the two pages cannot drift apart. Do

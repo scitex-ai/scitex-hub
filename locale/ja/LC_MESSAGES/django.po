@@ -6687,6 +6687,10 @@ msgstr "ご相談内容"
 msgid "Tell us what you are struggling with or what you would like to do."
 msgstr "いま困っていること、やりたいことをお聞かせください。"
 
+#: apps/infra/public_app/services/inquiry_screening.py
+msgid "This could not be sent yet. Please press Send once more."
+msgstr "まだ送信できていません。もう一度、送信ボタンを押してください。"
+
 #: apps/infra/public_app/views/legal.py
 msgid "Please describe your inquiry."
 msgstr "ご相談内容をご記入ください。"

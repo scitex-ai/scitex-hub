@@ -346,6 +346,7 @@
         {% else %}
         <form class="contact-form" method="post" action="{% url 'public_app:contact' %}">
             {% csrf_token %}
+            {% include "public_app/_inquiry_screening.html" %}
             <div class="contact-form-row">
                 <div class="contact-form-field">
                     <label for="ct-name">{% trans "Name" %} <span class="req">*</span></label>
