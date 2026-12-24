@@ -68,13 +68,7 @@ def api_browse(request):
     if in_vcs_metadata(project_root, rel_path) or not browse_path.is_dir():
         return JsonResponse({"success": False, "error": NOT_FOUND}, status=404)
 
-    files, dirs = get_directory_contents(browse_path)
-
-    # Fix paths to be relative to project root (not to browse_path)
-    for d in dirs:
-        d["path"] = f"{rel_path}/{d['name']}" if rel_path else d["name"]
-    for f in files:
-        f["path"] = f"{rel_path}/{f['name']}" if rel_path else f["name"]
+    files, dirs = get_directory_contents(project_root, folder=rel_path)
 
     _, readme_html = get_readme_content(browse_path, current_project, request.user)
 

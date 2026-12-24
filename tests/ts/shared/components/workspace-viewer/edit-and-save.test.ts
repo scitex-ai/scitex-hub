@@ -120,6 +120,20 @@ describe("a file that is no text", () => {
     ).toEqual(actions);
   });
 
+  it.each([
+    ["原稿.docx", ["Word: paste it", "Write a paper"]],
+    ["figures/a.png", []],
+  ])("says what Writer does with %s", (path, expected) => {
+    // Arrange
+    document.body.innerHTML =
+      '<div data-write-here data-word-note="Word: paste it">' +
+      '<a data-write-a-paper href="/apps/writer/"> Write a paper </a></div>';
+    // Act
+    const said = [...binaryBar({ ...target, path }).children].map((e) => e.textContent);
+    // Assert
+    expect(said.filter((text) => /Word|paper/.test(text ?? ""))).toEqual(expected);
+  });
+
   it("is replaced under its own name", async () => {
     // Arrange
     const sent: FormData[] = [];

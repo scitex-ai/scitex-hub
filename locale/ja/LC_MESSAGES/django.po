@@ -10988,8 +10988,8 @@ msgid "Next steps"
 msgstr "次のステップ"
 
 #: apps/infra/project_app/services/next_steps.py
-msgid "Open manuscript"
-msgstr "原稿を開く"
+msgid "Write a paper"
+msgstr "論文を書く"
 
 #: apps/infra/project_app/services/next_steps.py
 msgid "See it as a Live Paper"
@@ -16353,8 +16353,8 @@ msgstr "最後のコミットメッセージ"
 msgid "Last commit date"
 msgstr "最後のコミット日"
 
-msgid "No commit message"
-msgstr "コミットメッセージなし"
+msgid "Not committed yet"
+msgstr "まだコミットされていません"
 
 msgid "App"
 msgstr "アプリ"
@@ -20642,3 +20642,51 @@ msgstr "本"
 msgctxt "first page story"
 msgid "Train"
 msgstr "電車"
+#: apps/infra/spend_app/services/gate.py
+#, python-format
+msgid "You can own at most %(limit)s projects. Delete one you no longer need, then create this one."
+msgstr "お持ちいただけるプロジェクトは %(limit)s 件までです。不要なプロジェクトを削除してから、もう一度作成してください。"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Open the list of your projects to delete one"
+msgstr "プロジェクトの一覧を開いて削除する"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "It opens beside this page; what you typed stays here."
+msgstr "別のタブで開きます。入力した内容はこのページに残ります。"
+
+#: apps/infra/project_app/templates/project_app/projects/preparing.html
+msgid "It takes longer than usual. SciTeX is copying the files and running the first analysis; on a busy server this can take up to three minutes. You need not wait here: it goes on when you leave this page."
+msgstr "いつもより時間がかかっています。ファイルをコピーし、最初の解析を実行しているところです。サーバーが混んでいると 3 分ほどかかることがあります。このページを離れても準備は続きます。"
+
+#: apps/infra/project_app/templates/project_app/projects/preparing.html
+msgid "See the files made so far"
+msgstr "できているファイルを見る"
+
+#: apps/infra/project_app/templates/project_app/projects/create_partials/word_files.html
+msgid "Word files cannot be read in yet. You can paste the text into Writer."
+msgstr "Word のファイルは、まだ読み込めません。文章は Writer に貼り付けられます。"
+
+#: apps/infra/project_app/templates/project_app/projects/create_partials/word_files.html
+msgid "Writer can take over a Word file."
+msgstr "Word のファイルは、Writer に取り込めます。"
+
+#: apps/infra/project_app/templates/project_app/projects/create_partials/which_files_become_a_paper.html
+msgid "It takes over a LaTeX paper from a ZIP file, one from Overleaf for example."
+msgstr "LaTeX の論文は、ZIP ファイル（Overleaf から書き出したものなど）のまま Writer に取り込めます。"
+
+#: apps/infra/project_app/templates/project_app/projects/create_partials/which_files_become_a_paper.html
+msgid "LaTeX files and a ZIP cannot be read in yet either."
+msgstr "LaTeX のファイルや ZIP も、まだ読み込めません。"
+
+#: apps/infra/project_app/templates/project_app/projects/create_partials/which_files_become_a_paper.html
+msgid "Pictures (PNG, JPEG, TIFF) and a .bib file can be taken over in Writer."
+msgstr "図（PNG・JPEG・TIFF）と .bib ファイルは、Writer で取り込めます。"
+
+#: apps/infra/project_app/templates/project_app/repository/upload_files.html
+msgid "Take over this manuscript"
+msgstr "この原稿を取り込む"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "Write a paper or take over a manuscript"
+msgstr "論文を書く・原稿を取り込む"
