@@ -214,7 +214,10 @@ class TestFilesModule:
 
         files.upload("app", "out.csv", "a,b\n1,2")
         mock_client.request.assert_called_once_with(
-            "POST", "/platform/api/files/app/out.csv", data={"content": "a,b\n1,2"}
+            "POST",
+            "/platform/api/files/app/out.csv",
+            data={},
+            files={"file": ("out.csv", b"a,b\n1,2")},
         )
 
     @patch("scitex_hub.sdk._files.get_client")
@@ -235,13 +238,14 @@ class TestFilesModule:
         from scitex_hub.sdk import files
 
         mock_client = MagicMock()
-        mock_client.request.return_value = {"content": "data"}
+        mock_client.request.return_value = b"data"
         mock_gc.return_value = mock_client
 
-        files.download("app", "exports/data.csv")
+        result = files.download("app", "exports/data.csv")
         mock_client.request.assert_called_once_with(
-            "GET", "/platform/api/files/app/exports/data.csv", params={}
+            "GET", "/platform/api/files/app/exports/data.csv", params={}, raw=True
         )
+        assert result == {"content": "data"}
 
 
 # ── JobQueue ───────────────────────────────────────────────────────────
