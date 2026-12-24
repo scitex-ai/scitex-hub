@@ -131,15 +131,27 @@ def finished(body, package: str | None = ""):
     return body
 
 
-def _crashed(request) -> HttpResponse:
-    """The problem for an exception nothing else answered (never a page)."""
+def _crashed(request, answered=None) -> HttpResponse:
+    """The problem for an exception nothing else answered (never a page).
+
+    ``answered``: the operation's own response, when only the Hub's part after it
+    failed. The call was booked by then, so its price is given back first.
+    """
     from scitex_sdk.app.api_exec import problem_from
 
-    request_id = uuid.uuid4().hex
+    from apps.infra.spend_app.credits import give_back
+
+    request_id = (answered or {}).get("X-Request-Id") or uuid.uuid4().hex
     logger.exception("%s %s failed (%s)", request.method, request.path, request_id)
     problem = problem_from(RuntimeError())
+    body = with_fault(problem.body(request_id))
+    try:
+        give_back.settle_call(request_id)
+    except Exception:  # noqa: BLE001 - then the answer must not speak of the price
+        logger.exception("the price of %s could not be given back", request_id)
+        body = {k: v for k, v in body.items() if k not in ("charged", "message")}
     response = HttpResponse(
-        json.dumps(with_fault(problem.body(request_id))),
+        json.dumps(body),
         status=problem.status,
         content_type="application/problem+json",
     )
@@ -152,6 +164,7 @@ def told(view, package: str | None = ""):
 
     @functools.wraps(view)
     def answer(request, *args, **kwargs):
+        response = None
         try:
             response = view(request, *args, **kwargs)
             if "json" not in response.get("Content-Type", "") or not response.content:
@@ -159,7 +172,7 @@ def told(view, package: str | None = ""):
             before = json.loads(response.content)
             body = finished(before, package)
         except Exception:  # noqa: BLE001 - a caller gets a problem, never a page
-            return _crashed(request)
+            return _crashed(request, response)
         if body is not before:
             response.content = json.dumps(body).encode()
         if (

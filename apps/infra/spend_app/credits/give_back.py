@@ -60,6 +60,27 @@ def give_back(debit: CreditEntry, *, job_id: str, reason: str) -> bool:
     return created
 
 
+def settle_call(request_id) -> bool:
+    """Give back what the API call *request_id* cost, when our side broke its answer.
+
+    The call itself had worked and was booked; then the Hub failed to finish it.
+    """
+    debit = (
+        CreditEntry.objects.filter(
+            idempotency_key=f"api:{request_id}:call",
+            kind=CreditEntry.Kind.DEBIT,
+            rated_usd__gt=0,
+        )
+        .select_related("account")
+        .first()
+        if request_id
+        else None
+    )
+    if debit is None:
+        return False
+    return give_back(debit, job_id=f"call:{request_id}", reason="hub.answer_lost")
+
+
 def _is_owner(debit: CreditEntry, owner: str) -> bool:
     """Whether the job's caller hash is that of the key or session debited."""
     identity = (
@@ -155,7 +176,13 @@ def settle_all() -> int:
     return count
 
 
-__all__ = ["give_back", "price_of_compile", "settle_all", "settle_compile"]
+__all__ = [
+    "give_back",
+    "price_of_compile",
+    "settle_all",
+    "settle_call",
+    "settle_compile",
+]
 
 
 # EOF
