@@ -28,7 +28,18 @@ from urllib.parse import urlencode
 from django.utils.translation import gettext_noop
 
 from ..actions import ActionContext, ActionResult, AssistantAction
-from . import origin, paper, recorded_run, request, results_work, shown_names, words
+from . import (
+    origin,
+    origin_words,
+    paper,
+    questions,
+    recorded_run,
+    request,
+    result_words,
+    results_work,
+    shown_names,
+    words,
+)
 from .names_step import use_names
 from .results_paragraph import NotRegistered, WordsMissing, names_in
 from .step_base import failed as _failed
@@ -65,7 +76,9 @@ def compare_table(ctx: ActionContext, arguments: dict) -> ActionResult:
     return _said(
         ctx,
         kind,
-        words.compared({**done, "result": named}, _link(ctx)),
+        words.compared(
+            {**done, "result": named}, _link(ctx), result_words.rows_used(named)
+        ),
         {"ok": True, **{k: done[k] for k in ("name", "results", "figure", "run")}},
         alone=alone,
         pictures=(done["figure"],),
@@ -194,7 +207,7 @@ def number_origin(ctx: ActionContext, arguments: dict) -> ActionResult:
     root = _root(ctx)
     turn = ctx.small or ctx.asked or request.SmallTurn()
     asked = request.numbers_in(str(arguments.get("number") or ""))
-    said = request.numbers_in(turn.message)
+    said = questions.traceable(turn.message)
     # The number the person wrote; the model's own reading only if he wrote it.
     number = next((n for n in asked if n in said), "") or next(iter(said or asked), "")
     if not number or root is None:
@@ -204,10 +217,31 @@ def number_origin(ctx: ActionContext, arguments: dict) -> ActionResult:
     return _said(
         ctx,
         kind,
-        words.origin_of(number or "?", answer, str(root or "")),
+        origin_words.origin_of(number or "?", answer, str(root or "")),
         {"ok": True, "known": answer["known"]},
         alone=answer["known"] and _kept_back(ctx, root, _source_of(answer)),
     )
+
+
+def about_result(ctx: ActionContext, arguments: dict) -> ActionResult:
+    """A question about the last result, answered from its file."""
+    kind = request.ABOUT
+    root = _root(ctx)
+    turn = ctx.small or ctx.asked or request.SmallTurn()
+    made = paper.comparisons(root)[:1] if root is not None else []
+    if not made:
+        return _failed(ctx, kind, words.no_table([]))
+    result = made[0]["result"]
+    table = root / str(result.get("table") or "")
+    named = turn.rows or questions.rows_named(turn.message, table)
+    topics = turn.topics or questions.topics_of(turn.message, named)
+    shown = shown_names.with_shown(shown_names.load(root), result, reads())
+    if topics:
+        answer = result_words.answer(shown, topics, named, _link(ctx))
+    else:
+        answer = result_words.cannot_answer()
+    alone = bool(topics) and _kept_back(ctx, root, result.get("table") or "")
+    return _said(ctx, kind, answer, {"ok": True}, alone=alone)
 
 
 def _source_of(answer: dict) -> str:
@@ -311,6 +345,17 @@ ACTIONS = {
         needs_edit=True,
         package="writer",
         timeout_seconds=300,
+    ),
+    request.ABOUT: AssistantAction(
+        name="about_result",
+        app=APP,
+        title=gettext_noop("Answer from the result"),
+        description=(
+            "Answers a question about the last comparison: which rows were used, "
+            "which test and why, means, difference. Calculates nothing."
+        ),
+        run=about_result,
+        package="stats",
     ),
     request.ORIGIN: AssistantAction(
         name="number_origin",

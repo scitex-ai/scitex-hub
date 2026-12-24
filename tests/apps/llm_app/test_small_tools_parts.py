@@ -9,6 +9,7 @@ from django.utils import translation
 from apps.infra.llm_app.assistant.small_tools import (
     clip,
     kept_back,
+    origin_words,
     request,
     results_paragraph,
     typed_data,
@@ -352,7 +353,7 @@ def test_the_origin_names_file_script_and_check():
     answer = {"known": True, "matches": [_match()]}
     # Act
     with translation.override("en"):
-        text = words.origin_of("589.1", answer)
+        text = origin_words.origin_of("589.1", answer)
     # Assert
     assert text.replace("\\", "") == (
         "589.1 is registered from the file results/times.json (/groups/1/mean). It "
@@ -368,7 +369,7 @@ def test_a_wrong_number_is_said_to_be_registered_and_wrong():
     wrong = _match(state="not_supported", source=source)
     # Act
     with translation.override("en"):
-        text = words.origin_of("589.1", {"known": True, "matches": [wrong]})
+        text = origin_words.origin_of("589.1", {"known": True, "matches": [wrong]})
     # Assert
     assert (
         "registered from the file" in text,
@@ -383,7 +384,7 @@ def test_a_number_registered_twice_lists_both():
     answer = {"known": True, "matches": [_match(), _match(claim_id="other")]}
     # Act
     with translation.override("en"):
-        text = words.origin_of("20", answer)
+        text = origin_words.origin_of("20", answer)
     # Assert
     assert text.count("- 20 is registered from") == 2
 
@@ -393,7 +394,7 @@ def test_an_unknown_number_gets_one_sentence_and_nothing_else():
     answer = {"known": False, "matches": []}
     # Act
     with translation.override("ja"):
-        text = words.origin_of("589.1", answer)
+        text = origin_words.origin_of("589.1", answer)
     # Assert
     assert text == "589.1 がどこから来たかは分かりません。"
 
@@ -439,7 +440,7 @@ def test_a_compile_with_its_pdf_is_done():
 def test_the_two_movable_parts_know_nothing_of_the_hub():
     # Arrange
     folder = Path(results_paragraph.__file__).parent
-    parts = [folder / "results_paragraph.py", folder / "payload/compare_groups.py"]
+    parts = [folder / "results_paragraph.py", *(folder / "payload").glob("*.py")]
     # Act
     text = json.dumps([p.read_text(encoding="utf-8") for p in parts])
     # Assert

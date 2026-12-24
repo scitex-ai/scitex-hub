@@ -7,20 +7,14 @@ Run it again from the project root:
 
     python scripts/compare_groups.py --table data.csv --group group --value time
 
-One recorded run (scitex-session) does this:
+One recorded run (scitex-session) reads the table, lets scitex-stats pick the test
+from the design and the data before any p-value is seen, saves results/<name>.json
+and .csv and figures/<name>.png (FigRecipe), and registers every number a text may
+quote as a claim (scitex-writer -> scitex-clew) with the results as its source.
 
-  1. reads the table through scitex-io, so the read is recorded;
-  2. scitex-stats picks the test from the design and the data, before any
-     p-value is seen, and runs it;
-  3. saves results/<name>.json and figures/<name>.png (FigRecipe);
-  4. registers every number a text may quote as a claim (scitex-writer ->
-     scitex-clew) with the results file as its source.
-
-Without --group and --value the columns are found in the table; when more than
-one choice is possible the script says which, and calculates nothing.
-
-This file knows nothing of the program that starts it, so it can move into a
-package as it is.
+Without --group and --value the columns are found in the table; when more than one
+choice is possible the script says which, and calculates nothing. It knows nothing
+of the program that starts it.
 """
 
 import hashlib
@@ -30,152 +24,21 @@ from pathlib import Path
 
 import scitex_io as sio
 import scitex_session as sess
+from compare_table import CannotCompare, load_table, split_groups
 
 #: The line of the output that the caller reads.
 MARK = "SCITEX_COMPARE_RESULT "
-MAX_GROUPS = 10
-MAX_ROWS = 100_000
-_PERSON = re.compile(
-    r"^(id|no\.?|番号|participants?|subjects?|sample|sub|参加者|被験者|対象者|患者|個体)"
-    r"([ _-]?(id|no\.?|番号|名))?$",
-    re.IGNORECASE,
-)
 
 
-class CannotCompare(ValueError):
-    """The table alone does not say what to compare; ``choices`` says between what."""
+@sio.register_saver(".json")
+def _readable_json(obj, path, **_options):
+    """JSON a person can read: 引張強さ stays 引張強さ."""
 
-    def __init__(self, reason, **choices):
-        super().__init__(reason)
-        self.reason, self.choices = reason, choices
+    def plain(value):
+        return value.tolist() if hasattr(value, "tolist") else str(value)
 
-
-# ---------------------------------------------------------------- the table
-
-
-def encoding_of(path):
-    """The encoding of a text table: Excel in Japan writes cp932."""
-    raw = Path(path).read_bytes()
-    for name in ("utf-8-sig", "cp932"):
-        try:
-            raw.decode(name)
-        except UnicodeDecodeError:
-            continue
-        return name
-    raise CannotCompare("encoding")
-
-
-def load_table(path):
-    """The table as a DataFrame, its column names without outer spaces."""
-    if Path(path).suffix.lower() in (".xlsx", ".xls"):
-        table = sio.load(path)
-        if isinstance(table, dict):
-            table = next(iter(table.values()))
-    else:
-        table = sio.load(path, encoding=encoding_of(path))
-    if len(table) > MAX_ROWS:
-        raise CannotCompare("too_long", rows=len(table), most=MAX_ROWS)
-    table = table.dropna(how="all")
-    table.columns = [str(c).strip() for c in table.columns]
-    return table
-
-
-def _numbers(column):
-    """The column as numbers, or None when it is not (nearly all) numbers."""
-    import pandas as pd
-
-    given = column.dropna()
-    found = pd.to_numeric(given, errors="coerce")
-    if not len(given) or found.notna().mean() < 0.8:
-        return None
-    return pd.to_numeric(column, errors="coerce")
-
-
-def _counts_rows(name, column):
-    """A number per person or row (1, 2, 3 ...) measures nothing."""
-    if _PERSON.match(name):
-        return True
-    values = column.dropna()
-    steps = values.diff().dropna()
-    return len(values) > 3 and values.is_unique and bool((steps == 1).all())
-
-
-def columns_of(table):
-    """``(group columns, value columns, person column)`` the table offers."""
-    groups, values, person = [], [], None
-    for name in table.columns:
-        column = table[name]
-        if _PERSON.match(name):
-            person = person or name
-            continue
-        numbers = _numbers(column)
-        sizes = column.dropna().value_counts()
-        splits = 2 <= len(sizes) <= MAX_GROUPS and sizes.min() >= 2
-        if numbers is None:
-            if splits:
-                groups.append(name)
-        elif _counts_rows(name, numbers):
-            continue
-        elif splits and len(sizes) == 2 and (numbers.dropna() % 1 == 0).all():
-            groups.append(name)  # groups written as 0 and 1
-        else:
-            values.append(name)
-    return groups, values, person
-
-
-def _is_paired(table, group, person):
-    """Whether each person stands once in every group."""
-    if person is None:
-        return False
-    rows = table[[person, group]].dropna()
-    if rows.duplicated().any():
-        return False
-    per_person = rows.groupby(person)[group].nunique()
-    return len(per_person) > 1 and bool((per_person == rows[group].nunique()).all())
-
-
-def split_groups(table, group="", value="", paired=False):
-    """What is compared: ``{name: values}``, the columns' names, and the design."""
-    for name in (group, value):
-        if name and name not in table.columns:
-            raise CannotCompare("no_column", column=name, columns=list(table.columns))
-    groups, values, person = columns_of(table)
-    if not group and not value and not groups and len(values) == 2:
-        # One column per group.
-        data = {name: _numbers(table[name]) for name in values}
-        if not paired:
-            data = {name: column.dropna() for name, column in data.items()}
-        found = {name: [float(v) for v in column] for name, column in data.items()}
-        return found, {"group": "", "value": "", "paired": bool(paired)}
-    if not group:
-        choices = [name for name in groups if name != value]
-        if len(choices) != 1:
-            raise CannotCompare("group_column", columns=choices or list(table.columns))
-        group = choices[0]
-    if not value:
-        choices = [name for name in values if name != group]
-        if len(choices) != 1:
-            raise CannotCompare("value_column", columns=choices or list(table.columns))
-        value = choices[0]
-    numbers = _numbers(table[value])
-    if numbers is None:
-        raise CannotCompare("not_numbers", column=value)
-    rows = table.assign(**{value: numbers})
-    paired = bool(paired) or _is_paired(rows, group, person)
-    if paired and person is not None:
-        rows = rows.sort_values(person, kind="stable")
-    found = {}
-    for name in rows[group].dropna().unique():
-        column = rows.loc[rows[group] == name, value]
-        if not paired:
-            column = column.dropna()
-        found[str(name)] = [float(v) for v in column]
-    if not 2 <= len(found) <= MAX_GROUPS:
-        raise CannotCompare("groups", column=group, count=len(found))
-    if min(len(v) for v in found.values()) < 2:
-        raise CannotCompare("too_few", counts={k: len(v) for k, v in found.items()})
-    by = (person or "") if paired else ""
-    return found, {"group": group, "value": value, "paired": paired, "paired_by": by}
+    text = json.dumps(obj, ensure_ascii=False, indent=2, default=plain)
+    Path(path).write_text(text + "\n", encoding="utf-8")
 
 
 # ---------------------------------------------------------------- the numbers
@@ -188,7 +51,21 @@ def _digits(groups):
         for v in values[:1000]:
             text = f"{v:.6f}".rstrip("0")
             most = max(most, len(text.partition(".")[2]))
-    return min(3, most + 1)
+    digits = min(3, most + 1)
+    if len(groups) == 2:
+        # 582.8 and 511.1 beside "71.6 higher": one more digit, until a reader who
+        # subtracts gets the difference that stands there.
+        first, second = (sum(v) / len(v) for v in map(_filled, groups.values()))
+        for more in range(3):
+            d = digits + more
+            apart = round(second, d) - round(first, d) - round(second - first, d)
+            if abs(apart) < 0.5 * 10**-d:
+                return d
+    return digits
+
+
+def _filled(values):
+    return [v for v in values if v == v]
 
 
 def compare(groups, paired):
@@ -222,6 +99,13 @@ def compare(groups, paired):
         )
     result = {"groups": summary, "test": _test_numbers(test)}
     if len(groups) == 2:
+        # scitex-stats got the second group first: its n1, n2, X and Y are named.
+        one, two = groups
+        apa = re.sub(r", n₁ = .*$", "", result["test"]["apa"])
+        apa = apa.replace("P(X > Y)", f"P({two} > {one})")
+        sizes = ", ".join(f"n({g['name']}) = {g['n']}" for g in summary)
+        result["test"]["apa"] = apa if paired else f"{apa}, {sizes}"
+        result["test"]["direction"] = f"{two} - {one}"
         first, second = (pd.Series(v).dropna().mean() for v in groups.values())
         result["difference"] = round(float(second - first), digits)
         # A text says "higher" or "lower", and quotes the size.
@@ -319,6 +203,11 @@ def claims_of(slug, result, source):
     if "difference_size" in result:
         size = result["difference_size"]
         add("difference", size, "/difference_size", "difference of the means")
+    rows = result.get("rows") or {}
+    if rows.get("left_out"):
+        add("rows_read", rows["read"], "/rows/read", "rows of the table")
+        missing = rows["read"] - rows["used"]
+        add("rows_left_out", missing, "/rows_left_out", "rows without a usable value")
     test = result["test"]
     add("statistic", test["statistic"], "/test/statistic", test["name"])
     if not isinstance(test["df"], list):
@@ -331,6 +220,27 @@ def claims_of(slug, result, source):
     add("p", test["p"], "/test/p", f"p of {test['name']}", template=test["p_text"])
     add("effect", test["effect_size"], "/test/effect_size", test["effect_name"])
     return claims
+
+
+def as_table(result):
+    """The same numbers as rows of a table, for a spreadsheet."""
+    import pandas as pd
+
+    lines = [
+        (key, group["name"], group[key])
+        for key in ("n", "mean", "sd", "median")
+        for group in result["groups"]
+    ]
+    if "difference" in result:
+        lines.append(("difference", result["test"]["direction"], result["difference"]))
+    test = result["test"]
+    lines.append(("test", "", test["name"]))
+    lines += [(key, "", test[key]) for key in ("statistic", "df", "p")]
+    lines.append((test["effect_name"] or "effect size", "", test["effect_size"]))
+    for row in (result.get("rows") or {}).get("left_out", []):
+        what = row.get("remark") or row.get("text") or row["why"]
+        lines.append(("row left out", row["name"] or f"line {row['line']}", what))
+    return pd.DataFrame(lines, columns=["quantity", "group", "value"])
 
 
 def register(workspace, claims):
@@ -372,7 +282,11 @@ def main(
     slug = slug_of(table)
     results_path, figure_path = f"./results/{slug}.json", f"./figures/{slug}.png"
     result = {"table": table, **chosen, **result}
+    if "rows" in result:
+        result["rows_left_out"] = result["rows"]["read"] - result["rows"]["used"]
     sio.save(result, results_path, symlink_from_cwd=True)
+    sheet_path = f"./results/{slug}.csv"  # utf-8-sig: Excel reads Japanese in it
+    sio.save(as_table(result), sheet_path, symlink_from_cwd=True, encoding="utf-8-sig")
     own = (sio.load(names) if names else {}).get("names") or {}
     drawn = {shown_name(own, name, language): v for name, v in groups.items()}
     if len(drawn) < len(groups):  # one name for two groups
@@ -386,6 +300,7 @@ def main(
         "ok": True,
         "name": slug,
         "results": results_path.removeprefix("./"),
+        "sheet": sheet_path.removeprefix("./"),
         "figure": figure_path.removeprefix("./"),
         "registered": bool(workspace),
         "run": str(CONFIG["ID"]),

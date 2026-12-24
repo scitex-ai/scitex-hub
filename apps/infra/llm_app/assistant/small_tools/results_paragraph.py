@@ -255,6 +255,9 @@ def _english(result: dict, values: _Values, words: dict, figure_label: str) -> l
         sentences.append(
             f"The groups {judged} statistically significantly ({test_text})."
         )
+    if values.has("rows_left_out"):
+        left, read = values("rows_left_out"), values("rows_read")
+        sentences.append(f"Rows without a usable value were left out ({left} of {read}).")
     if figure_label:
         sentences.append(f"Figure~\\ref{{{figure_label}}} shows the values.")
     return sentences
@@ -310,6 +313,9 @@ def _japanese(result: dict, values: _Values, words: dict, figure_label: str) -> 
         judged = "差があった" if significant else "差はなかった"
         between = "条件" if result.get("paired") else "群"
         sentences.append(f"{between}の間に統計的に有意な{judged}（{test_text}）。")
+    if values.has("rows_left_out"):
+        left, read = values("rows_left_out"), values("rows_read")
+        sentences.append(f"{read}行のうち、使える値のない{left}行は除いた。")
     if figure_label:
         sentences.append(f"図~\\ref{{{figure_label}}}に各値を示す。")
     return sentences

@@ -12,15 +12,16 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import typed_data
+from . import questions, typed_data
 
 COMPARE, WRITE, PDF, ORIGIN = "compare", "write", "pdf", "origin"
 #: The person's own names and language; read by ``shown_names``, not by words here.
 NAMES = "names"
 #: 「戻して」 after a change of the paper (``undo``).
 BACK = "back"
+#: A question about the result that is there (``questions``).
+ABOUT = "about"
 
-_NUMBER = re.compile(r"(?<![A-Za-z0-9_.])\d+(?:[.,]\d+)*")
 _KINDS = {
     COMPARE: re.compile(
         r"比べ|比較|検定|有意|差[がはをのも]|違い[がはを]|グループ|(?<![意地指合系企])図[もをに]|グラフ"
@@ -36,12 +37,14 @@ _KINDS = {
         re.IGNORECASE,
     ),
     PDF: re.compile(r"(?<![A-Za-z.])PDF(?![A-Za-z])|ＰＤＦ", re.IGNORECASE),
-    ORIGIN: re.compile(
-        r"どこから|どこの数|どうやって(?:出|計算)|出どころ|出所|由来|根拠|証拠"
-        r"|\bwhere\b[^.?\n]{0,40}\b(?:from|get|got)\b|\bsource of\b|\bevidence\b|\borigin\b",
-        re.IGNORECASE,
-    ),
 }
+#: 「図は PNG か PDF で保存して」 is about the figure's file, not about the paper.
+_FIGURE_FILE = re.compile(
+    r"PNG.{0,8}PDF|PDF.{0,8}PNG|(?:図|グラフ|\b(?:figure|plot))[^。．.\n]{0,20}(?:PDF|ＰＤＦ)"
+    r"|(?:PDF|ＰＤＦ)\s*(?:形式|で保存|に保存|ファイルで)",
+    re.IGNORECASE,
+)
+_PAPER = re.compile(r"論文|原稿|\b(?:paper|manuscript)\b", re.IGNORECASE)
 #: 「比べて」 alone may mean two papers: the message, or its files, name data too.
 _DATA = re.compile(
     r"表|グループ|群|同じ人|same people|csv|xlsx?|エクセル|excel|データ|ファイル|検定|平均|有意|値|結果"
@@ -89,17 +92,20 @@ def kinds_of(message: str) -> list[str]:
     text = message or ""
     if _READING.search(text):
         return []
+    if questions.asks_origin(text):
+        # "Where does this 589.1 come from?" names what it asks about.
+        return [ORIGIN]
     found = [kind for kind, words in _KINDS.items() if words.search(text)]
-    data = _DATA.search(text) or typed_data.rows_of(text) or len(found) > 1
+    if PDF in found and _FIGURE_FILE.search(text) and not _PAPER.search(text):
+        found.remove(PDF)
+    drawn = re.search(r"比べ|比較|compar", text, re.I) and re.search(
+        r"図|グラフ|\b(?:figure|plot|graph)", text, re.I
+    )
+    data = drawn or _DATA.search(text) or typed_data.rows_of(text) or len(found) > 1
     if COMPARE in found and not data:
         found.remove(COMPARE)
     if WRITE in found and _OTHER_PART.search(text) and "結果" not in text:
         found.remove(WRITE)
-    if ORIGIN in found:
-        # "Where does this 589.1 come from?" names what it asks about.
-        if numbers_in(text):
-            return [ORIGIN]
-        found.remove(ORIGIN)
     return found
 
 
@@ -125,7 +131,7 @@ def says_same_people(message: str) -> bool:
 
 def numbers_in(text: str) -> list[str]:
     """The numbers of *text* as written, each once."""
-    return list(dict.fromkeys(_NUMBER.findall(text or "")))
+    return list(dict.fromkeys(questions.NUMBER.findall(text or "")))
 
 
 def tables_in(root: Path) -> list[str]:
@@ -167,6 +173,9 @@ class SmallTurn:
     kept_back: bool = False
     #: What it says about names and language (``shown_names.Wish``).
     wish: object = None
+    #: What it asks about the result, and the rows it names (``questions``).
+    topics: list[str] = field(default_factory=list)
+    rows: dict = field(default_factory=dict)
     #: Said after the answer, whoever wrote it (a project was made).
     note: str = ""
 

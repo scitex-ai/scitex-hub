@@ -12,7 +12,6 @@ import re
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop, ngettext
 
-from .origin import NOT_SUPPORTED, SUPPORTED
 from .paper import can_be_japanese
 from .results_paragraph import EFFECTS, RANK_TESTS
 
@@ -71,8 +70,16 @@ def test_text(test: dict) -> str:
     return ", ".join(parts)
 
 
-def compared(done: dict, link) -> str:
-    """The answer of a finished comparison; *link* makes a link to a file."""
+def group_lines(result: dict) -> str:
+    line = _("- %(name)s: n = %(n)s, mean %(mean)s (standard deviation %(sd)s)")
+    if result["test"]["id"] in RANK_TESTS:
+        line = _("- %(name)s: n = %(n)s, median %(median)s (mean %(mean)s)")
+    return "\n".join(line % {**g, "name": plain(g["name"])} for g in result["groups"])
+
+
+def compared(done: dict, link, rows: str = "") -> str:
+    """The answer of a finished comparison; *link* makes a link to a file, *rows*
+    says which rows were not used (``result_words.rows_used``)."""
     result = done["result"]
     groups = result["groups"]
     lines = [
@@ -84,16 +91,20 @@ def compared(done: dict, link) -> str:
         },
         "",
     ]
-    line = _("- %(name)s: n = %(n)s, mean %(mean)s (standard deviation %(sd)s)")
-    if result["test"]["id"] in RANK_TESTS:
-        line = _("- %(name)s: n = %(n)s, median %(median)s (mean %(mean)s)")
-    for g in groups:
-        lines.append(line % {**g, "name": plain(g["name"])})
-    lines += ["", _finding(result), "", _design(result), ""]
-    lines.append(
-        _("Files made: the figure %(figure)s and the results %(results)s.")
-        % {"figure": link(done["figure"]), "results": link(done["results"])}
-    )
+    lines += [group_lines(result), "", finding(result), ""]
+    if rows:
+        lines += [rows, ""]
+    lines += [_design(result), ""]
+    files = {"figure": link(done["figure"]), "results": link(done["results"])}
+    if done.get("sheet"):
+        files["sheet"] = link(done["sheet"])
+        made = _(
+            "Files made: the figure %(figure)s, the results as a table %(sheet)s and "
+            "in full %(results)s."
+        )
+    else:
+        made = _("Files made: the figure %(figure)s and the results %(results)s.")
+    lines.append(made % files)
     if not done.get("registered"):
         lines.append(
             _(
@@ -106,7 +117,7 @@ def compared(done: dict, link) -> str:
     return "\n".join(lines)
 
 
-def _finding(result: dict) -> str:
+def finding(result: dict) -> str:
     groups, test = result["groups"], result["test"]
     facts = {
         "test": _(TESTS.get(test["id"], test["name"])),
@@ -156,8 +167,8 @@ def _design(result: dict) -> str:
             said = joined((said, order))
         return said
     return _(
-        "I took the groups as different people. If the same people were measured "
-        "in each group, write: “Compare again, they are the same people.”"
+        "I took the groups as separate: nobody and nothing was measured in both. If "
+        "the same people or things were, write: “Compare again, they are the same.”"
     )
 
 
@@ -435,73 +446,6 @@ def pdf_running() -> str:
     return _(
         "The PDF is still being made. Ask for it again in a minute; nothing is lost."
     )
-
-
-def origin_of(number: str, answer: dict, root: str = "") -> str:
-    """Clew's answer in words; "not known" and nothing else when it knows none."""
-    matches = [m for m in answer.get("matches") or [] if isinstance(m, dict)]
-    if not answer.get("known") or not matches:
-        return _("It is not known where %(number)s comes from.") % {
-            "number": plain(number)
-        }
-    lines = []
-    if len(matches) > 1:
-        lines += [
-            _("%(number)s is registered in %(count)d places:")
-            % {"number": plain(number), "count": len(matches)},
-            "",
-        ]
-    for match in matches:
-        lines.append(_match(number, match, root, many=len(matches) > 1))
-    return "\n".join(lines)
-
-
-def _said(value, root: str) -> str:
-    """A value of Clew's answer as text, without the server's own path."""
-    while isinstance(value, dict):  # {"value": {"pointer": "/groups/1/mean"}}
-        value = next((v for v in value.values() if v not in (None, "")), None)
-    text = "" if value is None else str(value)
-    if root:
-        text = text.replace(root.rstrip("/") + "/", "")
-    return plain(text)
-
-
-def _match(number: str, match: dict, root: str, *, many: bool) -> str:
-    source = match.get("source") if isinstance(match.get("source"), dict) else {}
-    location = match.get("location") if isinstance(match.get("location"), dict) else {}
-    file = _said(source.get("file"), root) or _("a file that was not recorded")
-    if place := _said(source.get("locator"), root):
-        file = f"{file} ({place})"
-    lines = [
-        _("%(number)s is registered from the file %(source)s.")
-        % {"number": plain(number), "source": file}
-    ]
-    if script := _said(match.get("script"), root):
-        lines.append(
-            _("It was calculated by the script %(script)s.") % {"script": script}
-        )
-    if run := _said(match.get("run"), root):
-        lines.append(_("Record of the run: %(run)s.") % {"run": run})
-    where = _said(location.get("label"), root)
-    if where and not where.startswith("claims.json"):  # not in a text yet
-        lines.append(_("In your text it stands at %(place)s.") % {"place": where})
-    lines.append(_verdict(match, source, root))
-    return ("- " if many else "") + joined(lines)
-
-
-def _verdict(match: dict, source: dict, root: str) -> str:
-    """What Clew's check says now, with its reason; both facts for a wrong number."""
-    state, reason = str(match.get("state") or ""), _said(match.get("reason"), root)
-    if state == SUPPORTED:
-        return _("Checked now: the number agrees with that file.")
-    if state == NOT_SUPPORTED:
-        text = _("But it does not match that file.")
-        found = _said(source.get("value"), root)
-        if found:
-            text = joined((text, _("The file says %(value)s.") % {"value": found}))
-    else:
-        text = _("The check could not confirm it.")
-    return joined((text, reason))
 
 
 # EOF

@@ -635,6 +635,14 @@ but those of an app with its own steps it gets the small toolbox
   The data file and the claims stay as they are. Without a wish the paragraph is
   Japanese for a person who writes Japanese, unless the paper already holds English
   text of his own. A new name with a number in it is refused.
+* `questions.py` tells apart, by the words, a question about where a number comes from,
+  a question about the result that is there, and everything else. Digits in a sample's
+  name, a date, a table's number or 「5 % 水準」 are no numbers to trace
+  (`test_small_tools_questions.py`). After a result, a question about it is answered from
+  the results file (`result_words.py`), and nothing is calculated again unless ordered.
+  An AI that may not read the file cannot answer such a question: it gets no results.
+* `payload/compare_table.py` records which rows went into the calculation, which not and
+  why, and which have a remark. The answer always says it.
 * `undo.py` keeps the paragraphs written here before every change of them
   (`.scitex/assistant/paper_before.json`), and 「戻して」 swaps them back: after a
   removal, a rewrite or a new name. The names kept for the project stay as they are.
