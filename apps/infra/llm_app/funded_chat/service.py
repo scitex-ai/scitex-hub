@@ -204,6 +204,29 @@ class FundedChatService:
             except IntegrityError:
                 return model.objects.select_for_update().get(**lookup)
 
+    def _locked_allowance(self, user, day, now) -> Callable[[], None]:
+        """Lock what *user* has left, or refuse; the answer takes one message."""
+        rate = self._locked_get_or_create(
+            FundedChatRateBucket,
+            user=user,
+            window_start=now.replace(second=0, microsecond=0),
+        )
+        if rate.request_count >= self.config.requests_per_minute:
+            raise FundedChatDenied(
+                "rate_limit", retry_after_seconds=max(60 - now.second, 1)
+            )
+        quota = self._locked_get_or_create(FundedChatDailyQuota, user=user, day=day)
+        if quota.claimed_count >= self.config.daily_limit:
+            raise FundedChatDenied("quota_reached")
+
+        def take() -> None:
+            rate.request_count += 1
+            rate.save(update_fields=["request_count"])
+            quota.claimed_count += 1
+            quota.save(update_fields=["claimed_count", "updated_at"])
+
+        return take
+
     def reserve(
         self, user, *, idempotency_key: str, request_body: bytes
     ) -> Reservation:
@@ -229,7 +252,6 @@ class FundedChatService:
         dispatch_key = hashlib.sha256(f"{user.pk}:{key_hash}".encode()).hexdigest()
         day = self._day()
         now = self._utc_now()
-        minute = now.replace(second=0, microsecond=0)
         reservation_amount = quantize_money(
             self.config.max_request_cost_usd, name="request reservation"
         )
@@ -275,19 +297,11 @@ class FundedChatService:
                     return Reservation(existing, replayed=False)
                 return Reservation(existing, replayed=True)
 
-            rate = self._locked_get_or_create(
-                FundedChatRateBucket, user=user, window_start=minute
-            )
-            if rate.request_count >= self.config.requests_per_minute:
+            try:
+                take = self._locked_allowance(user, day, now)
+            except FundedChatDenied:
                 request.delete()
-                raise FundedChatDenied(
-                    "rate_limit", retry_after_seconds=max(60 - now.second, 1)
-                )
-
-            quota = self._locked_get_or_create(FundedChatDailyQuota, user=user, day=day)
-            if quota.claimed_count >= self.config.daily_limit:
-                request.delete()
-                raise FundedChatDenied("quota_reached")
+                raise
 
             # Lock ordering is always global then provider, across every user.
             global_spend = self._locked_get_or_create(
@@ -318,10 +332,7 @@ class FundedChatService:
                 request.delete()
                 raise FundedChatDenied("insufficient_balance")
 
-            rate.request_count += 1
-            rate.save(update_fields=["request_count"])
-            quota.claimed_count += 1
-            quota.save(update_fields=["claimed_count", "updated_at"])
+            take()
             for spend in (global_spend, provider_spend):
                 spend.reserved_subsidy_usd += reservation_amount
                 spend.save(update_fields=["reserved_subsidy_usd", "updated_at"])
@@ -339,11 +350,15 @@ class FundedChatService:
 
     @staticmethod
     def _release_reservation(request: FundedChatRequest) -> None:
-        quota = FundedChatDailyQuota.objects.select_for_update().get(
-            user=request.user, day=request.day
+        # A visitor's question has no row per account (funded_chat/visitor.py).
+        quota = (
+            FundedChatDailyQuota.objects.select_for_update()
+            .filter(user=request.user, day=request.day)
+            .first()
         )
-        quota.claimed_count = max(quota.claimed_count - 1, 0)
-        quota.save(update_fields=["claimed_count", "updated_at"])
+        if quota is not None:
+            quota.claimed_count = max(quota.claimed_count - 1, 0)
+            quota.save(update_fields=["claimed_count", "updated_at"])
         for spend in FundedChatService._locked_spend_rows(request):
             spend.reserved_subsidy_usd = max(
                 spend.reserved_subsidy_usd - request.reserved_subsidy_usd,
@@ -589,7 +604,11 @@ class FundedChatService:
             raise
         except Exception as exc:
             classified = classify_provider_exception(exc)
-            if bool(getattr(exc, "definitely_not_dispatched", False)):
+            # "Too many requests" is a clear no: nothing was generated and nothing
+            # is charged. Booked as unclear, some fifty of them would use up the
+            # day's money of everybody without one answer.
+            refused = classified.category == "rate_limit"
+            if refused or bool(getattr(exc, "definitely_not_dispatched", False)):
                 self._mark_pre_dispatch_failed(request.pk, exc)
             else:
                 self._mark_reconciliation_required(request.pk, exc)

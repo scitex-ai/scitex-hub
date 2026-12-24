@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Signed-out visitors can ask the AI on `/demo/`: 3 questions a day for one address and 200 for
+  all of them, out of the money and caps of the free messages. The address itself is not stored.
+  Off by default (`SCITEX_VISITOR_QUESTIONS_ENABLED`).
 - A deployment can offer its own model to named users while everybody else keeps asking with their
   own key (`SCITEX_HUB_ASSISTANT_OWN_KEYS_ELSE`).
 - Production can reach our own model on another host through one ssh forward that only the Hub's
@@ -100,6 +103,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The note at the chat input (answers may contain errors; where a free message goes) can be read:
+  the welcome view has it too, and the dock keeps off the whole input block.
+- A question to our own model that meets a change of its engine (502 or 503) waits for it within
+  `wait_through_gap_seconds`; an answer cut by the change is asked for once more. Same model only.
+- A free message the provider refuses for too many requests costs nothing: the question is given
+  back and no money is booked. The message says so plainly and leads to the own key.
+- The model names offered with an own key work: `litellm>=1.115.0`, older ones do not know them.
 - After the last free AI message of a day the pane and the chat page lead to the own API key and say
   in how many hours there are new ones. No plan is offered there: none includes messages.
 - The AI setup page offers current models of each provider.

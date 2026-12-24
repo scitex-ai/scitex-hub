@@ -63,6 +63,17 @@ CARD_SPECS: Dict[str, Dict[str, Any]] = {
         "action_url": BYOK_URL,
         "action_key": "",
     },
+    # The free messages of everybody together have reached the provider's limit.
+    "free_busy": {
+        "title": _("Many people are using the free AI right now. Please try again later."),
+        "detail": _(
+            "Your draft is saved. With your own API key you can go on right away."
+        ),
+        "actor": ACTOR_PROVIDER,
+        "action_label": _("Go on with your own API key"),
+        "action_url": BYOK_URL,
+        "action_key": "",
+    },
     # Not an allowance used up: an unproven address has none yet. The action is
     # the profile page's existing email form, which mails a 6-digit code.
     "email_unverified": {

@@ -168,6 +168,8 @@ def guided_demo(request):
     project, owner, slug, root, bundle = showcase
     from apps.workspace.live_paper_app.public import canonical_url
 
+    from .visitor_question import visitor_question
+
     live_url = canonical_url(owner, slug)
     return render(
         request,
@@ -181,6 +183,7 @@ def guided_demo(request):
             "live_url": live_url,
             "live_embed_url": canonical_url(owner, slug, {"embed": "1"}),
             "steps": _steps(owner, slug, root, bundle),
+            "ask": visitor_question(request),
         },
     )
 

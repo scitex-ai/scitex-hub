@@ -208,6 +208,18 @@ SCITEX_HUB_CAMPAIGN_DAILY_LIMIT = _getenv_alias("SCITEX_HUB_CAMPAIGN_DAILY_LIMIT
 # funded path cannot reserve quota or contact a provider. Provider/model/caps
 # intentionally have no useful defaults; enabling an incomplete configuration
 # fails closed in funded_chat.config rather than silently selecting a model.
+# Questions of signed-out visitors on /demo/, out of the same money and caps:
+# off unless switched on; per network address and for all of them, per UTC day.
+SCITEX_VISITOR_QUESTIONS_ENABLED = (
+    _getenv_alias("SCITEX_VISITOR_QUESTIONS_ENABLED", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
+SCITEX_VISITOR_QUESTIONS_PER_ADDRESS = int(
+    _getenv_alias("SCITEX_VISITOR_QUESTIONS_PER_ADDRESS", "3") or "3"
+)
+SCITEX_VISITOR_QUESTIONS_PER_DAY = int(
+    _getenv_alias("SCITEX_VISITOR_QUESTIONS_PER_DAY", "200") or "200"
+)
+
 SCITEX_FUNDED_CHAT_ENABLED = (
     _getenv_alias("SCITEX_FUNDED_CHAT_ENABLED", "false") or "false"
 ).lower() in ("1", "true", "yes", "on")

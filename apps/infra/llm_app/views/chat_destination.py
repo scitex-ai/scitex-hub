@@ -96,6 +96,13 @@ def free_messages_label(provider: str, model: str) -> str:
     return f"{gettext('Free')} · {model.rsplit('/', 1)[-1]} ({name})"
 
 
+def visitor_question_note(provider: str) -> str:
+    """The same for one question of a signed-out visitor: there is no conversation."""
+    name, country = _FREE_PROVIDERS.get(provider, (provider, ""))
+    where = f"{name} ({country})" if country else name
+    return gettext("Your question is sent to %(where)s.") % {"where": where}
+
+
 def free_messages_note(provider: str) -> str:
     """Where a free message goes, said at the input before anything is sent."""
     name, country = _FREE_PROVIDERS.get(provider, (provider, ""))
@@ -107,7 +114,7 @@ def free_messages_note(provider: str) -> str:
         }
     return gettext(
         "Free messages: your question and this conversation are sent to "
-        "%(name)s (%(country)s). No files are attached."
+        "%(name)s (%(country)s). Files are sent only if you attach them."
     ) % {"name": name, "country": country}
 
 

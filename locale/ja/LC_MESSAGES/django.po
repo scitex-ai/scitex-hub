@@ -7094,14 +7094,44 @@ msgid "Free messages: your question and this conversation are sent to %(name)s."
 msgstr "無料メッセージ：質問とこの会話は %(name)s に送られます。"
 
 #, python-format
-msgid "Free messages: your question and this conversation are sent to %(name)s (%(country)s). No files are attached."
-msgstr "無料メッセージ：質問とこの会話は %(name)s（%(country)s）に送られます。ファイルは添付されません。"
+msgid "Free messages: your question and this conversation are sent to %(name)s (%(country)s). Files are sent only if you attach them."
+msgstr "無料メッセージ：質問とこの会話は %(name)s（%(country)s）に送られます。ファイルは、ご自分で添付したものだけが送られます。"
 
 msgid "USA"
 msgstr "米国"
 
 msgid "France"
 msgstr "フランス"
+
+#, python-format
+msgid "Your question is sent to %(where)s."
+msgstr "質問は %(where)s に送られます。"
+
+msgid "Ask the AI"
+msgstr "AI に聞いてみる"
+
+msgid "What would you like to know about SciTeX?"
+msgstr "SciTeX について知りたいことを入力してください"
+
+msgid "Ask"
+msgstr "聞く"
+
+msgid "Please enter no personal or confidential information. Answers may contain errors."
+msgstr "個人情報や秘密の情報は入力しないでください。答えには誤りが含まれることがあります。"
+
+msgid "These were today's free questions. With a free account you have 10 a day, and you can use your own API key."
+msgstr "今日の無料の質問はここまでです。無料のアカウントを作ると 1 日 10 問まで使え、ご自身の API キーも使えます。"
+
+msgid "The AI is busy. Please try again later."
+msgstr "AI が混み合っています。しばらくしてからもう一度お試しください。"
+
+#, python-format
+msgid "%(left)s free question left today"
+msgid_plural "%(left)s free questions left today"
+msgstr[0] "今日はあと %(left)s 問、無料で聞けます"
+
+msgid "Many people are using the free AI right now. Please try again later."
+msgstr "いま、無料の AI を使う方が多くなっています。しばらくしてからもう一度お試しください。"
 
 msgid "Go on with your own API key"
 msgstr "自分の API キーで続ける"

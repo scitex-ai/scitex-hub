@@ -115,9 +115,12 @@ def _execute_funded_chat(
 def _funded_error_payload(exc: FundedChatDenied, *, model: str) -> dict:
     from apps.infra.llm_app.chat_error_cards import error_card
 
-    card = error_card(exc.category)
+    # A limit of the provider hits all free messages at once; the asker's own
+    # count is not the reason and does not go down for it.
+    shown = "free_busy" if exc.category == "rate_limit" else exc.category
+    card = error_card(shown)
     action = {}
-    if exc.category in ("email_unverified", "quota_reached"):
+    if shown in ("email_unverified", "quota_reached", "free_busy"):
         # The one thing that unblocks this reader, as a link in the panel.
         action = {
             "action_url": card["action_url"],

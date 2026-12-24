@@ -20,7 +20,14 @@ message was exchanged with may always have it again.
 
 from __future__ import annotations
 
-from apps.infra.project_app.services.grades import highest, may_receive, strictest
+from functools import partial
+
+from apps.infra.project_app.services.grades import (
+    highest,
+    lowest,
+    may_receive,
+    strictest,
+)
 
 #: Said to the AI in place of the messages it does not get.
 WITHHELD_NOTE = (
@@ -49,16 +56,22 @@ def _may_get(entry, item: dict, entries) -> bool:
     return may_receive(entry.clearance, strictest(then, clearance_of(writer, entries)))
 
 
+def _outside_may_get(item: dict) -> bool:
+    """The same for the free messages and for an AI asked with the person's own key.
+
+    They have no entry and no clearance, so they count as cleared for the lowest
+    grade. Their own messages state none and stay; only a stated higher one goes.
+    """
+    then = item.get("clearance")
+    return not then or may_receive(lowest(), strictest(then))
+
+
 def allowed_history(raw, entry, entries) -> tuple[object, bool]:
     """*raw* without the messages *entry* may not get, and whether any was left out."""
-    if entry is None or not isinstance(raw, list):
+    if not isinstance(raw, list):
         return raw, False
-    kept = [
-        item
-        for item in raw
-        if not isinstance(item, dict)
-        or _may_get(entry, item, entries)
-    ]
+    may_get = _outside_may_get if entry is None else partial(_may_get, entry, entries=entries)
+    kept = [item for item in raw if not isinstance(item, dict) or may_get(item)]
     return kept, len(kept) < len(raw)
 
 

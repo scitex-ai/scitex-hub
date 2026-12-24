@@ -133,6 +133,23 @@ def test_the_unverified_panel_message_carries_one_action_to_send_a_code():
     )
 
 
+def test_a_limit_of_the_provider_is_said_plainly_and_leads_to_the_own_key():
+    # Arrange
+    from apps.infra.llm_app.funded_chat.service import FundedChatDenied
+    from apps.infra.llm_app.views.chat import _funded_error_payload
+
+    # Act
+    payload = _funded_error_payload(
+        FundedChatDenied("rate_limit", retry_after_seconds=30), model="x"
+    )
+    # Assert
+    assert (payload["message"], payload["action_url"], payload["retry_after"]) == (
+        "Many people are using the free AI right now. Please try again later.",
+        "/ai-setup/",
+        30,
+    )
+
+
 def test_the_out_of_allowance_message_leads_to_the_own_key_not_to_the_address():
     # Arrange
     from apps.infra.llm_app.funded_chat.service import FundedChatDenied
