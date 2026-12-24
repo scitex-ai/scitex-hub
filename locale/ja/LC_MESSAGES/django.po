@@ -7089,6 +7089,20 @@ msgstr "本日分の無料メッセージを使い切りました"
 msgid "Your draft is saved. With your own API key you can go on right away."
 msgstr "下書きは保存されています。ご自身の API キーを使うと、今すぐ続けられます。"
 
+#, python-format
+msgid "Free messages: your question is sent to %(name)s."
+msgstr "無料メッセージ：質問は %(name)s に送られます。"
+
+#, python-format
+msgid "Free messages: your question is sent to %(name)s (%(country)s). Files of your projects are not sent."
+msgstr "無料メッセージ：質問は %(name)s（%(country)s）に送られます。プロジェクトのファイルは送られません。"
+
+msgid "USA"
+msgstr "米国"
+
+msgid "France"
+msgstr "フランス"
+
 msgid "Go on with your own API key"
 msgstr "自分の API キーで続ける"
 

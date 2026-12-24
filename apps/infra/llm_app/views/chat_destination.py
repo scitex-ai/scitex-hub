@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.http import JsonResponse
+from django.utils.translation import gettext, gettext_lazy
 from scitex_sdk.app import chat as sdk_chat
 
 from apps.infra.llm_app.assistant import destinations
@@ -78,6 +79,28 @@ def managed_listing(user=None) -> dict:
             for_the_page(entry.as_dict()) for entry in destinations.catalog(user)
         ]
     }
+
+
+#: The name and country of the providers that may answer free messages.
+_FREE_PROVIDERS = {
+    "groq": ("Groq", gettext_lazy("USA")),
+    "openai": ("OpenAI", gettext_lazy("USA")),
+    "anthropic": ("Anthropic", gettext_lazy("USA")),
+    "mistral": ("Mistral AI", gettext_lazy("France")),
+}
+
+
+def free_messages_note(provider: str) -> str:
+    """Where a free message goes, said at the input before anything is sent."""
+    name, country = _FREE_PROVIDERS.get(provider, (provider, ""))
+    if not country:
+        return gettext("Free messages: your question is sent to %(name)s.") % {
+            "name": name
+        }
+    return gettext(
+        "Free messages: your question is sent to %(name)s (%(country)s). "
+        "Files of your projects are not sent."
+    ) % {"name": name, "country": country}
 
 
 def _destination_unavailable(user=None, *, status: int = 503):
