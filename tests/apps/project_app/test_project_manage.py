@@ -167,6 +167,24 @@ def test_who_manages_is_changed_by_the_owner_or_themselves(world, act, whose):
     assert names == {"owner", whose}
 
 
+@pytest.mark.parametrize("what", ACTS)
+def test_an_open_page_does_nothing_after_the_role_was_lowered(world, what):
+    # Arrange
+    client = world.client("manager")
+    opened = client.get(world.base + "settings/").status_code
+    data = member_data(world, "manager", role="collaborator")
+    world.post("owner", "settings/members/role/", data)
+    before = world.state()
+    page, sent = ACTS[what](world)
+    # Act
+    answer = client.post(world.base + page, sent)
+    # Assert
+    refused = (
+        answer.status_code in (403, 404) or answer.headers["Location"] == world.base
+    )
+    assert (opened, refused, world.state()) == (200, True, before)
+
+
 @pytest.mark.parametrize("act", ["members/role/", "members/remove/"])
 def test_nobody_changes_the_owner(world, act):
     # Arrange
