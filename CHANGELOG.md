@@ -251,6 +251,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The file list of a folder is Japanese for a Japanese reader, also "No commit message".
+- Opening any page of a project you work in (a mailed link to a file, a folder, the issues, the Live Paper)
+  makes it the current project, so the next page is about the same one. It was the project chosen earlier. A
+  second open tab, a frame, a download or a page that loads itself again changes nothing, and a public project
+  you only visit does not become the current one.
+- The chat's own page names the project a question is about, as the chat panel does, and works with it. Without
+  a project in the address it worked with none.
+- A person who opens an app with a project that is not available gets the site's page, also when the browser
+  uses the site's service worker: it was a line of JSON.
 - The test report of the example paper says that the interval is that of the difference of the means. It stood
   after Cohen's d, as if it were that of d. The analysis ran again with scitex-stats 1.4.2, all numbers are the same.
 - The list of changed files names the first file in full. Its first letter was cut off.

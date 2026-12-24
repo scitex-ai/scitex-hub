@@ -21127,3 +21127,14 @@ msgstr "公開中のプロジェクトに置いたファイルは、すぐに公
 
 msgid "Files put into a public project are public at once. Making a project public needs “Everything”."
 msgstr "公開中のプロジェクトに置いたファイルは、すぐに公開されます。プロジェクトを公開するには「すべて」のキーが必要です。"
+#: apps/infra/project_app/templates/project_app/repository/file_directory_partials/file_directory_file_list.html
+msgid "No commit message"
+msgstr "コミットメッセージなし"
+
+#: apps/infra/project_app/templates/project_app/repository/file_directory_partials/file_directory_file_list.html
+msgid "Empty Directory"
+msgstr "空のフォルダ"
+
+#: apps/infra/project_app/templates/project_app/repository/file_directory_partials/file_directory_file_list.html
+msgid "This directory doesn't contain any files or folders yet."
+msgstr "このフォルダには、まだファイルもフォルダもありません。"
