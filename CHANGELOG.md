@@ -103,8 +103,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Live Paper opens the papers that apps registered (the newest first) for signed-in readers of the
-  project. Public pages still show only a paper that was placed there.
+- Live Paper opens the papers that apps registered, the newest first, for readers of the project
+  who may open the app that made them. Public pages and guests still get only a placed paper.
 - The AI that opens a small text file gets its text, after the file's grade is checked, instead of a
   signed address it cannot follow.
 - The note at the chat input (answers may contain errors; where a free message goes) can be read:

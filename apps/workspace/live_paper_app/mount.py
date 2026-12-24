@@ -70,9 +70,10 @@ def hub_resolver(request, **url_kwargs) -> BundleContext:
                 _refresh_project_bundle(request, access)
             except BundleNotFound:
                 # Nothing compiled in Writer; an app may have handed over a paper.
-                if not readable_bundle(Path(access.root)):
+                if not readable_bundle(Path(access.root), request.user):
                     raise
-        raw = str(readable_bundle(Path(access.root)) or access.root)
+        paper = readable_bundle(Path(access.root), request.user)
+        raw = str(paper or access.root)
         view_selection = ProjectSelection("project", access.id)
         project_root = Path(access.root)
     candidate = Path(raw)
@@ -382,15 +383,25 @@ def _refresh_project_bundle(request, access) -> None:
         ) from None
 
 
-def readable_bundle(root: Path) -> Path | None:
-    """The paper a signed-in reader of the project gets, or ``None``.
+def readable_bundle(root: Path, user) -> Path | None:
+    """The paper *user*, a signed-in reader of the project, gets, or ``None``.
 
-    The one rule of the package, the same as for its API and CLI: papers an app
-    registered (SERI's articles) come first, the most recent one first.
+    As in the package: papers an app registered (SERI's articles) come first, the
+    most recent one first. But a right to read the project is not a right to
+    every app's results: such a paper is shown only to somebody who may open the
+    app that made it. An app this Hub does not know counts as one they may not.
     """
-    from scitex_live_paper.project_bundle import project_bundle_dir
+    from apps.infra.workspace_app.registry import get_module
+    from apps.workspace.apps_app.services.app_audience import can_see_app
 
-    return project_bundle_dir(root)
+    for entry in _registered(root):
+        if get_module(entry.app) is None or not can_see_app(user, entry.app):
+            continue
+        folder = entry.directory(root)
+        if (folder / "claims.json").is_file():
+            return folder
+    placed = bundle_directory(root)
+    return placed if (placed / "claims.json").is_file() else None
 
 
 def bundle_directory(root: Path) -> Path:

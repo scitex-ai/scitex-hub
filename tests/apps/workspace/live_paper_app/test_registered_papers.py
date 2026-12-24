@@ -5,7 +5,11 @@ from pathlib import Path
 import pytest
 from scitex_live_paper import register_bundle
 
-from apps.workspace.live_paper_app.mount import bundle_directory, hub_resolver
+from apps.workspace.live_paper_app.mount import (
+    bundle_directory,
+    hub_resolver,
+    readable_bundle,
+)
 
 from tests.apps.workspace.live_paper_app.test_built_bundle import (  # noqa: F401
     _compile,
@@ -14,13 +18,13 @@ from tests.apps.workspace.live_paper_app.test_built_bundle import (  # noqa: F40
 )
 
 
-def _registered(root, name):
+def _registered(root, name, app="writer"):
     """A paper an app built in a folder of its own and registered."""
-    folder = root / f".scitex/seri/articles/{name}"
+    folder = root / f".scitex/{app}/articles/{name}"
     folder.mkdir(parents=True)
     (folder / "claims.json").write_text("[]")
     (folder / "manuscript.tex").write_text(f"\\documentclass{{article}} % {name}")
-    register_bundle(root, folder, app="seri")
+    register_bundle(root, folder, app=app)
     return folder
 
 
@@ -67,3 +71,55 @@ def test_a_public_page_does_not_find_a_registered_paper(project, name):  # noqa:
     directory = bundle_directory(project)
     # Assert
     assert directory == project
+
+
+@pytest.fixture
+def reader(db):
+    from django.contrib.auth.models import User
+
+    return User.objects.create_user("lp-reader")
+
+
+@pytest.fixture
+def writer_restricted(db):
+    """Writer is open only to whom its audience names: here to nobody."""
+    from apps.workspace.apps_app.models import AppAudience
+
+    return AppAudience.objects.create(app_name="writer")
+
+
+def test_who_may_not_open_the_app_gets_the_placed_paper(
+    project,  # noqa: F811
+    reader,
+    writer_restricted,
+):
+    # Arrange
+    _registered(project, "result")
+    _compile(project)
+    # Act
+    readable = readable_bundle(project, reader)
+    # Assert
+    assert readable is None
+
+
+def test_who_is_in_the_apps_audience_gets_its_paper(
+    project,  # noqa: F811
+    reader,
+    writer_restricted,
+):
+    # Arrange
+    folder = _registered(project, "result")
+    writer_restricted.users.add(reader)
+    # Act
+    readable = readable_bundle(project, reader)
+    # Assert
+    assert readable == folder
+
+
+def test_a_paper_of_an_unknown_app_is_not_shown(project, reader):  # noqa: F811
+    # Arrange
+    _registered(project, "result", app="nobody-knows")
+    # Act
+    readable = readable_bundle(project, reader)
+    # Assert
+    assert readable is None
