@@ -15,6 +15,9 @@ STEPS = SHARED / "_global-ai-chat/tool-tags.ts"
 QUESTION = SHARED / "ui-action/question.ts"
 VIEWER = SHARED / "workspace-viewer"
 
+#: The Japanese comes from the catalogs, and nobody else may have compiled them yet.
+pytestmark = pytest.mark.usefixtures("compiled_catalogs")
+
 
 def test_every_word_of_the_file_menu_is_listed():
     # Arrange

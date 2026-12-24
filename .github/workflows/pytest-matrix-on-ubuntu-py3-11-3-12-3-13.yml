@@ -56,20 +56,27 @@ jobs:
     # with no trace (card hub-ci-audit-test-70min-timeout-20261206). Now
     # tests/conftest.py's hang watchdog dumps every thread's stack and fails
     # a worker after 30 min of pytest; this limit is only the backstop above it.
-    timeout-minutes: 45
+    # GitHub's machines have 4 cores instead of 8, so a pull request gets 90.
+    timeout-minutes: ${{ (github.event_name == 'pull_request' && github.base_ref == 'develop') && 90 || 45 }}
     name: pytest-matrix-on-ubuntu-py${{ matrix.python-version }}
-    # Same-repo runs: scitex-docker runners (scitex-compute-03/04), inside a
-    # throwaway job container so the suite never sees the runner host's $HOME
-    # or fleet credentials, and postgres is reached by service name (no host
-    # port, so parallel jobs on one host cannot collide). Fork PRs: hosted VM,
-    # no container, postgres on a random localhost port.
+    # A pull request into develop: a machine of GitHub, which is new for every
+    # job, so no container, and postgres on a random localhost port. The
+    # variable CI_CHECKS_RUNS_ON sends it elsewhere; a fork never follows it.
+    # Everything else: scitex-docker runners, inside a throwaway job container
+    # so the suite never sees the runner host's $HOME or fleet credentials, and
+    # postgres is reached by service name (no host port, so parallel jobs on
+    # one host cannot collide).
     runs-on: >-
       ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
           && fromJSON('["ubuntu-latest"]')
+          || (github.event_name == 'pull_request' && github.base_ref == 'develop')
+          && fromJSON(vars.CI_CHECKS_RUNS_ON || '["ubuntu-latest"]')
           || fromJSON('["scitex-docker"]') }}
     container:
       image: >-
-        ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+        ${{ ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+             || github.event_name == 'pull_request' && github.base_ref == 'develop'
+                && contains(vars.CI_CHECKS_RUNS_ON || 'ubuntu-latest', 'ubuntu-latest'))
             && '' || 'buildpack-deps:noble' }}
       # uid 1000 = the runner user on both hosts (and `ubuntu` in the image), so
       # workspace files stay removable by the runner and root-bypass of file
@@ -301,8 +308,8 @@ jobs:
           # Ledger/status fixtures must share this job's disposable PostgreSQL,
           # never the library's implicit fleet-primary target.
           SCITEX_STORE_DSN: postgresql://scitex:scitex_test_pass@${{ job.container.id && 'postgres' || 'localhost' }}:${{ job.container.id && '5432' || job.services.postgres.ports['5432'] }}/scitex_test?connect_timeout=5  # pragma: allowlist secret
-          # Matches --cpus 8 in the container; hosted VMs have 4 vCPUs.
-          PYTEST_XDIST_WORKERS: ${{ job.container.id && '8' || 'auto' }}
+          # Matches --cpus 8 in the container; GitHub's machines have 4 cores.
+          PYTEST_XDIST_WORKERS: ${{ job.container.id && '8' || '4' }}
           # No Redis broker in this job, so .delay() would raise
           # kombu.exceptions.OperationalError. Run tasks inline instead
           # (settings_celery.py). This is now purely a Celery switch -- it no
@@ -320,7 +327,7 @@ jobs:
           # on a loaded scitex-docker-03 (13467 passed) and the 1800 s limit
           # killed a worker mid-test, reading as an unexplained stall; the
           # --durations report below names what grew.
-          SCITEX_HUB_TEST_WATCHDOG_SECONDS: "2400"
+          SCITEX_HUB_TEST_WATCHDOG_SECONDS: ${{ (github.event_name == 'pull_request' && github.base_ref == 'develop') && '4800' || '2400' }}
           SCITEX_HUB_TEST_WATCHDOG_DIR: ${{ github.workspace }}/.ci/pytest-hang-dumps
         run: |
           set -euo pipefail
