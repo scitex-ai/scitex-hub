@@ -207,15 +207,15 @@ def test_the_zip_is_offered(files_only):
 
 
 def test_a_commit_of_the_hub_is_no_commit_of_the_project(files_only):
-    # Arrange
+    # Arrange: the commit of the checkout around it; an unpacked copy has none.
     head = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
+        ["git", "rev-parse", "--verify", "--quiet", "HEAD"],
         cwd=files_only.root,
         capture_output=True,
         text=True,
-        check=True,
-    ).stdout.strip()
+    )
+    commit = head.stdout.strip() or "0" * 40
     # Act
-    answer = files_only.get(f"commit/{head}/")
+    answer = files_only.get(f"commit/{commit}/")
     # Assert
     assert answer.status_code == 302
