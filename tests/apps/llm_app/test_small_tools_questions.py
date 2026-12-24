@@ -183,6 +183,19 @@ def test_the_engineers_question_is_answered(tmp_path):
     ) == (True, True, False), said
 
 
+def test_the_engineers_second_question_is_one_about_the_result():
+    """Read on dev as the order to call group B "14" (2026-12-25)."""
+    # Arrange
+    text = (
+        "B は 14 行あるのに n = 13 です。空の行と、備考に「再試験」とある行はどう扱いましたか？ "
+        "再試験の行を除いたら結果は変わりますか？ なぜウェルチの t 検定を選んだのですか？"
+    )
+    # Act
+    topics = questions.topics_of(text)
+    # Assert
+    assert topics == [questions.ROWS, questions.WHY]
+
+
 def test_a_row_without_a_remark_is_answered_too(tmp_path):
     # Arrange
     # Act

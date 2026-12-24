@@ -63,6 +63,7 @@ _ENGLISH_AFTER = re.compile(
 #: Words after 「は」 or 「を…に」 that say something else than a name.
 _NO_NAME = re.compile(
     r"[をがへは]|て|から|まで"
+    r"|^[\d０-９.,，%％]+$"  # 「B は 14 行ある」 is a count
     r"|^(?:縦軸|横軸|軸|基準|対照|平均|中央値|日本語|英語|ログ|対数|整数|小数|先|後|上|下|左|右"
     r"|不要|必要|正常|有意|重要|変|大丈夫|無関係|同じ|高|低|多|少|何|誰|どれ|どう|別|一緒|以下|以上"
     r"|OK|ok|NG|PDF|赤|青|黒|緑|白)|(?:図|表|グラフ|色|群間差)$"
@@ -103,11 +104,17 @@ def _pattern(name: str) -> re.Pattern:
     return re.compile(f"{_OPEN}{written}{_CLOSE}", re.IGNORECASE)
 
 
+#: A name goes on: 「合金」 in 「合金A」 is not the column 「合金」.
+_GOES_ON = re.compile(r"[A-Za-z0-9０-９ァ-ヶー一-龯々]")
+
+
 def _new_name(message: str, name: str, taken: list) -> str:
     for found in _pattern(name).finditer(message):
         if any(start <= found.start() < end for start, end in taken):
             continue
         rest = message[found.end() :]
+        if _GOES_ON.match(rest):
+            continue
         for form in (_TURNED, _IS, _ENGLISH_AFTER):
             match = form.match(rest)
             to = " ".join(match["to"].split()) if match else ""

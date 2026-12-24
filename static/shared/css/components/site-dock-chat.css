@@ -267,15 +267,26 @@ html.stx-agent-sheet-tall .site-dock:not(.site-dock--floating) {
   pointer-events: none;
 }
 
-.site-dock-chat-loading[hidden],
-.site-dock-chat-loading [hidden] {
+.site-dock-chat-loading[hidden] {
   display: none;
 }
 
-.site-dock-chat-loading button {
+.site-dock-chat .site-dock-chat-loading [data-dock-chat-retry][hidden] {
+  display: none;
+}
+
+.site-dock-chat .site-dock-chat-loading [data-dock-chat-retry] {
   display: block;
-  margin-top: 12px;
+  min-height: 44px;
+  margin: 12px 0 0;
+  padding: 8px 16px;
+  font-size: 14px;
   pointer-events: auto;
+}
+
+.site-dock-chat .site-dock-chat-loading [data-dock-chat-retry]:focus-visible {
+  outline: 2px solid var(--text-primary, currentColor);
+  outline-offset: 2px;
 }
 
 /* ── Launcher: the collapsed panel, one press restores it ──── */
