@@ -43,6 +43,21 @@ def test_the_address_is_the_one_this_process_reaches():
     assert address == "http://gitea:3000/ada/paper.git"
 
 
+def test_an_organisations_project_lies_under_the_persons_name():
+    # Arrange
+    project = SimpleNamespace(
+        owner=SimpleNamespace(username="ada"),
+        org_owner=SimpleNamespace(slug="the-lab"),
+        slug="paper",
+        gitea_repo_name="paper-2",
+    )
+    # Act
+    with override_settings(GITEA_URL="http://gitea:3000"):
+        address = address_of(project)
+    # Assert
+    assert address == "http://gitea:3000/ada/paper-2.git"
+
+
 if __name__ == "__main__":
     import os
 

@@ -51,11 +51,13 @@ def _our_hosts(project) -> set[str]:
 
 
 def address_of(project) -> str:
-    """The project's repository on our Git server; "" without a server."""
-    organisation = getattr(project, "org_owner", None)
-    owner = organisation.slug if organisation else project.owner.username
+    """The project's repository on our Git server; "" without a server.
+
+    Under the person's name, also for a project of an organisation: that is where
+    ``signals.gitea_repository`` makes it.
+    """
     name = getattr(project, "gitea_repo_name", "") or project.slug
-    return f"{server()}/{owner}/{name}.git" if server() else ""
+    return f"{server()}/{project.owner.username}/{name}.git" if server() else ""
 
 
 def _host(address: str) -> str:
