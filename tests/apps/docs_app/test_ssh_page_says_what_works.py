@@ -8,6 +8,8 @@ import pytest
 from django.contrib.auth.models import User
 from django.template.loader import render_to_string
 
+from apps.infra.project_app.models import Project
+
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
@@ -25,9 +27,10 @@ def test_the_page_offers_nothing_the_gateway_refuses(client, refused):
 @pytest.mark.django_db
 def test_a_member_signs_in_as_themselves_not_as_the_projects_owner():
     # Arrange
-    owner = User(username="ssh-owner")
+    owner = User.objects.create_user("ssh-owner")
     member = User(username="ssh-member")
-    context = {"user": member, "project": {"owner": owner, "slug": "paper"}}
+    project = Project.objects.create(name="paper", slug="paper", owner=owner)
+    context = {"user": member, "project": project}
     # Act
     html = render_to_string("project_app/partials/clone_button.html", context)
     # Assert
