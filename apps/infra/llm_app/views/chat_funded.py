@@ -17,6 +17,7 @@ from functools import partial
 
 from asgiref.sync import sync_to_async
 from django.utils import translation
+from django.utils.translation import gettext as _
 
 from apps.infra.llm_app.assistant import user_notes
 from apps.infra.llm_app.assistant.chat_only import chat_only
@@ -45,11 +46,23 @@ def _take_one_message(user, config, idempotency_key: str, prompt: str) -> None:
             user,
             idempotency_key=idempotency_key,
             request_body=body[: config.max_request_bytes],
-            provider_call=lambda *_: nothing,
+            provider_call=lambda *_given: nothing,
         )
     except FundedChatDenied as exc:
         if exc.category != "insufficient_balance":
             raise
+
+
+def _messages_left(user, config, language) -> dict:
+    """The ``allowance`` event: how many free messages are left now, for the line
+    above the message box (it was written when the page was opened)."""
+    now = FundedChatService(config=config).snapshot(user)
+    with translation.override(language):
+        text = _("%(n)s of %(total)s free messages left today") % {
+            "n": now.remaining,
+            "total": now.total,
+        }
+    return {"type": "allowance", "remaining": now.remaining, "text": text}
 
 
 async def funded_events(request, data, idempotency_key, config, destination, ask):
@@ -84,10 +97,19 @@ async def funded_events(request, data, idempotency_key, config, destination, ask
             yield {"type": "chunk", "text": own}
             if hint := setup.lines_under(turn, begins=begins):
                 yield {"type": "hint", "text": hint}
+            yield await sync_to_async(_messages_left)(request.user, config, language)
             yield {"type": "done"}
             return
+        free = await sync_to_async(FundedChatService(config=config).snapshot)(
+            request.user
+        )
         small_text = await sync_to_async(setup.system_text)(
-            ctx, "SciTeX AI", context, language=language, tools=False
+            ctx,
+            "SciTeX AI",
+            context,
+            language=language,
+            tools=False,
+            free=(max((free.remaining or 0) - 1, 0), free.total),
         )
         data = {
             **data,
@@ -105,6 +127,7 @@ async def funded_events(request, data, idempotency_key, config, destination, ask
         yield result.cut_off
     if turn is not None and (hint := setup.lines_under(turn, begins=begins)):
         yield {"type": "hint", "text": hint}
+    yield await sync_to_async(_messages_left)(request.user, config, language)
 
 
 async def funded_answer(*args) -> dict:

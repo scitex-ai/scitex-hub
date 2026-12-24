@@ -59,6 +59,26 @@ describe("the line about what this AI does well", () => {
   });
 });
 
+describe("the free messages left", () => {
+  it("are counted down on the page", async () => {
+    // Arrange
+    const line = document.createElement("div");
+    line.dataset.chatAllowance = "true";
+    line.innerHTML = '<span class="chat-allowance-count">10 of 10</span>';
+    document.body.appendChild(line);
+    const { done } = answerTo([
+      { type: "chunk", text: "Done." },
+      { type: "allowance", remaining: 9, text: "9 of 10" },
+    ]);
+
+    // Act
+    await done;
+
+    // Assert
+    expect([line.textContent, line.dataset.remaining]).toEqual(["9 of 10", "9"]);
+  });
+});
+
 describe("a failure after a step", () => {
   it("leaves the step on the screen", async () => {
     // Arrange

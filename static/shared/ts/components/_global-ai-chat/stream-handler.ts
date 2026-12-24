@@ -28,6 +28,7 @@ import {
 import { appendReturnedFiles } from "./returned-files";
 import { asCutOff, type CutOff } from "./cut-off-note";
 import { showHint } from "./hint-note";
+import { showMessagesLeft } from "./messages-left";
 import { showUnavailable } from "./unavailable-note";
 import {
   asContextUsage,
@@ -290,6 +291,9 @@ export async function processStream(
           msgEl,
           typeof event.text === "string" ? event.text : "",
         );
+      } else if (event.type === "allowance") {
+        // The free messages left now: the line was written when the page opened.
+        showMessagesLeft(event);
       } else if (event.type === "hint") {
         // Not a part of the answer: added under it, once it is complete.
         hint = event.text;

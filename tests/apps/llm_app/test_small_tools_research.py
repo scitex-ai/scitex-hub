@@ -404,6 +404,27 @@ def test_without_a_free_message_nothing_is_calculated(free_messages):
     )
 
 
+def test_the_page_is_told_how_many_messages_are_left(free_messages):
+    # Arrange
+    with free_messages("plain", table=False) as (_model, person):
+        # Act
+        person.ask(COMPARE)
+        step = [e["remaining"] for e in person.events if e["type"] == "allowance"]
+        person.ask("天気の話をしよう")
+    question = [e["remaining"] for e in person.events if e["type"] == "allowance"]
+    # Assert
+    assert (step, question) == ([9], [8])
+
+
+def test_the_ai_knows_how_many_messages_are_left(free_messages):
+    # Arrange
+    with free_messages("plain", table=False) as (model, person):
+        # Act
+        person.ask("無料でAIはどれくらい使える？あとどれくらい残ってる？")
+    # Assert
+    assert "10 messages a day, and 9 are left" in model.requests[0]["messages"][0]["content"]
+
+
 def test_a_general_question_is_answered_by_the_ai(free_messages):
     # Arrange
     with free_messages("plain") as (model, person):

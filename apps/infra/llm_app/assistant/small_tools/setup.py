@@ -250,7 +250,13 @@ def next_step(ctx, actions: list):
 
 
 def system_text(
-    ctx, label: str, context: dict, *, language: str | None, tools: bool = True
+    ctx,
+    label: str,
+    context: dict,
+    *,
+    language: str | None,
+    tools: bool = True,
+    free: tuple[int, int] | None = None,
 ) -> str:
     """The whole system text of a small AI (about 350 tokens)."""
     from apps.infra.llm_app.page_context import (
@@ -293,16 +299,17 @@ def system_text(
         if names
         else "Name no other button."
     )
-    lines.append(allowance_line(free_messages=not tools))
+    lines.append(allowance_line(free))
     return "\n".join(line for line in lines if line)
 
 
-def allowance_line(*, free_messages: bool) -> str:
-    """What is true about how often this AI may be asked."""
-    if free_messages:
+def allowance_line(free: tuple[int, int] | None) -> str:
+    """What is true about how often this AI may be asked. *free*: the messages
+    left after this one, and those of a day (the free messages only)."""
+    if free is not None:
         return (
-            "If asked how often you can be asked for free: a fixed number of messages "
-            "a day; how many are left stands beside the message box."
+            f"If asked how often you can be asked for free: {free[1]} messages a day, "
+            f"and {free[0]} are left today after this one."
         )
     return (
         "If asked how often you can be asked for free: there is no fixed number per "
