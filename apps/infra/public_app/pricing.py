@@ -36,7 +36,6 @@ from .pricing_attributes import (  # noqa: F401 - re-exported
     _credit_text,
     _egress_text,
     _eligibility_text,
-    _idle_reclaim_text,
     _license_terms_text,
     _limit_set_by_text,
     _no_card_required_text,
