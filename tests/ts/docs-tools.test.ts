@@ -111,3 +111,19 @@ test("the SDK owns the filter hint and Escape restores excluded documents", () =
  expect(root.querySelectorAll(".docs-filtered-out, mark")).toHaveLength(0);
  expect(document.activeElement).not.toBe(input);
 });
+
+test("after a copy the button says again what the page wrote on it", async () => {
+ // Arrange
+ Object.defineProperty(navigator, "clipboard", {configurable:true,value:{writeText: vi.fn().mockResolvedValue(undefined)}});
+ vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("# x", {headers:{"Content-Type":"text/markdown"}})));
+ vi.useFakeTimers();
+ const button = document.querySelector<HTMLButtonElement>("#docs-copy-page")!, label = button.querySelector("span")!;
+ label.textContent = "Markdown をコピー"; button.dataset.copied = "コピーしました";
+ initDocsCopy(document.querySelector<HTMLElement>(".docs-workspace")!);
+ // Act
+ button.click();
+ await vi.waitFor(() => expect(label.textContent).toBe("コピーしました"));
+ vi.advanceTimersByTime(3000);
+ // Assert
+ expect(label.textContent).toBe("Markdown をコピー");
+});

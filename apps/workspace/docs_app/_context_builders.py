@@ -25,6 +25,10 @@ def build_page_context(slug: str, sphinx_page: str = None) -> dict:
         )
 
         context["interface_catalog"] = build_interface_catalog()
+    elif slug == "skills":
+        from apps.infra.public_app.services.skill_library import public_packages
+
+        context["skill_packages"] = public_packages()
     elif slug == "mcp-tools-local":
         context.update(_get_mcp_context())
     elif slug == "python-packages":

@@ -1,0 +1,24 @@
+{% extends "global_base.html" %}
+{% load static i18n %}
+{# /docs/skills/: every public package with skills, and all of them as one file. #}
+{% block title %}{% trans "Skills" %} - SciTeX{% endblock %}
+{% block meta_description %}{% trans "Short pages that tell an AI agent how to use each SciTeX package. To read, as plain text, and as one file." %}{% endblock %}
+{% block head_extra %}
+    <link rel="alternate" type="text/markdown" href="{% url 'public_app:skills_home_text' %}" />
+{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'public_app/css/skills.css' %}" />{% endblock %}
+{% block content %}
+    <main class="container py-3 skills-home">
+        <nav class="skills-crumbs" aria-label="{% trans 'Breadcrumb' %}">
+            <a href="{% url 'docs_app:index' %}">{% trans "Documentation" %}</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{% trans "Skills" %}</span>
+        </nav>
+        <h1>{% trans "Skills" %}</h1>
+        <p>
+            {% trans "A skill is a set of short pages that tell an AI agent how to use a package. People can read them too." %}
+            <a href="{% url 'docs_app:index' %}#start-here">{% trans "New to SciTeX? Start here" %}</a>
+        </p>
+        {% include "public_app/pages/skills_partials/packages.html" %}
+    </main>
+{% endblock %}

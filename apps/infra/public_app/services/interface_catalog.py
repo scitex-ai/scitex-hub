@@ -60,17 +60,23 @@ def documentation_is_built(target):
 
 
 def distributions_with_skills():
-    """Distributions whose skills page opens, from their entry points alone.
+    """Public distributions whose skills page opens, from their entry points alone.
 
     A namespace named like a distribution but declared by another one too
     (scitex-app's skills moved into scitex-sdk) has no single owner: the skill
     reader refuses it and the page is a 404.
     """
+    from .installed_skill_docs import is_public_package
+
     declared_by = defaultdict(set)
     for entry in entry_points(group="scitex_dev.skills"):
         declared_by[entry.name].add(_distribution_name(entry.dist.name))
     owners = set().union(*declared_by.values())
-    return {owner for owner in owners if declared_by.get(owner, {owner}) == {owner}}
+    return {
+        owner
+        for owner in owners
+        if declared_by.get(owner, {owner}) == {owner} and is_public_package(owner)
+    }
 
 
 def _api_providers():

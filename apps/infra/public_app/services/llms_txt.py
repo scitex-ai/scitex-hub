@@ -74,13 +74,40 @@ def _idempotency_header() -> str:
     return IDEMPOTENCY_KEY_HEADER
 
 
+def _first_lines(base: str) -> list:
+    """For an agent that has never heard of SciTeX: what it is, and what to read."""
+    return [
+        "SciTeX is open-source software for research, from data to a paper: literature, "
+        "statistics, figures, the manuscript, and a record of where each number came "
+        "from. It is a set of Python packages for your own computer, and SciTeX Hub, "
+        "this website, where the same tools run in the browser and over an API.",
+        "",
+        "## Start here",
+        "",
+        "Everything in this section can be read without an account.",
+        "",
+        f"- [Start here]({base}/docs/start-here.md): what SciTeX is, what works "
+        "without an account, which package for what",
+        f"- [Documentation]({base}/docs/index.md): every page as plain text",
+        f"- [Skills]({base}/docs/skills/index.md): how to use each package, written "
+        "for AI agents. Put `.md` in place of the last slash of any skill page to "
+        "read it as text",
+        f"- [All skills in one file]({base}/docs/skills/all.zip): each folder is one "
+        "skill, SKILL.md is its first page",
+        "",
+    ]
+
+
 def _preamble(catalog: dict, links: dict) -> list:
     idem = _idempotency_header()
     cost = _cost()
     return [
-        f"# {TITLE}",
+        "# SciTeX",
         "",
         f"> {SUMMARY}",
+        "",
+        *_first_lines(catalog['base_url']),
+        "## Web API",
         "",
         f"Base URL: {catalog['base_url']}/api/v1 (JSON over HTTPS).",
         "",

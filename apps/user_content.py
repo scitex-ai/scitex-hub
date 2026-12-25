@@ -158,7 +158,10 @@ def sanitize_user_html(html: str) -> SafeString:
 
 
 def render_user_markdown(
-    text: str | None, extensions: Iterable[str] = DEFAULT_MARKDOWN_EXTENSIONS
+    text: str | None,
+    extensions: Iterable[str] = DEFAULT_MARKDOWN_EXTENSIONS,
+    *,
+    raw_html: bool = True,
 ) -> SafeString:
     """Render user-authored Markdown to sanitised HTML.
 
@@ -166,6 +169,9 @@ def render_user_markdown(
     math written as text (``$...$``, ``\\(...\\)``) are preserved; raw HTML is
     reduced to the allowlist, and scripts, event handlers, ``style`` and
     ``javascript:``/``data:`` URLs are removed.
+
+    With ``raw_html=False`` a tag in the text is shown as it is written. Technical
+    texts say ``<name>`` for a word to fill in; as a tag it would vanish.
     """
     if not text:
         return mark_safe("")
@@ -181,7 +187,11 @@ def render_user_markdown(
         # `align="..."` instead of `style="text-align: ..."`: style is not on
         # the allowlist, alignment is.
         configs["tables"] = {"use_align_attribute": True}
-    html = markdown.markdown(text, extensions=extensions, extension_configs=configs)
+    reader = markdown.Markdown(extensions=extensions, extension_configs=configs)
+    if not raw_html:
+        reader.preprocessors.deregister("html_block")
+        reader.inlinePatterns.deregister("html")
+    html = reader.convert(text)
     return sanitize_user_html(html)
 
 

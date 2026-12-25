@@ -79,6 +79,12 @@
             </h2>
             <ul>
                 <li>
+                    {% trans "New to SciTeX, or an AI agent:" %}
+                    <a href="{% url 'docs_app:index' %}#start-here">{% trans "Start here" %}</a>
+                    /
+                    <a href="{% url 'public_app:skills_home' %}">{% trans "Skills" %}</a>
+                </li>
+                <li>
                     {% trans "The whole path, from sign-up to your first API call:" %}
                     <a href="{% url 'docs_app:index' %}#golden-path">{% trans "Golden path" %}</a>
                 </li>

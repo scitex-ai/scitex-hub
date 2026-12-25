@@ -8,6 +8,7 @@ settings_integrations, settings_commerce, settings_email, settings_chat
 """
 
 import os
+import re
 from pathlib import Path
 
 from config import branding
@@ -331,6 +332,63 @@ from .settings_middleware import MIDDLEWARE  # noqa: E402, F401
 
 # HTTPS redirect, CSP, Permissions-Policy, admin access, security.txt.
 from .settings_security_headers import *  # noqa: E402, F401, F403
+
+# Public packages whose skills anybody may read at /docs/skills/, beside those
+# the registry of scitex-dev names. All are on PyPI. An app made for one
+# customer never belongs here.
+PUBLIC_SKILL_PACKAGES = (
+    "scitex-agentic-journal",
+    "scitex-core",
+    "scitex-live-paper",
+)
+# Texts of those packages that are not shown, linked or downloaded: they describe
+# the inside of one company's work. Remove a line when the package's text is cleaned.
+HIDDEN_SKILL_PAGES = (
+    "general/01_ecosystem/14_credential-rotation-two-tier",
+    "general/01_ecosystem/15_credential-rotation-spartan-pull",
+    "general/01_ecosystem/25_dot-scitex-cross-package-soc",
+    "general/03_interface/04_skills/06_public-vs-private",
+    "general/05_development/13_version-drift-management",
+    "scitex-agent-container/02_quick-start",
+    "scitex-agent-container/03_python-api",
+    "scitex-agent-container/06_http-api",
+    "scitex-agent-container/07_a2a-protocol-extension-fields",
+    "scitex-agent-container/11_remote-deploy",
+    "scitex-agent-container/17_inbound-turn-endpoint",
+    "scitex-agent-container/26_credentials-rotation",
+    "scitex-agent-container/27_credentials-relogin",
+    "scitex-agent-container/40_troubleshooting",
+    "scitex-agent-container/42_tui-auth-watchdog",
+    "scitex-agent-container/66_a2a-protocol-extension-fields",
+    "scitex-agent-container/scitex_smoke_test.py",
+    "scitex-audio/06_http-api",
+    "scitex-cards/43_consuming-agent-schema-and-crud",
+    "scitex-dev/24_host-registry",
+    "scitex-genai/12_endpoints",
+    "scitex-hpc/04_cli-reference",
+    "scitex-hpc/11_reservations-api",
+    "scitex-hpc/12_reservation-features",
+    "scitex-hpc/13_compatibility-policies",
+    "scitex-hpc/14_permanent-allocation-doctrine",
+    "scitex-hpc/15_spartan-identity-access-traps",
+    "scitex-hpc/20_env-vars",
+    "scitex-live-paper/02_quick-start",
+    "scitex-notification/11_agent-update-sender",
+    "scitex-notification/17_email-drafts",
+    "scitex-notification/21_notice-filing",
+    "scitex-notification/22_inbox-routing",
+)
+# The same for any text, in any version, that shows a machine or a home folder of
+# ours, or a word of SCITEX_HUB_HIDDEN_SKILL_WORDS (comma-separated).
+HIDDEN_SKILL_MARKS = (
+    r"/home/ywatanabe\b",
+    r"\bscitex-(?:compute|laptop|nas)-\d+",
+    *(
+        rf"(?i)\b{re.escape(word.strip())}\b"
+        for word in os.environ.get("SCITEX_HUB_HIDDEN_SKILL_WORDS", "").split(",")
+        if word.strip()
+    ),
+)
 
 # AUTHENTICATION_BACKENDS lives in settings_auth (imported below).
 

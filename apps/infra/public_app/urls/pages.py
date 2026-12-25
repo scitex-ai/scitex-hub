@@ -16,8 +16,10 @@ from django.shortcuts import redirect
 from django.urls import path
 from django.views.generic import RedirectView
 
+from apps.workspace.docs_app import docs_text
+
 from .. import views
-from ..views import api_reference
+from ..views import api_reference, skill_library
 
 urlpatterns = [
     # SEO files
@@ -140,16 +142,60 @@ urlpatterns = [
         api_reference.api_operation,
         name="api_operation",
     ),
+    # The skills: every text also as plain Markdown, and as files to download.
+    path(
+        "docs/skills/",
+        skill_library.skills_home,
+        name="skills_home",
+    ),
+    path(
+        "docs/skills/index.md",
+        skill_library.skills_home_text,
+        name="skills_home_text",
+    ),
+    path(
+        "docs/skills/all.zip",
+        skill_library.all_skills_archive,
+        name="all_skills_archive",
+    ),
     path(
         "docs/skills/<str:distribution>/",
-        api_reference.skills_index,
+        skill_library.skills_index,
         name="skills_index",
     ),
     path(
-        "docs/skills/<str:distribution>/<str:namespace>/<str:name>/",
-        api_reference.skill_page,
+        "docs/skills/<str:distribution>/index.md",
+        skill_library.skills_index_text,
+        name="skills_index_text",
+    ),
+    path(
+        "docs/skills/<str:distribution>/<str:namespace>.md",
+        skill_library.skill_text,
+        name="skill_text",
+    ),
+    path(
+        "docs/skills/<str:distribution>/<str:namespace>.zip",
+        skill_library.skill_archive,
+        name="skill_archive",
+    ),
+    path(
+        "docs/skills/<str:distribution>/<str:namespace>/",
+        skill_library.skill_root,
+        name="skill_root",
+    ),
+    path(
+        "docs/skills/<str:distribution>/<str:namespace>/<path:name>.md",
+        skill_library.skill_page_text,
+        name="skill_page_text",
+    ),
+    path(
+        "docs/skills/<str:distribution>/<str:namespace>/<path:name>/",
+        skill_library.skill_page,
         name="skill_page",
     ),
+    # Every page of the documentation as plain Markdown.
+    path("docs/index.md", docs_text.docs_index_text, name="docs_index_text"),
+    path("docs/<slug:slug>.md", docs_text.docs_text, name="docs_text"),
     path(
         "docs/web-api/<str:section>/",
         views.api_docs_section,
