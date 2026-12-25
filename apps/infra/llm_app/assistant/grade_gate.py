@@ -141,13 +141,22 @@ class Regrade:
     grade: str
     #: The grade it would have afterwards ("" = the grades file itself).
     new_grade: str = ""
-    #: What would lower it: "move" (a move, copy or grades-file rewrite) or "grade".
+    #: What would lower it: "move" (a move, copy or grades-file rewrite) or "grade";
+    #: "unknown" when the places of the apps are not known, so nothing can be compared.
     kind: str = "move"
 
     def message(self, language: str | None = None) -> str:
         ja = (language or "").lower().startswith("ja")
         grade = grades.level_name(self.grade, language)
         new_grade = grades.level_name(self.new_grade, language)
+        if self.kind == "unknown":
+            return (
+                "どの資料が機密かを今は確認できないため、AI はファイルを変更しません。"
+                "数分後にもう一度お試しください。"
+                if ja
+                else "Which materials are confidential cannot be found out at the "
+                "moment, so the AI changes no file. Try again in a few minutes."
+            )
         if not self.new_grade:
             return (
                 f"「{self.path}」は資料の等級を決めるファイルです。AI は変更できません。"
@@ -314,6 +323,8 @@ def regrade_refusal(ctx, op, arguments: dict) -> Regrade | None:
     root = project_folder(ctx.project)
     if root is None or _verb(op) in _READ_VERBS:
         return None
+    if not grades.places_known():
+        return Regrade(grades.GRADES_FILE, "", kind="unknown")
     if _verb(op) == "grade" and getattr(op, "package", "") == "hub":
         lowered = _regrade_lowers(root, arguments)
         if lowered is not None:

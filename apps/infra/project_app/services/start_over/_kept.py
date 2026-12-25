@@ -252,6 +252,8 @@ def _keep_grade(root: Path, path: str, new_path: str, folder: bool) -> None:
     name a confidential thing could count as an ordinary one. It gets a rule of
     its own then, before it is there.
     """
+    if not grades.places_known():
+        raise _Closed(os.path.dirname(grades.GRADES_FILE))
     grade = grades.grade_of(root, path, folder=folder)
     if grades.rank(grades.grade_of(root, new_path, folder=folder)) < grades.rank(grade):
         try:
