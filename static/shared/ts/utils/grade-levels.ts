@@ -12,7 +12,14 @@ export interface GradeLevel {
   name: string;
 }
 
-type TextKey = "fileLowest" | "folderLowest" | "file" | "folder" | "clearance";
+type TextKey =
+  | "fileLowest"
+  | "folderLowest"
+  | "file"
+  | "folder"
+  | "clearance"
+  | "tagLowest"
+  | "tag";
 
 interface PageLevels {
   /** Lowest to highest. */

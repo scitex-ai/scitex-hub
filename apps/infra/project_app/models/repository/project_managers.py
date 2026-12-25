@@ -6,6 +6,18 @@ Contains: Custom managers for Project model
 from django.db import models
 
 
+def public_project_count():
+    """Annotation for a list of people: how many public projects each has.
+
+    ``distinct``: a second ``Count`` in the same query multiplies the rows.
+    """
+    return models.Count(
+        "project_app_owned_projects",
+        filter=models.Q(project_app_owned_projects__visibility="public"),
+        distinct=True,
+    )
+
+
 class ProjectQuerySet(models.QuerySet):
     """Custom QuerySet for Project model"""
 
@@ -34,7 +46,10 @@ class ProjectQuerySet(models.QuerySet):
         return self.filter(github_integration_enabled=True)
 
     def for_user(self, user):
-        """Return projects accessible to a user (owned or collaborated)"""
+        """The projects ``user`` can open: public, their own, and shared with them.
+
+        The one rule for a list that somebody else's projects can be in.
+        """
         if not user or not user.is_authenticated:
             return self.public()
 

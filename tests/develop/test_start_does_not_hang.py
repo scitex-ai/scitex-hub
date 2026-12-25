@@ -6,6 +6,7 @@ pytest-xdist worker never finished starting, the others waited for it, and the
 run stood still for 90 minutes without having run a test (2026-12-24).
 """
 
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -100,7 +101,11 @@ def test_a_pytest_process_that_hangs_while_starting_ends_with_its_stacks(
         timeout=100,
     )
     # Assert
-    assert (result.returncode, "Timeout (0:00:02)!" in result.stderr) == (1, True)
+    # faulthandler reads the other threads' frames without the interpreter lock, so
+    # it may crash after it has begun to print. The process has ended by then too.
+    ended = result.returncode in (1, -signal.SIGSEGV)
+    printed = "Timeout (0:00:02)!" in result.stderr
+    assert (ended, printed) == (True, True), (result.returncode, result.stderr[-2000:])
 
 
 # EOF

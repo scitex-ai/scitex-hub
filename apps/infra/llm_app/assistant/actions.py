@@ -69,6 +69,9 @@ class ActionContext:
     #: What a question to an AI with a small limit asks for and what was done
     #: (``small_tools.request.SmallTurn``); None = any other AI.
     small: Any = None
+    #: The same for any other AI: the message's words and files, for the whole steps
+    #: it may call (``tool_search``). The AI words the answer itself.
+    asked: Any = None
 
     @property
     def project_ref(self) -> str:
@@ -98,6 +101,9 @@ class ActionResult:
     result_chars: int | None = None
     #: Pictures of the project the step made, shown under its tag.
     pictures: tuple = ()
+    #: Shown to the user after the answer, and not told to the model: what holds
+    #: the user's own material that this AI may not receive (``small_tools``).
+    for_user: str = ""
 
     @property
     def ok(self) -> bool:
@@ -202,10 +208,25 @@ class AssistantAction:
     #: send ...): also run only after the user confirms (rehearsal 5: a
     #: question 「公開？」 was taken as a yes).
     exposing: bool = False
+    #: Makes something visible to others only with some arguments (a project
+    #: created as public): whether these do. None = never by its arguments.
+    exposes_with: Callable[[dict], bool] | None = None
 
     @property
     def needs_confirmation(self) -> bool:
         return self.destructive or self.exposing
+
+    def exposed_by(self, arguments: object) -> bool:
+        """Whether these arguments make something visible to others."""
+        return (
+            self.exposes_with is not None
+            and isinstance(arguments, dict)
+            and self.exposes_with(arguments)
+        )
+
+    def asks_first(self, arguments: object) -> bool:
+        """Whether this call waits for the user's Confirm."""
+        return self.needs_confirmation or self.exposed_by(arguments)
 
     #: The full summary, shown on hover of the step tag ("" = the title).
     summary: str = ""
@@ -232,9 +253,17 @@ class AssistantAction:
     #: offered by relevance within the destination's budget (:mod:`.tool_budget`),
     #: unlike the page's own actions.
     container: bool = False
+    #: What it is about, needs, makes, changes and costs (``hub_api.tool_facts``);
+    #: None = derived from the operation or the name.
+    facts: Any = None
+    #: The definition sent, where it must be the same on every page
+    #: (``tool_search``); None = made of the fields above.
+    definition: dict | None = None
 
     def tool(self) -> dict:
         """The OpenAI-style tool definition the model sees."""
+        if self.definition is not None:
+            return self.definition
         return {
             "type": "function",
             "function": {

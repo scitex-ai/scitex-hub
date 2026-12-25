@@ -22,6 +22,9 @@
             <dt>{% trans "Retries" %}</dt>
             <dd>{% trans "Send an" %} <code>Idempotency-Key</code> {% trans "header; a replay has no second effect." %}</dd>
         {% endif %}
+        {% if op.facts.needs %}<dt>{% trans "Needs" %}</dt><dd>{% for word in op.facts.needs %}<code>{{ word }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+        {% if op.facts.makes %}<dt>{% trans "Makes" %}</dt><dd>{% for word in op.facts.makes %}<code>{{ word }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+        {% if op.facts.undo is False %}<dt>{% trans "Undo" %}</dt><dd>{% trans "What this changes cannot be taken back." %}</dd>{% endif %}
         <dt>MCP</dt>
         <dd><code>{{ op.mcp_tool }}</code></dd>
     </dl>

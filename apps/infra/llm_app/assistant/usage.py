@@ -17,6 +17,10 @@ from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.utils import timezone
 
 _MONTH = re.compile(r"^(\d{4})-(\d{2})$")
+#: The input tokens of the rounds whose provider says what it had cached:
+#: ``cached_tokens`` is a part of these, not of every input token.
+#: First in its query: a later total would take the names of these columns.
+_CACHE_KNOWN = Sum("input_tokens", filter=Q(cached_tokens__isnull=False))
 
 
 def month_range(month: str | None) -> tuple[dt.datetime, dt.datetime, str]:
@@ -52,8 +56,10 @@ def assistant_usage(
     model = rows.filter(kind=AssistantStep.KIND_MODEL).aggregate(
         rounds=Count("id"),
         failed=Count("id", filter=~Q(status="ok")),
+        cache_known_for_tokens=_CACHE_KNOWN,
         input_tokens=Sum("input_tokens"),
         output_tokens=Sum("output_tokens"),
+        cached_tokens=Sum("cached_tokens"),
         ms=Sum("duration_ms"),
     )
     # A question to the user is no run, also once it is answered ("confirmed"):
@@ -81,14 +87,18 @@ def assistant_usage(
             "rounds": row["rounds"],
             "input_tokens": row["input_tokens"] or 0,
             "output_tokens": row["output_tokens"] or 0,
+            "cached_tokens": row["cached_tokens"] or 0,
+            "cache_known_for_tokens": row["cache_known_for_tokens"] or 0,
             "ms": row["ms"] or 0,
         }
         for row in rows.filter(kind=AssistantStep.KIND_MODEL)
         .values("name", "destination")
         .annotate(
             rounds=Count("id"),
+            cache_known_for_tokens=_CACHE_KNOWN,
             input_tokens=Sum("input_tokens"),
             output_tokens=Sum("output_tokens"),
+            cached_tokens=Sum("cached_tokens"),
             ms=Sum("duration_ms"),
         )
         .order_by("name", "destination")

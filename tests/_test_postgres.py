@@ -9,8 +9,9 @@ Two modes, chosen by ``SCITEX_HUB_TEST_POSTGRES``:
 ``ephemeral`` (default; nothing to set up)
     The pytest process that loads tests/conftest.py first (the xdist
     controller, or the only process) starts a private PostgreSQL cluster:
-    ``initdb`` + ``pg_ctl`` in a temporary directory, listening on a free
-    loopback port with trust authentication, or a ``postgres:16`` container
+    ``initdb`` + ``pg_ctl`` in a directory in memory (``/dev/shm``; on the
+    disk only where that is too small), listening on a free loopback port
+    with trust authentication, or a ``postgres:16`` container
     on a random loopback port when no PostgreSQL binaries are installed.
     xdist workers inherit its address through the environment. It is
     stopped and deleted when that process ends; a cluster left by a killed
@@ -47,6 +48,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._test_redis import provide_test_redis
+
 MODE_ENV = "SCITEX_HUB_TEST_POSTGRES"
 RUN_ID_ENV = "SCITEX_HUB_TEST_RUN_ID"
 #: Set by the process that started the server; inherited by xdist workers.
@@ -65,8 +68,16 @@ SERVER_OPTIONS = (
     ("synchronous_commit", "off"),
     ("full_page_writes", "off"),
     ("max_connections", "300"),
+    # The write-ahead log was five times the size of the data (2026-12-25).
+    ("max_wal_size", "256MB"),
 )
-_BASE_DIR = Path(tempfile.gettempdir()) / "scitex-hub-test-postgres"
+_NAME = "scitex-hub-test-postgres"
+_DISK_DIR = Path(tempfile.gettempdir()) / _NAME
+#: A file system in memory. Test runs, several at a time, kept the SSDs of the
+#: shared machines busy with databases that nobody keeps (2026-12-25).
+MEMORY = Path("/dev/shm")
+#: Room a run may need there; one took 0.7 GB with four workers.
+MEMORY_NEEDED_BYTES = 3 * 1024**3
 
 
 @dataclass(frozen=True)
@@ -130,15 +141,30 @@ def _wait_ready(server: Server, timeout: float = 60.0) -> None:
 
 
 # --------------------------------------------------------------------------
-# Throwaway cluster: initdb + pg_ctl in a temporary directory
+# Throwaway cluster: initdb + pg_ctl in a directory of its own
 # --------------------------------------------------------------------------
+
+
+def cluster_home(memory: Path = MEMORY, disk: Path = _DISK_DIR) -> Path:
+    """Where a new cluster goes: in memory, or on the disk where that is too small.
+
+    A container has 64 MB of ``/dev/shm`` unless it asks for more.
+    """
+    if os.access(memory, os.W_OK):
+        if shutil.disk_usage(memory).free >= MEMORY_NEEDED_BYTES:
+            return memory / _NAME
+    print(
+        f"[tests] the test database is on the disk ({disk}): {memory} has less than "
+        f"{MEMORY_NEEDED_BYTES // 1024**3} GB free",
+        file=sys.stderr,
+    )
+    return disk
 
 
 def _reap_orphan_clusters(bindir: Path) -> None:
     """Stop and delete clusters whose owning pytest process is gone."""
-    if not _BASE_DIR.is_dir():
-        return
-    for cluster in _BASE_DIR.glob("run-*"):
+    clusters = [*_DISK_DIR.glob("run-*"), *(MEMORY / _NAME).glob("run-*")]
+    for cluster in clusters:
         owner = cluster / "owner.pid"
         try:
             pid = int(owner.read_text())
@@ -163,8 +189,9 @@ def _reap_orphan_clusters(bindir: Path) -> None:
 
 def _start_cluster(bindir: Path, run_id: str) -> Server:
     _reap_orphan_clusters(bindir)
-    _BASE_DIR.mkdir(parents=True, exist_ok=True)
-    cluster = Path(tempfile.mkdtemp(prefix=f"run-{run_id}-", dir=_BASE_DIR))
+    home = cluster_home()
+    home.mkdir(parents=True, exist_ok=True)
+    cluster = Path(tempfile.mkdtemp(prefix=f"run-{run_id}-", dir=home))
     (cluster / "owner.pid").write_text(str(os.getpid()))
     data = cluster / "data"
     subprocess.run(
@@ -391,6 +418,7 @@ def _settings_defaults() -> dict[str, str]:
 def provide_test_environment() -> None:
     """Everything the suite needs from the environment. Idempotent."""
     provide_test_postgres()
+    provide_test_redis()
     for key, value in _settings_defaults().items():
         os.environ.setdefault(key, value)
 

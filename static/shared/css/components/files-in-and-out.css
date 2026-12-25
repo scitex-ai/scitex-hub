@@ -60,6 +60,30 @@
   outline-offset: 1px;
 }
 
+/* One can write a paper in this project. */
+.ws-write-here {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 2px 4px 8px;
+}
+
+.ws-paper {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.ws-paper__title {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.ws-write-here a.ws-tree-add__btn {
+  color: var(--text-primary, inherit);
+  text-decoration: none;
+}
+
 .ws-tree-add__hint {
   color: var(--text-secondary, #6b7280);
   font-size: 0.75rem;

@@ -15,7 +15,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 
 from ...models import Project
-from ...services import keys_in_changes, placing_files
+from ...services import guest_writing, keys_in_changes, placing_files
 from .api.file_ops_utils import get_project_path, validate_change_path
 from .api.permissions import check_project_write_access
 from apps.infra.spend_app.decorators import storage_write
@@ -64,7 +64,9 @@ def project_new_file(request, username, slug):
     rel_path = _join(directory, name)
     full_path = validate_change_path(project_path, rel_path) if name.strip() else None
 
-    if full_path is None or full_path == project_path.resolve():
+    if guest_writing.refuses(request.user, project_path, rel_path):
+        context["error"] = guest_writing.REFUSED
+    elif full_path is None or full_path == project_path.resolve():
         context["error"] = "Enter a valid file name inside this project."
     elif full_path.exists():
         context["error"] = f"'{rel_path}' already exists."
@@ -116,6 +118,11 @@ def project_upload_files(request, username, slug):
     status = 400
     if not uploads:
         context["error"] = _("Choose at least one file to upload.")
+    elif guest_writing.refuses(
+        request.user, project_path, *(_join(directory, one.name) for one in uploads)
+    ):
+        context["error"] = guest_writing.REFUSED
+        status = 403
     else:
         try:
             placing_files.place(

@@ -67,10 +67,12 @@ if ENV_FILE.exists():
 # `-p tests._test_postgres` plugin before Django read its settings; called
 # again (idempotent) for runs that clear addopts, and after load_dotenv so a
 # developer's .env.dev can never point the suite at a shared database.
+from tests import _live_site  # noqa: E402
 from tests._test_postgres import (  # noqa: E402
     apply_to_django_settings,
     provide_test_environment,
 )
+from tests._test_redis import RealServer, refuse_real_servers  # noqa: E402
 
 provide_test_environment()
 
@@ -85,6 +87,7 @@ try:
     settings.ERRORS_STORE_ENABLED = False
     # pytest-django may have read DATABASES before the variables were set.
     apply_to_django_settings(settings)
+    refuse_real_servers(settings)
     if hasattr(settings, "LOGGING"):
         settings.LOGGING = {
             "version": 1,
@@ -95,6 +98,8 @@ try:
 
     django.setup()
     DJANGO_AVAILABLE = True
+except RealServer as e:
+    pytest.exit(str(e), returncode=3)
 except Exception as e:
     print(f"[conftest] Django setup skipped: {e}")
     DJANGO_AVAILABLE = False
@@ -110,7 +115,6 @@ TEST_USER_USERNAME = os.getenv("SCITEX_HUB_TEST_USER_USERNAME", "test-user")
 # when one is unreachable; an empty password fails the login loudly instead of
 # silently trying a credential that this public repo advertises.
 TEST_USER_PASSWORD = os.getenv("SCITEX_HUB_TEST_USER_PASSWORD", "")
-BASE_URL = os.getenv("SCITEX_BASE_URL", "http://127.0.0.1:8000")
 
 
 # =============================================================================
@@ -121,7 +125,7 @@ BASE_URL = os.getenv("SCITEX_BASE_URL", "http://127.0.0.1:8000")
 @pytest.fixture(scope="session")
 def base_url():
     """Base URL for the application."""
-    return BASE_URL
+    return _live_site.required()
 
 
 @pytest.fixture(scope="session")

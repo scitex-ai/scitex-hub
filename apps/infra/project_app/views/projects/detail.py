@@ -18,6 +18,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 
 from ...decorators import project_access_required
 from ...models import ProjectFork, ProjectStar, ProjectWatch
+from ...services.hidden_files import hides_from
 from ...services.project_tree_ui import (
     REPOSITORY_VIEW,
     build_project_tree_context,
@@ -91,13 +92,6 @@ def project_detail(request, username, slug):
     mode = request.GET.get("mode", "overview")
     view = request.GET.get("view", "default")
 
-    # Track last active repository — only for projects the user owns
-    if request.user.is_authenticated and hasattr(request.user, "profile"):
-        if project.owner_id == request.user.id:
-            if request.user.profile.last_active_repository != project:
-                request.user.profile.last_active_repository = project
-                request.user.profile.save(update_fields=["last_active_repository"])
-
     # Handle concatenated view
     if view == "concatenated":
         from ..api_views import api_concatenate_directory
@@ -129,7 +123,11 @@ def project_detail(request, username, slug):
         # TRIP: fetch files from remote via SFTP
         files, dirs, readme_content, readme_html = _get_trip_contents(project)
     elif project_path and project_path.exists():
-        files, dirs = get_directory_contents(project_path, skip_git=is_remote_type)
+        files, dirs = get_directory_contents(
+            project_path,
+            skip_git=is_remote_type,
+            hidden=not hides_from(request.user, project),
+        )
         readme_content, readme_html = get_readme_content(
             project_path, project, request.user
         )

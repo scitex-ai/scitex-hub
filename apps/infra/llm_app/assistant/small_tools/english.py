@@ -63,6 +63,60 @@ COMMON = {
 }
 
 
+#: Units written in Japanese, and their signs.
+UNITS = {
+    "ミリ秒": "ms",
+    "秒": "s",
+    "分": "min",
+    "時間": "h",
+    "歳": "years",
+    "キロ": "kg",
+    "グラム": "g",
+    "センチ": "cm",
+    "ミリ": "mm",
+    "度": "°C",
+    "パーセント": "percent",
+    "点": "points",
+}
+_WITH_UNIT = re.compile(r"^(.+?)\s*[（(]([^（）()]+)[）)]$")
+
+#: Column codes whose meaning is clear, in both languages. "rt" alone is not: it
+#: is a reaction time only with milliseconds.
+CODES = {
+    "rt_ms": ("reaction time", "反応時間"),
+    "reaction_time": ("reaction time", "反応時間"),
+    "accuracy": ("accuracy", "正答率"),
+    "score": ("score", "得点"),
+    "age": ("age", "年齢"),
+    "height": ("height", "身長"),
+    "weight": ("body weight", "体重"),
+    "body_weight": ("body weight", "体重"),
+    "heart_rate": ("heart rate", "心拍数"),
+    "blood_pressure": ("blood pressure", "血圧"),
+    "temperature": ("temperature", "温度"),
+    "concentration": ("concentration", "濃度"),
+}
+_UNIT_END = re.compile(r"_(?:ms|sec|s|min|h|kg|g|cm|mm|m|years|bpm|mmhg|c|pct)$")
+
+
+def translated(name: str) -> str:
+    """「反応時間（ミリ秒）」 -> "reaction time (ms)"; "" when a part is unknown."""
+    parts = _WITH_UNIT.match(name.strip())
+    if parts is None:
+        return COMMON.get(name.strip(), "")
+    word = COMMON.get(parts[1].strip(), "")
+    unit = parts[2].strip()
+    unit = UNITS.get(unit, unit if unit.isascii() else "")
+    return f"{word} ({unit})" if word and unit else ""
+
+
+def meaning(column: str, language: str) -> str:
+    """What a column's code means in a text: "reaction time" for ``RT_ms``; or ""."""
+    code = re.sub(r"[ -]+", "_", column.strip().lower())
+    found = CODES.get(code) or CODES.get(_UNIT_END.sub("", code))
+    return found[1 if language == "ja" else 0] if found else ""
+
+
 def _from_message(name: str, message: str) -> str:
     """``control`` of 「統制は control」, 「統制 = control」 or 「統制（control）」."""
     pattern = (

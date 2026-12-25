@@ -27,6 +27,7 @@ from django.utils import translation
 from django.utils.translation import gettext as _
 
 from .actions import ActionResult, AssistantAction, is_safe_open_url, run_action
+from .skill_budget import is_read
 from .step_progress import StepProgress
 
 logger = logging.getLogger(__name__)
@@ -118,7 +119,9 @@ class StepRun:
         from .step_files import annotate_step
 
         project = self.ctx.project if isinstance(self.ctx.project, Project) else None
-        if file_changes.only_reads(self.action.operation or self.action.name):
+        if is_read(self.action) or file_changes.only_reads(
+            self.action.operation or self.action.name
+        ):
             project = None  # a read changes nothing: no tree walk around it
         # Starting over takes the project's lock for itself alone.
         starts_over = self.action.operation == PROJECTS_START_OVER

@@ -20,6 +20,46 @@ from .project_initialization import _clone_gitea_repo_to_data_dir
 logger = logging.getLogger(__name__)
 
 
+def record_repository(project, repo: dict) -> None:
+    """Write down which repository of the Git server is the project's own."""
+    project.gitea_repo_url = repo.get("html_url", "")
+    project.gitea_clone_url = repo.get("clone_url", "")
+    project.gitea_ssh_url = repo.get("ssh_url", "")
+    project.gitea_repo_id = repo.get("id")
+    project.gitea_repo_name = repo.get("name", project.slug)
+    project.git_url = repo.get("clone_url", "")  # HTTPS URL for cloning
+    project.gitea_enabled = True
+    project.save(
+        update_fields=[
+            "gitea_repo_url",
+            "gitea_clone_url",
+            "gitea_ssh_url",
+            "gitea_repo_id",
+            "gitea_repo_name",
+            "git_url",
+            "gitea_enabled",
+        ]
+    )
+
+
+def make_repository(project, client) -> None:
+    """A new repository of the project's name, under its owner's."""
+    is_private = project.visibility == "private"
+    logger.info(
+        f"Creating Gitea repository: {project.owner.username}/{project.slug} (private={is_private})"
+    )
+    repo = client.create_repository(
+        name=project.slug,
+        description=project.description or f"SciTeX project: {project.name}",
+        private=is_private,
+        auto_init=True,  # Initialize with README
+        gitignores="Python",  # Add Python .gitignore
+        license="MIT",  # Default license
+        readme="Default",
+        owner=project.owner.username,  # Create under specific user
+    )
+    record_repository(project, repo)
+
 
 @receiver(post_save, sender=Project)
 def create_gitea_repository(sender, instance, created, **kwargs):
@@ -32,8 +72,9 @@ def create_gitea_repository(sender, instance, created, **kwargs):
         created: Boolean indicating if this is a new instance
         **kwargs: Additional keyword arguments
     """
-    # Only create repo for new projects
-    if not created:
+    # Only create repo for new projects, and none for a project that comes with
+    # one (a restored repository).
+    if not created or instance.gitea_repo_id:
         return
 
     # Gitea integration is always enabled (core feature)
@@ -62,21 +103,17 @@ def create_gitea_repository(sender, instance, created, **kwargs):
 
         # Prepare repository data
         repo_name = instance.slug
-        description = instance.description or f"SciTeX project: {instance.name}"
-        is_private = instance.visibility == "private"
 
         # Check if repository already exists
         try:
-            existing_repo = client.get_repository(
-                owner=instance.owner.username, repo=repo_name
-            )
+            client.get_repository(owner=instance.owner.username, repo=repo_name)
 
-            logger.info(
-                f"Gitea repository already exists: {instance.owner.username}/{repo_name}"
+            # Not ours: it was here before the project. Taking over its address made
+            # two projects act on one repository (three pairs, 2026-12-25).
+            logger.warning(
+                f"{instance.owner.username}/{repo_name} exists already; the new "
+                "project has no repository"
             )
-            instance.gitea_repo_url = existing_repo.get("html_url", "")
-            instance.gitea_clone_url = existing_repo.get("clone_url", "")
-            instance.save(update_fields=["gitea_repo_url", "gitea_clone_url"])
             return
 
         except (
@@ -116,42 +153,7 @@ def create_gitea_repository(sender, instance, created, **kwargs):
             logger.error("Cannot create repository without Gitea user account")
             return
 
-        # Create repository in Gitea under the project owner
-        logger.info(
-            f"Creating Gitea repository: {instance.owner.username}/{repo_name} (private={is_private})"
-        )
-
-        repo = client.create_repository(
-            name=repo_name,
-            description=description,
-            private=is_private,
-            auto_init=True,  # Initialize with README
-            gitignores="Python",  # Add Python .gitignore
-            license="MIT",  # Default license
-            readme="Default",
-            owner=instance.owner.username,  # Create under specific user
-        )
-
-        # Update Django project with Gitea repository information
-        instance.gitea_repo_url = repo.get("html_url", "")
-        instance.gitea_clone_url = repo.get("clone_url", "")
-        instance.gitea_ssh_url = repo.get("ssh_url", "")
-        instance.gitea_repo_id = repo.get("id")
-        instance.gitea_repo_name = repo.get("name", repo_name)
-        instance.git_url = repo.get("clone_url", "")  # HTTPS URL for cloning
-        instance.gitea_enabled = True
-        instance.save(
-            update_fields=[
-                "gitea_repo_url",
-                "gitea_clone_url",
-                "gitea_ssh_url",
-                "gitea_repo_id",
-                "gitea_repo_name",
-                "git_url",
-                "gitea_enabled",
-            ]
-        )
-
+        make_repository(instance, client)
         logger.info(f"✓ Gitea repository created: {instance.gitea_repo_url}")
 
         # Clone repository to Django data directory
@@ -223,7 +225,11 @@ def delete_gitea_repository(sender, instance, **kwargs):
 
         # Delete repository in Gitea
         try:
-            client.delete_repository(owner=instance.owner.username, repo=instance.slug)
+            client.delete_repository(
+                owner=instance.owner.username,
+                repo=instance.gitea_repo_name or instance.slug,
+                expected_id=instance.gitea_repo_id,
+            )
             logger.info(
                 f"✓ Gitea repository deleted: {instance.owner.username}/{instance.slug}"
             )

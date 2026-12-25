@@ -74,6 +74,7 @@ from apps.workspace.console_app.services.apptainer_runner import (
 )
 from apps.workspace.console_app.services.user_workspace import run_for_project
 from apps.workspace.console_app.services.workspace_owner import owner_name
+from apps.workspace.writer_app.services.writer import slot_compile
 from apps.workspace.writer_app.services.writer.compile_error import (
     _ensure_error_and_log,
 )
@@ -349,8 +350,13 @@ def run_compilation_async(
     *,
     runner=run_in_user_allocation,
     workspace=None,
+    leaf=None,
 ):
-    """Run compilation in background thread — inside Apptainer sandbox.
+    """Run compilation in background thread — outside the web process.
+
+    A server that names compile slots gives the paper to one of them
+    (``slot_compile.compile_in_slot``; *leaf* is its test seam), like the
+    Writer editor and the tool servers. Otherwise:
 
     The project is compiled in its own folder (:func:`_resolve_project_dir`),
     where its tools run (``user_workspace.run_for_project``): ONLY in the
@@ -426,21 +432,34 @@ def run_compilation_async(
         # The PDF of an earlier compile does not make this one a success.
         earlier = pdf_state(locate_compiled_pdf(project_dir, doc_type))
 
-        image = project_image(project_dir, username=owner_name(project))
-        on_log(f"Image: {image_label(image)}")
-        with project_work.working(project):
-            result = run_for_project(
+        if slot_compile.slots_are_named():
+            on_progress("Making the PDF in a separate container...")
+            result = slot_compile.compile_in_slot(
                 user,
                 project,
                 project_dir,
-                inner_cmd,
-                image=image,
+                doc_type,
+                comp_options,
                 timeout=timeout,
-                log_callback=on_log,
-                on_progress=on_progress,
-                runner=runner,
-                workspace=workspace,
+                leaf=leaf,
             )
+            on_log("\n".join(filter(None, (result["stdout"], result["stderr"]))))
+        else:
+            image = project_image(project_dir, username=owner_name(project))
+            on_log(f"Image: {image_label(image)}")
+            with project_work.working(project):
+                result = run_for_project(
+                    user,
+                    project,
+                    project_dir,
+                    inner_cmd,
+                    image=image,
+                    timeout=timeout,
+                    log_callback=on_log,
+                    on_progress=on_progress,
+                    runner=runner,
+                    workspace=workspace,
+                )
         on_log(f"Ran: {result['ran_on']}")
 
         logger.info("[CompileFullAPI %s] Result: success=%s", job_id, result["success"])

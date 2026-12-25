@@ -91,7 +91,7 @@ def test_the_api_page_holds_the_steps_with_this_site_s_mcp_address():
     html = client.get("/apps/docs/content/web-api/").content.decode()
     # Assert
     assert (
-        "http://testserver/api/v1/mcp" in html,
+        "http://testserver/api/v1/mcp/few" in html,
         "data-getting-started" in html,
         "This page has moved" in html,
     ) == (True, True, False)

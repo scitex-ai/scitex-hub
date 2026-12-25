@@ -173,6 +173,7 @@ export const ALLOWED: { why: string; values: Record<string, string[]> }[] = [
       "static/shared/ts/components/workspace-files-tree/_handlers/TreeInitHandler.ts": ["renderer.renderLoadingSkeleton()"],
       "static/shared/ts/components/workspace-viewer/_MarkdownPreview.ts": [
         "text",
+        "code",
         "alt || src",
         "alt",
         "label",

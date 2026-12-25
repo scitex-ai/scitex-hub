@@ -1,9 +1,11 @@
-"""The four steps a small model may ask for, each done as a whole by the server.
+"""The steps a small model may ask for, each done as a whole by the server.
 
 * ``compare_table``: test, figure, results file, registered numbers
   (scitex-stats and FigRecipe in one recorded run, :mod:`.recorded_run`);
 * ``paper_results``: a paragraph of exactly these numbers in the paper
   (scitex-writer, :mod:`.paper`), or taking it out again;
+* ``shown_names``: the person's own names for columns and groups, and the
+  language of the paper (:mod:`.names_step`);
 * ``paper_pdf``: the PDF, shown to the person;
 * ``number_origin``: where a number comes from (scitex-clew, :mod:`.origin`).
 
@@ -21,108 +23,40 @@ from __future__ import annotations
 import dataclasses
 import logging
 from pathlib import Path
-from urllib.parse import quote, urlencode
+from urllib.parse import urlencode
 
 from django.utils.translation import gettext_noop
 
-from .. import grade_gate
 from ..actions import ActionContext, ActionResult, AssistantAction
-from . import kept_back, origin, paper, recorded_run, request, words
-from .english import word_for
+from . import (
+    front_matter,
+    front_words,
+    origin,
+    origin_words,
+    paper,
+    questions,
+    recorded_run,
+    request,
+    result_words,
+    results_work,
+    shown_names,
+    words,
+)
+from .names_step import use_names
 from .results_paragraph import NotRegistered, WordsMissing, names_in
+from .step_base import failed as _failed
+from .step_base import kept_from_ai as _kept_back
+from .step_base import link_in as _link
+from .step_base import project_root_of as _root
+from .step_base import reads
+from .step_base import said as _said
 
 logger = logging.getLogger(__name__)
 
 APP = "SciTeX"
-SCRIPT = "compare_groups.py"
-MARK = "SCITEX_COMPARE_RESULT "
-
-
-@dataclasses.dataclass(frozen=True)
-class _Op:
-    """What the grade gate reads of an operation."""
-
-    package: str
-    verb: str
-
-
-def _root(ctx: ActionContext) -> Path | None:
-    from apps.infra.project_app.services.file_changes import project_root
-
-    root = project_root(ctx.project)
-    return Path(root) if root is not None and Path(root).is_dir() else None
-
-
-def _link(ctx: ActionContext):
-    """``path -> [path](its page)``: the file as the person can open it."""
-
-    def link(path: str) -> str:
-        owner, slug = ctx.project.owner.username, ctx.project.slug
-        return (
-            f"[{words.plain(path)}](/{quote(owner)}/{quote(slug)}/blob/{quote(path)})"
-        )
-
-    return link
-
-
-def _kept_back(ctx: ActionContext, root: Path | None, path: str) -> bool:
-    """Whether the AI of this turn may not receive what *path* holds."""
-    if root is None or not path:
-        return False
-    op = _Op("stats", "read")
-    return grade_gate.refusal(ctx, op, {"path": path}) is not None
-
-
-def _said(
-    ctx: ActionContext, kind: str, answer: str, data: dict, *, alone=False, **more
-) -> ActionResult:
-    """The step's result, and its answer for the person (*alone*: not for the AI)."""
-    shown = kept_back.signed(answer) if alone else answer
-    if ctx.small is not None:
-        ctx.small.say(kind, shown)
-        ctx.small.kept_back = ctx.small.kept_back or alone
-    if alone:
-        told = {"ok": data.get("ok", True), "note": kept_back.NOTE}
-    else:
-        told = {**data, "answer_shown_to_user": answer}
-    told["shown_to_user"] = True  # so the step's tag does not repeat it
-    return ActionResult(told, **more)
-
-
-def _failed(ctx: ActionContext, kind: str, answer: str, *, alone=False) -> ActionResult:
-    return _said(ctx, kind, answer, {"ok": False}, alone=alone)
 
 
 # ------------------------------------------------------------------ compare
-
-
-def _compare(ctx: ActionContext, root: Path, arguments: dict) -> tuple[str, dict]:
-    """Run the comparison: the table's path, and what the run reports."""
-    turn = ctx.small or request.SmallTurn()
-    table, choices = turn.table(root, str(arguments.get("table") or ""))
-    if not table:
-        return "", {"ok": False, "reason": "table", "tables": choices}
-    store = recorded_run.project_store(ctx)
-    given = ["--table", table]
-    for name in ("group", "value"):
-        chosen = arguments.get(f"{name}_column")
-        # Only a column the person named: the AI has not seen the table.
-        if isinstance(chosen, str) and chosen.strip() and chosen in turn.message:
-            given.append(f"--{name}={chosen.strip()}")
-    if request.says_same_people(turn.message):  # changes the test: his words only
-        given.append("--paired")
-    if store is not None:
-        try:
-            workspace = paper.workspace_of(root)
-            given += ["--workspace", str(workspace.relative_to(root))]
-        except paper.CannotWrite:
-            pass  # calculated all the same; the answer says it is not registered
-    done = recorded_run.run(root, SCRIPT, given, store, mark=MARK)
-    if done.get("reason") == "no_column":
-        # The model named a column the table does not have: found from the table.
-        kept = [a for a in given if not a.startswith(("--group=", "--value="))]
-        done = recorded_run.run(root, SCRIPT, kept, store, mark=MARK)
-    return table, done
 
 
 def compare_table(ctx: ActionContext, arguments: dict) -> ActionResult:
@@ -131,7 +65,7 @@ def compare_table(ctx: ActionContext, arguments: dict) -> ActionResult:
     if root is None:
         return _failed(ctx, kind, words.no_table([]))
     try:
-        table, done = _compare(ctx, root, arguments)
+        table, done = results_work.compare(ctx, root, arguments)
     except (recorded_run.RunFailed, paper.CannotWrite, OSError):
         logger.exception("comparison failed in project %s", ctx.project_ref)
         return _failed(ctx, kind, words.failed_step())
@@ -140,10 +74,13 @@ def compare_table(ctx: ActionContext, arguments: dict) -> ActionResult:
     alone = _kept_back(ctx, root, table)
     if not done.get("ok"):
         return _failed(ctx, kind, words.cannot_compare(done, table), alone=alone)
+    named = shown_names.with_shown(shown_names.load(root), done["result"], reads())
     return _said(
         ctx,
         kind,
-        words.compared(done, _link(ctx)),
+        words.compared(
+            {**done, "result": named}, _link(ctx), result_words.rows_used(named)
+        ),
         {"ok": True, **{k: done[k] for k in ("name", "results", "figure", "run")}},
         alone=alone,
         pictures=(done["figure"],),
@@ -158,7 +95,7 @@ def paper_results(ctx: ActionContext, arguments: dict) -> ActionResult:
     root = _root(ctx)
     if root is None:
         return _failed(ctx, kind, words.cannot_write("number"))
-    turn = ctx.small or request.SmallTurn()
+    turn = ctx.small or ctx.asked or request.SmallTurn()
     try:
         if request.asks_to_remove(turn.message):
             return _said(
@@ -177,9 +114,10 @@ def paper_results(ctx: ActionContext, arguments: dict) -> ActionResult:
             made = paper.comparisons(root)
         if not made:
             return _failed(ctx, kind, words.no_table(turn.table(root)[1]))
-        store = recorded_run.project_store(ctx)
-        given = _words(arguments, made[0]["result"], turn.message)
-        done = paper.write_results(root, store, made[0], given)
+        if language := shown_names.language_in(turn.message):
+            shown_names.store(root, shown_names.Wish(language=language))
+        done = results_work.write(ctx, root, made[0], arguments, turn.message)
+        done["asked_language"] = language
     except (NotRegistered, WordsMissing):
         return _failed(ctx, kind, words.cannot_write("not_registered"))
     except paper.CannotWrite as exc:
@@ -197,24 +135,53 @@ def paper_results(ctx: ActionContext, arguments: dict) -> ActionResult:
     )
 
 
-def _words(arguments: dict, result: dict, message: str) -> dict:
-    """An English word for every name of the result that needs one.
+def paper_back(ctx: ActionContext, arguments: dict) -> ActionResult:
+    """Undo the last change of the paragraphs written here."""
+    kind = request.BACK
+    root = _root(ctx)
+    if root is None:
+        return _failed(ctx, kind, words.nothing_to_undo())
+    try:
+        done = paper.put_back(root, recorded_run.project_store(ctx))
+    except paper.CannotWrite as exc:
+        return _failed(ctx, kind, words.cannot_write(str(exc)))
+    except OSError:
+        logger.exception("the paper of %s was not put back", ctx.project_ref)
+        return _failed(ctx, kind, words.nothing_to_undo())
+    if done is None:
+        return _failed(ctx, kind, words.nothing_to_undo())
+    tables = request.tables_in(root)
+    return _said(
+        ctx,
+        kind,
+        words.put_back(done, _link(ctx)),
+        {"ok": True, "file": done["file"]},
+        alone=bool(tables) and _kept_back(ctx, root, tables[0]),
+    )
 
-    The model's, when it was given the names; else a common word this module
-    knows, else "group 1". The person reads which word stands for which name.
-    """
-    given = arguments.get("english_words")
-    pairs = {}
-    for item in given if isinstance(given, list) else []:
-        if isinstance(item, dict):
-            pairs[str(item.get("name") or "")] = str(item.get("english") or "")
-    groups = [g["name"] for g in result["groups"]]
-    for name in names_in(result):
-        if name.isascii():
-            continue
-        spare = f"group {groups.index(name) + 1}" if name in groups else "measured value"
-        pairs[name] = word_for(name, pairs.get(name, ""), message) or spare
-    return pairs
+
+def paper_front(ctx: ActionContext, arguments: dict) -> ActionResult:
+    """Set title and authors, in the person's own words."""
+    kind = request.FRONT
+    root = _root(ctx)
+    turn = ctx.small or ctx.asked or request.SmallTurn()
+    front = turn.front or front_matter.read(turn.message)
+    front = front or front_matter.of_ai(arguments, turn.message)
+    if root is None or not front:
+        return _failed(ctx, kind, front_words.ask(["title", "authors"]))
+    said = " ".join([front.title, *(a.name + a.affiliation for a in front.authors)])
+    if shown_names.writes_japanese(said) and not paper.can_be_japanese():
+        return _failed(ctx, kind, front_words.no_japanese())
+    try:
+        refused = paper.set_front(root, front)
+        left = front_matter.still_sample(paper.workspace_of(root))
+    except paper.CannotWrite as exc:
+        return _failed(ctx, kind, words.cannot_write(str(exc)))
+    except OSError:
+        logger.exception("title or authors of %s not written", ctx.project_ref)
+        return _failed(ctx, kind, front_words.not_written())
+    answer = front_words.front_set(front, refused, left)
+    return _said(ctx, kind, answer, {"ok": not refused})
 
 
 def paper_pdf(ctx: ActionContext, arguments: dict) -> ActionResult:
@@ -239,10 +206,13 @@ def paper_pdf(ctx: ActionContext, arguments: dict) -> ActionResult:
         return _failed(ctx, kind, words.pdf_failed(str(made.data.get("error") or "")))
     pdf = Path(get_compiled_pdf_path(root))
     shown = pdf.relative_to(root).as_posix()
+    ready = words.pdf_ready(_link(ctx)(shown), _pages(pdf))
+    if left := front_matter.still_sample(paper.workspace_of(root)):
+        ready += "\n\n" + front_words.ask(left)
     return _said(
         ctx,
         kind,
-        words.pdf_ready(_link(ctx)(shown), _pages(pdf)),
+        ready,
         {"ok": True, "pdf": shown},
         open_url=f"/apps/live-paper/?{urlencode({'project': ctx.project_ref})}",
         open_label="Live Paper",
@@ -264,9 +234,9 @@ def _pages(pdf: Path) -> int | None:
 def number_origin(ctx: ActionContext, arguments: dict) -> ActionResult:
     kind = request.ORIGIN
     root = _root(ctx)
-    turn = ctx.small or request.SmallTurn()
+    turn = ctx.small or ctx.asked or request.SmallTurn()
     asked = request.numbers_in(str(arguments.get("number") or ""))
-    said = request.numbers_in(turn.message)
+    said = questions.traceable(turn.message)
     # The number the person wrote; the model's own reading only if he wrote it.
     number = next((n for n in asked if n in said), "") or next(iter(said or asked), "")
     if not number or root is None:
@@ -276,10 +246,38 @@ def number_origin(ctx: ActionContext, arguments: dict) -> ActionResult:
     return _said(
         ctx,
         kind,
-        words.origin_of(number or "?", answer, str(root or "")),
+        origin_words.origin_of(
+            number or "?",
+            answer,
+            str(root or ""),
+            results=paper.comparisons(root) if root is not None else [],
+            zone=turn.time_zone,
+            paper=f"/apps/live-paper/?{urlencode({'project': ctx.project_ref})}",
+        ),
         {"ok": True, "known": answer["known"]},
         alone=answer["known"] and _kept_back(ctx, root, _source_of(answer)),
     )
+
+
+def about_result(ctx: ActionContext, arguments: dict) -> ActionResult:
+    """A question about the last result, answered from its file."""
+    kind = request.ABOUT
+    root = _root(ctx)
+    turn = ctx.small or ctx.asked or request.SmallTurn()
+    made = paper.comparisons(root)[:1] if root is not None else []
+    if not made:
+        return _failed(ctx, kind, words.no_table([]))
+    result = made[0]["result"]
+    table = root / str(result.get("table") or "")
+    named = turn.rows or questions.rows_named(turn.message, table)
+    topics = turn.topics or questions.topics_of(turn.message, named)
+    shown = shown_names.with_shown(shown_names.load(root), result, reads())
+    if topics:
+        answer = result_words.answer(shown, topics, named, _link(ctx))
+    else:
+        answer = result_words.cannot_answer()
+    alone = bool(topics) and _kept_back(ctx, root, result.get("table") or "")
+    return _said(ctx, kind, answer, {"ok": True}, alone=alone)
 
 
 def _source_of(answer: dict) -> str:
@@ -301,6 +299,23 @@ def _object(**properties) -> dict:
 _TEXT = {"type": "string"}
 
 ACTIONS = {
+    request.NAMES: AssistantAction(
+        name="shown_names",
+        app=APP,
+        title=gettext_noop("Use your names and your language"),
+        description=(
+            "Shows a column or a group under the name the user wants, and writes "
+            "the paper in Japanese or English. The figure and the paragraph follow."
+        ),
+        parameters=_object(
+            names={"type": "array", "items": _object(name=_TEXT, shown=_TEXT)},
+            language={"type": "string", "enum": ["ja", "en"]},
+        ),
+        run=use_names,
+        needs_edit=True,
+        package="writer",
+        timeout_seconds=300,
+    ),
     request.COMPARE: AssistantAction(
         name="compare_table",
         app=APP,
@@ -344,6 +359,40 @@ ACTIONS = {
         package="writer",
         timeout_seconds=200,
     ),
+    request.BACK: AssistantAction(
+        name="paper_undo",
+        app=APP,
+        title=gettext_noop("Undo the last change of the paper"),
+        description=(
+            "Brings back the results paragraph as it was before the last change "
+            "or removal."
+        ),
+        run=paper_back,
+        needs_edit=True,
+        package="writer",
+        timeout_seconds=60,
+    ),
+    request.FRONT: AssistantAction(
+        name="paper_front",
+        app=APP,
+        title=gettext_noop("Set title and authors"),
+        description=(
+            "Sets the title and the authors of the paper. Copy the user's own words; "
+            "leave out what he did not write."
+        ),
+        parameters=_object(
+            title=_TEXT,
+            authors={
+                "type": "array",
+                "items": _object(name=_TEXT, affiliation=_TEXT),
+            },
+            email=_TEXT,
+        ),
+        run=paper_front,
+        needs_edit=True,
+        package="writer",
+        timeout_seconds=60,
+    ),
     request.PDF: AssistantAction(
         name="paper_pdf",
         app=APP,
@@ -353,6 +402,17 @@ ACTIONS = {
         needs_edit=True,
         package="writer",
         timeout_seconds=300,
+    ),
+    request.ABOUT: AssistantAction(
+        name="about_result",
+        app=APP,
+        title=gettext_noop("Answer from the result"),
+        description=(
+            "Answers a question about the last comparison: which rows were used, "
+            "which test and why, means, difference. Calculates nothing."
+        ),
+        run=about_result,
+        package="stats",
     ),
     request.ORIGIN: AssistantAction(
         name="number_origin",

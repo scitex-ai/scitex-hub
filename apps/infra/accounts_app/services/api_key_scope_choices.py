@@ -27,8 +27,9 @@ from apps.infra.accounts_app.services.api_scopes import DEFAULT_SCOPES
 FULL_ACCESS = "*"
 #: What an assistant changes in the user's projects, besides reading all. Named
 #: one by one on purpose: a new operation does not widen the keys people give
-#: to a program. Left out: what costs money (compiles, jobs, web searches),
-#: what others see (comments, reviews), and the account itself (keys, limits).
+#: to a program. Left out: what has a price or runs long (compiles, jobs, web searches),
+#: what others see (comments, reviews), and the account itself (keys, limits). Who can
+#: see a project, and a file's grade, need full access besides (``hub_api._full_rights``).
 ASSISTANT_WRITES = (
     "hub:projects:write",
     "hub:files:write",
@@ -52,6 +53,8 @@ class ScopeChoice:
     label: str
     detail: str = ""
     checked: bool = False
+    #: What a person should know before giving it, shown below the label.
+    note: str = ""
 
 
 @dataclass(frozen=True)
@@ -108,6 +111,17 @@ def _choice_label(resource: str, access: str) -> str:
     return _("Read %(resource)s") % {"resource": noun}
 
 
+def _note(scope: str) -> str:
+    if scope == "hub:projects:write":
+        return _(
+            "Files put into a public project are public at once. Making a project "
+            "public needs “Everything”."
+        )
+    if scope in ("hub:files:write", "hub:uploads:write"):
+        return _("Files put into a public project are public at once.")
+    return ""
+
+
 def _package_choices(section: dict) -> tuple:
     """One choice per distinct scope of a package's non-public operations."""
     summaries: dict = {}
@@ -119,7 +133,12 @@ def _package_choices(section: dict) -> tuple:
     for scope, ops in summaries.items():
         _package, resource, access = scope.split(":")
         choices.append(
-            ScopeChoice(scope, _choice_label(resource, access), "; ".join(ops))
+            ScopeChoice(
+                scope,
+                _choice_label(resource, access),
+                "; ".join(ops),
+                note=_note(scope),
+            )
         )
     # Reads before writes, each by resource, so a pair sits together.
     return tuple(sorted(choices, key=lambda c: (c.scope.split(":")[1], c.scope)))
@@ -140,6 +159,18 @@ def scope_groups(user) -> list:
     return groups
 
 
+def _assistant_in_words() -> str:
+    from apps.infra.spend_app.credits import in_words
+
+    if in_words.approved():
+        return str(in_words.ASSISTANT_KEY)
+    return _(
+        "Reads everything you can see, and works in your projects: creates, "
+        "changes and deletes projects and files, and registers results. "
+        "Nothing in your account."
+    )
+
+
 def access_choices(user) -> list:
     """The ready choices, the usual one first."""
     offered = {c.scope for group in scope_groups(user) for c in group.choices}
@@ -155,11 +186,7 @@ def access_choices(user) -> list:
         AccessChoice(
             "assistant",
             _("Assistant"),
-            _(
-                "Reads everything you can see, and works in your projects: creates, "
-                "changes and deletes projects and files, and registers results. "
-                "Nothing that costs money, and nothing in your account."
-            ),
+            _assistant_in_words(),
             (*DEFAULT_SCOPES, *writes),
         ),
         AccessChoice(

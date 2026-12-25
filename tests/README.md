@@ -242,9 +242,10 @@ Nothing to set up and nothing to start. The suite's plugin
 in pyproject's `addopts`) gives every run its own database:
 
 - **Server.** The first test process (the xdist controller, or the only
-  process) starts a private PostgreSQL: `initdb` + `pg_ctl` in a temporary
-  directory, on a free `127.0.0.1` port with trust authentication and no
-  fsync. Without PostgreSQL binaries it starts a `postgres:16` container on a
+  process) starts a private PostgreSQL: `initdb` + `pg_ctl` in a directory
+  in memory (`/dev/shm`; on the disk, with a line that says so, where less than
+  3 GB are free there), on a free `127.0.0.1` port with trust authentication
+  and no fsync. Without PostgreSQL binaries it starts a `postgres:16` container on a
   random loopback port instead. xdist workers reuse it through the
   environment. It is stopped and deleted when the run ends; a server left by
   a killed run is reaped by the next run on the same host.
@@ -252,6 +253,10 @@ in pyproject's `addopts`) gives every run its own database:
   pytest-django's `_gw<N>` on each xdist worker, so runs, workers and agents
   never share one. `SCITEX_STORE_DSN` points at the same server, so store
   tests create their schemas there.
+- **Never a running Redis.** Cache, channels and the job queue live in the
+  test process's memory ([`_test_redis.py`](_test_redis.py)); a run whose
+  settings lead to a real server stops at once.
+  `SCITEX_HUB_TEST_REDIS=external` allows one that exists for this job alone.
 - **Never a shared database.** The suite overrides `SCITEX_HUB_DB_*_DEV`
   and `SCITEX_STORE_DSN` from your shell or `SECRET/.env.dev`; it cannot
   reach the dev, production or fleet databases. If no server can be
@@ -580,8 +585,8 @@ def project(user):
 
 @pytest.fixture
 def base_url():
-    """Base URL for the test server."""
-    return "http://127.0.0.1:8000"
+    """The site SCITEX_BASE_URL names; without it the test is skipped."""
+    return _live_site.required()
 
 @pytest.fixture
 def test_credentials():

@@ -150,7 +150,7 @@ jobs:
         # full_page_writes and synchronous_commit off and fails the job if
         # they do not read back "off".
         options: >-
-          --tmpfs /var/lib/postgresql/data
+          --tmpfs /var/lib/postgresql/data:rw,size=4g
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
@@ -424,7 +424,10 @@ jobs:
           [ "$PARTS" = success ]
 
   prod-runtime-mail:
-    timeout-minutes: 30
+    # The tests take 6 min. On a busy machine of ours the packages took 16 and the
+    # containers 5, and the job was cancelled at 30 with every test green
+    # (scitex-compute-04, 2026-12-25).
+    timeout-minutes: 60
     # The mail tests on the PRODUCTION interpreter, on every pull request.
     #
     # Pull requests into develop run the full suite on Python 3.12 only, and
@@ -444,13 +447,18 @@ jobs:
     # tests/config/test_prod_runtime_ci_leg.py pins the Python version to the
     # production Dockerfile and the selection to the mail API.
     name: pytest-prod-runtime-mail
+    # The same machines as the suite above (its comment says why).
     runs-on: >-
       ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
           && fromJSON('["ubuntu-latest"]')
+          || (github.event_name == 'pull_request' && github.base_ref == 'develop')
+          && fromJSON(vars.CI_CHECKS_RUNS_ON || '["ubuntu-latest"]')
           || fromJSON('["scitex-docker"]') }}
     container:
       image: >-
-        ${{ !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+        ${{ !((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+             || github.event_name == 'pull_request' && github.base_ref == 'develop'
+                && contains(vars.CI_CHECKS_RUNS_ON || 'ubuntu-latest', 'ubuntu-latest'))
             && 'buildpack-deps:noble' || '' }}
       options: --user 1000:1000 --cpus 4 --memory 8g --memory-swap 8g
     defaults:
@@ -469,7 +477,7 @@ jobs:
         ports:
           - 5432
         options: >-
-          --tmpfs /var/lib/postgresql/data
+          --tmpfs /var/lib/postgresql/data:rw,size=4g
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s

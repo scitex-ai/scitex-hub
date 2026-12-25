@@ -125,7 +125,7 @@ def test_the_extractor_finds_the_strings_the_audit_saw():
     expected = {
         (None, "Active project"),
         (None, "%(name)s is ready"),
-        (None, "Open manuscript"),
+        (None, "Write a paper"),
         (None, "Getting Started: your first API call"),
     }
     # Act
@@ -172,7 +172,7 @@ ENGLISH_GET_STARTED = [
     "Project created",
     f"{NAME} is ready",
     "Pick where to start",
-    "Open manuscript",
+    "Write a paper",
     "Browse files",
 ]
 ENGLISH_API_KEYS = [

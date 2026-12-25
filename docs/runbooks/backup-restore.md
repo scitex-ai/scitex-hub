@@ -1,8 +1,11 @@
 # Runbook — Backup and Restore
 
-**Status: procedures are MANUAL. No scheduled backup exists in this repo
-today.** Two backup scripts exist, but neither is wired to run
-automatically — that is why the conclusion stands:
+**Status (checked 2026-12-25): the production host backs up twice a day by
+itself, with units that live on the host and not in this repository**
+(`docs/ops/data-protection.md`, section (a)). The commands below are for a
+host without those units, and for restoring.
+
+Two older scripts in this repository are not used by anything:
 - `scripts/deployment/backup_database.sh` — manual `pg_dump` wrapper
   (dumps `scitex_hub_dev`/`scitex_hub_prod` to `data/db/backups/`,
   gitignored; skips unless `pg_dump` and a live Postgres (`pg_isready`)
@@ -28,9 +31,7 @@ automatically — that is why the conclusion stands:
 The only other `backup*` settings in the codebase are log-rotation
 `backupCount` values (`config/settings/settings_logging.py`,
 `settings_dev.py`, `settings_prod.py`, `settings_staging.py`) — they rotate
-log files, they do not back up data. Treat everything below as operator-run
-commands, and the §5 gap list as the infra asks required before any
-"backups are automatic" claim may be made.
+log files, they do not back up data.
 
 ## 1. Durable-state inventory (what must be backed up)
 
@@ -113,13 +114,13 @@ never on prod. A restore procedure that has never been rehearsed is a draft.
 3. Gitea reachable and one clone works (git data + DB metadata agree).
 4. One user-file read through the hub (bind-mount + jail agree).
 
-## 5. Gap statement — required infra asks (nothing here exists yet)
+## 5. Still missing (2026-12-25)
 
-1. **Scheduled `pg_dump`** (nightly cron/systemd timer on the NAS host, retention ≥ 30 d, off-host copy). Today: §2a by hand.
-2. **Volume snapshots** for `gitea_data` / `media_volume` (filesystem or scheduled `tar`). Today: §2b by hand.
-3. **User-data replication** (no wired/mounted second copy — `scripts/deployment/backup_workspaces.sh` sketches one: source default `/app/data/users`, destination default `/app/backups/snapshots`, 288 generations — but nothing schedules it and no compose file mounts the destination; see intro). Today: §2c by hand.
-4. **Restore rehearsal record** (dated staging-restore log). Today: none.
-5. **PITR/WAL archiving** if RPO < 24 h is ever required (would need a `postgres -c archive_command` change + WAL store; current prod command at `docker-compose.prod.yml:124` sets only `max_connections`/`shared_buffers`).
-
-Until these land, service copy must say "operator-run backups" and never
-"automated backup".
+1. **Age of the copies**: the privacy policy promises 90 days. Snapshots are kept
+   up to 12 months, and the database copies on the second host without a limit.
+2. **Encryption of the database copies** that go to the second host outside the
+   snapshots. They hold password hashes.
+3. **The Clew store in the snapshots**: only its plain dumps are copied today. A
+   restore needs its `globals-*.sql` first: the roles, without which the row rules fail.
+4. **Restore rehearsal record**. The host's restore test is installed but disabled.
+5. **The host's units under version control.**

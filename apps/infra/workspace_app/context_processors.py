@@ -25,6 +25,10 @@ def _named_in_the_path(request) -> str:
     return ""
 
 
+def names_a_project(request) -> bool:
+    return bool(request.GET.get("project") or _named_in_the_path(request))
+
+
 def linked_project(request):
     """The project the address names: ``?project=`` or a project's own page.
 

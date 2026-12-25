@@ -162,7 +162,10 @@ def test_mcp_card_and_catalog_name_the_same_host():
     card = client.get("/.well-known/mcp.json").json()
     catalog = client.get("/docs/api/catalog.json").json()
     # Assert
-    assert card["endpoint"] == catalog["base_url"] + "/api/v1/mcp"
+    assert (card["endpoint"], card["endpoint_with_every_tool"]) == (
+        catalog["base_url"] + "/api/v1/mcp/few",
+        catalog["base_url"] + "/api/v1/mcp",
+    )
 
 
 @pytest.mark.django_db
@@ -239,7 +242,7 @@ def test_well_known_mcp_json_names_the_endpoint_and_auth():
     # Assert
     assert (
         response.status_code,
-        card["endpoint"].endswith("/api/v1/mcp"),
+        card["endpoint"].endswith("/api/v1/mcp/few"),
         card["transport"],
         card["auth"]["scheme"],
     ) == (200, True, "streamable-http", "bearer")

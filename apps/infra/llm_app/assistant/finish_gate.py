@@ -52,7 +52,7 @@ from django.conf import settings
 from django.utils.translation import gettext_noop
 
 from .confirmed_numbers import UNCHECKED_NUMBER, confirms_a_number, unchecked_line
-from .container_operations import FIGURE_GROUPS
+from .container_operations import FIGURE_GROUPS, first_names
 from .number_check import INVENTED_DATA, UNSOURCED_NUMBERS, NumberSources
 from .reply_check import (
     EMPTY_REPLY,
@@ -425,7 +425,7 @@ class FinishGate:
                 "reply that the values are general knowledge or examples"
             )
         if NO_FIGURE in unmet:
-            tools = ", ".join(self.figure_tools) or "none is offered"
+            tools = first_names(self.figure_tools) or "none is offered"
             reasons.append(
                 "the user asked for a figure and no FigRecipe tool left a figure "
                 "file in the project in this answer (a tool's ok is not a file; "

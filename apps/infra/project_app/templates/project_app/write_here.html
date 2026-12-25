@@ -1,0 +1,42 @@
+{% load i18n repository_tags %}
+{% comment %}
+On a project's page: its paper with the last PDF, for everybody who may see the
+files, or one line that a paper can be written here, for who may write. Seen
+before files are chosen and after they came in. _BinaryBar.ts shows its words
+beside a Word file.
+{% endcomment %}
+{% repository_of project as repo %}
+{% paper_files as paper %}
+{% paper_of_project project as own %}
+{% if own or repo.can_edit and not project.is_app %}
+    <div class="ws-write-here"
+         data-write-here
+         data-word-note="{% include 'project_app/projects/create_partials/word_files.html' %}">
+        {% if own %}
+            <div class="ws-paper" data-project-paper>
+                <strong class="ws-paper__title">{% if own.title %}{{ own.title }}{% else %}{% trans "Paper without a title" %}{% endif %}</strong>
+                {% if own.pdf %}
+                    <span class="ws-tree-add__hint">
+                        <a href="{{ own.pdf }}" data-paper-pdf>{% trans "PDF of the whole paper" %}</a>
+                        {{ own.made|date:"Y-m-d H:i" }}
+                        {% if own.older %}<span data-paper-older>{% trans "(older than the text)" %}</span>{% endif %}
+                    </span>
+                {% else %}
+                    <span class="ws-tree-add__hint">{% trans "No PDF of the whole paper yet" %}</span>
+                {% endif %}
+            </div>
+        {% endif %}
+        {% if own.writer %}
+            <a class="ws-tree-add__btn" data-write-a-paper href="{{ own.writer }}">
+                <i class="fas fa-pen-nib" aria-hidden="true"></i>
+                {% trans "Open the manuscript" %}</a>
+        {% elif not own %}
+            <a class="ws-tree-add__btn" data-write-a-paper href="/apps/writer/?project={{ project.owner.username }}/{{ project.slug }}">
+                <i class="fas fa-pen-nib" aria-hidden="true"></i>
+                {% if paper.word %}{% trans "Write a paper or take over a manuscript" %}{% else %}{% trans "Write a paper" %}{% endif %}</a>
+        {% endif %}
+        {% if own.writer or not own %}
+            <span class="ws-tree-add__hint">{% include "project_app/projects/create_partials/word_files.html" %}</span>
+        {% endif %}
+    </div>
+{% endif %}

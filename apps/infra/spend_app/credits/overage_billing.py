@@ -25,8 +25,10 @@ Rules:
   Stripe idempotency key, so a retried event, the two paid events of one
   invoice, or a replay add nothing twice. Windows are contiguous per account:
   each starts where the previous one ended.
-* **Never above the cap.** The charge is ``min(overage, cap)``, rounded DOWN to
-  the cent; the table has CHECK constraints for both bounds.
+* **Never above the cap, per invoice and per calendar month.** The charge is
+  ``min(overage, cap)``, rounded DOWN to the cent; the table has CHECK
+  constraints for both bounds. When a month has two invoices, the second one
+  charges only what the cap leaves after that month's use before it.
 * **One pricing source.** The cap is the holder's ``SpendControl`` value clamped
   to the plan's maximum, else the plan's default (pricing.json via
   ``gate.effective_cap``); the overage is the rate card's price of the usage.
@@ -46,7 +48,7 @@ from decimal import ROUND_DOWN, Decimal
 from django.db import transaction
 from django.utils import timezone
 
-from ..credit_models import CreditAccount, OverageCharge
+from ..credit_models import CreditAccount, CreditEntry, OverageCharge
 from . import ledger
 from .plan_grants import _field, invoice_subscription
 
@@ -93,6 +95,26 @@ def _window_start(user, sub) -> datetime:
     return min(starts) if starts else timezone.now()
 
 
+def _within_the_months_cap(user, start, until, cap: Decimal) -> Decimal:
+    """The window's overage, each calendar month (UTC) only up to its cap.
+
+    What a month used before the window counts first: an earlier invoice of the
+    same month has charged it.
+    """
+    window = {"since": start, "until": until}
+    months = set(
+        ledger.entries(user, kind=CreditEntry.Kind.DEBIT, **window)
+        .order_by()
+        .values_list("period", flat=True)
+    )
+    total = ZERO
+    for month in months:
+        used = max(ledger.overage_usd(user, period=month, **window), ZERO)
+        before = max(ledger.overage_usd(user, period=month, until=start), ZERO)
+        total += min(used, max(cap - before, ZERO))
+    return total
+
+
 def close_period(sub, *, period_key: str, until=None) -> tuple[OverageCharge, bool]:
     """Record the overage of the window ending at ``until``. Idempotent by ``period_key``.
 
@@ -115,7 +137,9 @@ def close_period(sub, *, period_key: str, until=None) -> tuple[OverageCharge, bo
         until = max(until, start)
         metered = max(ledger.overage_usd(user, since=start, until=until), ZERO)
         cap = gate.effective_cap(user, pricing_id=sub.pricing_id or None)[0]
-        billed = min(metered, Decimal(cap)).quantize(CENT, rounding=ROUND_DOWN)
+        cap = Decimal(cap)
+        due = min(metered, cap, _within_the_months_cap(user, start, until, cap))
+        billed = due.quantize(CENT, rounding=ROUND_DOWN)
         cents = int(billed * 100)
         row = OverageCharge.objects.create(
             user=user,

@@ -30,6 +30,7 @@ from apps.infra.llm_app.assistant.serving import Serving, serving_events
 from apps.infra.llm_app.assistant.skill_budget import small_budget
 from apps.infra.llm_app.assistant.small_tools import kept_back, setup, unfinished
 from apps.infra.llm_app.assistant.skill_reader import offered_reader, reader_namespaces
+from apps.infra.llm_app.assistant import tool_search
 from apps.infra.llm_app.assistant.tool_budget import fit_toolset
 from apps.infra.llm_app.assistant.context_text import context_text_event
 from apps.infra.llm_app.assistant.turn import (
@@ -61,6 +62,7 @@ async def _chat_messages(
     facts: dict | None = None,
     earlier: str = "",
     small_text: str = "",
+    more: str = "",
 ) -> list[dict]:
     """System text, the prior turns, then the new message; the size is logged.
 
@@ -71,7 +73,8 @@ async def _chat_messages(
     (``unavailable``). *facts*, when given, is told how many older turns did
     not fit (``history_left_out``). *earlier* names the steps of the turns before
     (``earlier_steps_note``). *small_text* is the whole system text of an AI with
-    a small limit (``small_tools.setup``).
+    a small limit (``small_tools.setup``), *more* the line about the tools a large
+    one can look for (``tool_search``).
     """
     from apps.infra.llm_app.page_context import log_system_text
 
@@ -106,7 +109,7 @@ async def _chat_messages(
             for part in (
                 identity_line(entry),
                 system_prompt,
-                actions_prompt(actions),
+                actions_prompt(actions, more),
                 figures,
                 model_note(list(unavailable)),
             )
@@ -238,7 +241,7 @@ async def _turn_events(request, data: dict, entry):
     # A long read comes in parts the size this model reads (skill_reader).
     ctx.result_budget = entry.result_budget()
     ctx.context_tokens = entry.context_tokens
-    figures = ""
+    figures, more, found = "", "", None
     only_chat = await sync_to_async(chat_only)(request.user)
     small = not only_chat and setup.is_small(entry, ctx.page)
     if not only_chat:
@@ -246,7 +249,10 @@ async def _turn_events(request, data: dict, entry):
         # asked for is read from the words (small_tools).
         with translation.override(translation.get_language()):
             prepared = await sync_to_async(setup.prepare)(
-                ctx, str(data.get("prompt") or ""), small=small
+                ctx,
+                str(data.get("prompt") or ""),
+                small=small,
+                time_zone=data.get("time_zone"),
             )
         if prepared.answer:
             yield {"type": "chunk", "text": prepared.answer}
@@ -267,11 +273,20 @@ async def _turn_events(request, data: dict, entry):
     else:
         # Every tool a gate leaves out is reported to the model and the user.
         usable, unavailable = await sync_to_async(toolset_for)(ctx, tools=entry.tools)
-        # The tools this request carries: the page's own, then the container
-        # tools most relevant to the message, within the entry's budget.
-        actions = await sync_to_async(fit_toolset)(
-            ctx, entry, usable, str(data.get("prompt") or "")
-        )
+        searches = not small and tool_search.is_on(entry)
+        if searches:
+            # The same few tools in every request, and a search for the others.
+            offer = await sync_to_async(tool_search.offer)(
+                ctx, usable, translation.get_language()
+            )
+            actions, found = offer.sent, offer.found
+            more = await sync_to_async(tool_search.more_line)(found)
+        else:
+            # The page's own, then the container tools most relevant to the
+            # message, within the entry's budget.
+            actions = await sync_to_async(fit_toolset)(
+                ctx, entry, usable, str(data.get("prompt") or "")
+            )
         if small:
             # Its few whole steps instead, and no list of what is missing.
             actions, unavailable = await sync_to_async(setup.toolbox)(
@@ -282,22 +297,28 @@ async def _turn_events(request, data: dict, entry):
                 entry.label,
                 request_context(data),
                 language=translation.get_language(),
+                # Told of tools it does not have, a model calls one, and its
+                # provider refuses the whole answer.
+                tools=bool(actions),
             )
         if down and not unfinished.may_go_on(ctx, actions):
             yield refusal  # only a whole step runs without the model
             return
         # The skill reader reads FigRecipe's skill only beside figure tools sent.
-        actions = await sync_to_async(offered_reader)(ctx, actions)
+        if not searches:
+            actions = await sync_to_async(offered_reader)(ctx, actions)
         # Figures are asked for on any page: the model is told what it has.
         if not small:
-            figures = await sync_to_async(figure_tools_note)(ctx, actions)
+            figures = await sync_to_async(figure_tools_note)(
+                ctx, usable if searches else actions, searched=searches
+            )
     confirmed = None
     if actions and data.get("confirm_token"):
         # Any usable action: the confirmed call need not rank this message.
         confirmed = await sync_to_async(_confirmed_call)(
             ctx, data.get("confirm_token"), usable
         )
-        if confirmed is not None and confirmed[0] not in actions:
+        if found is None and confirmed is not None and confirmed[0] not in actions:
             # The call the conversation now holds names a tool it defines.
             actions = [*actions, confirmed[0]]
     facts: dict = {}
@@ -322,6 +343,7 @@ async def _turn_events(request, data: dict, entry):
         facts=facts,
         earlier="" if small else earlier,
         small_text=small_text,
+        more=more,
     )
     # How much context the turn uses, shown in the pane.
     meter = await sync_to_async(turn_meter)(
@@ -339,6 +361,7 @@ async def _turn_events(request, data: dict, entry):
         messages,
         ctx=ctx,
         actions=actions,
+        found=found,
         confirmed=confirmed,
         language=translation.get_language(),
         meter=meter,

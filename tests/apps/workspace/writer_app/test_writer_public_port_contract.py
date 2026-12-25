@@ -63,6 +63,8 @@ def _writer_imports(source):
 PUBLIC_WRITER_PORTS = frozenset(
     {
         ("scitex_writer", (("Writer", None),)),
+        # Which files its import of a finished paper takes; absent: none.
+        ("scitex_writer.migration", (("PAPER_SUFFIXES", None),)),
         (
             "scitex_writer.compile",
             (("ClaimsStore", None), ("claims_store_scope", None)),

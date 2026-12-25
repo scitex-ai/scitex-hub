@@ -14,4 +14,4 @@ def test_a_change_of_grade_is_always_confirmed(configured):
     with setting:
         verbs = exposing_verbs()
     # Assert
-    assert {"set-grade", "publish"} <= verbs
+    assert {"set-grade", "grade", "publish"} <= verbs

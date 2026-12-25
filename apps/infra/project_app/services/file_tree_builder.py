@@ -17,6 +17,7 @@ from .filesystem.permissions import (
     is_vcs_metadata,
     resolve_repository_path,
 )
+from .hidden_files import hides_from, published
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +49,19 @@ def is_listed_name(name: str) -> bool:
     return name not in SKIPPED_NAMES
 
 
-def build_project_file_tree(project) -> Optional[dict]:
+def build_project_file_tree(project, reader=None) -> Optional[dict]:
+    """The file tree as *reader* may see it (:func:`_whole_tree`).
+
+    Without a reader it is the whole one. Somebody who is no member of the project
+    gets no hidden names (:mod:`.hidden_files`).
+    """
+    found = _whole_tree(project, reader)
+    if found is None or reader is None or not hides_from(reader, project):
+        return found
+    return {**found, "treeData": published(found["treeData"])}
+
+
+def _whole_tree(project, reader) -> Optional[dict]:
     """Build file tree JSON for a project.
 
     Returns dict with {"success": True, "treeData": [...], "gitSummary": {...}}
@@ -78,7 +91,12 @@ def build_project_file_tree(project) -> Optional[dict]:
 
     # Material grades: read once for the listing (a broken file grades all
     # confidential, so the tree shows what the AI gate will do).
+    # They say which AI may receive a file, so only those who work in the
+    # project see them: beside a public file, a visitor reads a lock as "closed".
     grade_rules = grades.rules_of(project_path)
+    shows_grades = reader is None or project.can_edit(reader) or (
+        reader.is_authenticated and project.has_member(reader)
+    )
 
     git_statuses_raw = get_git_status(project_path)
     git_statuses = {k.rstrip("/"): v for k, v in git_statuses_raw.items()}
@@ -164,10 +182,11 @@ def build_project_file_tree(project) -> Optional[dict]:
                     "git_status": git_status,
                     "mtime": mtime,
                     "is_symlink": is_symlink,
-                    "grade": grades.grade_under(
-                        grade_rules, rel_path.as_posix(), folder=item.is_dir()
-                    ),
                 }
+                if shows_grades:
+                    item_data["grade"] = grades.grade_under(
+                        grade_rules, rel_path.as_posix(), folder=item.is_dir()
+                    )
                 if symlink_target:
                     item_data["symlink_target"] = symlink_target
 

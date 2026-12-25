@@ -18,7 +18,7 @@ def _page(client, settings, slug):
 @pytest.mark.parametrize("slug", PAGES)
 def test_the_configuration_names_this_deployments_address(client, settings, slug):
     # Arrange
-    expected = f'"url": "http://{HOST}/api/v1/mcp"'
+    expected = f'"url": "http://{HOST}/api/v1/mcp/few"'
     # Act
     page = _page(client, settings, slug).replace("&quot;", '"')
     # Assert

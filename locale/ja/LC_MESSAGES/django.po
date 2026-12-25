@@ -433,8 +433,8 @@ msgid "SciTeX Status"
 msgstr "SciTeX 稼働状況"
 
 #: apps/infra/public_app/templates/public_app/server_status_partials/overall_label.html
-msgid "All Systems Operational"
-msgstr "すべてのシステムが正常に稼働しています"
+msgid "All systems are working right now"
+msgstr "現在、すべてのシステムが動いています"
 
 #: apps/infra/public_app/templates/public_app/server_status_partials/overall_label.html
 msgid "Degraded performance"
@@ -449,8 +449,8 @@ msgid "Major System Outage"
 msgstr "大規模なシステム障害が発生しています"
 
 #: apps/infra/public_app/templates/public_app/server_status_partials/public_services.html
-msgid "Uptime over the past 90 days."
-msgstr "過去 90 日間の稼働率です。"
+msgid "How much of the time the site could be reached, checked once a minute. Grey days were not measured."
+msgstr "サイトを利用できた時間の割合です（1 分ごとに確認）。灰色の日は測定していません。"
 
 #: apps/infra/public_app/templates/public_app/server_status_partials/public_services.html
 msgid "Operational"
@@ -470,8 +470,8 @@ msgstr "90 日前"
 
 #: apps/infra/public_app/templates/public_app/server_status_partials/public_services.html
 #, python-format
-msgid "%(pct)s%% uptime"
-msgstr "稼働率 %(pct)s%%"
+msgid "Reachable %(pct)s%% of the time (days measured: %(days)s)"
+msgstr "利用できた時間 %(pct)s%%（測定した日数：%(days)s 日）"
 
 #: apps/infra/public_app/templates/public_app/server_status_partials/public_services.html
 msgid "Today"
@@ -491,8 +491,8 @@ msgid "Past Incidents"
 msgstr "過去の障害"
 
 #: apps/infra/public_app/templates/public_app/public_status.html
-msgid "No incidents reported."
-msgstr "報告された障害はありません。"
+msgid "There is no list of incidents yet. The bars above show every measured day, the bad ones too."
+msgstr "障害の一覧はまだありません。上の棒には、測定した日をすべて、止まった日も含めて表示しています。"
 
 #: apps/infra/public_app/templates/public_app/public_status.html
 msgid "Detailed Status"
@@ -7106,12 +7106,12 @@ msgid "Your draft is saved. With your own API key you can go on right away."
 msgstr "下書きは保存されています。ご自身の API キーを使うと、今すぐ続けられます。"
 
 #, python-format
-msgid "Free messages: your question and this conversation are sent to %(name)s."
-msgstr "無料メッセージ：質問とこの会話は %(name)s に送られます。"
+msgid "Free messages are answered by an outside company: your question and this conversation are sent to %(name)s."
+msgstr "無料メッセージには外部の会社の AI が答えます。質問とこの会話は %(name)s に送られます。"
 
 #, python-format
-msgid "Free messages: your question and this conversation are sent to %(name)s (%(country)s). Pictures you attach are sent too. The contents of other files are not."
-msgstr "無料メッセージ：質問とこの会話は %(name)s（%(country)s）に送られます。添付した画像も送られます。ほかのファイルの中身は送られません。"
+msgid "Free messages are answered by an outside company: your question and this conversation are sent to %(name)s (%(country)s). Pictures you attach are sent too. The contents of other files are not."
+msgstr "無料メッセージには外部の会社の AI が答えます。質問とこの会話は %(name)s（%(country)s）に送られます。添付した画像も送られます。ほかのファイルの中身は送られません。"
 
 msgid "USA"
 msgstr "米国"
@@ -9064,8 +9064,8 @@ msgstr "完成した SciTeX プロジェクトを閲覧のみで公開してい�
 
 #: apps/infra/public_app/templates/public_app/demo.html
 #, python-format
-msgid "<strong>%(name)s</strong> is a public SciTeX project. Every number its paper reports was registered as a claim and traces back to the data, code and run that produced it. The analysis does not run again here: you read the recorded result, and the paper compares its source files with their recorded hashes."
-msgstr "<strong>%(name)s</strong> は公開された SciTeX プロジェクトです。論文が報告するすべての数値はクレームとして登録され、それを生んだデータ、コード、実行までたどれます。ここで解析が再び実行されることはありません。記録済みの結果を表示し、元のファイルを記録時のハッシュと照合します。"
+msgid "<strong>%(name)s</strong> is a public SciTeX project. Each highlighted number in its paper was registered as a claim and traces back to the data, code and run that produced it. The analysis does not run again here: you read the recorded result, and the paper compares its source files with their recorded hashes."
+msgstr "<strong>%(name)s</strong> は公開された SciTeX プロジェクトです。論文中で印の付いた数値はどれも主張として登録されていて、それを生んだデータ、コード、実行までたどれます。ここで解析が再び実行されることはありません。記録済みの結果を表示し、元のファイルを記録時のハッシュと照合します。"
 
 #: apps/infra/public_app/templates/public_app/demo.html
 msgid "Demo steps"
@@ -10090,7 +10090,7 @@ msgstr "scitex-clewは、AI for Scienceにおける来歴に基づく検証の�
 
 #: apps/infra/public_app/templates/public_app/landing_partials
 msgid "SciTeX packages provide deterministic research tools with native scitex-clew support."
-msgstr "SciTeXパッケージは、scitex-clewを標準でサポートする決定論的な研究ツールを提供します。"
+msgstr "SciTeXパッケージは、scitex-clewを標準でサポートし、毎回同じように機械的に動く研究ツールを提供します。"
 
 #: apps/infra/public_app/templates/public_app/landing_partials
 msgid "scitex-hub provides a graphical workspace and API endpoints for users and external agents."
@@ -10207,7 +10207,7 @@ msgstr "追跡し、検証できる研究"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_hero.html
 msgid "Deterministic tools for scientific workflows"
-msgstr "科学的なワークフローのための決定論的ツール"
+msgstr "研究の手順を、毎回同じように機械的に行う道具"
 
 #: apps/infra/public_app/templates/public_app/landing_partials/landing_hero.html
 msgid "A graphical workspace for researchers"
@@ -10318,8 +10318,8 @@ msgid "Monthly spend cap reached."
 msgstr "月額の利用上限に達しました。"
 
 #: apps/infra/spend_app/templates/spend_app/spend_settings.html
-msgid "New compute sessions and jobs are refused and storage is read-only until next month, or until you raise your cap below."
-msgstr "翌月まで、または下で上限を引き上げるまで、新しい計算セッションとジョブは受け付けず、ストレージは読み取り専用になります。"
+msgid "New sessions and runs wait until the next month, or until you raise your cap below. Your files stay, and you can go on editing them."
+msgstr "新しいセッションと実行は、翌月まで、または下で上限を引き上げるまで待ちになります。ファイルはそのまま残り、編集も続けられます。"
 
 #: apps/infra/spend_app/templates/spend_app/spend_settings.html
 #, python-format
@@ -10447,8 +10447,8 @@ msgstr "30日間の解約期間は終了しました。「お支払い」の画�
 
 #: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
 #, python-format
-msgid "$%(spend)s of $%(cap)s. New compute is paused and storage is read-only; nothing is deleted."
-msgstr "$%(cap)s 中 $%(spend)s。新しい計算は停止し、ストレージは読み取り専用です。データは削除されません。"
+msgid "$%(spend)s of $%(cap)s. New sessions and runs have to wait; you can go on editing your files."
+msgstr "$%(cap)s のうち $%(spend)s を使いました。新しいセッションと実行は待ちになりますが、ファイルの編集は続けられます。"
 
 #: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
 msgid "Raise your cap"
@@ -10787,8 +10787,8 @@ msgid "Nothing is charged on your plan yet, so there is nothing to cap. Usage be
 msgstr "現在のプランでは何も課金されないため、上限を設定する対象はありません。無料枠を超える利用分は前払いクレジットから支払われます。<a href=\"%(billing_href)s\">お支払い</a>をご覧ください。"
 
 #: apps/infra/spend_app/templates/spend_app/spend_settings.html
-msgid "A monthly cap on usage charges beyond your free allowance. You are alerted at 50%, 80% and 100%; at 100% new compute is paused and storage becomes read-only. Nothing is ever deleted."
-msgstr "無料枠を超える従量料金の月額上限です。50%・80%・100% でお知らせし、100% で新しい計算は停止され、ストレージは読み取り専用になります。データが削除されることはありません。"
+msgid "A monthly cap on usage charges beyond your free allowance. You are alerted at 50%, 80% and 100%; at 100% new sessions and runs wait until the next month. Your files stay, and you can go on editing them."
+msgstr "無料枠を超える従量料金の月額上限です。50%・80%・100% でお知らせします。100% になると、新しいセッションと実行は翌月まで待ちになります。ファイルはそのまま残り、編集も続けられます。"
 
 #: apps/infra/public_app/data/pricing.json
 msgid "The SciTeX Cloud plan. No card needed; usage beyond the free allowance is paid from prepaid credit."
@@ -11000,8 +11000,8 @@ msgid "Next steps"
 msgstr "次のステップ"
 
 #: apps/infra/project_app/services/next_steps.py
-msgid "Open manuscript"
-msgstr "原稿を開く"
+msgid "Write a paper"
+msgstr "論文を書く"
 
 #: apps/infra/project_app/services/next_steps.py
 msgid "See it as a Live Paper"
@@ -11206,6 +11206,9 @@ msgid "Reload"
 msgstr "再読み込み"
 
 #: templates/global_base_partials/site_dock.html
+msgid "This takes unusually long. Try again"
+msgstr "時間がかかりすぎています。もう一度読み込む"
+
 msgid "Loading the assistant…"
 msgstr "アシスタントを読み込んでいます…"
 
@@ -11662,7 +11665,7 @@ msgstr "引用"
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
 msgid "claims"
-msgstr "クレーム"
+msgstr "主張"
 
 #: apps/infra/accounts_app/services/api_key_scope_choices.py
 msgctxt "API resource"
@@ -13049,8 +13052,8 @@ msgid "%(owner)s's plan cannot pay for this run: %(why)s"
 msgstr "%(owner)s のプランではこの実行の料金を支払えません: %(why)s"
 
 #: apps/workspace/console_app/services/workspace_owner.py
-msgid "its monthly spend cap is reached."
-msgstr "月間の利用上限に達しています。"
+msgid "its computing time for this month is used up."
+msgstr "今月の計算時間を使い切りました。"
 
 #: apps/workspace/console_app/services/workspace_owner.py
 msgid "its account is restricted because a payment did not go through."
@@ -13170,8 +13173,8 @@ msgid "it was stopped on the Workspace page"
 msgstr "Workspace ページで停止されたため"
 
 #: apps/workspace/console_app/services/workspace_activity.py
-msgid "the monthly spend cap was reached"
-msgstr "月間の利用上限額に達したため"
+msgid "the computing time for this month was used up"
+msgstr "今月の計算時間を使い切ったため"
 
 #: apps/workspace/console_app/services/workspace_activity.py
 msgid "the account is restricted"
@@ -14996,8 +14999,8 @@ msgid "80%% of your monthly spend cap used."
 msgstr "月額の利用上限の 80%% を使用しました。"
 
 #, python-format
-msgid "A monthly cap on usage charges beyond your free allowance. You are alerted at 50%%, 80%% and 100%%; at 100%% new compute is paused and storage becomes read-only. Nothing is ever deleted."
-msgstr "無料枠を超える従量料金の月額上限です。50%%・80%%・100%% でお知らせし、100%% で新しい計算は停止され、ストレージは読み取り専用になります。データが削除されることはありません。"
+msgid "A monthly cap on usage charges beyond your free allowance. You are alerted at 50%%, 80%% and 100%%; at 100%% new sessions and runs wait until the next month. Your files stay, and you can go on editing them."
+msgstr "無料枠を超える従量料金の月額上限です。50%%・80%%・100%% でお知らせします。100%% になると、新しいセッションと実行は翌月まで待ちになります。ファイルはそのまま残り、編集も続けられます。"
 
 #, python-format
 msgid "Plan default $%(default)s; you can set anything from $%(min)s to $%(max)s."
@@ -16365,8 +16368,8 @@ msgstr "最後のコミットメッセージ"
 msgid "Last commit date"
 msgstr "最後のコミット日"
 
-msgid "No commit message"
-msgstr "コミットメッセージなし"
+msgid "Not committed yet"
+msgstr "まだコミットされていません"
 
 msgid "App"
 msgstr "アプリ"
@@ -19254,11 +19257,11 @@ msgid "I took the values as repeated measurements of the same people."
 msgstr "同じ人をくり返し測った値として計算しました。"
 
 msgid ""
-"I took the groups as different people. If the same people were measured in each "
-"group, write: “Compare again, they are the same people.”"
+"I took the groups as separate: nobody and nothing was measured in both. If "
+"the same people or things were, write: “Compare again, they are the same.”"
 msgstr ""
-"グループごとに別の人を測ったものとして計算しました。同じ人を測った場合は、「同じ人なの"
-"で比べ直して」と送ってください。"
+"グループごとに別の人や物を測ったものとして計算しました。同じ人や物を測った場合は、"
+"「同じ人なので比べ直して」と送ってください。"
 
 #, python-format
 msgid "I have not calculated anything yet: which column of %(table)s says the group? The columns are: %(columns)s."
@@ -19306,12 +19309,12 @@ msgstr "計算が途中で止まったため、結果はありません。論文
 msgid "I wrote this paragraph into the Results of the paper (%(file)s):"
 msgstr "論文の結果の章（%(file)s）に、この段落を書きました。"
 
-msgid "Every number in it was calculated in this project and is registered."
-msgstr "数字はすべてこのプロジェクトで計算し、登録したものです。"
+msgid "The numbers in it were calculated in this project and are registered."
+msgstr "この段落の数値は、このプロジェクトで計算し、登録したものです。"
 
 #, python-format
-msgid "The paper's template is in English, so I used these words: %(words)s. Tell me if one is wrong."
-msgstr "論文のひな形が英語なので、次の言葉を使いました: %(words)s。違うものがあれば教えてください。"
+msgid "The paragraph is in English, so I used these words: %(words)s. Tell me if one is wrong."
+msgstr "段落が英語なので、次の言葉を使いました: %(words)s。違うものがあれば教えてください。"
 
 #, python-format
 msgid "These numbers of your message are not in the calculation, so I did not write them: %(numbers)s."
@@ -19342,8 +19345,12 @@ msgstr "論文は変えていません。ここで計算した数字だけを書
 msgid "I did not change the paper: a file of it is a link to another place."
 msgstr "論文は変えていません。論文のファイルが別の場所へのリンクになっています。"
 
-msgid "I took the paragraph out of the paper. The results and the figure stay."
-msgstr "論文から段落を消しました。結果と図は残っています。"
+msgid ""
+"I took the paragraph out of the paper. The results and the figure stay. To "
+"bring it back, write: “Put it back.”"
+msgstr ""
+"論文から段落を消しました。結果と図は残っています。"
+"元に戻すときは「戻して」と送ってください。"
 
 msgid "The paper holds no paragraph written by me, so nothing was changed."
 msgstr "論文に私が書いた段落はないので、何も変えていません。"
@@ -19429,6 +19436,9 @@ msgstr "ファイルを入れるプロジェクトを作れませんでした。
 msgid "I made a private project for you: [%(name)s](%(link)s). Your files are there."
 msgstr "あなただけが見られるプロジェクトを作りました: [%(name)s](%(link)s)。ファイルはそこにあります。"
 
+msgid "I have not started, because you cannot work in the project of this page. Open one of your own projects or the start page, and send it again."
+msgstr "このページのプロジェクトでは作業する権限がないため、始めていません。ご自分のプロジェクトかホームを開いて、もう一度送ってください。"
+
 msgid "Your file could not be put into the project, so I have not started. Please add it again."
 msgstr "ファイルをプロジェクトに入れられなかったため、まだ始めていません。もう一度追加してください。"
 
@@ -19496,14 +19506,14 @@ msgid ""
 "All users share this AI's limit per minute, and it is used up. Send your "
 "question again in about %(seconds)d seconds."
 msgstr ""
-"この AI には、全員で共有する 1 分あたりの上限があり、いまは使い切っています。約 "
+"この AI は混んでいます（全員で共有する 1 分あたりの上限を使い切りました）。約 "
 "%(seconds)d 秒後にもう一度送ってください。"
 
 msgid ""
 "All users share this AI's limit per minute, and it is used up. Send your "
-"question again in a minute."
+"question again a little later."
 msgstr ""
-"この AI には、全員で共有する 1 分あたりの上限があり、いまは使い切っています。1 分ほど"
+"この AI は混んでいます（全員で共有する 1 分あたりの上限を使い切りました）。少し"
 "してから、もう一度送ってください。"
 
 msgid ""
@@ -19735,8 +19745,8 @@ msgstr "見られるものをすべて読み取ります。何も変更しませ
 msgid "Assistant"
 msgstr "アシスタント"
 
-msgid "Reads everything you can see, and works in your projects: creates, changes and deletes projects and files, and registers results. Nothing that costs money, and nothing in your account."
-msgstr "見られるものをすべて読み取り、あなたのプロジェクトで作業します。プロジェクトとファイルの作成・変更・削除、結果の登録ができます。料金がかかる操作と、アカウントの操作はできません。"
+msgid "Reads everything you can see, and works in your projects: creates, changes and deletes projects and files, and registers results. Nothing in your account."
+msgstr "見られるものをすべて読み取り、あなたのプロジェクトで作業します。プロジェクトとファイルの作成・変更・削除、結果の登録ができます。アカウントの操作はできません。"
 
 msgid "All that you can do yourself, also with money, API keys and your account. Only for a program you trust fully."
 msgstr "あなた自身ができることのすべてです。料金、API キー、アカウントの操作も含みます。完全に信頼できるプログラムにだけ使ってください。"
@@ -19806,8 +19816,11 @@ msgstr "統計検定"
 msgid "Claude Desktop and other clients: configuration file"
 msgstr "Claude Desktop などのクライアント：設定ファイル"
 
-msgid "<code>fault</code> says whose fault it was. With <code>caller</code>, change the request. With <code>server</code>, it failed on our side: that is never charged, and <code>message</code> is a sentence an assistant can pass on to you. <code>charged</code> says for every error whether it cost something, and <code>charged_usd</code> how much. <code>retryable</code> says whether the same call may work later. An MCP tool answers the same fields with <code>isError</code>, and a job that failed has them in its <code>error</code>. A job that reached its time limit is charged for the time it ran."
-msgstr "<code>fault</code> は、どちらの側の問題かを示します。<code>caller</code> なら、リクエストを直してください。<code>server</code> なら、こちら側の障害です。その場合、料金はかかりません。<code>message</code> は、アシスタントがそのまま伝えられる一文です。<code>charged</code> は、どのエラーでも料金がかかったかどうかを示し、<code>charged_usd</code> はその額です。<code>retryable</code> は、同じ呼び出しがあとで成功しうるかを示します。MCP のツールは同じ項目を <code>isError</code> とともに返し、失敗したジョブでは <code>error</code> の中に入ります。時間の上限に達したジョブには、動いた時間の料金がかかります。"
+msgid "<code>fault</code> says whose fault it was. With <code>caller</code>, change the request. With <code>server</code>, it failed on our side: that is never charged, and <code>message</code> is a sentence an assistant can pass on to you. <code>charged</code> says for every error whether it cost something, and <code>charged_usd</code> how much. <code>retryable</code> says whether the same call may work later. An MCP tool answers the same fields with <code>isError</code>, and a job that failed has them in its <code>error</code>."
+msgstr "<code>fault</code> は、どちらの側の問題かを示します。<code>caller</code> なら、リクエストを直してください。<code>server</code> なら、こちら側の障害です。その場合、料金はかかりません。<code>message</code> は、アシスタントがそのまま伝えられる一文です。<code>charged</code> は、どのエラーでも料金がかかったかどうかを示し、<code>charged_usd</code> はその額です。<code>retryable</code> は、同じ呼び出しがあとで成功しうるかを示します。MCP のツールは同じ項目を <code>isError</code> とともに返し、失敗したジョブでは <code>error</code> の中に入ります。"
+
+msgid "This was a fault on our side. We are checking whether anything was charged."
+msgstr "こちら側の障害です。料金の記録を確かめています。"
 
 msgid "This was not done because of a fault on our side. Nothing was charged."
 msgstr "こちら側の障害のため、処理できませんでした。料金はかかっていません。"
@@ -19940,3 +19953,1188 @@ msgid ""
 msgstr ""
 "いまはこのプロジェクトの論文を用意できなかったため、何も書いていません。計算結果は"
 "残っています。数分後にもう一度試してください。"
+
+#, python-format
+msgid ""
+"This AI runs outside SciTeX: your question, this conversation and what it "
+"reads in your project are sent to %(where)s."
+msgstr ""
+"この AI は SciTeX の外で動いています。質問とこの会話、AI がプロジェクト内で"
+"読んだ内容は %(where)s に送られます。"
+
+#, python-format
+msgid "may get %(name)s files only"
+msgstr "渡せるファイル：%(name)sのみ"
+
+#, python-format
+msgid "may get files up to %(name)s"
+msgstr "渡せるファイルの上限：%(name)s"
+msgid "Look for a tool"
+msgstr "ツールを探す"
+
+msgid "Use a tool"
+msgstr "ツールを使う"
+
+msgid "Needs"
+msgstr "必要なもの"
+
+msgid "Makes"
+msgstr "できるもの"
+
+msgid "What this changes cannot be taken back."
+msgstr "この操作による変更は、元に戻せません。"
+
+msgid "Over MCP an AI assistant uses the same operations as tools. It gets a few of them and finds the others by saying what it wants to do. Any API key works; its scopes decide which tools there are, so a read-only key finds only tools that read."
+msgstr "MCP では、AI アシスタントが同じ操作をツールとして使います。最初に渡されるのは一部のツールだけで、残りは、やりたいことを伝えると見つかります。API キーは、どれでも使えます。使えるツールはキーのスコープで決まり、読み取り専用のキーなら、読み取りのツールだけが見つかります。"
+
+msgid "Every tool in one list, for programs"
+msgstr "すべてのツールの一覧（プログラム向け）"
+
+msgid "This address lists every tool your key may use, with its full description. That is long: an AI assistant reads all of it before your first question."
+msgstr "このアドレスは、キーで使えるすべてのツールを、説明の全文とともに返します。長いため、AI アシスタントは最初の質問の前に全部を読むことになります。"
+
+msgid "Calls are paid from your credit, the free credit of each month first. When it is used up, calls that calculate something stop (on a plan billed by use they go on up to your own spending limit); reading your projects and files still works."
+msgstr "呼び出しの利用料は、あなたのクレジットから支払われます。毎月の無料クレジットが先に使われます。クレジットがなくなると、計算を伴う呼び出しは止まります（従量課金のプランでは、自分で決めた上限額まで続きます）。プロジェクトやファイルの読み取りは、そのまま使えます。"
+
+msgid "Reads everything you can see, and works in your projects: creates, changes and deletes projects and files, and registers results. It makes no PDFs, searches no web pages and changes nothing in your account. What it calculates or fetches uses your credit."
+msgstr "見られるものをすべて読み取り、あなたのプロジェクトで作業します。プロジェクトとファイルの作成・変更・削除、結果の登録ができます。PDF の作成とウェブ検索はできず、アカウントの設定は変更しません。計算やデータの取得には、クレジットを使います。"
+
+#, python-format
+msgid "Scripts and AI agents are welcome users of this API. How often you may call is described under Errors. An agent can start from <a href=\"%(llms_url)s\"><code>%(llms_url)s</code></a> (every operation, auth and the rules below, as plain text), the machine-readable <a href=\"%(catalog_url)s\"><code>catalog.json</code></a>, or the MCP server card at <a href=\"%(mcp_card_url)s\"><code>%(mcp_card_url)s</code></a>."
+msgstr "スクリプトや AI エージェントも、この API を自由に使えます。呼び出せる回数は「エラー」の項にあります。エージェントは、<a href=\"%(llms_url)s\"><code>%(llms_url)s</code></a>（すべての操作、認証、以下のルールをまとめたテキスト）、機械可読の <a href=\"%(catalog_url)s\"><code>catalog.json</code></a>、MCP サーバーカード <a href=\"%(mcp_card_url)s\"><code>%(mcp_card_url)s</code></a> のどれからでも始められます。"
+
+msgid "To complete a BibTeX list, post its text: it comes back with DOIs, citation counts and, where a literature database has it, the abstract. This is a write: the key needs <em>Assistant</em> access (scope <code>scholar:bibtex-entries:write</code>), and the call carries an <code>Idempotency-Key</code>. The answer keeps your cite keys."
+msgstr "BibTeX の文献リストを補うには、そのテキストを送ります。DOI と被引用数、文献データベースにある場合は要旨が付いて返ります。これは書き込みです。キーには<em>アシスタント</em>の権限（スコープ <code>scholar:bibtex-entries:write</code>）が必要で、<code>Idempotency-Key</code> も付けます。引用キーはそのまま残ります。"
+
+msgid "To compare two groups, send their numbers. This calculates and changes nothing, so it needs no <code>Idempotency-Key</code>. <code>GET /api/v1/stats/tests</code> lists the other tests."
+msgstr "2 つのグループを比べるには、それぞれの数値を送ります。計算するだけで何も変更しないため、<code>Idempotency-Key</code> は要りません。ほかの検定は <code>GET /api/v1/stats/tests</code> で一覧できます。"
+
+#, python-format
+msgid "The highest grade inside is %(name)s. What counts is the grade of each file."
+msgstr "中にあるファイルで最も高い等級は「%(name)s」です。実際に効くのは、ファイルごとの等級です。"
+# The first page as one story (operator, 2026-12-24). In a context of their own,
+# so that short words such as "Data" keep their other translations elsewhere.
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Try it with an example paper (no sign-up)"
+msgstr "見本の論文で試す（登録なし）"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The thread that leads from a number in a paper back to its data."
+msgstr "論文の数字から、元のデータまで戻れる糸。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "A clew is a ball of thread."
+msgstr "clew（クルー）は、糸玉のこと。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Ariadne gave one to Theseus, and it led him back out of the labyrinth. Our word “clue” comes from it."
+msgstr "アリアドネの糸玉が、テセウスを迷宮の外へ導いた。英語の clue（手がかり）の語源です。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Source data"
+msgstr "元のデータ"
+
+# A zero-width space after the colon: the narrow sign on a phone breaks there.
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Go in: record"
+msgstr "進む：​記録する"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Come back: check"
+msgstr "戻る：確かめる"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "in the paper"
+msgstr "論文の数字"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "AI: trial and error"
+msgstr "AI の試行錯誤"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "(example paper, made-up data)"
+msgstr "（見本の論文。データは作りもの）"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "While you go in, Clew records."
+msgstr "進むときに、Clew が記録する。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Data"
+msgstr "データ"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "same"
+msgstr "記録と同じ"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Calculation"
+msgstr "計算"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Means, B − A"
+msgstr "平均の差"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Figure"
+msgstr "図"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Paper"
+msgstr "論文"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "On the way back, you check: from the number in the paper to the data."
+msgstr "戻るときに、確かめる。論文の数字から、元のデータまで。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Clew keeps a fingerprint (hash) of each file and compares it on the way back. It shows where a number came from, and that nothing has changed since."
+msgstr "ファイルの指紋（ハッシュ）を記録し、戻るときに照らし合わせます。わかるのは、数字がどこから来たかと、その後変わっていないこと。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Whether the conclusion is right is for people to judge."
+msgstr "結論が正しいかどうかは、人が考えます。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The real screen."
+msgstr "実際の画面。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "6.9 mm is selected in the example paper: the way to its data opens."
+msgstr "見本の論文で「6.9」を押したところ。データまでの道が開きます。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The example paper in the reader: the number 6.9 is selected, and beside it stand the result file, the script and the table it came from, each with a check mark."
+msgstr "見本の論文を開いた画面。数字 6.9 を選ぶと、その元になった結果のファイル、プログラム、表が、確認のしるしとともに横に並ぶ。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "SciTeX is one cloth."
+msgstr "SciTeX は、ひとつの布。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Search, collect, calculate, draw, write. In one place."
+msgstr "探す、集める、計算する、描く、書く。ひとつの場所で。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Warp: the steps of research. Weft: the tools. The golden thread: Clew. AI and people weave it together."
+msgstr "縦糸は研究の手順、横糸は道具、金の糸が Clew。AIと人が、いっしょに織ります。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Search"
+msgstr "探す"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Collect"
+msgstr "集める"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Calculate"
+msgstr "計算する"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Draw"
+msgstr "描く"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Write"
+msgstr "書く"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "find papers"
+msgstr "論文を探す"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "calculate statistics"
+msgstr "統計を計算する"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "draw figures"
+msgstr "図を描く"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "write the paper"
+msgstr "論文を書く"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "With less to check, people move on to the next question."
+msgstr "確かめる所が減れば、人は、次の問いへ進める。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Unchanged"
+msgstr "記録と同じ"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Changed: look here"
+msgstr "変わった所を、人が見る"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The next question"
+msgstr "次の問い"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Source code"
+msgstr "ソースコード"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "How your data are handled"
+msgstr "データの扱い"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The company"
+msgstr "運営会社"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The example paper and its numbers come from made-up data."
+msgstr "見本の論文とその数字は、作ったデータによるものです。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "The free computing time of this month is used up."
+msgstr "今月の無料の計算時間を使い切りました。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "New sessions and runs start again on the first of next month (UTC). Your files stay, and you can go on editing them."
+msgstr "新しいセッションと実行は、翌月 1 日（協定世界時）から再びできます。ファイルはそのまま残り、編集も続けられます。"
+
+#: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
+msgid "See your usage"
+msgstr "使用量を見る"
+
+#: apps/infra/spend_app/services/refusal_words.py
+#, python-format
+msgid "Your files take more than the %(gb)s GB of your plan, and your monthly spending cap of $%(cap)s is reached, so nothing can be added now. You can read, download and delete files. Raise the cap in Settings > Spend controls to add more: %(url)s"
+msgstr "ファイルがプランの %(gb)s GB を超えていて、今月の利用上限 $%(cap)s にも達したため、いまは何も追加できません。閲覧、ダウンロード、削除はできます。追加するには、設定 > 利用上限 で上限を引き上げてください: %(url)s"
+
+#: apps/infra/spend_app/services/refusal_words.py
+#, python-format
+msgid "Your files take more than the %(gb)s GB of the free plan, so nothing can be added now. You can read, download and delete files. Your usage is in Settings > Spend controls: %(url)s"
+msgstr "ファイルが無料プランの %(gb)s GB を超えているため、いまは何も追加できません。閲覧、ダウンロード、削除はできます。使用量は 設定 > 利用上限 で確認できます: %(url)s"
+
+#: apps/infra/spend_app/services/refusal_words.py
+#, python-format
+msgid "Your included credit is used up and your monthly spending cap of $%(cap)s is reached, so new sessions and runs have to wait. They start again on %(on)s (UTC), or at once when you raise the cap in Settings > Spend controls: %(url)s. Your files stay, and you can go on editing them."
+msgstr "プランに含まれるクレジットを使い切り、今月の利用上限 $%(cap)s に達したため、新しいセッションと実行は待ちになります。%(on)s（協定世界時）から、または 設定 > 利用上限 で上限を引き上げればすぐに、再びできます: %(url)s。ファイルはそのまま残り、編集も続けられます。"
+
+#: apps/infra/spend_app/services/refusal_words.py
+#, python-format
+msgid "The free computing time of this month ($%(credit)s) is used up, so new sessions and runs have to wait. They start again on %(on)s (UTC). Your files stay, and you can go on editing them. Your usage is in Settings > Spend controls: %(url)s"
+msgstr "今月の無料の計算時間（$%(credit)s 分）を使い切ったため、新しいセッションと実行は待ちになります。%(on)s（協定世界時）から再びできます。ファイルはそのまま残り、編集も続けられます。使用量は 設定 > 利用上限 で確認できます: %(url)s"
+
+#: apps/infra/spend_app/services/refusal_words.py
+#, python-format
+msgid "Your account is restricted because a payment did not go through. Your data is kept and readable; new compute and uploads resume once the payment is settled: %(url)s"
+msgstr "お支払いが完了していないため、アカウントが制限されています。データは残っていて閲覧できます。お支払いが完了すると、新しい計算とアップロードを再開できます: %(url)s"
+
+#: apps/infra/spend_app/services/refusal_words.py
+msgid "This action is not available on your account right now."
+msgstr "この操作は、いまこのアカウントではできません。"
+
+msgid "The cap limits only what comes on top of your credit. While credit is left, everything runs, also with a cap of $0. Besides your plan and the credit you buy, you never pay more than this cap: work that has begun is finished, and what it costs beyond the cap is not charged."
+msgstr "上限は、クレジットを超えた分だけにかかります。クレジットが残っている間は、上限が 0 ドルでもすべて使えます。プランの料金と購入したクレジットのほかに、この上限を超えてお支払いいただくことはありません。始まった処理は最後まで実行され、上限を超えた分は請求しません。"
+msgid "Use your names and your language"
+msgstr "呼び名と言語を変える"
+
+#, python-format
+msgid "I call “%(name)s” “%(to)s” from now on."
+msgstr "これからは「%(name)s」を「%(to)s」と書きます。"
+
+msgid "Your data file is unchanged."
+msgstr "データのファイルは変えていません。"
+
+#, python-format
+msgid "I drew the figure again: %(figure)s."
+msgstr "図も描き直しました: %(figure)s。"
+
+msgid "The figure or the paper could not be changed yet. Please ask once more."
+msgstr "図か論文は、まだ直せていません。もう一度送ってください。"
+
+#, python-format
+msgid ""
+"I did not take %(names)s: a new name may not bring a number into the paper "
+"that was not calculated."
+msgstr ""
+"%(names)s は使いませんでした。計算していない数字を論文に入れないため、数字の入った"
+"呼び名は使えません。"
+
+msgid ""
+"Which name should I change? Write the name in the table and the new one, for "
+"example: “Write rt_ms as reaction time (ms).”"
+msgstr ""
+"どの名前を変えますか？ 表にある名前と新しい名前を書いてください。例：「rt_ms は"
+"反応時間（ミリ秒）にして」"
+
+msgid "I write the paper in Japanese from now on."
+msgstr "これからは論文を日本語で書きます。"
+
+msgid "I write the paper in English from now on."
+msgstr "これからは論文を英語で書きます。"
+
+msgid "For English, write: “The paragraph in English, please.”"
+msgstr "英語にするときは「段落を英語にして」と送ってください。"
+
+msgid "For Japanese, write: “The paragraph in Japanese, please.”"
+msgstr "日本語にするときは「段落を日本語にして」と送ってください。"
+
+msgid ""
+"The paper cannot be set in Japanese on this site yet. The paragraph stays in "
+"English."
+msgstr "このサイトでは、まだ論文を日本語で組めません。段落は英語のままです。"
+
+msgid "Undo the last change of the paper"
+msgstr "論文の最後の変更を元に戻す"
+
+#, python-format
+msgid ""
+"I changed nothing: the paragraph in the Results of the paper (%(file)s) is "
+"already this one. I can change its language and the names of columns and "
+"groups; other wording you can change in the Writer."
+msgstr ""
+"何も変えていません。論文の結果の章（%(file)s）の段落は、すでにこの文です。私が変えられるのは、"
+"言語と、列やグループの呼び名です。ほかの言い回しは Writer で直せます。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+msgid "This account is counted like every other, but the monthly limit never stops it. The operator of this site has set this."
+msgstr "このアカウントの使用量は、ほかのアカウントと同じように数えますが、月の上限で止まることはありません。このサイトの運営者がそのように設定しています。"
+
+#: apps/infra/spend_app/templates/spend_app/spend_settings.html
+#, python-format
+msgid "You have used %(p)s%% of this month's free computing time. Nothing is paused yet."
+msgstr "今月の無料の計算時間の %(p)s%% を使いました。まだ何も止まっていません。"
+
+#: apps/infra/spend_app/templates/spend_app/partials/spend_banner.html
+#, python-format
+msgid "80%% of this month's free computing time is used."
+msgstr "今月の無料の計算時間の 80%% を使いました。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "An administrator of %(owner)s (%(admins)s) can settle the payment; the run is never charged to you."
+msgstr "%(owner)s の管理者（%(admins)s）がお支払いを完了できます。この実行があなたに請求されることはありません。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "%(owner)s, the project's owner, can settle the payment; the run is never charged to you."
+msgstr "プロジェクトの所有者 %(owner)s がお支払いを完了できます。この実行があなたに請求されることはありません。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "Runs start again on %(on)s (UTC). You can go on editing the files; the run is never charged to you."
+msgstr "%(on)s（協定世界時）から再び実行できます。ファイルの編集は続けられます。この実行があなたに請求されることはありません。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "An administrator of %(owner)s (%(admins)s) can raise its monthly cap, or runs start again on %(on)s (UTC); the run is never charged to you."
+msgstr "%(owner)s の管理者（%(admins)s）が月の上限を引き上げるか、%(on)s（協定世界時）になると、再び実行できます。この実行があなたに請求されることはありません。"
+
+#: apps/workspace/console_app/services/workspace_owner.py
+#, python-format
+msgid "%(owner)s, the project's owner, can raise the monthly cap, or runs start again on %(on)s (UTC); the run is never charged to you."
+msgstr "プロジェクトの所有者 %(owner)s が月の上限を引き上げるか、%(on)s（協定世界時）になると、再び実行できます。この実行があなたに請求されることはありません。"
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "AI accelerates discovery."
+msgstr "AIは、発見を加速する。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "SciTeX accelerates verification."
+msgstr "SciTeXは、検証を加速する。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Explore a verifiable paper (no sign-up)"
+msgstr "確かめられる論文を見る（登録なし）"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Discovery"
+msgstr "発見"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Verification"
+msgstr "検証"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Science must remain open to challenge."
+msgstr "科学は、いつでも問い直せるものでなければならない。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "With the receipts, anyone can check the total of a household account. It is the same with a number in a paper."
+msgstr "家計簿の合計は、レシートがあれば、だれでも確かめられます。論文の数字も同じです。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "If a claim is wrong, it must be possible to show it."
+msgstr "間違っているなら、間違いだと示せること。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "A number without its data"
+msgstr "元のデータが見えない数字"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "A mistake is hard to notice."
+msgstr "間違いがあっても、気づきにくい。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "A number with its data"
+msgstr "元のデータまで戻れる数字"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "There is a clue to find a mistake."
+msgstr "間違いを見つける、手がかりがある。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "How it works"
+msgstr "しくみ"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "A thread for the way back."
+msgstr "帰り道のために、糸を。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Clew does it mechanically."
+msgstr "Clew が、機械的に。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Clew keeps a fingerprint (hash) of each file and compares it mechanically on the way back."
+msgstr "ファイルの指紋（ハッシュ）を記録し、戻るときに、機械的に照らし合わせます。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "What we verify"
+msgstr "確かめるところ"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "From the source data to the number or figure right before the claim."
+msgstr "元のデータから、主張の直前の数字や図まで。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Which data and which calculation it came from"
+msgstr "どのデータと、どの計算から来たか"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Whether a file has changed since it was recorded"
+msgstr "記録したあと、ファイルが変わっていないか"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "What remains open to scrutiny"
+msgstr "人が問い続けるところ"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "What the claim says, and what follows from it."
+msgstr "その先の、主張と解釈。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Whether the data and the analysis are sound"
+msgstr "データの集め方や、分析の選び方は適切か"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Whether others find the same when they repeat the study"
+msgstr "ほかの人が研究をくり返しても、同じになるか"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "See the evidence"
+msgstr "根拠を見る"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Start with a claim. Follow the evidence."
+msgstr "主張から、根拠をたどる。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The real screen: 6.9 mm is selected in the example paper."
+msgstr "実際の画面。見本の論文で「6.9」を選んだところ。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Change one value in the source table: the numbers that rest on it turn red. The others stay green."
+msgstr "元の表を1か所変えると、それを根拠にする数字が赤くなります。ほかの数字は、緑のまま。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The same number after the source table was changed: it is marked red, and the reader says that seedlings.csv has changed since the record and that the number needs to be calculated again."
+msgstr "元の表を変えたあとの、同じ数字。赤い印が付き、seedlings.csv が記録のあとに変わったこと、もう一度計算が必要なことが表示される。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "One workflow, from discovery to publication."
+msgstr "探すから書くまで、ひとつの流れで。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Hand over an Excel or CSV table and ask in the chat: groups compared, a figure, a paragraph for the paper. No programming."
+msgstr "Excel か CSV の表を渡して、チャットで頼むだけ。グループの比較、図、論文の段落まで。プログラムは要りません。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Open infrastructure"
+msgstr "開かれた基盤"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "You choose where it runs."
+msgstr "使う場所を、自分で選べる。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Open source"
+msgstr "オープンソース"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "The source code is public."
+msgstr "ソースコードを公開しています。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Your own machine"
+msgstr "自分のコンピューター"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "It runs on a laptop or on a server of the lab."
+msgstr "手元のパソコンでも、研究室のサーバーでも動きます。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Cloud"
+msgstr "クラウド"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Use it in the browser on scitex.ai (beta)."
+msgstr "ブラウザーで scitex.ai を使えます（ベータ版）。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "A package sends jobs to Slurm clusters (early version)."
+msgstr "Slurm の計算機に仕事を送れます（開発初期の部品）。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Get started."
+msgstr "はじめる。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "For universities and institutes"
+msgstr "大学・研究機関の方へ"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Tools that do each step mechanically, the same way every time"
+msgstr "どの手順も、毎回同じように機械的に行う道具"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "More about Clew: a short film and a real graph"
+msgstr "Clew をもっとくわしく：短い映像と、実際の図"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story_film.html
+msgctxt "first page story"
+msgid "What is SciTeX? A film of about one minute."
+msgstr "SciTeX って何？ 約1分の動画。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story_film.html
+msgctxt "first page story"
+msgid "Watch with sound"
+msgstr "音声つきで見る"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story_film.html
+msgctxt "first page story"
+msgid "Pause the film"
+msgstr "動画を止める"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story_film.html
+msgctxt "first page story"
+msgid "Go on with the film"
+msgstr "動画を続ける"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "RECORD FORWARD"
+msgstr "進むときに、記録する。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "VERIFY BACKWARD"
+msgstr "戻るときに、確かめる。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "From the number in the paper to the data."
+msgstr "論文の数字から、元のデータまで。"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+msgctxt "first page story"
+msgid "Data: height, mm"
+msgstr "データ：苗の高さ mm"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+#, python-format
+msgctxt "first page story"
+msgid "%(count)s plants"
+msgstr "%(count)s 株"
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story.html
+#, python-format
+msgctxt "first page story"
+msgid "Plant B is <b>%(number)s %(unit)s</b> taller"
+msgstr "B の苗は <b>%(number)s %(unit)s</b> 高い"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Receipt"
+msgstr "レシート"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Household account"
+msgstr "家計簿"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Milk"
+msgstr "牛乳"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Bread"
+msgstr "パン"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Eggs"
+msgstr "卵"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Apples"
+msgstr "りんご"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Food"
+msgstr "食費"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Books"
+msgstr "本"
+
+#: apps/infra/public_app/services/landing_story.py
+msgctxt "first page story"
+msgid "Train"
+msgstr "電車"
+#: apps/infra/spend_app/services/gate.py
+#, python-format
+msgid "You can own at most %(limit)s projects. Delete one you no longer need, then create this one."
+msgstr "お持ちいただけるプロジェクトは %(limit)s 件までです。不要なプロジェクトを削除してから、もう一度作成してください。"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "Open the list of your projects to delete one"
+msgstr "プロジェクトの一覧を開いて削除する"
+
+#: apps/infra/project_app/templates/project_app/projects/create.html
+msgid "It opens beside this page; what you typed stays here."
+msgstr "別のタブで開きます。入力した内容はこのページに残ります。"
+
+#: apps/infra/project_app/templates/project_app/projects/preparing.html
+msgid "It takes longer than usual. SciTeX is copying the files and running the first analysis; on a busy server this can take up to three minutes. You need not wait here: it goes on when you leave this page."
+msgstr "いつもより時間がかかっています。ファイルをコピーし、最初の解析を実行しているところです。サーバーが混んでいると 3 分ほどかかることがあります。このページを離れても準備は続きます。"
+
+#: apps/infra/project_app/templates/project_app/projects/preparing.html
+msgid "See the files made so far"
+msgstr "できているファイルを見る"
+
+#: apps/infra/project_app/templates/project_app/projects/create_partials/word_files.html
+msgid "Word files cannot be read in yet. You can paste the text into Writer."
+msgstr "Word のファイルは、まだ読み込めません。文章は Writer に貼り付けられます。"
+
+#: apps/infra/project_app/templates/project_app/projects/create_partials/word_files.html
+msgid "Writer can take over a Word file."
+msgstr "Word のファイルは、Writer に取り込めます。"
+
+#: apps/infra/project_app/templates/project_app/projects/create_partials/which_files_become_a_paper.html
+msgid "It takes over a LaTeX paper from a ZIP file, one from Overleaf for example."
+msgstr "LaTeX の論文は、ZIP ファイル（Overleaf から書き出したものなど）のまま Writer に取り込めます。"
+
+#: apps/infra/project_app/templates/project_app/projects/create_partials/which_files_become_a_paper.html
+msgid "LaTeX files and a ZIP cannot be read in yet either."
+msgstr "LaTeX のファイルや ZIP も、まだ読み込めません。"
+
+#: apps/infra/project_app/templates/project_app/projects/create_partials/which_files_become_a_paper.html
+msgid "Pictures (PNG, JPEG, TIFF) and a .bib file can be taken over in Writer."
+msgstr "図（PNG・JPEG・TIFF）と .bib ファイルは、Writer で取り込めます。"
+
+#: apps/infra/project_app/templates/project_app/repository/upload_files.html
+msgid "Take over this manuscript"
+msgstr "この原稿を取り込む"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "Write a paper or take over a manuscript"
+msgstr "論文を書く・原稿を取り込む"
+
+msgid ""
+"The paper is as it was before the last change: without my paragraph. To "
+"bring it back, write: “Put it back.”"
+msgstr ""
+"論文を、最後の変更の前に戻しました。私の段落はない状態です。もう一度入れるときは"
+"「戻して」と送ってください。"
+
+#, python-format
+msgid "The paper is as it was before the last change (%(file)s):"
+msgstr "論文を、最後の変更の前に戻しました（%(file)s）："
+
+msgid "There is no change of the paper that I could undo."
+msgstr "論文には、元に戻せる変更がありません。"
+
+msgid "no value"
+msgstr "値なし"
+
+msgid "no group"
+msgstr "グループなし"
+
+msgid "its partner has no value"
+msgstr "組になる値なし"
+
+#, python-format
+msgid "“%(text)s” is no number"
+msgstr "「%(text)s」は数値でない"
+
+#, python-format
+msgid "line %(line)s of the file"
+msgstr "ファイルの %(line)s 行目"
+
+#, python-format
+msgid "%(row)s (%(notes)s)"
+msgstr "%(row)s（%(notes)s）"
+
+#, python-format
+msgid "and %(count)d more"
+msgstr "ほか %(count)d 行"
+
+#, python-format
+msgid "Not used: %(rows)s. Used: %(used)d of %(read)d rows."
+msgstr "使わなかった行：%(rows)s。%(read)d 行のうち %(used)d 行を使いました。"
+
+#, python-format
+msgid "All %(read)d rows of the table were used."
+msgstr "表の %(read)d 行をすべて使いました。"
+
+#, python-format
+msgid "Rows with a remark: %(rows)s. They were used; tell me if they should not be."
+msgstr "備考のある行：%(rows)s。これは使いました。外すときは教えてください。"
+
+#, python-format
+msgid "- %(row)s: used."
+msgstr "- %(row)s: 使いました。"
+
+#, python-format
+msgid "- %(row)s: not used."
+msgstr "- %(row)s: 使っていません。"
+
+msgid ""
+"It compares the means of two separate groups and does not need the same "
+"spread in both. The values are spread evenly enough for a comparison of means."
+msgstr ""
+"別々の 2 グループの平均を比べる検定で、ばらつきが同じでなくても使えます。値の"
+"散らばり方に大きな偏りがないので、平均で比べました。"
+
+msgid "It compares the means of two separate groups with a similar spread."
+msgstr "ばらつきが近い、別々の 2 グループの平均を比べる検定です。"
+
+msgid "The same people were measured twice, so it compares each with himself."
+msgstr "同じ相手を 2 回測っているので、それぞれの前後を比べる検定です。"
+
+msgid ""
+"It compares the means of three or more separate groups and does not need the "
+"same spread in all."
+msgstr "別々の 3 グループ以上の平均を比べる検定で、ばらつきが同じでなくても使えます。"
+
+msgid ""
+"It compares the means of three or more separate groups with a similar spread."
+msgstr "ばらつきが近い、別々の 3 グループ以上の平均を比べる検定です。"
+
+msgid "The same people were measured under three or more conditions."
+msgstr "同じ相手を 3 つ以上の条件で測っているための検定です。"
+
+msgid ""
+"The values are not spread evenly, so it compares their ranks and not their "
+"means."
+msgstr "値の散らばり方に偏りがあるので、平均ではなく順位で比べました。"
+
+msgid "It was chosen from the table before any p value was calculated."
+msgstr "検定は、p 値を計算する前に、表の形と値から選びました。"
+
+#, python-format
+msgid "The test is %(test)s: %(numbers)s."
+msgstr "使った検定は%(test)sです：%(numbers)s。"
+
+#, python-format
+msgid "This is from the result of %(table)s. Nothing was calculated again."
+msgstr "%(table)s の計算結果からの答えです。計算はやり直していません。"
+
+msgid ""
+"About this result I can tell you: which rows were used, which test and why, "
+"the means and their spread, the difference and whether it is significant. The "
+"AI does not see your table or its results. If it may read them, right-click "
+"the file in the file list, choose “Grade” and then the lowest one."
+msgstr ""
+"この結果について答えられるのは、使った行、使った検定とその理由、平均とばらつき、差と"
+"それが有意かどうかです。AI は、あなたの表も計算結果も見ていません。AI に読ませてよい"
+"ときは、ファイル一覧でそのファイルを右クリックし、「等級」でいちばん低いものを選んで"
+"ください。"
+
+#, python-format
+msgid ""
+"Files made: the figure %(figure)s, the results as a table %(sheet)s and in "
+"full %(results)s."
+msgstr ""
+"できたファイル: 図 %(figure)s、結果の表 %(sheet)s（Excel で開けます）、結果の全部 "
+"%(results)s"
+
+msgid "Answer from the result"
+msgstr "計算結果から答える"
+
+msgid "Set title and authors"
+msgstr "タイトルと著者を入れる"
+
+msgid "The title is still the sample. Tell me yours: “The title is …”"
+msgstr "タイトルはまだ見本のままです。「タイトルは〇〇」と送ってください。"
+
+msgid ""
+"The authors are still the sample. Tell me yours: “The authors are … "
+"(institution), … (institution)”"
+msgstr ""
+"著者はまだ見本のままです。「著者は〇〇（所属）、〇〇（所属）」と送ってください。"
+
+msgid ""
+"Title and authors are still the sample. Tell me yours: “The title is …. The "
+"authors are … (institution), … (institution)”"
+msgstr ""
+"タイトルと著者はまだ見本のままです。「タイトルは〇〇。著者は〇〇（所属）、〇〇（所属）」"
+"と送ってください。"
+
+#, python-format
+msgid "The title is now “%(title)s”."
+msgstr "タイトルを「%(title)s」にしました。"
+
+#, python-format
+msgid "%(name)s (%(place)s)"
+msgstr "%(name)s（%(place)s）"
+
+#, python-format
+msgid "The authors are now: %(people)s."
+msgstr "著者を %(people)s にしました。"
+
+msgid ""
+"An institution is missing. Write it in brackets behind the name and send the "
+"authors again."
+msgstr "所属がまだない著者がいます。名前のあとに（所属）を付けて、著者をもう一度送ってください。"
+
+#, python-format
+msgid ""
+"I did not change %(files)s: it has commands of your own, which I might "
+"destroy. You can change it in the Writer."
+msgstr ""
+"%(files)s は変えていません。ご自分で書いた命令が入っていて、壊すおそれがあるためです。"
+"Writer で直せます。"
+
+msgid "To take it back, write: “Put it back.”"
+msgstr "元に戻すときは「戻して」と送ってください。"
+
+msgid ""
+"The paper cannot be set in Japanese on this site yet, so I did not change "
+"title and authors. Please write them in English letters."
+msgstr ""
+"このサイトでは、まだ論文を日本語で組めないため、タイトルと著者は変えていません。英字で"
+"書いてください。"
+
+msgid "Title and authors could not be written. Please send it once more."
+msgstr "タイトルと著者を書き込めませんでした。もう一度送ってください。"
+
+msgid "Title and authors are as they were before the last change."
+msgstr "タイトルと著者を、最後の変更の前に戻しました。"
+
+#, python-format
+msgid ""
+"%(names)s: still as in the table. For another name write for example: "
+"“%(first)s is …”"
+msgstr ""
+"%(names)s は表の名前のままです。変えるときは「%(first)s は〇〇」と送ってください。"
+
+msgid "the number of rows of “%(group)s” in your table %(table)s"
+msgstr "あなたの表 %(table)s の「%(group)s」の行数"
+
+msgid ""
+"the mean of “%(value)s” over the %(n)s rows of “%(group)s” in your table "
+"%(table)s"
+msgstr "あなたの表 %(table)s の「%(group)s」%(n)s 行の「%(value)s」の平均"
+
+msgid ""
+"the standard deviation of “%(value)s” over the %(n)s rows of “%(group)s” in "
+"your table %(table)s"
+msgstr "あなたの表 %(table)s の「%(group)s」%(n)s 行の「%(value)s」の標準偏差（ばらつき）"
+
+msgid ""
+"the median of “%(value)s” over the %(n)s rows of “%(group)s” in your table "
+"%(table)s"
+msgstr "あなたの表 %(table)s の「%(group)s」%(n)s 行の「%(value)s」の中央値"
+
+msgid " and "
+msgstr " と "
+
+msgid "the difference between the means of %(groups)s in your table %(table)s"
+msgstr "あなたの表 %(table)s の %(groups)s の平均の差"
+
+msgid "the test's statistic for %(groups)s in your table %(table)s"
+msgstr "あなたの表 %(table)s の %(groups)s を比べた検定の統計量"
+
+msgid "the p value for %(groups)s in your table %(table)s"
+msgstr "あなたの表 %(table)s の %(groups)s を比べた検定の p 値"
+
+msgid "the size of the effect between %(groups)s in your table %(table)s"
+msgstr "あなたの表 %(table)s の %(groups)s の差の大きさ（効果量）"
+
+msgid "the number of rows of your table %(table)s"
+msgstr "あなたの表 %(table)s の行数"
+
+msgid "the number of rows without a usable value in your table %(table)s"
+msgstr "あなたの表 %(table)s の、使える値のない行の数"
+
+msgid "the degrees of freedom of the test for %(groups)s in %(table)s"
+msgstr "表 %(table)s の %(groups)s を比べた検定の自由度"
+
+#, python-format
+msgid "%(number)s is %(meaning)s."
+msgstr "%(number)s は、%(meaning)sです。"
+
+msgid "[See it in the paper](%(link)s)."
+msgstr "[論文の中で見る](%(link)s)。"
+
+msgid "Checked now: it agrees with the calculated result."
+msgstr "いま確かめたところ、計算結果と一致しています。"
+
+msgid "But it does not agree with the calculated result."
+msgstr "ただし、計算結果と一致していません。"
+
+#, python-format
+msgid "The result says %(value)s."
+msgstr "計算結果は %(value)s です。"
+
+msgid "- results file: %(file)s"
+msgstr "- 結果のファイル: %(file)s"
+
+msgid "- script: %(script)s"
+msgstr "- 計算したスクリプト: %(script)s"
+
+msgid "- calculated: %(when)s"
+msgstr "- 計算した日時: %(when)s"
+
+msgid "- record: %(run)s"
+msgstr "- 計算の記録: %(run)s"
+
+msgid "- in your text: %(place)s"
+msgstr "- 文章の中の場所: %(place)s"
+
+msgid "For checking:"
+msgstr "確かめるとき："
+
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story_film.html
+msgctxt "first page story"
+msgid "Watch from the start"
+msgstr "最初から見る"
+
+#: apps/infra/project_app/services/member_roles.py
+msgid "also changes files, the text of the paper too, as a LaTeX file. Writer, the other apps and the AI are not open to a guest account."
+msgstr "さらに、ファイルを変更できます。論文の文章も LaTeX のファイルとして直せます。Writer などのアプリと AI は、ゲストアカウントでは使えません。"
+
+#: templates/global_base_partials/workspace_worktree_tree.html
+msgid "Some working files are for the project's members only."
+msgstr "作業用のファイルの一部は、プロジェクトのメンバーだけが見られます。"
+
+#: apps/infra/project_app/templates/project_app/projects/settings_partials/_who_is_who.html
+msgid "A collaborator has a full SciTeX account and stays until you remove them: right for a colleague who writes the paper with you in Writer. A guest opens this project only, up to a date: right for somebody who reads or comments."
+msgstr "共同作業者は、SciTeX の通常のアカウントを持ち、あなたが外すまで参加する人です。Writer で一緒に論文を書く同僚は、こちらです。ゲストは、このプロジェクトだけを期限まで開ける人です。読んでもらう方や、コメントをもらう方に向いています。"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "Paper without a title"
+msgstr "題名のない論文"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "PDF of the whole paper"
+msgstr "論文全体の PDF"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "(older than the text)"
+msgstr "（本文より古い版です）"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "No PDF of the whole paper yet"
+msgstr "論文全体の PDF は、まだありません"
+
+#: apps/infra/project_app/templates/project_app/write_here.html
+msgid "Open the manuscript"
+msgstr "原稿を開く"
+
+#: apps/infra/project_app/services/guest_writing.py
+msgid "As a guest you cannot change files or folders whose name starts with a dot, nor what is in them. The text and the figures of the paper are open to you."
+msgstr "ゲストは、名前が「.」で始まるファイルやフォルダと、その中身を変更できません。論文の文章と図は変更できます。"
+# Word for word from the privacy policy, section 5 (legal/v2/privacy_ja.md).
+#: apps/infra/public_app/templates/public_app/landing_partials/landing_story_closing.html
+msgctxt "first page story"
+msgid "The Service's data is stored on servers in Japan that we manage."
+msgstr "本サービスのデータは、当社が管理する日本国内のサーバーに保存します。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+msgid "The Git server cannot be reached now; nothing was changed."
+msgstr "いまGitサーバーに接続できません。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "A project \"%(name)s\" exists already."
+msgstr "プロジェクト「%(name)s」はすでにあります。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "There is no repository \"%(name)s\" on the Git server."
+msgstr "Gitサーバーにリポジトリ「%(name)s」はありません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+msgid "A project uses this repository already."
+msgstr "このリポジトリはすでにプロジェクトで使われています。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "Another repository is called \"%(name)s\" already. Choose another name; nothing was changed."
+msgstr "「%(name)s」という名前の別のリポジトリがすでにあります。別の名前を選んでください。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "A folder \"%(name)s\" with another history is there already. Choose another name; nothing was changed."
+msgstr "「%(name)s」というフォルダーがすでにあり、別の履歴が入っています。別の名前を選んでください。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "The project \"%(name)s\" is restored, with its history."
+msgstr "プロジェクト「%(name)s」を履歴ごと復元しました。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "The Git server cannot be reached now, so the project was not restored. The repository is called \"%(name)s\" now; nothing in it was changed."
+msgstr "いまGitサーバーに接続できないため、プロジェクトを復元できませんでした。リポジトリの名前は「%(name)s」に変わりましたが、中身は変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "The project \"%(name)s\" uses this repository; it was not deleted."
+msgstr "プロジェクト「%(name)s」がこのリポジトリを使っているため、削除していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "The repository of this name belongs to the project \"%(name)s\"; nothing was changed."
+msgstr "この名前のリポジトリはプロジェクト「%(name)s」のものです。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+msgid "The history of this project is in its folder, but not on the Git server. Nothing was changed."
+msgstr "このプロジェクトの履歴はフォルダーの中にありますが、Gitサーバーにはありません。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+msgid "The files of this project are not in its usual folder. Nothing was changed."
+msgstr "このプロジェクトのファイルは通常のフォルダーにありません。何も変更していません。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+#, python-format
+msgid "The project \"%(name)s\" has its history now; its files are as they were."
+msgstr "プロジェクト「%(name)s」に履歴が付きました。ファイルは元のままです。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+msgid "The project has its own repository now, but its history could not be fetched. Its files are as they were. Try Sync again."
+msgstr "プロジェクト専用のリポジトリはできましたが、履歴を取得できませんでした。ファイルは元のままです。もう一度「同期」を押してください。"
+msgid "This key may not change who can see the project. Do it on the site, or use a key with full rights."
+msgstr "このキーでは、プロジェクトを見られる人を変更できません。サイト上で変更するか、すべての権限を持つキーを使ってください。"
+
+msgid "This key may not change which AI may receive a file. Do it on the site, or use a key with full rights."
+msgstr "このキーでは、ファイルを受け取れる AI の範囲（等級）を変更できません。サイト上で変更するか、すべての権限を持つキーを使ってください。"
+
+msgid "This key may not submit an app. Do it on the site, or use a key with full rights."
+msgstr "このキーでは、アプリを申請できません。サイト上で申請するか、すべての権限を持つキーを使ってください。"
+
+msgid "Files put into a public project are public at once."
+msgstr "公開中のプロジェクトに置いたファイルは、すぐに公開されます。"
+
+msgid "Files put into a public project are public at once. Making a project public needs “Everything”."
+msgstr "公開中のプロジェクトに置いたファイルは、すぐに公開されます。プロジェクトを公開するには「すべて」のキーが必要です。"
+#: apps/infra/project_app/templates/project_app/repository/file_directory_partials/file_directory_file_list.html
+msgid "No commit message"
+msgstr "コミットメッセージなし"
+
+#: apps/infra/project_app/templates/project_app/repository/file_directory_partials/file_directory_file_list.html
+msgid "Empty Directory"
+msgstr "空のフォルダ"
+
+#: apps/infra/project_app/templates/project_app/repository/file_directory_partials/file_directory_file_list.html
+msgid "This directory doesn't contain any files or folders yet."
+msgstr "このフォルダには、まだファイルもフォルダもありません。"

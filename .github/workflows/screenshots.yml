@@ -66,7 +66,9 @@ jobs:
           POSTGRES_PASSWORD: scitex_test_pass  # pragma: allowlist secret
         ports:
           - 5432:5432
+        # Thrown away with the job: in memory, nothing is written to a disk.
         options: >-
+          --tmpfs /var/lib/postgresql/data:rw,size=4g
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
@@ -155,6 +157,7 @@ jobs:
           SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: "5432"
           SCITEX_HUB_REDIS_URL: redis://localhost:6379/0
+          SCITEX_HUB_TEST_REDIS: external
           SCITEX_HUB_ENV: development
           SCITEX_HUB_GITEA_SSH_PORT_DEV: "2222"
           SCITEX_HUB_USER_DATA_ROOT: ${{ runner.temp }}/scitex-users
@@ -303,6 +306,7 @@ jobs:
           SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: "5432"
           SCITEX_HUB_REDIS_URL: redis://localhost:6379/0
+          SCITEX_HUB_TEST_REDIS: external
           SCITEX_HUB_ENV: development
           SCITEX_HUB_GITEA_SSH_PORT_DEV: "2222"
           SCITEX_HUB_USER_DATA_ROOT: ${{ runner.temp }}/scitex-users

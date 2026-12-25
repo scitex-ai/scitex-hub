@@ -27,6 +27,7 @@ from .file_ops_utils import (
     err_not_found,
     get_project_context,
     git_auto_commit,
+    stopped_guest,
     validate_change_path,
 )
 from apps.infra.spend_app.decorators import storage_write
@@ -55,6 +56,9 @@ def api_file_move(request, username, slug):
                 {"success": False, "error": INCOMPLETE_REQUEST},
                 status=400,
             )
+
+        if stopped := stopped_guest(request, project_path, source_path, dest_path):
+            return stopped
 
         source_full = validate_change_path(project_path, source_path)
         dest_full = validate_change_path(project_path, dest_path)
@@ -170,6 +174,8 @@ def api_file_upload(request, username, slug):
 
         paths = request.POST.getlist("path")
         if request.POST.get("check_only") in ("1", "true"):
+            if stopped := stopped_guest(request, project_path, *paths):
+                return stopped
             placing_files.check_names(project_path, [path.strip() for path in paths])
             return JsonResponse({"success": True, "conflicts": [], "folders": []})
 
@@ -179,6 +185,9 @@ def api_file_upload(request, username, slug):
         paths = _upload_paths(paths, [file.name for file in files])
         if paths is None:
             return _wrong('Send one path per file, or one folder that ends with "/"')
+
+        if stopped := stopped_guest(request, project_path, *paths):
+            return stopped
 
         placed = placing_files.place(
             project_path,
@@ -211,10 +220,8 @@ def _downloaded(resp, user):
     gate.require_storage_write(user, incoming_sizes=[total])
 
 
-def _place_download(project_path, file_path, url, resp, user, on_conflict):
+def _place_download(project_path, file_path, resp, user, on_conflict):
     """Save what *resp* sends. Taken names are refused before it is read."""
-    if not file_path or file_path.endswith("/"):
-        file_path += _determine_filename(url, resp)
     return placing_files.place(
         project_path, [(file_path, _downloaded(resp, user))], on_conflict
     )
@@ -265,8 +272,12 @@ def api_file_upload_url(request, username, slug):
             logger.warning("A download failed", exc_info=True)
             return _wrong(_("The file could not be downloaded from this address."))
 
+        if not file_path or file_path.endswith("/"):
+            file_path += _determine_filename(url, resp)
+        if stopped := stopped_guest(request, project_path, file_path):
+            return stopped
         placed = _place_download(
-            project_path, file_path, url, resp, request.user, on_conflict
+            project_path, file_path, resp, request.user, on_conflict
         )
         git_auto_commit(project, project_path, placed[0].path, "Downloaded")
         return _saved("File downloaded successfully", placed)

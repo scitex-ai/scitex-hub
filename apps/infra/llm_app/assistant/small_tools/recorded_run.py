@@ -36,6 +36,7 @@ import __main__
 import matplotlib
 matplotlib.use("Agg")
 source, project, shown = sys.argv[1:4]
+sys.path.append(os.path.dirname(source))  # its own helper, never the project's
 os.chdir(project)
 sys.argv = [shown, *sys.argv[4:]]
 with open(source, encoding="utf-8") as f:
@@ -63,6 +64,10 @@ def project_store(ctx):
         return None
 
 
+#: Files a script imports; they stand beside it, here and in the project.
+HELPERS = {"compare_groups.py": ("compare_table.py",)}
+
+
 def _leaves(root: Path, relative: str) -> bool:
     """Whether *relative* reaches outside *root* (through a link, or by name)."""
     return not (root / relative).resolve().is_relative_to(root.resolve())
@@ -87,6 +92,8 @@ def run(root, name: str, arguments: list[str], store, *, mark: str) -> dict:
     root = Path(root)
     if any(_leaves(root, part) for part in WRITES):
         raise RunFailed("a folder of the project is a link out of it")
+    for helper in HELPERS.get(name, ()):
+        place_script(root, helper)
     shown = place_script(root, name)
     env = _run_env(store)
     env["PYTHONNOUSERSITE"] = "1"

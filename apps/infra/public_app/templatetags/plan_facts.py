@@ -52,6 +52,22 @@ def get_academic_check(context, value=None):
     }
 
 
+@register.simple_tag
+def calls_use_credit() -> str:
+    """What an API call costs, in one sentence, "" until it is approved."""
+    from apps.infra.spend_app.credits import in_words
+
+    return in_words.calls_use_credit()
+
+
+@register.simple_tag
+def cap_comes_on_top() -> str:
+    """What the monthly cap limits, "" until it is approved."""
+    from apps.infra.spend_app.credits import in_words
+
+    return in_words.cap_comes_on_top()
+
+
 _CENT = Decimal("0.01")
 
 

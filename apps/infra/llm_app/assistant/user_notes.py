@@ -20,6 +20,13 @@ def collect(notes: list[str], data) -> None:
         notes.append(note)
 
 
+def collect_from(notes: list[str], result) -> None:
+    """Add what a step's result tells the user: its note, and the answer that is
+    for the user alone (``ActionResult.for_user``)."""
+    collect(notes, result.data)
+    collect(notes, {USER_NOTE: result.for_user})
+
+
 def followed_by(text: str, notes: list[str]) -> str:
     """*text* with the *notes* after it, a blank line apart; as it is without."""
     if not notes:

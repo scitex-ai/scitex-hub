@@ -53,11 +53,16 @@ def api_repository_health(request, username):
 
     try:
         from apps.infra.project_app.services.repository_health_service import (
+            AWAY,
+            GitServerAway,
             RepositoryHealthChecker,
         )
 
         checker = RepositoryHealthChecker(user)
-        issues, stats = checker.check_all_repositories()
+        try:
+            issues, stats = checker.check_all_repositories()
+        except GitServerAway:
+            return JsonResponse({"success": False, "error": str(AWAY)}, status=503)
 
         return JsonResponse(
             {
@@ -205,7 +210,7 @@ def api_repository_restore(request, username):
         )
 
         checker = RepositoryHealthChecker(user)
-        success, message, project_id = checker.restore_orphaned_repository(
+        success, message, project = checker.restore_orphaned_repository(
             gitea_name, project_name
         )
 
@@ -213,7 +218,8 @@ def api_repository_restore(request, username):
             {
                 "success": success,
                 "message": message,
-                "project_id": project_id,  # Return project ID for redirect
+                "project_id": project.pk if project else None,
+                "project_url": project.get_absolute_url() if project else None,
             }
         )
 

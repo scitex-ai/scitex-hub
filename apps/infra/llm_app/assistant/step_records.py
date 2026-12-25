@@ -18,6 +18,7 @@ after a reload the pane showed no tags at all. Now:
 from __future__ import annotations
 
 from apps.infra.errors_app.scrub import scrub_text
+from apps.infra.hub_api.find_tools import FIND
 from apps.infra.project_app.services.file_changes import only_reads
 
 #: Characters of a step's result or error kept on its log row and tag.
@@ -35,6 +36,8 @@ def step_detail(action, result, status: str) -> str:
     if status == "ok" and action is not None:
         if only_reads(action.operation or action.name):
             return ""  # a read's result is the file's contents
+    if action is not None and action.name == FIND:
+        return ""  # descriptions of tools, for the model
     if result.data.get("shown_to_user") is True:
         return ""  # it is the answer itself (small_tools)
     text = result.for_model(STEP_DETAIL_CHARS)

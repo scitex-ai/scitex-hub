@@ -273,6 +273,10 @@ class ProjectStoreForTools(Middleware):
     async def on_call_tool(self, context, call_next):
         name = context.message.name
         if not is_store_bound(name):
+            if _candidates(name) & _ALLOWED:
+                user, _ = await _resolve_caller()
+                with _in_the_name_of(user):
+                    return await call_next(context)
             return await call_next(context)
         if is_always_refused(name):
             raise ToolError(_refusal_message(name))
@@ -300,7 +304,16 @@ class ProjectStoreForTools(Middleware):
         message = context.message.model_copy(update={"arguments": arguments})
         with ExitStack() as stack:
             _enter_store(stack, writer_tool, access, root)
+            if writer_tool:
+                stack.enter_context(_in_the_name_of(user))
             return await call_next(context.copy(message=message))
+
+
+def _in_the_name_of(user):
+    """Whose compile it is, where compiles wait for a container."""
+    from apps.workspace.writer_app.services.writer.slot_compile import for_person
+
+    return for_person(user)
 
 
 def _enter_store(stack: ExitStack, writer_tool: bool, access: Any, root: Path) -> None:

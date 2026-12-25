@@ -133,9 +133,27 @@ def key_allows(request, scope: str, legacy=()) -> bool:
     return covers(effective_scopes(stored, key.user), scope)
 
 
+def key_has_full_rights(request, or_named=()) -> bool:
+    """Whether a legacy DRF view may do what a key needs every permission for.
+
+    Session and JWT callers carry no key: yes. A key passes with ``*``, or with
+    one of the stored names in *or_named*, which stand for just this act.
+    """
+    from apps.infra.accounts_app.models.api_key import APIKey
+
+    key = getattr(request, "auth", None)
+    if not isinstance(key, APIKey):
+        return True
+    stored = [str(s) for s in key.scopes or []]
+    return "*" in effective_scopes(stored, key.user) or any(
+        name in stored for name in or_named
+    )
+
+
 __all__ = [
     "DEFAULT_SCOPES",
     "key_allows",
+    "key_has_full_rights",
     "key_may_write",
     "V1_SCOPE_RE",
     "covers",

@@ -549,3 +549,10 @@ form.create-form-card textarea.form-control {
 .create-bring a {
   text-decoration: underline;
 }
+
+.create-bring-note {
+  display: block;
+  max-width: 44rem;
+  margin: 0 auto;
+  color: var(--color-fg-muted);
+}

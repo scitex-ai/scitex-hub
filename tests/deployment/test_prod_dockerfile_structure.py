@@ -18,6 +18,7 @@ CHECKED_WITH_A_RELEASE = {
     "scitex-live-paper",
     "scitex-scholar",
     "scitex-sdk",
+    "scitex-stats",
     "scitex-writer",
 }
 

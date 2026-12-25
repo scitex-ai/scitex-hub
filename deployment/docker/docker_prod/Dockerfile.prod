@@ -439,6 +439,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     chromium \
     fonts-liberation \
     fontconfig \
+    # `dot` draws claim graphs (FigRecipe, FIGRECIPE_PROGRAMS); it brings no TeX.
+    graphviz \
     # --- Playwright shared libraries (minimal set for headless Chromium) ---
     libglib2.0-0 \
     libnspr4 \
@@ -682,7 +684,9 @@ RUN uv pip install --system --no-cache \
     # 0.7.2: scitex-scholar 1.30+ (pinned below) requires scitex-io>=0.7.2,
     # so the old ==0.2.3 anchor made this RUN unresolvable.
     "scitex-io==0.7.2" \
-    "scitex-stats==0.2.6" \
+    # 1.4.2 corrects p-values and stars of versions up to 1.3.0. Exact, here and in
+    # the upgrade below: the version decides the numbers a user publishes.
+    "scitex-stats==1.4.2" \
     "scitex-plt==0.24.0" \
     # scitex-writer 2.42.0 requires scitex-ui>=0.8.0. The C0 pin below was
     # ==0.6.3, which made this whole RUN unresolvable the moment writer was
@@ -761,7 +765,7 @@ RUN uv pip install --system --no-cache \
     # example's data and figure that 2.53.0's wheel lacked.
     # 2.57.0 (2026-12-24, release 20): two compiles at once do not mix; an operator
     # can turn compiling off.
-    "scitex-writer==2.57.1" \
+    "scitex-writer==2.59.0" \
     # Exact pins for the leaves the ".[all]" layer above resolves from a
     # ">=" floor: without them an image built on a release night picks up
     # whatever was published minutes earlier (live-paper 0.5.10 / sdk 0.5.7
@@ -855,15 +859,15 @@ RUN uv pip install --system --no-cache --upgrade \
     # Exact: this package decides who may control agents.
     "scitex-agent-container==0.47.2" \
     "figrecipe==0.56.4" \
-    "scitex-writer==2.57.1" \
+    "scitex-writer==2.59.0" \
     "scitex-live-paper==0.5.66" \
     "scitex-sdk==0.5.39" \
     "scitex-clew==0.63.1" \
+    "scitex-stats==1.4.2" \
     "scitex-scholar==1.32.0" \
     "scitex-decorators" \
     "scitex-sh" \
     "scitex-io" \
-    "scitex-stats" \
     "scitex-plt" \
     "scitex-linter" \
     "scitex-ui" \
@@ -1051,6 +1055,31 @@ RUN --network=none python -I -S /opt/scitex-image-contract/scripts/deploy/verify
 # final command only. Never starts Django, a database, a model, or an app server.
 RUN --network=none --mount=type=tmpfs,target=/app/data/users --mount=type=tmpfs,target=/app/.scitex \
     python -I -S /opt/scitex-image-contract/scripts/deploy/verify_default_bootstrap.py --full-root-init
+
+# TeX runs in the compile containers only. They start it as the user and group
+# 2000 (scitex-writer, _compile/_slot_worker.py: ENGINE_ID), which no other
+# service has; the web server and the workers run as scitex (1000).
+# The last step that touches TeX: the smoke tests above run it as scitex. The
+# check goes through a shell: setpriv itself still has root's rights when it
+# starts a program.
+RUN set -eu; \
+    groupadd --gid 2000 compile; \
+    dpkg -L texlive-binaries | grep -E '^/usr/bin/[^/]+$' \
+        | while read -r name; do \
+            real="$(readlink -f "$name")"; \
+            if [ -f "$real" ] && [ "$(head -c 4 "$real" | tail -c 3)" = ELF ]; then echo "$real"; fi; \
+        done | sort -u | grep -vE '/(kpse[a-z]*|synctex)$' > /tmp/tex-programs; \
+    grep -qx /usr/bin/pdftex /tmp/tex-programs; \
+    grep -qx /usr/bin/xetex /tmp/tex-programs; \
+    grep -qx /usr/bin/luahbtex /tmp/tex-programs; \
+    xargs chgrp compile < /tmp/tex-programs; \
+    xargs chmod 0750 < /tmp/tex-programs; \
+    rm /tmp/tex-programs; \
+    for tex in pdftex xetex luahbtex luatex tex; do \
+        if setpriv --reuid=scitex --regid=scitex --init-groups sh -c '"$0" --version' "$tex" >/dev/null 2>&1; then echo "scitex can run $tex"; exit 1; fi; \
+        setpriv --reuid=2000 --regid=2000 --clear-groups sh -c '"$0" --version' "$tex" >/dev/null; \
+    done; \
+    if id -G scitex | tr ' ' '\n' | grep -qx 2000; then echo "scitex is in the group compile"; exit 1; fi
 
 # ============================================
 # Runtime Configuration

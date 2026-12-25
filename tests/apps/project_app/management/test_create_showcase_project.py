@@ -7,6 +7,7 @@ The real command, database and files (below a temporary data folder), and the
 real pages. One assertion per test (STX-TQ007).
 """
 
+import csv
 import hashlib
 import json
 
@@ -15,6 +16,7 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.management import CommandError, call_command
 from django.test import Client
+from scipy import stats
 
 from apps.infra.organizations_app.models import Organization
 from apps.infra.project_app.management.commands.create_showcase_project import PAYLOAD
@@ -71,7 +73,7 @@ def test_the_command_makes_demo_show_the_paper(users_root):
     assert f"/apps/live-paper/?project={NAMED}" in response.content.decode()
 
 
-def test_the_page_itself_says_that_the_data_are_made_up(users_root):
+def test_the_page_itself_says_that_the_data_are_made_up(users_root, compiled_catalogs):
     # Arrange: the paper says it in English; a Japanese visitor reads the page.
     call_command("create_showcase_project")
     client = Client()
@@ -98,11 +100,11 @@ def test_the_paper_checks_its_sources_when_a_visitor_opens_it(users_root):
     # Act
     checked = Client().get(url).json()["claims"]
     # Assert
-    assert [claim["status"] for claim in checked] == ["verified"] * 3
+    assert [claim["status"] for claim in checked] == ["verified"] * len(_claims())
 
 
 def test_the_paper_states_no_unregistered_number(users_root):
-    # Arrange: /demo/ says that every number of the paper is registered.
+    # Arrange
     call_command("create_showcase_project")
     url = f"/apps/live-paper/api/claim-coverage?project={NAMED}"
     # Act
@@ -203,10 +205,80 @@ def test_a_visitor_can_open_the_source_file_of_every_claim(users_root, claim):
 def test_every_number_stands_in_its_source_file(claim):
     # Arrange
     source = json.loads((PAYLOAD / claim["source_file"]).read_text())
+    decimals = len(claim["claim_value"].partition(".")[2])
     # Act
     value = source[claim["source_keys"]["value"]["pointer"].strip("/")]
+    # Assert: the text states it rounded to the decimals it prints.
+    assert f"{value:.{decimals}f}" == claim["claim_value"]
+
+
+def test_the_comparison_is_the_one_scipy_computes_from_the_table():
+    # Arrange: a second way from the shipped table to the p-value.
+    with (PAYLOAD / "data/seedlings.csv").open() as table:
+        rows = list(csv.DictReader(table))
+    groups = [
+        [float(row["height_mm"]) for row in rows if row["lamp"] == lamp]
+        for lamp in "BA"
+    ]
+    stated = json.loads((PAYLOAD / "results/seedling_comparison.json").read_text())
+    # Act
+    test = stats.ttest_ind(*groups, equal_var=False)
     # Assert
-    assert value == claim["value"]["value"]
+    assert (test.statistic, test.df, test.pvalue) == pytest.approx(
+        (stated["t"], stated["df"], stated["p"])
+    )
+
+
+def test_the_report_says_that_the_interval_is_that_of_the_difference():
+    """Up to scitex-stats 1.3.0 it stood after d, as if it were that of d."""
+    # Arrange
+    report = PAYLOAD / "results/seedling_test_report.json"
+    # Act
+    sentence = json.loads(report.read_text())["formatted"]
+    # Assert
+    assert "95% CI of the mean difference [1.10, 12.66]" in sentence
+
+
+def test_the_p_value_leads_back_to_the_program_that_made_the_table():
+    # Arrange
+    report = json.loads((PAYLOAD / "evidence-report.json").read_text())
+    claim = next(c for c in report["claims"] if c["claim_id"] == "seedling_p")
+    # Act
+    nodes = report["graphs"][claim["graph"]["ref"]]["nodes"]
+    # Assert
+    assert {node["script"]["file"] for node in nodes if "script" in node} == {
+        "scripts/make_seedlings.py",
+        "scripts/compare_seedlings.py",
+    }
+
+
+def test_the_paper_says_that_the_seedlings_are_made_up():
+    # Arrange
+    abstract = PAYLOAD / ".scitex/writer/01_manuscript/contents/abstract.tex"
+    # Act
+    text = abstract.read_text()
+    # Assert
+    assert "made-up heights of seedlings" in text
+
+
+@pytest.mark.parametrize(
+    "language, words",
+    [
+        ("en", "Each highlighted number in its paper was registered"),
+        ("ja", "論文中で印の付いた数値はどれも主張として登録されていて"),
+    ],
+)
+def test_the_page_claims_registration_only_for_the_highlighted_numbers(
+    users_root, compiled_catalogs, language, words
+):
+    # Arrange: the "eight" pairs, for example, are a word and not registered.
+    call_command("create_showcase_project")
+    client = Client()
+    client.cookies["django_language"] = language
+    # Act
+    body = client.get("/demo/").content.decode()
+    # Assert
+    assert words in body
 
 
 @pytest.mark.parametrize("words", ["/home/", "Replace this", "Your Manuscript"])
