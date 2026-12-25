@@ -162,6 +162,18 @@ def _coming_soon(item: dict[str, Any]) -> bool:
     return not subscriptions_enabled()
 
 
+def _terms_note(item: dict[str, Any]) -> str:
+    """Card, first month and cancelling, for a plan that needs a card."""
+    if not item.get("attributes", {}).get("card_required"):
+        return ""
+    if _coming_soon(item):
+        return _(
+            "When it starts: a card is needed, the first month is free, and you can "
+            "cancel anytime."
+        )
+    return _("A card is needed. The first month is free. You can cancel anytime.")
+
+
 def _published_price(item: dict[str, Any]) -> str:
     """Format a numeric price or an explicitly quoted offer; reject ambiguity."""
     status = item.get("price_status", "fixed")
@@ -231,6 +243,7 @@ def published_price_rows(today: date | None = None) -> list[dict[str, Any]]:
                 "is_from_price": bool(from_price),
                 "category": item.get("category", "service"),
                 "description": item.get("description", ""),
+                "terms_note": _terms_note(item),
                 "basis": basis,
                 "attributes": attrs,
                 "price_is_floor": bool(item.get("price_is_floor", False)),

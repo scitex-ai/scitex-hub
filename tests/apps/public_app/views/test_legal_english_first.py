@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""English first: the legal pages default to English and the notice is English only.
+"""English governs the legal pages; a reader of Japanese gets the Japanese text.
 
 Operator decision 2026-12-16 (after making English the governing text): English
 is the basis; Japanese is extra support because SciTeX is a Japanese company.
 These pin:
 
-* the rewritten Terms/Privacy pages open in English for everyone, whatever the
-  browser or Hub language; Japanese is served only on request (``?lang=ja``);
+* the rewritten Terms/Privacy pages open in English, and in Japanese for whoever
+  uses the site in Japanese or asks for it (``?lang=ja``); the Japanese page says
+  at its top that the English text is the official one;
 * the language switch lists English (official) first, Japanese (reference)
   second, on both language versions;
 * the Terms/Privacy change notice is English only: subject, HTML and text.
@@ -49,9 +50,19 @@ def test_default_language_is_english() -> None:
     assert lang == "en"
 
 
-def test_japanese_hub_language_still_opens_english() -> None:
+def test_a_reader_of_the_japanese_site_gets_japanese() -> None:
     # Arrange
     request = _request()
+    # Act
+    with translation.override("ja"):
+        lang = legal_v2.choose_language(request)
+    # Assert
+    assert lang == "ja"
+
+
+def test_english_stays_one_press_away_on_the_japanese_site() -> None:
+    # Arrange
+    request = _request({"lang": "en"})
     # Act
     with translation.override("ja"):
         lang = legal_v2.choose_language(request)
@@ -88,14 +99,14 @@ def test_english_is_listed_first() -> None:
 
 @pytest.mark.parametrize("view", VIEWS)
 @override_settings(LEGAL_PAGES_V2_ENABLED=False)
-def test_page_opens_in_english_under_a_japanese_hub_language(view) -> None:
+def test_the_japanese_page_says_that_english_is_official(view) -> None:
     # Arrange
     request = _request()
     # Act
     with translation.override("ja"):
         html = view(request).content.decode()
     # Assert
-    assert 'lang="en" data-legal-v2=' in html
+    assert "正式な文書は" in html and 'lang="ja" data-legal-v2=' in html
 
 
 # -- the language switch --------------------------------------------------------

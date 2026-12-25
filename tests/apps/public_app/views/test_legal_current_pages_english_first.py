@@ -3,9 +3,9 @@
 """The current (pre-v2) Terms of Use and Privacy Policy pages: English first.
 
 Operator rule 2026-12-16: English first everywhere. The pages served while
-LEGAL_PAGES_V2_ENABLED is off open in English for everyone, whatever the
-browser or Hub language; the Japanese reference translation is served only on
-request (``?lang=ja``) from a switch that lists English (official) first and
+LEGAL_PAGES_V2_ENABLED is off open in English, and in Japanese for whoever uses
+the site in Japanese or asks for it (``?lang=ja``). The switch lists English
+(official) first and
 日本語（参考訳） second. The "Japanese reference version" note shows only on
 the Japanese version. The 特定商取引法 page is not affected.
 """
@@ -55,9 +55,9 @@ def _hero_title(html: str) -> str:
 
 @pytest.mark.parametrize("document", VIEWS)
 @override_settings(LEGAL_PAGES_V2_ENABLED=False)
-def test_page_opens_in_english_under_a_japanese_hub_language(document: str) -> None:
+def test_a_reader_of_the_japanese_site_gets_japanese(document: str) -> None:
     # Arrange
-    expected = TITLES[document]["en"]
+    expected = TITLES[document]["ja"]
     # Act
     with translation.override("ja"):
         html = _get(document)

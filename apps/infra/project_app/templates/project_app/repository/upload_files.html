@@ -52,6 +52,7 @@
                     </p>
                     <label for="files">{% trans "Files" %}</label>
                     <input type="file" id="files" name="files" multiple required />
+                    <p class="upload-confidential" data-confidential-note>{% include "public_app/pricing_partials/confidential_note.html" %}</p>
                     <p class="upload-more" data-upload-more hidden>
                         <button type="button" class="btn btn-secondary" data-upload-folder>
                             <i class="fas fa-folder-open" aria-hidden="true"></i> {% trans "Add a folder" %}

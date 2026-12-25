@@ -15,7 +15,13 @@ from typing import Any
 
 from django.utils.translation import gettext as _
 
-from .pricing import format_usd, load_pricing, published_price_groups, tier_rows
+from .pricing import (
+    coming_soon,
+    format_usd,
+    load_pricing,
+    published_price_groups,
+    tier_rows,
+)
 
 __all__ = [
     "academic_license_boundary",
@@ -135,7 +141,10 @@ def shared_included(rows: list[dict[str, Any]]) -> list[str]:
                 if item not in out:
                     out.append(item)
             else:
-                out.append(f"{_(row['label'])} — {item}")
+                label = _(row["label"])
+                if row.get("coming_soon"):
+                    label = coming_soon(label)
+                out.append(f"{label} — {item}")
     return out
 
 

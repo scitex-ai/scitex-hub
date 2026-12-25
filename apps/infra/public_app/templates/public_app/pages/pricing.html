@@ -61,7 +61,7 @@
                         {% else %}
                             {% for row in tier.rows %}
                                 <dt>{{ row.label|translate_dynamic }}</dt>
-                                <dd class="plan-price">{{ row.price }}{% if row.coming_soon %} <span class="pricing-coming-soon" data-plan-state="coming-soon">{% trans "Coming soon" %}</span>{% endif %}{% if row.description %}<span class="plan-sub">{{ row.description|translate_dynamic }}</span>{% endif %}</dd>
+                                <dd class="plan-price">{{ row.price }}{% if row.coming_soon %} <span class="pricing-coming-soon" data-plan-state="coming-soon">{% trans "Coming soon" %}</span>{% endif %}{% if row.description %}<span class="plan-sub">{{ row.description|translate_dynamic }}</span>{% endif %}{% if row.terms_note %}<span class="plan-sub" data-plan-terms-note>{{ row.terms_note }}</span>{% endif %}</dd>
                             {% endfor %}
                         {% endif %}
                     </dl>
@@ -115,6 +115,7 @@
                 <div class="faq-item">
                     <h5><i class="fas fa-question-circle"></i> {% trans "How is my data handled during beta?" %}</h5>
                     <p>{% trans "There is no contractual uptime or durability SLA during beta, so please back up important work. For full control, self-host SciTeX or run it locally with" %} <code>pip install scitex</code>.</p>
+                    <p data-confidential-note>{% include "public_app/pricing_partials/confidential_note.html" %}</p>
                 </div>
                 <div class="faq-item">
                     <h5><i class="fas fa-question-circle"></i> {% trans "Can I self-host SciTeX?" %}</h5>
