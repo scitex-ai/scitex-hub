@@ -75,6 +75,7 @@ PUBLIC_WRITER_PORTS = frozenset(
             "scitex_writer.claims",
             (("add_claims", None), ("load_claims", None), ("render_claims", None)),
         ),
+        ("scitex_writer.claims", (("load_claims", None),)),
     }
 )
 
