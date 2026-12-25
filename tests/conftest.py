@@ -67,7 +67,7 @@ if ENV_FILE.exists():
 # `-p tests._test_postgres` plugin before Django read its settings; called
 # again (idempotent) for runs that clear addopts, and after load_dotenv so a
 # developer's .env.dev can never point the suite at a shared database.
-from tests import _live_site  # noqa: E402
+from tests import _enough_passed, _live_site  # noqa: E402
 from tests._test_postgres import (  # noqa: E402
     apply_to_django_settings,
     provide_test_environment,
@@ -126,6 +126,15 @@ TEST_USER_PASSWORD = os.getenv("SCITEX_HUB_TEST_USER_PASSWORD", "")
 def base_url():
     """Base URL for the application."""
     return _live_site.required()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _verify_url():
+    """In place of the fixture of pytest-base-url with this name.
+
+    That one runs before every test and asks for ``base_url``, which skips a
+    test when no site is named: the whole suite was skipped, and green.
+    """
 
 
 @pytest.fixture(scope="session")
@@ -414,6 +423,17 @@ def pytest_configure(config):
             stdout=subprocess.DEVNULL,
             check=True,
         )
+
+
+def pytest_sessionfinish(session):
+    """Fail a run in which fewer tests passed than its caller expects."""
+    if hasattr(session.config, "workerinput"):
+        return
+    reporter = session.config.pluginmanager.get_plugin("terminalreporter")
+    passed = len(reporter.stats.get("passed", ())) if reporter else 0
+    if missing := _enough_passed.complaint(passed):
+        print(f"\n{missing}", file=sys.stderr, flush=True)
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
 
 
 def browser_fixtures_of(item) -> set:
