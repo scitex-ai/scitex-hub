@@ -67,6 +67,9 @@ Served while settings.LEGAL_PAGES_V2_ENABLED is on, to staff with
                 ·
                 <a href="?lang=ja{% if preview %}&amp;preview=v2{% endif %}" hreflang="ja" lang="ja"{% if lang == "ja" %} aria-current="page"{% endif %} data-legal-lang="ja">日本語（参考訳）</a>
             </nav>
+            {% if lang == "ja" %}
+                <p class="legal-preview-note" data-legal-reference lang="ja">これは参考のための日本語訳です。正式な文書は<a href="?lang=en{% if preview %}&amp;preview=v2{% endif %}" hreflang="en">英語版</a>です。</p>
+            {% endif %}
             {% if preview %}
                 <p class="legal-preview-note" data-legal-preview>Staff preview of the draft text. Visitors still see the current page.</p>
             {% endif %}

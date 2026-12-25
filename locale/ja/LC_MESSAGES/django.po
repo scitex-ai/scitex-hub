@@ -2427,6 +2427,24 @@ msgstr "有効期間"
 msgid "Essential"
 msgstr "不可欠"
 
+msgid "Until the browser is closed. 14 days if you choose “Remember me”. Up to 1 day when the sign-in page is not used (for example as a guest, or right after signing up)"
+msgstr "ブラウザを閉じるまで。「ログイン状態を保持する」を選んだ場合は14日間。ログイン画面を使わない場合（ゲスト利用、登録直後など）は最長1日"
+
+msgid "About 1 year"
+msgstr "約1年"
+
+msgid "Used to remember the display language you choose at the bottom of the page"
+msgstr "ページ下部で選んだ表示言語の記憶に使用"
+
+msgid "Until the browser is closed"
+msgstr "ブラウザを閉じるまで"
+
+msgid "Used to remember the display language given by a link you opened (for example ?lang=ja)"
+msgstr "リンクで指定された表示言語（?lang=ja など）の記憶に使用"
+
+msgid "December 25, 2026"
+msgstr "2026年12月25日"
+
 msgid "Used to identify your session and maintain login status"
 msgstr "セッションの識別とログイン状態の維持に使用"
 
@@ -3022,6 +3040,47 @@ msgstr "%(text)s（近日提供）"
 
 msgid "%(amount)s GB %(tier)s storage included"
 msgstr "%(tier)s ストレージ %(amount)s GB 込み"
+
+msgid "When it starts: a card is needed, the first month is free, and you can cancel anytime."
+msgstr "開始時は、カードが必要です。初月は無料で、いつでも解約できます。"
+
+msgid "A card is needed. The first month is free. You can cancel anytime."
+msgstr "カードが必要です。初月は無料で、いつでも解約できます。"
+
+msgid "Do not pass confidential or personal data to the AI. For data that must not leave your organisation, use the self-hosted version."
+msgstr "秘密のデータや個人情報は、AI に渡さないでください。外に出せないデータには、セルフホスト版をお使いください。"
+
+msgid "What can I use credit for?"
+msgstr "クレジットは何に使えますか？"
+
+#, python-format
+msgid "Today, for the API: for example, making a PDF costs %(fee)s."
+msgstr "いまは API に使えます。たとえば PDF の作成は 1 回 %(fee)s です。"
+
+msgid "Today, for the API."
+msgstr "いまは API に使えます。"
+
+msgid "Paying for computing time with it is coming soon."
+msgstr "計算時間への利用は近日提供です。"
+
+msgid "The free SciTeX Cloud plan. No card needed; usage beyond the free allowance is paid from prepaid credit."
+msgstr "無料プランです。カードは不要です。無料分を超えた利用は、前払いクレジットから支払います。"
+
+msgid "For academic and research users."
+msgstr "大学・研究機関の方向けです。"
+
+msgid "For everyone else, including commercial use."
+msgstr "そのほかの方向けです。商用にも使えます。"
+
+msgid "Included monthly compute credit does not roll over to the next month. Purchased credit does not expire."
+msgstr "毎月の利用クレジットは、翌月に繰り越せません。購入したクレジットに期限はありません。"
+
+#, python-format
+msgid "%(cpu)s CPU, %(mem)s GB memory workspace%(gpu)s"
+msgstr "作業環境：CPU %(cpu)s・メモリ %(mem)s GB%(gpu)s"
+
+msgid ", with GPU"
+msgstr "・GPU 付き"
 
 msgid "%(amt)s compute credit per billing cycle"
 msgstr "計算クレジット %(amt)s / 請求サイクル"

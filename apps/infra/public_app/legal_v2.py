@@ -18,7 +18,8 @@ Where each figure comes from (one owner each; nothing is restated here):
 * keyless API limits — ``SCITEX_API_RATE_BUCKETS["public"]``;
 * paid plans (price, trial, storage, included credit, spend cap) —
   ``data/pricing.json`` rows :data:`PAID_PLAN_IDS`;
-* payment grace and running-work grace — ``SPEND_CONTROLS``.
+* payment grace and running-work grace — ``SPEND_CONTROLS``;
+* the company that answers free messages — ``SCITEX_FUNDED_CHAT_PROVIDER``.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from decimal import Decimal
 import markdown
 from django.conf import settings
 from django.template.loader import render_to_string
+from django.utils import translation
 from django.utils.safestring import SafeString, mark_safe
 
 from .plan_facts import plan_facts, usd_text
@@ -38,14 +40,14 @@ from .pricing import load_pricing
 DOCUMENTS = ("terms", "privacy")
 LANGUAGES = ("en", "ja")
 
-#: Served unless the reader asks for Japanese (``?lang=ja``).
+#: Served unless the reader asks for Japanese or reads the site in Japanese.
 DEFAULT_LANGUAGE = "en"
 
 #: The paid SciTeX Cloud plans, as pricing.json rows, in display order.
 PAID_PLAN_IDS = ("subscription-student", "subscription-general")
 
-#: The date the current text was last changed. Move it with every text change.
-LAST_UPDATED = date(2026, 12, 23)
+#: The date each document's text was last changed. Move it with every text change.
+LAST_UPDATED = {"terms": date(2026, 12, 23), "privacy": date(2026, 12, 25)}
 
 #: The date the current text takes effect (the documents' supplementary
 #: provision). Registered users are notified in advance by the official notice
@@ -88,6 +90,27 @@ def _paid_plan(row: dict) -> dict:
     }
 
 
+#: provider id -> the company's name and its country (en, ja). A provider that is
+#: not here must be added before it answers free messages: the policy names it.
+_FREE_AI_COMPANIES = {
+    "groq": ("Groq, Inc.", "United States", "米国"),
+    "openai": ("OpenAI", "United States", "米国"),
+    "anthropic": ("Anthropic", "United States", "米国"),
+    "mistral": ("Mistral AI", "France", "フランス"),
+}
+
+
+def _free_ai() -> dict | None:
+    """The company that gets the free messages; None while there are none."""
+    if not getattr(settings, "SCITEX_FUNDED_CHAT_ENABLED", False):
+        return None
+    provider = (getattr(settings, "SCITEX_FUNDED_CHAT_PROVIDER", "") or "").lower()
+    if not provider:
+        return None
+    name, country_en, country_ja = _FREE_AI_COMPANIES[provider]
+    return {"name": name, "country_en": country_en, "country_ja": country_ja}
+
+
 def legal_facts(catalog: dict | None = None) -> dict:
     """Every value the legal texts state, read from its owner.
 
@@ -109,6 +132,7 @@ def legal_facts(catalog: dict | None = None) -> dict:
         "company_representative": settings.COMPANY_REPRESENTATIVE,
         "company_address": settings.COMPANY_ADDRESS,
         "contact_email": settings.COMPANY_CONTACT_EMAIL,
+        "free_ai": _free_ai(),
         "currency": catalog["currency"],
         "tax_included": bool(catalog.get("tax_included")),
         "free": {
@@ -127,9 +151,6 @@ def legal_facts(catalog: dict | None = None) -> dict:
         "search_fee": facts.search_fee_text,
         "payment_grace_days": spend.get("payment_grace_days"),
         "running_grace_minutes": spend.get("running_grace_minutes"),
-        "updated_iso": LAST_UPDATED.isoformat(),
-        "updated_ja": date_ja(LAST_UPDATED),
-        "updated_en": date_en(LAST_UPDATED),
         "effective_iso": EFFECTIVE_DATE.isoformat(),
         "effective_ja": date_ja(EFFECTIVE_DATE),
         "effective_en": date_en(EFFECTIVE_DATE),
@@ -142,7 +163,11 @@ def render_markdown_source(document: str, lang: str, facts: dict | None = None) 
         raise ValueError(f"unknown legal document {document!r} / {lang!r}")
     return render_to_string(
         f"public_app/legal/v2/{document}_{lang}.md",
-        facts if facts is not None else legal_facts(),
+        {
+            **(facts if facts is not None else legal_facts()),
+            "updated_ja": date_ja(LAST_UPDATED[document]),
+            "updated_en": date_en(LAST_UPDATED[document]),
+        },
     )
 
 
@@ -155,15 +180,16 @@ def render_document(document: str, lang: str) -> SafeString:
 
 
 def choose_language(request) -> str:
-    """English for everyone; Japanese only when asked for with ``?lang=ja``.
+    """What ``?lang=`` asks for, else the language the reader uses the site in.
 
-    English is the governing text (operator 2026-12-16), so it is the default
-    whatever the browser or Hub language is; the page links the Japanese
-    reference translation.
+    English stays the governing text (operator 2026-12-16): the Japanese page
+    says so at its top and links the English one.
     """
     requested = (request.GET.get("lang") or "").lower()
     if requested in LANGUAGES:
         return requested
+    if (translation.get_language() or "").startswith("ja"):
+        return "ja"
     return DEFAULT_LANGUAGE
 
 

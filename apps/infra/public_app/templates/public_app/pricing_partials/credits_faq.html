@@ -7,6 +7,10 @@
 {% endcomment %}
 {% get_cloud_plan as cloud_plan %}
 <div class="credits-faq" data-credits-faq="{{ cloud_plan.id }}">
+    <div class="faq-item" data-credit-use>
+        <h5><i class="fas fa-question-circle" aria-hidden="true"></i> {% trans "What can I use credit for?" %}</h5>
+        <p>{% if cloud_plan.compile_fee_usd is not None %}{% blocktrans trimmed with fee=cloud_plan.compile_fee_text %}Today, for the API: for example, making a PDF costs {{ fee }}.{% endblocktrans %}{% else %}{% trans "Today, for the API." %}{% endif %} {% trans "Paying for computing time with it is coming soon." %}</p>
+    </div>
     <div class="faq-item">
         <h5><i class="fas fa-question-circle" aria-hidden="true"></i> {% trans "Does purchased credit expire?" %}</h5>
         <p>{% trans "No. Purchased credit does not expire while the service is provided. The free monthly credit, and the credit a monthly plan includes, do not roll over to the next month." %}</p>

@@ -63,7 +63,7 @@ def _overage_text(key: str) -> str:
 
 def _limit_set_by_text(key: str) -> str:
     if key == "user":
-        return coming_soon(_("Monthly spending cap set by the user"))
+        return _("Monthly spending cap set by the user")
     raise ValueError(f"unknown monthly_limit_set_by value {key!r}")
 
 
@@ -160,21 +160,11 @@ def _workspace_limits_text(value: dict[str, Any]) -> str:
     }
 
 
-def _idle_reclaim_text(value: dict[str, Any]) -> str:
-    return _(
-        "Idle workspaces pause after %(pause)s days and are removed after %(delete)s"
-    ) % {
-        "pause": value["pause_after_days"],
-        "delete": value["delete_after_days"],
-    }
-
-
 _ATTRIBUTE_TEXT = {
     "no_card_required": _no_card_required_text,
     "card_required": _card_required_text,
     "cancel_anytime": _cancel_anytime_text,
     "workspace_limits": _workspace_limits_text,
-    "idle_reclaim": _idle_reclaim_text,
     "free_trial": _trial_text,
     "included_storage": _storage_text,
     "included_compute_credit": _credit_text,

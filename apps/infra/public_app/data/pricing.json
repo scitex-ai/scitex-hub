@@ -68,10 +68,6 @@
         "included_egress": {
           "amount": 10
         },
-        "idle_reclaim": {
-          "pause_after_days": 7,
-          "delete_after_days": 30
-        },
         "spend_cap": {
           "default_usd": 0,
           "max_usd": 0,
@@ -118,7 +114,7 @@
         },
         "eligibility": "University or research-institution email address (students, graduate students, faculty, researchers)"
       },
-      "description": "For academic and research users. Card required; first month free; cancel anytime."
+      "description": "For academic and research users."
     },
     {
       "id": "subscription-general",
@@ -156,7 +152,7 @@
           "scope": "usage beyond the plan fee"
         }
       },
-      "description": "For everyone else, including commercial use. Card required; first month free; cancel anytime."
+      "description": "For everyone else, including commercial use."
     },
     {
       "id": "selfhosted-agpl",

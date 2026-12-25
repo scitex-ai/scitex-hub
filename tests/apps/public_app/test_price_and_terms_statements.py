@@ -1,0 +1,133 @@
+"""What the price page and the privacy policy state, held to what the site does.
+
+Twelve statements were found wrong or missing on 2026-12-25.
+"""
+
+import json
+import re
+
+import pytest
+from django.conf import settings
+from django.test import override_settings
+from django.utils import translation
+
+from apps.infra.public_app import legal_v2
+from apps.infra.public_app.pricing import PRICING_PATH, published_price_rows
+from apps.infra.public_app.pricing_pages import beta_policies, shared_included
+
+FREE_AI = {"SCITEX_FUNDED_CHAT_ENABLED": True, "SCITEX_FUNDED_CHAT_PROVIDER": "groq"}
+PAID = ("subscription-student", "subscription-general")
+ENGLISH = re.compile(r"[A-Za-z]{3,} [a-z]{2,} [a-z]{2,}")
+
+
+@pytest.fixture(autouse=True)
+def _japanese_texts(compiled_catalogs):
+    """The catalogue as it stands in the repository."""
+
+
+@pytest.mark.parametrize(
+    ("lang", "company"),
+    [("ja", "Groq, Inc.（米国）"), ("en", "Groq, Inc. (United States)")],
+)
+def test_the_policy_names_the_company_that_gets_free_messages(lang, company):
+    # Arrange
+    # Act
+    with override_settings(**FREE_AI):
+        text = legal_v2.render_markdown_source("privacy", lang)
+    # Assert
+    assert company in text
+
+
+def test_the_policy_names_no_company_where_there_are_no_free_messages():
+    # Arrange
+    # Act
+    with override_settings(SCITEX_FUNDED_CHAT_ENABLED=False):
+        text = legal_v2.render_markdown_source("privacy", "ja")
+    # Assert
+    assert "Groq" not in text
+
+
+def test_the_dates_say_which_text_changed_and_when_both_apply():
+    # Arrange
+    dated = re.compile(r"(?:最終更新日: |は )(2026年\d+月\d+日)")
+    # Act
+    dates = {
+        name: dated.findall(legal_v2.render_markdown_source(name, "ja"))
+        for name in legal_v2.DOCUMENTS
+    }
+    # Assert
+    assert dates == {
+        "terms": ["2026年12月23日", "2026年12月30日"],
+        "privacy": ["2026年12月25日", "2026年12月30日"],
+    }
+
+
+def test_an_unknown_company_stops_the_page_instead_of_being_left_out():
+    # Arrange
+    unknown = {**FREE_AI, "SCITEX_FUNDED_CHAT_PROVIDER": "somebody"}
+    # Act
+    refusal = pytest.raises(KeyError)
+    # Assert
+    with override_settings(**unknown), refusal:
+        legal_v2.legal_facts()
+
+
+@pytest.mark.parametrize("lang", legal_v2.LANGUAGES)
+def test_the_policy_names_the_sign_ins_that_exist(lang):
+    # Arrange
+    offered = set(settings.SOCIALACCOUNT_PROVIDERS)
+    row = "外部サービスでのログイン" if lang == "ja" else "Sign-in with external"
+    # Act
+    text = legal_v2.render_markdown_source("privacy", lang)
+    line = next(part for part in text.splitlines() if row in part)
+    # Assert
+    assert {n for n in ("google", "orcid", "github") if n in line.lower()} == offered
+
+
+@pytest.mark.parametrize("lang", ["ja", "en"])
+def test_no_page_says_that_an_idle_workspace_is_removed(lang):
+    # Arrange: no job does that.
+    # Act
+    with translation.override(lang):
+        said = shared_included(published_price_rows())
+    # Assert
+    assert [line for line in said if "Idle" in line or "removed" in line] == []
+
+
+def test_plans_not_on_sale_say_when_their_terms_begin():
+    # Arrange
+    # Act
+    with translation.override("ja"), override_settings(SUBSCRIPTIONS_ENABLED=False):
+        notes = [r["terms_note"] for r in published_price_rows() if r["id"] in PAID]
+    # Assert
+    assert (
+        notes
+        == ["開始時は、カードが必要です。初月は無料で、いつでも解約できます。"] * 2
+    )
+
+
+def test_soon_is_said_once_for_a_plan_and_not_again_for_its_limit():
+    # Arrange
+    # Act
+    with translation.override("ja"), override_settings(SUBSCRIPTIONS_ENABLED=False):
+        said = [
+            line
+            for line in shared_included(published_price_rows())
+            if "月間の利用上限" in line
+        ]
+    # Assert
+    assert said and all(line.count("近日提供") == 1 for line in said)
+
+
+def test_the_price_page_is_japanese_for_a_reader_of_japanese():
+    # Arrange
+    rows = json.loads(open(PRICING_PATH, encoding="utf-8").read())["published_prices"]
+    # Act
+    with translation.override("ja"):
+        shown = [translation.gettext(r.get("description") or "-") for r in rows]
+        shown += shared_included(published_price_rows()) + list(beta_policies())
+    # Assert
+    assert [text for text in shown if ENGLISH.search(text)] == []
+
+
+# EOF
