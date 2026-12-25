@@ -21260,3 +21260,7 @@ msgstr "未確認です。接続テストをすると表示されます。"
 #: apps/infra/accounts_app/templates/accounts_app/remote_credentials.html
 msgid "Renew the key of the computer"
 msgstr "コンピューターの鍵を更新"
+
+#: apps/infra/public_app/templates/public_app/pages/pricing.html
+msgid "Labs and groups: ask us"
+msgstr "研究室・グループでのご利用：お問い合わせください"
