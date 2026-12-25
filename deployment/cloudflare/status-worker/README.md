@@ -79,7 +79,7 @@ part filenames. No bundler, no dependencies, nothing to install.
 | `/` | The page for people who use SciTeX. |
 | `/internal` | Every check, and the hub's own readings. Not linked anywhere. |
 | `/api/status` | JSON: `{ok, checked_at, services[]}`, CORS-open. |
-| `/api/history.json` | JSON: the record. Per day the number of checks and the failures per address, and the incidents. CORS-open, reads only. |
+| `/api/history.json` | JSON: the record of the services on the page. Per day the checks and failures per address, and the incidents. CORS-open, reads only. |
 
 `/api/status` doubles as the independence check: it is a path only the Worker can
 serve, so a valid JSON response proves the page is not coming from the NAS. It
@@ -132,8 +132,9 @@ round that is left out shows as not measured, and the reason stands in the
 Worker's log (`round not written: ...`).
 
 If the record is damaged, the recorder stops by itself and waits for a person: put
-the value of `history-prev` back under `history` (Cloudflare dashboard, KV). For a
-copy outside Cloudflare save `https://status.scitex.ai/api/history.json`.
+the value of `history-prev` back under `history` (Cloudflare dashboard, KV). 
+`https://status.scitex.ai/api/history.json` is a copy of the services on the page only;
+the tools beside them are in the store and in `history-prev`.
 
 ## Deploying
 

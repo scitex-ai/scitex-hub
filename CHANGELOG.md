@@ -17,8 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   successful checks, with the method in one sentence. It was one number for everything, so an inner tool that
   was down for weeks made the whole site look dead. "Not found" no longer counts as working. Incidents are
   folded by day. Inner readings and tools that nobody outside uses are at `/internal`.
-- `status.scitex.ai/api/history.json`: the record of the status page for everybody, per day the number of
-  checks and the failures per address, and the incidents. Incidents are kept for 90 days, not only the last 50.
+- `status.scitex.ai/api/history.json`: the record of the services on the status page for everybody, per day
+  the checks and the failures per address, and the incidents. Incidents are kept for 90 days, not only the last 50.
 - When the month's computing time is used up, the message says since when, until which day and what still
   works, in the reader's language and by plan: a person on the free plan was told to raise a cap that the free
   plan does not have. A program gets the day as `starts_again` and need not ask again before it.

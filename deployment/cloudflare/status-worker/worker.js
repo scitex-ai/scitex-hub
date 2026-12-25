@@ -24,7 +24,12 @@
 import { renderInternals } from "./internals.js";
 import { T } from "./strings.js";
 import { SERVICES, SHOWN, isExpected } from "./services.js";
-import { publicHistory, readHistory, record } from "./history.js";
+import {
+  publicHistory,
+  publicIncidents,
+  readHistory,
+  record,
+} from "./history.js";
 import {
   AVAILABILITY_CSS,
   availability,
@@ -88,9 +93,23 @@ async function probe(target) {
       up: false,
       status: 0,
       ms: Date.now() - started,
-      error: String(err && err.message ? err.message : err).slice(0, 120),
+      // A fixed word: the message of the platform may name what is behind.
+      error: err && err.name === "TimeoutError" ? "timeout" : "no answer",
     };
   }
+}
+
+// A check that was too slow is named in words, not by its function in the code.
+function plainNames(upstream) {
+  const data = upstream && upstream.status_data;
+  if (!data || !Array.isArray(data.unknown_checks)) return upstream;
+  return {
+    ...upstream,
+    status_data: {
+      ...data,
+      unknown_checks: data.unknown_checks.map((c) => ({ name: c.name || "a check" })),
+    },
+  };
 }
 
 async function fetchUpstream() {
@@ -100,7 +119,7 @@ async function fetchUpstream() {
       cf: { cacheTtl: 0, cacheEverything: false },
     });
     if (!r.ok) return null;
-    return await r.json();
+    return plainNames(await r.json());
   } catch {
     return null;
   }
@@ -312,10 +331,9 @@ export default {
             ok,
             checked_at: checkedAt,
             upstream_available: upstream !== null,
-            services: results.map(({ url: u, en, up, status, ms, error, shown }) => ({
+            services: results.filter((r) => r.shown).map(({ url: u, en, up, status, ms, error }) => ({
               name: en,
               url: u,
-              shown,
               up,
               status,
               ms,
@@ -337,7 +355,10 @@ export default {
             // "history could not be read" — collapsing those two into an empty
             // list would assert a clean record we do not have.
             history_status: history.status,
-            incidents: history.status === "ok" ? history.state.incidents : null,
+            incidents:
+              history.status === "ok"
+                ? publicIncidents(history.state.incidents)
+                : null,
           },
           null,
           2,

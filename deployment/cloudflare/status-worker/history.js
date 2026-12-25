@@ -29,7 +29,7 @@
 // stop recording partway through the day, leaving a timeline that looks complete
 // and is not.
 
-import { CHECKED_FROM_THE_START } from "./services.js";
+import { CHECKED_FROM_THE_START, SHOWN } from "./services.js";
 
 export const HISTORY_KEY = "history";
 // The complete record as it was before the first round of today. One write a day.
@@ -260,6 +260,34 @@ export async function record(env, probe, nowIso) {
 
 // The record for everybody: per day the number of rounds, and per address how
 // often it was checked and how often it failed; and the incidents. The addresses are those of the page.
+const ON_THE_PAGE = new Set(SHOWN.map((s) => s.url));
+
+function onThePage(counts) {
+  return Object.fromEntries(
+    Object.entries(counts || {}).filter(([url]) => ON_THE_PAGE.has(url)),
+  );
+}
+
+// The incidents that touched a service on the page, naming only those services.
+// `at_most` marks an old one that was joined with a tool that is not on the page:
+// its length is then the most it can have been.
+export function publicIncidents(incidents) {
+  return (incidents || [])
+    .filter((i) => i.scope !== "internal")
+    .map((i) => {
+      const services = (i.services || []).filter((url) => ON_THE_PAGE.has(url));
+      return {
+        start: i.start,
+        end: i.end,
+        last_seen: i.last_seen,
+        samples: i.samples,
+        services,
+        at_most: !i.scope && i.samples !== 1 && services.length < i.services.length,
+      };
+    })
+    .filter((i) => i.services.length > 0);
+}
+
 export function publicHistory(read, checkedAt) {
   const ok = read.status === "ok";
   return {
@@ -275,10 +303,14 @@ export function publicHistory(read, checkedAt) {
             .sort(([a], [b]) => (a < b ? -1 : 1))
             .map(([day, d]) => [
               day,
-              { checks: d.n, checked: d.seen || seenBefore(d), failed: d.down || {} },
+              {
+                checks: d.n,
+                checked: onThePage(d.seen || seenBefore(d)),
+                failed: onThePage(d.down),
+              },
             ]),
         )
       : null,
-    incidents: ok ? read.state.incidents : null,
+    incidents: ok ? publicIncidents(read.state.incidents) : null,
   };
 }

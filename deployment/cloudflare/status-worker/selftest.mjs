@@ -449,6 +449,15 @@ for (const [status, text] of [
     check("a page that is not found counts as down", down.includes(EN.someDown(1)) && down.includes(EN.down));
     const api = JSON.parse(await get("/api/status"));
     check("the API agrees with the page", api.ok === false && api.availability.length === SHOWN.length);
+    check("the API lists the services of the page and no other", api.services.map((s) => s.url).join() === SHOWN.map((s) => s.url).join());
+    check("a slow check of the hub is named in words", JSON.stringify(api.upstream).includes("Gitea Organisations") && !JSON.stringify(api.upstream).includes("check_gitea_orgs"));
+    globalThis.fetch = async (url) => {
+      if (String(url).endsWith("/api/status/")) return Response.json(FIXTURE);
+      throw Object.assign(new Error("connect to 10.1.2.3 refused"), { name: String(url).includes("git.") ? "TimeoutError" : "TypeError" });
+    };
+    const broken = JSON.parse(await get("/api/status"));
+    check("a failed check is said in a fixed word", broken.services.every((s) => ["timeout", "no answer"].includes(s.error)) && new Set(broken.services.map((s) => s.error)).size === 2);
+    check("and the platform's message stays inside", !JSON.stringify(broken).includes("10.1.2.3") && !(await get("/")).includes("10.1.2.3") && !(await get("/internal")).includes("10.1.2.3"));
   } finally {
     globalThis.fetch = real;
   }
@@ -596,6 +605,24 @@ for (const [name, entries, broken] of [
   const env = store({ [HISTORY_KEY]: FULL });
   const open = publicHistory(await read1(env), "2026-12-25 12:00:00");
   check("the public record has every day", Object.keys(open.days).length === 90);
+  const inside = publicHistory(
+    {
+      status: "ok",
+      state: {
+        days: { "2026-12-24": { n: 288, down: { "https://stag.scitex.ai/": 288, "https://scitex.ai/": 2 } } },
+        incidents: [
+          { start: "2026-12-24T00:00:00.000Z", end: "2026-12-24T01:00:00.000Z", services: ["https://stag.scitex.ai/", "https://scitex.ai/"], samples: 12, worst: 2, total: 10 },
+          { start: "2026-12-23T00:00:00.000Z", end: "2026-12-23T01:00:00.000Z", services: ["https://umami.scitex.ai/"], samples: 12 },
+          { start: "2026-12-22T00:00:00.000Z", end: null, services: ["https://stag.scitex.ai/"], samples: 1, scope: "internal" },
+        ],
+      },
+    },
+    "2026-12-25 12:00:00",
+  );
+  const written = JSON.stringify(inside);
+  check("it names no address that is not on the page", !/stag\.|umami|openalex|apps\/cards/.test(written));
+  check("and still counts those that are", inside.days["2026-12-24"].failed["https://scitex.ai/"] === 2 && inside.days["2026-12-24"].checked["https://scitex.ai/"] === 288);
+  check("a joined incident keeps its service and says at most", inside.incidents.length === 1 && inside.incidents[0].at_most && inside.incidents[0].services.length === 1);
   check(
     "with the checks and the failures per address",
     open.days["2026-12-23"].checks === 288 && open.days["2026-12-23"].failed["https://git.scitex.ai/"] === 1,
