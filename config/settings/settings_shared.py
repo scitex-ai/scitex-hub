@@ -359,6 +359,8 @@ HIDDEN_SKILL_PAGES = (
     "scitex-agent-container/27_credentials-relogin",
     "scitex-agent-container/40_troubleshooting",
     "scitex-agent-container/42_tui-auth-watchdog",
+    "scitex-agent-container/66_a2a-protocol-extension-fields",
+    "scitex-agent-container/scitex_smoke_test.py",
     "scitex-audio/06_http-api",
     "scitex-cards/43_consuming-agent-schema-and-crud",
     "scitex-dev/24_host-registry",
