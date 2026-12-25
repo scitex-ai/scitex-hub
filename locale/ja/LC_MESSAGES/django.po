@@ -16257,11 +16257,11 @@ msgstr "管理"
 msgid "Add collaborator"
 msgstr "共同作業者を追加"
 
-msgid "Search by username (e.g., test-user)"
-msgstr "ユーザー名で検索（例：test-user）"
+msgid "Search by username (e.g., user-a)"
+msgstr "ユーザー名で検索（例：user-a）"
 
-msgid "Type to search for users. Examples: test-user, ywatanabe"
-msgstr "入力すると、ユーザーを検索します。例：test-user、ywatanabe"
+msgid "Type to search for users. Examples: user-a, user-b"
+msgstr "入力すると、ユーザーを検索します。例：user-a、user-b"
 
 msgid "Irreversible, destructive actions"
 msgstr "元に戻せない操作です"
