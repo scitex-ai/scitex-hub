@@ -22,7 +22,10 @@ time, before or without the app registry.
 
 from __future__ import annotations
 
+import os
+import stat
 from pathlib import Path
+from typing import Optional
 
 from django.conf import settings
 
@@ -52,6 +55,60 @@ def orgs_data_root() -> Path:
     if configured:
         return Path(configured)
     return users_data_root().parent / "organizations"
+
+
+def remote_projects_root() -> Path:
+    """Where projects on somebody's own server are mounted, one folder a person."""
+    configured = getattr(settings, "SCITEX_REMOTE_MOUNT_BASE", None)
+    return Path(configured or "/tmp/scitex_remote")
+
+
+def own_remote_root(make: bool = False) -> Optional[Path]:
+    """:func:`remote_projects_root` if it is the Hub's own folder, else ``None``.
+
+    It is a real folder of this process's account, and only that account writes to
+    it. ``make`` makes it so.
+    """
+    root = remote_projects_root()
+    try:
+        if make:
+            root.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                os.mkdir(root, 0o700)
+            except FileExistsError:
+                pass
+        flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+        folder = os.open(root, flags)
+    except OSError:
+        return None
+    try:
+        if os.fstat(folder).st_uid != os.geteuid():
+            return None
+        if make:
+            os.fchmod(folder, 0o700)
+        mode = os.fstat(folder).st_mode
+        return None if mode & (stat.S_IWGRP | stat.S_IWOTH) else root
+    finally:
+        os.close(folder)
+
+
+def project_roots() -> tuple[Path, ...]:
+    """Every folder that projects lie below, as this process sees it.
+
+    ``settings.PROJECTS_ALSO_IN`` names more of them; the tests put their
+    temporary folder there.
+    """
+    also = getattr(settings, "PROJECTS_ALSO_IN", ())
+    remote = own_remote_root()
+    return (
+        users_data_root(),
+        orgs_data_root(),
+        # Some projects are made below these two whatever the settings say.
+        Path(settings.BASE_DIR) / "data" / "users",
+        Path(settings.BASE_DIR) / "data" / "organizations",
+        *([remote] if remote else []),
+        *map(Path, also),
+    )
 
 
 def owner_folder(root: Path, name: str) -> Path:

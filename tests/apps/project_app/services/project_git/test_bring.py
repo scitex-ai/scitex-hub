@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import os
 import threading
+import time
 
 import pytest
 
@@ -113,6 +114,76 @@ def test_a_failure_leaves_the_project_as_it_was(make_project, tmp_path):
     # Assert
     after = _tree(folder), git(folder, "rev-parse", "HEAD").stdout
     assert (after, os.listdir(tmp_path)) == (before, ["paper"])
+
+
+class _Then:
+    """A path that does something at the moment when it is read."""
+
+    def __init__(self, act):
+        self.act = act
+
+    def __fspath__(self):
+        return self.act()
+
+
+def test_a_killed_process_leaves_the_persons_files(make_project, tmp_path):
+    """Killed while they wait beside the project, they are there and stay there."""
+    # Arrange
+    folder = make_project()
+    child = os.fork()
+    if child == 0:
+        try:
+            bring.put_in_place(_Then(lambda: os._exit(9)), folder)
+        finally:
+            os._exit(1)
+    # Act
+    ended = os.waitstatus_to_exitcode(os.waitpid(child, 0)[1])
+    (waiting,) = tmp_path.glob(".hub-*")
+    os.utime(waiting, (0, 0))
+    with bring.beside(folder):  # this one removes what is left of old clones
+        pass
+    # Assert
+    assert (ended, (waiting / "a.txt").read_text(), (waiting / ".git").is_dir()) == (
+        9,
+        "one\n",
+        True,
+    )
+
+
+def test_a_file_that_cannot_be_moved_back_is_not_deleted(make_project, tmp_path):
+    # Arrange
+    folder = make_project()
+
+    def fail():
+        (folder / "a.txt").mkdir()
+        (folder / "a.txt/in the way").touch()
+        raise OSError("the disk is gone")
+
+    # Act
+    with contextlib.suppress(OSError):
+        bring.put_in_place(_Then(fail), folder)
+    # Assert
+    (waiting,) = tmp_path.glob(".hub-*")
+    assert ((waiting / "a.txt").read_text(), (folder / ".git").is_dir()) == (
+        "one\n",
+        True,
+    )
+
+
+def test_what_is_left_of_an_old_clone_is_removed(tmp_path):
+    # Arrange
+    ages = {".hub-clone-old": 2, ".hub-clone-young": 0.5, ".hub-kept-old": 2}
+    ages |= {".hub-new-old": 2, "paper": 2}
+    for name, days in ages.items():
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "file").touch()
+        when = time.time() - days * 24 * 60 * 60
+        os.utime(tmp_path / name, (when, when))
+    # Act
+    with bring.beside(tmp_path / "paper"):
+        pass
+    # Assert
+    assert sorted(os.listdir(tmp_path)) == sorted(ages.keys() - {".hub-clone-old"})
 
 
 def test_a_history_is_taken_over_without_starting_anything(

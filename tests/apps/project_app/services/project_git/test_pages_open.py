@@ -6,13 +6,17 @@ Many projects have no ``.git`` at all. Their pages, and those of a project whose
 
 from __future__ import annotations
 
+import os
 import shutil
+from pathlib import Path
 
 import pytest
 from django.contrib.auth.models import User
 from django.test import Client, override_settings
 
 from apps.infra.project_app.models import Project
+
+from .conftest import git
 
 pytestmark = pytest.mark.django_db
 
@@ -157,6 +161,33 @@ def test_a_commit_that_cannot_be_made_says_why(
     )
     # Assert
     assert (answer.status_code, sentence in answer.json()["error"]) == (400, True)
+
+
+def test_the_status_names_every_file_as_it_is_called(ada, make_project, tmp_path):
+    """Also a Japanese name, one with a space, and one that is no UTF-8."""
+    # Arrange
+    client, folder = ada
+    shutil.copytree(make_project("mine", tmp_path / "b") / ".git", folder / ".git")
+    (folder / ".gitattributes").write_text("*.txt filter=anyname diff=mine merge=drv\n")
+    names = ["\u7d50\u679c 1.csv", "old.csv"]
+    for name in names:
+        (folder / name).write_text("1\n2\n3\n4\n")
+    (folder / "a.txt").write_text("one\n")
+    git(folder, "add", "-A")
+    git(folder, "commit", "-qm", "more")
+    (folder / names[0]).write_text("1\n2\n3\nchanged\nnew\n")
+    git(folder, "mv", "old.csv", "new.csv")
+    (folder / "sub").mkdir()
+    Path(os.fsdecode(bytes(folder) + b"/caf\xe9.txt")).write_text("x")
+    # Act
+    answer = client.get("/ada/paper/api/git/status/").json()
+    # Assert
+    found = {f["path"]: (f["status"], f["changes"]) for f in answer["files"]}
+    assert found == {
+        "\u7d50\u679c 1.csv": ("modified", 3),
+        "old.csv -> new.csv": ("renamed", 0),
+        "caf\ufffd.txt": ("untracked", 0),
+    }
 
 
 # EOF
