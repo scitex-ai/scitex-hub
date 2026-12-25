@@ -16,6 +16,10 @@ import signal
 
 import scitex_logging as slogging
 
+from apps.workspace.console_app.services.console_switch import (
+    require_console,
+    require_own_account,
+)
 from apps.workspace.console_app.services.terminal_broker._pipeline_status import (
     PipelineStatus,
 )
@@ -30,7 +34,7 @@ from config.data_roots import owner_folder
 
 from ._runtime_preflight import TerminalConfigurationError, validate_terminal_host_paths
 from .config import USER_DATA_ROOT
-from .decline import send_decline
+from .decline import declined_when_off, send_decline
 from .execution import (
     check_slurm_status,
     exec_slurm_shell,
@@ -128,6 +132,8 @@ async def spawn_via_broker(consumer):
     """
     from .config import SLURM_CONTAINER_PATH, SLURM_USER_DATA_ROOT
 
+    if await declined_when_off(consumer, require_console):
+        return
     pipeline = PipelineStatus()
     pipeline.pass_stage("websocket")  # Already connected if we're here
 
@@ -304,6 +310,14 @@ async def spawn_direct(consumer):
         return
 
     username = consumer.project.owner.username
+
+    def allowed():
+        require_console()
+        # A direct terminal runs under this process's account.
+        require_own_account(username, own=False)
+
+    if await declined_when_off(consumer, allowed):
+        return
     project_slug = consumer.project.slug
     user_data_dir = owner_folder(USER_DATA_ROOT, username)
     project_dir = user_data_dir / "proj" / project_slug

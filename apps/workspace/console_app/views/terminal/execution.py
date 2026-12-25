@@ -19,6 +19,10 @@ from pathlib import Path
 
 from config.data_roots import owner_folder
 
+from ...services.console_switch import (  # noqa: F401  (imported from here)
+    TERMINAL_UNAVAILABLE_MESSAGE,
+    ContainerNotFoundError,
+)
 from .config import (
     SLURM_CONTAINER_PATH,
     SLURM_PARTITION,
@@ -70,22 +74,6 @@ def is_slurm_available() -> bool:
     """Legacy wrapper for backward compatibility."""
     available, _ = check_slurm_status()
     return available
-
-
-#: What a visitor sees when this server has no terminal image. It names no
-#: host path: the paths are operator detail and stay in the server log.
-TERMINAL_UNAVAILABLE_MESSAGE = "Terminal is not available on this server yet."
-
-
-class ContainerNotFoundError(Exception):
-    """Raised when no valid Apptainer SIF container is found.
-
-    This is a known deployment state (the server has no terminal image yet),
-    not a fault: callers log it at WARNING and show ``user_message``. The
-    exception text keeps the checked path for the operator log.
-    """
-
-    user_message = TERMINAL_UNAVAILABLE_MESSAGE
 
 
 def require_base_container(

@@ -27,6 +27,21 @@ SCITEX_HUB_PROJECT_START_OVER_ENABLED = (
     _getenv_alias("SCITEX_HUB_PROJECT_START_OVER_ENABLED", "false") or "false"
 ).lower() in ("1", "true", "yes", "on")
 
+# ── Whether this server runs programs for people ────────────────────────
+# Terminals and SciTeX Workspaces. OFF by default, and only this switch turns
+# them on: an image, a scheduler or a broker that happens to be there does not.
+# Set it for the web process and for the terminal broker alike. See
+# apps/workspace/console_app/services/console_switch.py.
+SCITEX_HUB_CONSOLE_ENABLED = (
+    _getenv_alias("SCITEX_HUB_CONSOLE_ENABLED", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
+
+# Terminals on people's own computers (projects with a remote connection): ssh
+# from this server to theirs. A switch of its own, OFF by default as well.
+SCITEX_HUB_REMOTE_TERMINALS_ENABLED = (
+    _getenv_alias("SCITEX_HUB_REMOTE_TERMINALS_ENABLED", "false") or "false"
+).lower() in ("1", "true", "yes", "on")
+
 # ── Which official Apptainer image a project runs on ────────────────────
 # Operator, 2026-12-22: every official image version is kept, never
 # overwritten, and a project runs on the version that was latest when it was

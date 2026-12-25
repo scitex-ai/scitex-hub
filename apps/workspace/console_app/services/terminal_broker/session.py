@@ -22,6 +22,8 @@ from typing import Callable, Optional
 
 from config.data_roots import owner_folder
 
+from ..console_switch import ConsoleOff, require_console, require_own_account
+
 logger = logging.getLogger(__name__)
 
 MAX_RESPAWNS = 15
@@ -369,6 +371,15 @@ class TerminalSession(BasePTY):
             begin_terminal_workload,
         )
 
+        try:
+            # One srun per tab runs under this process's account.
+            require_console()
+            require_own_account(self.username, own=False)
+        except ConsoleOff as e:
+            logger.warning("PTY %s: %s", self.pty_id[:8], e)
+            self.last_error = e.user_message
+            self.state = SessionState.DEAD
+            return False
         try:
             row, self.slurm_tags = begin_terminal_workload(
                 self.username,

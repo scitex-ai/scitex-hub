@@ -91,3 +91,7 @@ msgstr ""
 #: apps/workspace/apps_app/services/dev_app_runner.py
 msgid "This app needs your workspace. Start your workspace first."
 msgstr ""
+
+#: apps/infra/workspace_app/services/environment.py
+msgid "This server does not offer SciTeX Workspaces yet. Your files are safe and all other pages work."
+msgstr ""

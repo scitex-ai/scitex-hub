@@ -21,6 +21,10 @@ from apps.infra.project_app.ssh_safety import (
     ssh_login_argv,
     validate_remote_path,
 )
+from apps.workspace.console_app.services.console_switch import (
+    require_remote_terminals,
+)
+from apps.workspace.console_app.views.terminal.decline import declined_when_off
 from apps.workspace.console_app.views.terminal.pty_children import (
     register_pty_child,
 )
@@ -38,6 +42,8 @@ async def spawn_remote_ssh(consumer):
     Args:
         consumer: TerminalConsumer instance (has self.project, self.send, etc.)
     """
+    if await declined_when_off(consumer, require_remote_terminals):
+        return
     try:
         remote_config = await asyncio.to_thread(lambda: consumer.project.remote_config)
         credential = await asyncio.to_thread(lambda: remote_config.remote_credential)
