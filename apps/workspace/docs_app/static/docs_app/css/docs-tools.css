@@ -25,4 +25,6 @@
 .docs-nav-item mark { color: inherit; background: color-mix(in srgb, var(--stx-brand, #d4a87a) 30%, transparent); padding: 0; }
 @media (max-width: 767px) {
   .docs-filter { flex-basis: 100%; max-width: none; }
+  /* A phone has no Ctrl key. */
+  .docs-filter-field > .stx-filter-field__hint { display: none; }
 }

@@ -21456,3 +21456,12 @@ msgstr "このページを Markdown でコピー"
 
 msgid "Download this page as Markdown"
 msgstr "このページを Markdown でダウンロード"
+
+msgid "Filter documents with keywords"
+msgstr "キーワードで絞り込む"
+
+msgid "{matched} of {total} documents match"
+msgstr "{total} 件中 {matched} 件が一致"
+
+msgid "The open page is outside the filter."
+msgstr "開いているページは絞り込みの対象外です。"

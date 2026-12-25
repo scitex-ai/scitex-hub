@@ -266,6 +266,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The filter field of the documentation is in the reader's language, and a phone shows no key for it. The
+  line numbers beside code on the skills pages have no table lines around them.
 - The AI Setup page (`/ai-setup/skills/`, no account needed) listed the skills of every installed package. It
   shows what `/docs/skills/` shows now: only packages named in `PUBLIC_SKILL_PACKAGES`, without the hidden
   texts. A package that is new on the server stays unseen on both pages until it is named there.
