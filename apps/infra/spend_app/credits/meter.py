@@ -85,15 +85,21 @@ def record_event(event: dict):
     }
     from apps.infra.spend_app.services import anon_compile
 
+    # The SDK names a caller without an account by his address, in the place of
+    # the key ("ip:203.0.113.7"). An entry is never deleted, so it keeps a hash.
+    ip_key = common["token_id"]
+    if not event.get("user_id"):
+        common["token_id"] = ""
+        if ip_key:
+            detail["client"] = anon_compile.ip_hash(ip_key)
     if anon_compile.is_pool_event(event):
         # The anonymous compile pool: booked at the list price under its own
-        # kind and ceiling; the raw IP (the anonymous token_id) is not stored.
-        ip_key = common["token_id"]
+        # kind and ceiling.
         entry, _ = promotion.record_promotion_usage(
             anon_compile.booked_amount(event, usd),
             usage_kind=anon_compile.USAGE_KIND,
-            detail={**detail, "client": anon_compile.ip_hash(ip_key)},
-            **{**common, "token_id": ""},
+            detail=detail,
+            **common,
         )
         anon_compile.after_booking(event, ip_key)
         return entry
