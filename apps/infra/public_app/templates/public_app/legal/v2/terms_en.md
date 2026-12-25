@@ -2,7 +2,7 @@
 
 Last updated: {{ updated_en }}
 
-Wording of Article 11 made clearer on December 25, 2026.
+Article 11 was changed on December 25, 2026.
 
 These Terms of Use (the "Terms") set out the conditions for using SciTeX Cloud, including the scitex.ai website, API, CLI, MCP, SDK and related services (the "Service"), provided by {{ company_name }} (SciTeX Inc., "we", "us"). This English version of these Terms is the governing version; the Japanese version is a translation for reference (Article 22).
 
