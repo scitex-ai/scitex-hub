@@ -5,9 +5,10 @@ Implements the SDK ``ProjectProvider`` contract (``scitex_sdk.ui.project_scope``
 - the listing is only projects the user can access: owned plus shared through
   ``ProjectMembership``; other users' projects never appear, public or not;
 - the last visited project is ``UserProfile.last_active_repository``;
-- an explicit project (``?project=owner/slug``) always wins and becomes the
-  last visited one; an inaccessible explicit project resolves to ``None``
-  instead of silently opening the stored one.
+- an explicit project (``?project=owner/slug``) always wins; an inaccessible
+  one resolves to ``None`` instead of silently opening the stored one. It
+  becomes the last visited one when a person opens the page, and that is
+  decided once for the whole site, in ``middleware_opened_project``.
 """
 
 from __future__ import annotations
@@ -121,10 +122,7 @@ def resolve_scoped_project(
     if explicit is None:
         explicit = request.GET.get(PROJECT_QUERY_PARAM)
     if explicit:
-        project = find_accessible_project(user, explicit)
-        if project is not None:
-            remember_last_visited(user, project)
-        return project
+        return find_accessible_project(user, explicit)
     return last_visited_project(user)
 
 
@@ -198,6 +196,13 @@ class HubProjectProvider:
         return project_key(project) if project else None
 
     def remember(self, request, project_id: str) -> None:
+        """Store a choice an app sends; a page that is only read stores none.
+
+        Apps call this for every page with ``?project=``, also when a second
+        tab loads itself again. ``OpenedProjectMiddleware`` has decided by then.
+        """
+        if request.method in ("GET", "HEAD"):
+            return
         project = find_accessible_project(request.user, project_id)
         if project is not None:
             remember_last_visited(request.user, project)

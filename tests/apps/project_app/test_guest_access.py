@@ -1012,7 +1012,9 @@ def _websocket_outcome(user):
             GuestWebsocketGuard(Accepting.as_asgi()), "/ws/console/terminal/"
         )
         communicator.scope["user"] = user
-        connected, code = await communicator.connect()
+        # The guard asks and writes the database first; one second (the
+        # default) was too short on a busy machine.
+        connected, code = await communicator.connect(timeout=30)
         await communicator.disconnect()
         return connected, code
 

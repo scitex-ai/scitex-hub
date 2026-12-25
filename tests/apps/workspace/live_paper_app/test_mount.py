@@ -181,6 +181,48 @@ def test_an_article_opened_by_its_path_names_its_own_project_only(
     assert (selection.scope, selection.id) == named
 
 
+@pytest.mark.parametrize(
+    ("project", "expected"),
+    [
+        (
+            "selected",
+            "/bundle-reader/selected/blob/.scitex/writer/live-paper/bundle/data/gdp.csv",
+        ),
+        ("remembered", None),
+    ],
+)
+def test_numbers_of_an_article_opened_by_its_path_link_to_its_own_project_only(
+    tmp_path, project, expected
+):
+    # Arrange: an app's link names the bundle's folder and *project*.
+    projects = tmp_path / "data/users/bundle-reader/proj"
+    article = _bundle(projects / "selected" / ".scitex/writer/live-paper/bundle")
+    (projects / "remembered").mkdir()
+
+    class FilesystemStorage:
+        def project_path(self, project_id, request):
+            return str(projects / project_id)
+
+        def can_write(self, project_id, request):
+            return False
+
+    request = RequestFactory().get(
+        "/apps/live-paper/", {"working_dir": str(article), "project": project}
+    )
+    request.user = SimpleNamespace(username="bundle-reader", is_authenticated=True)
+    # Act
+    with override_settings(
+        BASE_DIR=tmp_path,
+        SCITEX_APP_MODE="hub",
+        SCITEX_PROJECT_PROVIDER=f"{__name__}.FixtureProjectProvider",
+        SCITEX_PROJECT_STORAGE=FilesystemStorage(),
+    ):
+        hub_resolver(request)
+    links = getattr(request, "live_paper_evidence_links", None)
+    # Assert
+    assert (links and links(Path("data/gdp.csv"))["file"]) == expected
+
+
 def test_explicit_project_resource_read_preserves_committed_selection(tmp_path):
     import json
 

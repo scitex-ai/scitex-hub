@@ -151,6 +151,11 @@
     var(--story-thread);
 }
 
+/* Narrow windows leave no room for the English word beside the sheets: it stands below the line. */
+@media (min-width: 1024px) and (max-width: 1180px) {
+  .story__say--verification:lang(en) { --x: 1050; --y: 412; }
+}
+
 /* --- phones and upright tablets ---------------------------------------------------------- */
 @media (max-width: 1023px) {
   .story__words--why > .story__lead { max-width: none; }

@@ -41,7 +41,7 @@ from apps.infra.project_app.services.project_scope import (
     project_identifiers,
 )
 
-from . import _image_versions
+from . import _full_rights, _image_versions
 from ._common import is_internal_host, rfc3339, user_of
 
 _H = __name__
@@ -86,7 +86,13 @@ OPERATIONS = (
         params=(
             ApiField("name", "string", True, "Project name"),
             ApiField("description", "string", False),
-            ApiField("visibility", "string", False, "Default private", VISIBILITIES),
+            ApiField(
+                "visibility",
+                "string",
+                False,
+                "Default private. public: on the site, or a key with full rights",
+                VISIBILITIES,
+            ),
             ApiField(
                 "template",
                 "string",
@@ -122,6 +128,7 @@ OPERATIONS = (
             ApiError(
                 "hub.creation_failed", 503, "A step failed; nothing was kept, try again"
             ),
+            _full_rights.ERROR,
         ),
     ),
     ApiOperation(
@@ -132,11 +139,18 @@ OPERATIONS = (
         summary="Change a project's description, visibility or image version",
         params=(
             ApiField("description", "string", False),
-            ApiField("visibility", "string", False, "Owner only", VISIBILITIES),
+            ApiField(
+                "visibility",
+                "string",
+                False,
+                "Who manages the project, on the site or with a key with full rights",
+                VISIBILITIES,
+            ),
             _image_versions.FIELD,
         ),
         errors=(
             ApiError("hub.owner_only", 403, "Only who manages the project may do this"),
+            _full_rights.ERROR,
             *_image_versions.ERRORS,
         ),
     ),
@@ -309,6 +323,7 @@ def _creation_gate(user) -> None:
 def create_project(call) -> dict:
     user = user_of(call)
     name = call.params["name"]
+    _full_rights.visibility_gate(call, "private")
     reason, message = availability(name, user)
     if reason == "invalid":
         raise ApiProblem(400, "hub.invalid_name", message)
@@ -363,6 +378,7 @@ def update_project(call) -> dict:
             raise ApiProblem(
                 403, "hub.owner_only", "only who manages the project may do this"
             )
+        _full_rights.visibility_gate(call, project.visibility)
     if "description" in call.params:
         project.description = call.params["description"].strip()
         fields.append("description")

@@ -194,7 +194,7 @@ def _sent_question(action, arguments: object) -> tuple[str, dict]:
     return question, {"sent": " ".join(str(given.get(name, "")).split())}
 
 
-def _what_is_exposed(action, arguments: object) -> str:
+def _what_is_exposed(action, arguments: object, by_arguments: bool = False) -> str:
     """The values of an exposing step's required arguments, as they are sent.
 
     In the order its declaration lists them, one per line and after the
@@ -202,7 +202,8 @@ def _what_is_exposed(action, arguments: object) -> str:
     decides about one piece (SERI: issue, title, version), not about
     "publishing". The app must refuse values that do not name exactly one.
     """
-    if not getattr(action, "exposing", False) or not isinstance(arguments, dict):
+    exposing = by_arguments or getattr(action, "exposing", False)
+    if not exposing or not isinstance(arguments, dict):
         return ""
     declared = getattr(action, "parameters", None) or {}
     lines = []
@@ -224,8 +225,10 @@ def confirm_texts(
     question, sent = _sent_question(action, arguments)
     exposed = ""
     if not question:
-        question, sent = confirm_question(action), {"task": label}
-        exposed = _what_is_exposed(action, arguments)
+        by_arguments = action.exposed_by(arguments)
+        question = _EXPOSES if by_arguments else confirm_question(action)
+        sent = {"task": label}
+        exposed = _what_is_exposed(action, arguments, by_arguments)
     own = getattr(action, "question", None)
     with translation.override(language or translation.get_language()):
         asked = own() if own is not None else _(question) % sent

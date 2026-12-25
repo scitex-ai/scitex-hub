@@ -80,7 +80,7 @@ DEFAULT_EXPOSING_VERBS = frozenset(
 
 #: Verbs that decide which AI may receive a material. The user is always asked;
 #: no setting turns this off.
-GRADING_VERBS = frozenset({"set-grade"})
+GRADING_VERBS = frozenset({"set-grade", "grade"})
 
 
 def exposing_verbs() -> frozenset[str]:

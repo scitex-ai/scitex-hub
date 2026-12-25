@@ -14,12 +14,27 @@ from apps.workspace.apps_app.services.launcher_dock import DOCK_CAPACITY
 register = template.Library()
 
 
+def _project_of(request):
+    """The project the address names; when it names none, the current one.
+
+    An app opened without ``?project=`` shows the current project, so the chat
+    beside it is about that one. A named project one is no member of stays unnamed.
+    """
+    from apps.infra.project_app.services.project_scope import last_visited_project
+    from apps.infra.workspace_app.context_processors import (
+        linked_project,
+        names_a_project,
+    )
+
+    if names_a_project(request) or not request.user.is_authenticated:
+        return linked_project(request)
+    return last_visited_project(request.user)
+
+
 def dock_context(request) -> dict:
     """Context for ``global_base_partials/site_dock.html``."""
     if request is None or not should_render_dock(request):
         return {"site_dock_items": None, "site_dock_enabled": False}
-    from apps.infra.workspace_app.context_processors import linked_project
-
     favorites, items = dock_rows(request.path, request.user)
     return {
         "site_dock_favorites": favorites,
@@ -28,7 +43,7 @@ def dock_context(request) -> dict:
         "site_dock_enabled": True,
         # An app's own document (Writer, Scholar) has no <body> of ours to say
         # which project its address names; the dock beside it does.
-        "site_dock_project": linked_project(request),
+        "site_dock_project": _project_of(request),
         # The chat starts open for signed-in users (agent-panel-state.ts).
         "site_dock_signed_in": request.user.is_authenticated,
     }

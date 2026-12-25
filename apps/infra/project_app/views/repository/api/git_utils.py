@@ -99,6 +99,9 @@ def run_git_command(
 
     env = build_gitea_auth_env()
     env.update(GIT_IN_ENGLISH)
+    # The project's own repository or none: Git would go on in the folders above,
+    # and answer for a repository that knows nothing of the project's files.
+    env["GIT_CEILING_DIRECTORIES"] = str(Path(project_path).resolve().parent)
     if extra_env:
         env.update(extra_env)
 

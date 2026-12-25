@@ -1,6 +1,6 @@
 /**
- * Reads the active project slug: explicit `?project=` first, then the
- * global header project selector.
+ * Reads the active project slug: explicit `?project=` first, then a project
+ * selector of the page, then the project the page itself is about.
  *
  * `?project=` is the cross-app deep-link convention (Writer, Scholar,
  * Clew all accept it) — an explicit param beats the implicit header
@@ -37,7 +37,12 @@ export function readActiveProjectSlug(): string {
   });
   if (byCheck) return byCheck.getAttribute("data-project-slug") ?? "";
 
-  // 3. Fall back to the first available project (single-project users)
+  // 3. The project the page is about (global_base.html), which the chat also
+  //    names above the question: the header has had no selector since 2026-09.
+  const ofThePage = document.body?.dataset.activeProjectKey?.trim();
+  if (ofThePage) return ofThePage;
+
+  // 4. Fall back to the first available project (single-project users)
   const first = document.querySelector<HTMLElement>(
     ".dropdown-project-item[data-project-slug]",
   );

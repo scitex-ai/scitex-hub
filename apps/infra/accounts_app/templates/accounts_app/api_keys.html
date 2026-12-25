@@ -113,6 +113,7 @@
                                                             <input type="checkbox" name="scopes" value="{{ choice.scope }}" />
                                                             <span>{{ choice.label }}</span>
                                                             <code class="scope-id">{{ choice.scope }}</code>
+                                                            {% if choice.note %}<small>{{ choice.note }}</small>{% endif %}
                                                         </label>
                                                     {% endfor %}
                                                 </div>

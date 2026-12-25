@@ -459,7 +459,9 @@ AI outside the deployment (operator, 2026-12-21). Generic for every app:
   `scitex-hub project files grade <project> <path> <grade>`. It is refused
   (409 `hub.grades_file_invalid`) while the grades file does not validate: a
   broken file is fixed by hand, never overwritten. Writing the file this way
-  does not keep its comments.
+  does not keep its comments. An API key needs full rights (`*`) for it, and for
+  every call that would change the grades file or lower a grade (403
+  `hub.full_rights_needed`, `hub_api/_full_rights.py`).
 * **The pane's AI never lowers a grade** (`grade_gate.regrade_refusal`, every
   operation the pane runs, `hub.*` included). Otherwise it could lower a grade
   first and read the material after. Refused:
@@ -470,7 +472,8 @@ AI outside the deployment (operator, 2026-12-21). Generic for every app:
   * a move or copy that would put any material where its grade drops.
 
   Each refusal tells the model and the user why. The user lowers grades
-  themselves: in the file tree, over REST, or with `scitex-hub`.
+  themselves: in the file tree, or over REST and with `scitex-hub` with a key
+  that has full rights.
 
 ## 3c. Shared SciTeX operations, chosen per app
 

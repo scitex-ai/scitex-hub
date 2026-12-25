@@ -212,6 +212,12 @@ class Prepared:
     answer: str = ""
 
 
+def _may_work(ctx) -> bool:
+    """Whether the person may work in the project the page names."""
+    may_edit = getattr(ctx.project, "can_edit", None)
+    return callable(may_edit) and bool(may_edit(ctx.user))
+
+
 def prepare(ctx, prompt: str, *, small: bool, time_zone=None) -> Prepared:
     """Put the message's files into the project, and read what is asked (sync).
 
@@ -223,6 +229,18 @@ def prepare(ctx, prompt: str, *, small: bool, time_zone=None) -> Prepared:
     turn.time_zone = time_zone if isinstance(time_zone, str) else ""
     note = ""
     wanted = bool(given) or (small and turn.kinds)
+    # A question about an earlier result (ABOUT) needs no project to work in.
+    work = bool(given) or (small and set(turn.kinds) - {ABOUT})
+    if work and ctx.requested_project and not _may_work(ctx):
+        return Prepared(
+            prompt,
+            turn,
+            answer=_(
+                "I have not started, because you cannot work in the project of "
+                "this page. Open one of your own projects or the start page, and "
+                "send it again."
+            ),
+        )
     if wanted and ctx.project is None and not ctx.requested_project:
         ctx.project, note = project_for(ctx.user, text)
         if ctx.project is None:

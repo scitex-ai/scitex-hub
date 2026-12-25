@@ -19,6 +19,8 @@ from django.contrib.auth.models import User
 
 from config.data_roots import user_data_dir
 
+from . import unix_accounts
+
 logger = logging.getLogger(__name__)
 
 UID_BASE = 100_000
@@ -36,9 +38,35 @@ def get_unix_uid(user: User) -> int:
     return uid
 
 
+def ensure_linux_accounts(users, etc=unix_accounts.ETC) -> dict[int, str]:
+    """Make the missing accounts of all *users* in one go (at a container's start).
+
+    Returns ``{user.pk: reason}`` for those who have none afterwards. Raises
+    ``OSError`` when the password files (in *etc*) cannot be written at all.
+    """
+    failed, wanted, owners = {}, [], {}
+    for user in users:
+        try:
+            name = _safe_unix_username(user.username)
+            uid, home = get_unix_uid(user), _get_user_data_root_str(user)
+        except ValueError as exc:  # no UID left, or a name that is no folder
+            failed[user.pk] = str(exc)
+            continue
+        owners.setdefault(name, []).append(user.pk)
+        wanted.append(unix_accounts.Account(name, uid, home))
+    outcome = unix_accounts.add_missing(wanted, etc)
+    for name, reason in outcome.failed.items():
+        failed.update(dict.fromkeys(owners[name], reason))
+    return failed
+
+
 def ensure_linux_account(user: User) -> bool:
     """
     Create Linux user+group in the container if not already present.
+
+    For one person, while the server runs. It takes root, which the production
+    web server does not have: there it returns False. Programs are started with
+    the numeric UID, so none runs under another identity without the account.
 
     Uses useradd/groupadd with the deterministic UID.  Safe to call
     repeatedly — exits cleanly if the account already exists.
@@ -81,6 +109,7 @@ def ensure_linux_account(user: User) -> bool:
                 username,
             ],
             capture_output=True,
+            text=True,
             timeout=10,
             check=True,
         )
@@ -88,7 +117,12 @@ def ensure_linux_account(user: User) -> bool:
         return True
 
     except subprocess.CalledProcessError as exc:
-        logger.warning("Failed to create Linux account for %s: %s", user.username, exc)
+        logger.warning(
+            "Failed to create Linux account for %s: %s %s",
+            user.username,
+            exc,
+            (exc.stderr or "").strip(),
+        )
         return False
     except Exception as exc:
         logger.warning(

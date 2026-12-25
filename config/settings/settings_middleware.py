@@ -77,7 +77,9 @@ MIDDLEWARE = [
     # and before any project-session or app middleware does work for it. See
     # apps/infra/project_app/services/guest_access.py.
     "apps.infra.project_app.middleware_guest.GuestAccessMiddleware",
-    "apps.infra.project_app.middleware.AuthenticatedProjectSessionMiddleware",
+    # A person who opens a page of a project they are a member of works in that
+    # project from then on. The one place that stores it for every page.
+    "apps.infra.project_app.middleware_opened_project.OpenedProjectMiddleware",
     # App pages of a project whose creation is still running answer a short
     # waiting "Preparing your project" page instead of a half-made
     # workspace. After Authentication (needs the final request.user).

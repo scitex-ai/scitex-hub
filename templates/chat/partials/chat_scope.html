@@ -1,0 +1,7 @@
+{% load i18n %}
+<div class="chat-scope-chip"
+     data-chat-scope="{{ scope }}"
+     title="{% trans 'This chat is scoped to this project' %}">
+    <i class="fas fa-folder-open"></i>
+    <span>{{ scope }}</span>
+</div>

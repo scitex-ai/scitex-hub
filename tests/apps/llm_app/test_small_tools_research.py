@@ -76,6 +76,7 @@ class Person:
         self.user.refresh_from_db()
         EmailVerification.objects.create(user=self.user, email=email, is_verified=True)
         self.said = []
+        self.project_ref = f"{name}/{self.project.slug}"
         if table:
             (self.root / "hannou_jikan.csv").write_text(table_text(), encoding="utf-8")
 
@@ -85,7 +86,7 @@ class Person:
         destination = self.client.get(address).json()["destination"]
         context = {"ctx_path": "/apps/my-projects/", "page": "/apps/my-projects/"}
         if project:
-            context["project_slug"] = f"{self.user.username}/{self.project.slug}"
+            context["project_slug"] = self.project_ref
         body = {
             "prompt": text,
             "destination_id": destination["id"],

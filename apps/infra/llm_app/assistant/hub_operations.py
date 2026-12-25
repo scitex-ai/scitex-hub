@@ -10,13 +10,14 @@ Which dock operations are offered is configuration, by operation-id pattern:
 dock's tokens, passwords, users and spend caps are never offered by default).
 Each call runs the dock's REST view with the chat request's session
 (:func:`.app_operations.run_operation`), so authorization, CSRF, idempotency
-and metering are the endpoint's own. Deletes, and the dock's ``update``
-(it replaces a file's content or a project's visibility), wait for the
-user's Confirm in the pane.
+and metering are the endpoint's own. Deletes, the dock's ``update`` (it
+replaces a file's content or a project's visibility), a changed grade and a
+project created as public wait for the user's Confirm in the pane.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import fnmatch
 
 from django.conf import settings
@@ -32,6 +33,11 @@ DEFAULT_HUB_OPERATIONS = ("hub.projects.*", "hub.files.*")
 PROJECT_OWN = frozenset({FILES_DELETE, PROJECTS_RESET, PROJECTS_START_OVER})
 #: Dock verbs that overwrite: confirmed like a delete.
 OVERWRITE_VERBS = frozenset({"update"})
+PROJECTS_CREATE = "hub.projects.create"
+
+
+def _as_public(arguments: dict) -> bool:
+    return arguments.get("visibility") == "public"
 
 
 def hub_operation_patterns() -> tuple[str, ...]:
@@ -56,6 +62,12 @@ def hub_actions(ctx: ActionContext) -> list[AssistantAction]:
     actions = []
     for _ref, plugin in admitted_plugins([HUB_REF]):
         actions += plugin_actions(plugin, wanted, overwrite_verbs=OVERWRITE_VERBS)
+    actions = [
+        dataclasses.replace(action, exposes_with=_as_public)
+        if action.operation == PROJECTS_CREATE
+        else action
+        for action in actions
+    ]
     # The one that opens a file answers with its text (file_contents.py).
     return [reading(action) for action in actions]
 

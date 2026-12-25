@@ -60,6 +60,10 @@ class HubFilesTest(TestCase):
         _row, raw = APIKey.create_key(user, "files", scopes=scopes)
         return raw
 
+    def _full(self):
+        """A key that may also set grades (``hub_api._full_rights``)."""
+        return self._token(self.owner, ["*"])
+
     def _get(self, path, raw=None, **params):
         return self.client.get(
             API + path, {"project": PROJECT, **params}, **_auth(raw or self.writer)
@@ -104,7 +108,7 @@ class HubFilesTest(TestCase):
     def test_grading_a_folder_grades_what_is_inside(self):
         # Arrange
         # Act
-        self._send("post", "/data/grade", {"grade": "confidential"})
+        self._send("post", "/data/grade", {"grade": "confidential"}, raw=self._full())
         response = self._get("/data~raw.csv")
         # Assert
         assert response.json()["data"]["grade"] == "confidential"
@@ -139,7 +143,7 @@ class HubFilesTest(TestCase):
         (self.root / ".scitex").mkdir()
         (self.root / ".scitex" / "grades.yaml").write_text("grades: [")
         # Act
-        response = self._send("post", "/README.md/grade", {"grade": "public"})
+        response = self._send("post", "/README.md/grade", {"grade": "public"}, raw=self._full())
         # Assert
         assert (response.status_code, response.json()["code"]) == (
             409,
@@ -420,7 +424,7 @@ class HubFilesTest(TestCase):
 
     def test_the_file_tree_shows_each_entrys_grade(self):
         # Arrange: data/ is graded confidential; README.md keeps the default.
-        self._send("post", "/data/grade", {"grade": "confidential"})
+        self._send("post", "/data/grade", {"grade": "confidential"}, raw=self._full())
         self.client.force_login(self.owner)
         # Act
         tree = self.client.get("/hf-owner/lab/api/file-tree/").json()

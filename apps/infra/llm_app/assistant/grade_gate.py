@@ -194,7 +194,8 @@ def _named_paths(root: Path, bases, arguments: dict) -> list[str]:
     return named
 
 
-def _touches_grades_file(relative: str) -> bool:
+def touches_grades_file(relative: str) -> bool:
+    """Whether *relative* is the grades file or a folder that holds it."""
     grades_file = PurePosixPath(grades.GRADES_FILE)
     path = PurePosixPath(relative)
     return path == grades_file or path in grades_file.parents
@@ -321,7 +322,7 @@ def regrade_refusal(ctx, op, arguments: dict) -> Regrade | None:
     for relative in _named_paths(root, bases, arguments):
         if _record_lowers(root, op, relative, arguments.get("content")):
             return Regrade(relative, "")
-        if not _touches_grades_file(relative):
+        if not touches_grades_file(relative):
             continue
         if relative == grades.GRADES_FILE and _verb(op) in ("create", "update"):
             lowered = _rewrite_lowers(root, arguments.get("content"))
