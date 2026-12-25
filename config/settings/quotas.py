@@ -99,7 +99,8 @@ CELERY_QUOTAS = {
 # Storage Quotas
 # =============================================================================
 
-# The Free plan's storage: 16 GB (operator decision 2026-12-04). ENFORCED by
+# The Free plan's storage: 16 GB (operator decision 2026-12-04); a paid plan has
+# its own in pricing.json (quotas_of_the_plan below). ENFORCED by
 # apps/infra/spend_app/services/gate.py at every write boundary, measured by
 # apps/infra/spend_app/services/storage_scan.py, and shown on every plan page
 # through apps/infra/public_app/plan_facts.py — never restate the number.
@@ -218,12 +219,25 @@ DEFAULT_USER_QUOTAS = {
 }
 
 
+def quotas_of_the_plan(user) -> dict:
+    """The quotas before any exception for this person: the defaults, with the
+    storage their paid plan includes (pricing.json). A fresh copy each time."""
+    quotas = copy.deepcopy(DEFAULT_USER_QUOTAS)
+    if user is not None:
+        from apps.infra.spend_app.services.catalog import paid_storage_gb
+
+        quotas["storage"]["total_gb"] = max(
+            int(quotas["storage"]["total_gb"]), paid_storage_gb(user)
+        )
+    return quotas
+
+
 def get_user_quotas(user) -> dict:
     """
     Get quotas for a specific user.
 
-    First checks for per-user overrides in database,
-    then falls back to default quotas from environment.
+    An exception for this person (database) goes first, then what their
+    plan includes, then the default quotas from environment.
 
     Args:
         user: Django User instance
@@ -239,4 +253,4 @@ def get_user_quotas(user) -> dict:
     row = UserQuota.objects.filter(user=user).first() if user is not None else None
     if row is not None:
         return row.get_effective_quotas()
-    return copy.deepcopy(DEFAULT_USER_QUOTAS)
+    return quotas_of_the_plan(user)

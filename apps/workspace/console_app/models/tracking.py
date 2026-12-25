@@ -194,14 +194,10 @@ class UserQuota(models.Model):
         Returns:
             dict: Effective quotas (user overrides take precedence)
         """
-        import copy
+        from config.settings.quotas import quotas_of_the_plan
 
-        from config.settings.quotas import DEFAULT_USER_QUOTAS
-
-        # Deep copy: the overrides below write into the NESTED dicts, which a
-        # shallow copy shares with the module-level defaults (every later
-        # user would inherit this user's override).
-        quotas = copy.deepcopy(DEFAULT_USER_QUOTAS)
+        # A copy of its own: the overrides below write into the NESTED dicts.
+        quotas = quotas_of_the_plan(self.user)
 
         # Override with user-specific values (only if set)
         if self.slurm_max_concurrent_jobs is not None:
