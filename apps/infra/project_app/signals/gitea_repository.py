@@ -15,6 +15,7 @@ from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
 from ..models import Project
+from ..services.repository_request import ask_for_repository
 from .project_initialization import _clone_gitea_repo_to_data_dir
 
 logger = logging.getLogger(__name__)
@@ -48,7 +49,9 @@ def make_repository(project, client) -> None:
     logger.info(
         f"Creating Gitea repository: {project.owner.username}/{project.slug} (private={is_private})"
     )
-    repo = client.create_repository(
+    repo = ask_for_repository(
+        project,
+        client,
         name=project.slug,
         description=project.description or f"SciTeX project: {project.name}",
         private=is_private,
@@ -124,9 +127,12 @@ def create_gitea_repository(sender, instance, created, **kwargs):
                 f"Gitea unavailable when checking existing repo for {repo_name}: {e}"
             )
             return
-        except GiteaAPIError:
+        except GiteaAPIError as e:
+            if e.status_code != 404:
+                # Slow or away: whether the name is free is not known.
+                logger.warning(f"No repository asked for {repo_name}: {e}")
+                return
             # Repository doesn't exist, create it
-            pass
 
         # Ensure Gitea user exists before creating repository
         from apps.infra.gitea_app.exceptions import (
