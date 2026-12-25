@@ -58,9 +58,54 @@ def test_the_dates_say_which_text_changed_and_when_both_apply():
     }
     # Assert
     assert dates == {
-        "terms": ["2026年12月23日", "2026年12月30日"],
+        "terms": ["2026年12月25日", "2026年12月30日"],
         "privacy": ["2026年12月25日", "2026年12月30日"],
     }
+
+
+@pytest.mark.parametrize(
+    ("lang", "phrases"),
+    [
+        (
+            "en",
+            (
+                "at least 30 days in advance",
+                "announced in advance where reasonably possible; we may also carry out "
+                "maintenance without prior notice.",
+                "https://status.scitex.ai/",
+            ),
+        ),
+        (
+            "ja",
+            (
+                "少なくとも30日前までに",
+                "できる範囲で事前にお知らせします。事前にお知らせせずに行うこともあります。",
+                "https://status.scitex.ai/",
+            ),
+        ),
+    ],
+)
+def test_the_terms_say_when_notice_is_given_and_when_not(lang, phrases):
+    # Arrange
+    # Act
+    text = legal_v2.render_markdown_source("terms", lang)
+    # Assert
+    assert [phrase for phrase in phrases if phrase not in text] == []
+
+
+@pytest.mark.parametrize(
+    ("lang", "promise", "limit"),
+    [
+        ("en", "We do not use your data to train AI.", "that company's terms apply."),
+        ("ja", "AI の学習に使いません。", "その会社の規約が適用されます。"),
+    ],
+)
+def test_the_promise_on_training_never_stands_without_its_limit(lang, promise, limit):
+    # Arrange
+    # Act
+    text = legal_v2.render_markdown_source("privacy", lang)
+    # Assert
+    assert limit in text.split(promise, 1)[1][:120]
 
 
 def test_an_unknown_company_stops_the_page_instead_of_being_left_out():

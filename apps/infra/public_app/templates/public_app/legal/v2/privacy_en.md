@@ -75,7 +75,7 @@ Some of the processors in section 5 are in the United States. Under their contra
 
 As required by Article 28(3) of the APPI, at least once a year we check, through the contracts and public information, how the processors carry out these measures and whether any foreign system could affect them. On request, we will tell you how this system is maintained and summarise the measures.
 
-{% if free_ai %}Free messages are sent to {{ free_ai.name }} ({{ free_ai.country_en }}). {% endif %}On request to the contact in section 14, we will tell you the name and country of the AI model provider used by an AI feature. Sending content to a provider for which you configured your own API key is done on your own instruction.
+{% if free_ai %}Free messages are sent to {{ free_ai.name }} ({{ free_ai.country_en }}). {% endif %}On request to the contact in section 14, we will tell you the name and country of the AI model provider used by an AI feature. Sending content to a provider for which you configured your own API key is done on your own instruction. We do not use your data to train AI. For an AI you use with your own key, that company's terms apply.
 
 We use a web search service (Brave Search), which receives the words of a search when you let the AI search the web. We show you the words of a web search and ask before they are sent, unless every file of your project is marked public. We do not store the search results.
 
