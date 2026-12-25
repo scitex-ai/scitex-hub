@@ -30,13 +30,14 @@ from typing import Dict, Optional, Tuple
 
 from django.conf import settings
 
+from apps.infra.project_app.ssh_host_key import key_options, ssh_failed
 from apps.infra.project_app.ssh_safety import (
     HostNotReached,
     minimal_ssh_env,
     ssh_remote_target,
 )
 
-from .failed_answer import ssh_did_not_work
+from .failed_answer import ssh_did_not_work, told
 
 logger = logging.getLogger(__name__)
 
@@ -257,8 +258,11 @@ class ProjectServiceManager:
                 config.remote_path,
                 ssh_port=config.ssh_port,
             )
-        except HostNotReached:
-            return False, {}, ssh_did_not_work(config.ssh_host)
+            identity = key_options(
+                config.ssh_host, config.remote_credential.host_key
+            )
+        except HostNotReached as refused:
+            return False, {}, told(refused)
         remote_target += "/scitex/"
 
         # Get template directory
@@ -282,8 +286,7 @@ class ProjectServiceManager:
             "-e",
             f"ssh -p {config.ssh_port} -F /dev/null -i {ssh_key_path} "
             "-o IdentitiesOnly=yes -o IdentityAgent=none -o ConnectTimeout=15 "
-            f"-o HostKeyAlias={config.ssh_host} "
-            "-o StrictHostKeyChecking=accept-new",
+            + " ".join(identity),
             f"{template_dir}/",  # Source: SciTeX template
             remote_target,  # Target: remote/scitex/
         ]
@@ -316,7 +319,7 @@ class ProjectServiceManager:
 
         except subprocess.CalledProcessError as e:
             logger.error("rsync for a project failed: %s", e.stderr)
-            return False, {}, ssh_did_not_work(config.ssh_host)
+            return False, {}, ssh_failed(config.ssh_host, e.stderr)
 
         except subprocess.TimeoutExpired:
             return False, {}, ssh_did_not_work(config.ssh_host)

@@ -9,7 +9,7 @@ from django.utils.translation import gettext
 
 from apps.infra.accounts_app.models import UserProfile
 from apps.infra.project_app.models.repository.project import member_of_q
-from apps.user_pictures import NotAPicture, profile_picture
+from apps.user_pictures import NotAPicture, profile_picture, why_not
 
 
 def calculate_storage_usage(user):
@@ -142,7 +142,7 @@ def profile_edit(request):
                 try:
                     profile.avatar = profile_picture(request.FILES["avatar"])
                 except NotAPicture as exc:
-                    messages.error(request, str(exc))
+                    messages.error(request, why_not(exc))
 
             profile.save()
             messages.success(request, gettext("Profile updated successfully!"))

@@ -38,6 +38,9 @@ from apps.infra.project_app.url_safety import _resolve_public_addresses
 pytestmark = pytest.mark.security
 
 HOST = "cluster.example.org"
+HOST_KEY = (
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILvJkiONQqS3yiH2zq3/kARNhj4HYGGaEniWM08eaZPr"
+)
 INTERNAL = [
     "10.0.0.5",
     "172.17.0.1",
@@ -136,6 +139,8 @@ def test_every_refusal_says_the_same(host, port):
 
 def _build(what: str, host: str) -> list:
     who = {"ssh_port": 22, "ssh_user": "me", "ssh_host": host}
+    if what != "target":
+        who["host_key"] = HOST_KEY
     if what == "probe":
         return ssh_probe_argv(ssh_key="/k", **who)
     if what == "login":
@@ -186,7 +191,9 @@ def _project(tmp_path):
         ssh_port=22,
         ssh_username="me",
         remote_path="/home/me",
-        remote_credential=SimpleNamespace(private_key_path=str(key)),
+        remote_credential=SimpleNamespace(
+            private_key_path=str(key), host_key=HOST_KEY
+        ),
         is_mounted=False,
         save=lambda **_: None,
     )
@@ -245,7 +252,8 @@ def listener():
 
 def _credential(host: str, port: int):
     return SimpleNamespace(
-        ssh_host=host, ssh_port=port, ssh_username="me", private_key_path="/nowhere"
+        ssh_host=host, ssh_port=port, ssh_username="me", private_key_path="/nowhere",
+        host_key=HOST_KEY,
     )
 
 

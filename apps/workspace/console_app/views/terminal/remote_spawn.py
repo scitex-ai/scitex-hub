@@ -66,6 +66,7 @@ async def spawn_remote_ssh(consumer):
             ssh_key=ssh_key,
             ssh_user=ssh_user,
             ssh_host=ssh_host,
+            host_key=credential.host_key,
             remote_command=f"cd {remote_path} 2>/dev/null; exec bash -l",
         )
     except ValidationError as exc:

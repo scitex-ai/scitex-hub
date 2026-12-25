@@ -25,13 +25,14 @@ from typing import Optional, Tuple
 
 from django.utils import timezone
 
+from apps.infra.project_app.ssh_host_key import ssh_failed
 from apps.infra.project_app.ssh_safety import (
     HostNotReached,
     minimal_ssh_env,
     ssh_probe_argv,
 )
 
-from .failed_answer import ssh_did_not_work
+from .failed_answer import ssh_did_not_work, told
 from .remote_project_files import RemoteFilesMixin
 from .remote_project_mount import RemoteMountMixin
 
@@ -111,11 +112,12 @@ class RemoteProjectManager(RemoteMountMixin, RemoteFilesMixin):
                 ssh_key=ssh_key_path,
                 ssh_user=self.config.ssh_username,
                 ssh_host=self.config.ssh_host,
+                host_key=self.config.remote_credential.host_key,
                 remote_command="echo OK",
             )
-        except HostNotReached:
+        except HostNotReached as refused:
             self._update_test_result(success=False)
-            return False, ssh_did_not_work(self.config.ssh_host)
+            return False, told(refused)
 
         try:
             runner(
@@ -132,7 +134,7 @@ class RemoteProjectManager(RemoteMountMixin, RemoteFilesMixin):
         except subprocess.CalledProcessError as e:
             logger.warning("ssh for a project failed: %s", e.stderr)
             self._update_test_result(success=False)
-            return False, ssh_did_not_work(self.config.ssh_host)
+            return False, ssh_failed(self.config.ssh_host, e.stderr)
 
         except subprocess.TimeoutExpired:
             self._update_test_result(success=False)

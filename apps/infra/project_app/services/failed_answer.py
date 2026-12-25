@@ -69,6 +69,23 @@ def ssh_did_not_work(host: str) -> str:
     ) % {"host": host}
 
 
+def ssh_key_needed(host: str) -> str:
+    """The computer's key was never looked at."""
+    return _(
+        "The key of %(host)s is not known yet. Test the connection on the page "
+        "Remote Credentials first. It shows the key."
+    ) % {"host": host}
+
+
+def ssh_key_changed(host: str) -> str:
+    """The computer shows another key than the stored one."""
+    return _(
+        "%(host)s shows another key than the one stored for it, so nothing was "
+        "sent. If the computer was set up anew, renew its key on the page Remote "
+        "Credentials. Otherwise do not connect, and ask its administrator."
+    ) % {"host": host}
+
+
 def failed_json() -> JsonResponse:
     """The 500 of a JSON view. The view itself logs what happened."""
     return JsonResponse({"success": False, "error": did_not_work()}, status=500)
@@ -101,6 +118,8 @@ __all__ = [
     "did_not_work",
     "failed_json",
     "ssh_did_not_work",
+    "ssh_key_changed",
+    "ssh_key_needed",
     "told",
 ]
 
