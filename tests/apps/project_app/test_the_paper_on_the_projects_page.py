@@ -284,3 +284,12 @@ def test_the_sharing_page_says_who_is_who_at_both_places(place, section):
     page = client.get(f"/{place.owner.username}/p/settings/").content.decode()
     # Assert
     assert "data-who-is-who" in page.split(section, 1)[1][:2_000]
+
+
+def test_the_time_of_the_pdf_is_shown_in_the_readers_time_zone(paper):
+    # Arrange
+    parts = ["data-local-time", "public_app/js/local-time"]
+    # Act
+    page = _page(paper, "owner")
+    # Assert
+    assert [part in page for part in parts] == [True, True]

@@ -12,6 +12,15 @@ from .ai_programs import install_step
 
 logger = logging.getLogger(__name__)
 
+#: The files of a home that lead into ``~/proj/dotfiles``.
+HOME_LINKS = {
+    ".bashrc": "bashrc",
+    ".bash_profile": "bash_profile",
+    ".vimrc": "vimrc",
+    ".gitconfig": "gitconfig",
+    ".screenrc": "screenrc",
+}
+
 
 def create_dotfiles_repo(dotfiles_dir: Path, username: str):
     """Create ~/.dotfiles as a git repository with default configs"""
@@ -311,17 +320,8 @@ Thumbs.db
 
 def create_dotfiles_symlinks(user_data_dir: Path, dotfiles_dir: Path):
     """Create symlinks from ~/ to ~/proj/dotfiles/"""
-    symlinks = {
-        ".bashrc": "bashrc",
-        ".bash_profile": "bash_profile",
-        ".vimrc": "vimrc",
-        ".gitconfig": "gitconfig",
-        ".screenrc": "screenrc",
-    }
-
-    for target, source in symlinks.items():
+    for target, source in HOME_LINKS.items():
         target_path = user_data_dir / target
-        source_path = dotfiles_dir / source
 
         # Remove existing file/symlink
         if target_path.exists() or target_path.is_symlink():

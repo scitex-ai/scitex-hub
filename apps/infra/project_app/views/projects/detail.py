@@ -213,8 +213,12 @@ def project_tree_or_blob(request, username, slug, branch=None, path=None):
         from ...services.filesystem.permissions import (
             canonical_repository_relative_path,
         )
+        from ...services.hidden_files import closed_to
 
-        if canonical_repository_relative_path(folder) is None:
+        # Also for a name that does not exist: the page told the two apart.
+        if canonical_repository_relative_path(folder) is None or closed_to(
+            request.user, project, folder
+        ):
             raise Http404
     if wants_repository_view(request):
         if folder:
