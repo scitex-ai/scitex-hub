@@ -19,7 +19,7 @@ import os
 import re
 import time
 
-from . import sif, template
+from . import projects, sif, template
 from .accounts import check_account
 from .config import Caps, Config
 from .errors import HelperError
@@ -241,6 +241,7 @@ def submit(cfg: Config, state: State, req: dict) -> dict:
         if sum(1 for r in active if r["uid"] == uid) >= limits["per_uid"]:
             raise HelperError("per_uid_limit")
         gid = project["gid"]
+        folder = projects.checked_identity(cfg, project)
         project_path = project["path"]
         data["jobs"][sid] = {
             "job_id": None,
@@ -252,7 +253,7 @@ def submit(cfg: Config, state: State, req: dict) -> dict:
             "submitted_at": int(time.time()),
         }
     try:
-        job_id = _sbatch(cfg, req, uid, gid, project_path, sid)
+        job_id = _sbatch(cfg, req, uid, gid, project_path, folder, sid)
     except BaseException:
         with state.locked() as data:
             if (data["jobs"].get(sid) or {}).get("job_id") is None:
@@ -291,7 +292,13 @@ def _submit_preconditions(data: dict, req: dict) -> dict:
 
 
 def _sbatch(
-    cfg: Config, req: dict, uid: int, gid: int, project_path: str, sid: str
+    cfg: Config,
+    req: dict,
+    uid: int,
+    gid: int,
+    project_path: str,
+    folder: str,
+    sid: str,
 ) -> str:
     """Create the session dir and submit; runs without the state lock."""
     caps = cfg.caps
@@ -303,6 +310,7 @@ def _sbatch(
             uid=uid,
             gid=gid,
             project_dir=cfg.data_root.joinpath(*_rel_parts(cfg, project_path)),
+            project_folder=folder,
             dataset_root=cfg.dataset_root,
             session_dir=sess,
             sif_path=cfg.sif_path,

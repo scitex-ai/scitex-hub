@@ -31,6 +31,12 @@ is data, never part of the job script. The helper writes it as root to `<session
 own pool, so an open JupyterLab does not block a batch job and vice versa. The audit log records the
 program's sha256 and size, not its text.
 
+**The project folder.** A member can write in a project and so could put a link in its place after the
+helper checked it. `ensure_project` records which folder it checked (device and inode), `submit` opens the
+path again without following links and refuses another folder (`project_folder_changed`), and the first
+command inside the container compares the folder that was really bound. Another one ends the job with exit 90
+before anything of the user runs.
+
 **Groups a job holds.** Exactly two, and the job script exits 90 before Apptainer starts if it holds
 anything else: the project group `--gid=P` (which grants the project directory) and the account's own
 private group, which SLURM adds as the account's primary group and which cannot be dropped without

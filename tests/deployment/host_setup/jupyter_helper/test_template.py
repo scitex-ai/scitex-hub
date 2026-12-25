@@ -15,6 +15,7 @@ def _spec(**overrides) -> JobSpec:
         uid=20001,
         gid=1_000_007,
         project_dir=Path("/opt/scitex/data/users/alice/proj/eeg"),
+        project_folder="64512:77",
         dataset_root=Path("/opt/scitex/datasets"),
         session_dir=Path(
             "/opt/scitex/jupyter-sessions/0b3f6f7e-1a2b-4c3d-8e9f-0123456789ab"

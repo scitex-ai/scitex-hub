@@ -257,6 +257,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   home made since 22 December it read none of them.
 - The welcome of the terminal no longer tells to start AI programs that are not installed.
 - A visitor gets "not found" for every address of a hidden file, also with `tree/` in it.
+- A notebook, a terminal or a short program of a project starts only with the project folder that was
+  checked for it. The host helper (`deployment/host-setup/jupyter-helper`) must be installed again on the
+  machine for this; its settings stay as they are.
 - The file list of a folder is Japanese for a Japanese reader, also "No commit message".
 - Opening any page of a project you work in (a mailed link to a file, a folder, the issues, the Live Paper)
   makes it the current project, so the next page is about the same one. It was the project chosen earlier. A
