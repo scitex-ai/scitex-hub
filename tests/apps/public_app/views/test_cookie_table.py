@@ -4,6 +4,7 @@ import re
 
 import pytest
 from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
 from django.test import RequestFactory
 from django.utils import translation
 
@@ -12,9 +13,11 @@ from apps.infra.public_app.views.legal import cookie_policy
 
 
 @pytest.fixture
-def table(compiled_catalogs):
+def table(db, compiled_catalogs):
+    request = RequestFactory().get("/cookies/")
+    request.user = AnonymousUser()
     with translation.override("ja"):
-        html = cookie_policy(RequestFactory().get("/cookies/")).content.decode()
+        html = cookie_policy(request).content.decode()
     return html.split('<table class="cookie-table">', 1)[1].split("</table>", 1)[0]
 
 
