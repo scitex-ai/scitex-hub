@@ -18453,6 +18453,10 @@ msgid "The Hub does not open this project's Git repository, because parts of it 
 msgstr "このプロジェクトのGitリポジトリは、一部がプロジェクトの外にあるか、未対応の形式のため、Hubでは開きません。ファイルに影響はありません。ターミナルでリポジトリをクローンし直すと直ります。"
 
 #: apps/infra/project_app/services/git_words.py
+msgid "The owner of this project has no recorded account on the Git server, so nothing was sent or fetched. Please contact us."
+msgstr "このプロジェクトの所有者のアカウントが Git サーバーに登録されていないため、送信も取得もしていません。お問い合わせください。"
+
+#: apps/infra/project_app/services/git_words.py
 msgid "The Hub exchanges commits only with this project's own repository here. For another address use the terminal."
 msgstr "Hubがコミットをやり取りするのは、ここにあるこのプロジェクト自身のリポジトリだけです。ほかのアドレスにはターミナルを使ってください。"
 
@@ -21142,6 +21146,14 @@ msgstr "ゲストは、名前が「.」で始まるファイルやフォルダ�
 msgctxt "first page story"
 msgid "The Service's data is stored on servers in Japan that we manage."
 msgstr "本サービスのデータは、当社が管理する日本国内のサーバーに保存します。"
+
+#: apps/infra/project_app/services/repository_health_service.py
+msgid ""
+"The Git server has an account of your name that is not recorded as yours. "
+"Nothing was changed. Please contact us."
+msgstr ""
+"Git サーバーに同じ名前のアカウントがありますが、あなたのものとして登録されていません。"
+"何も変更していません。お問い合わせください。"
 
 #: apps/infra/project_app/services/repository_health_service.py
 msgid "The Git server cannot be reached now; nothing was changed."

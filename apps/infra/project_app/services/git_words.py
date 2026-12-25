@@ -35,6 +35,9 @@ _CASES = (
                   "parts of it lie outside the project or have an unknown form. "
                   "Its files are not affected. In the terminal, a new clone of the "
                   "repository puts it right.")),
+    (r"the Hub has no recorded Git account of the owner",
+     gettext_noop("The owner of this project has no recorded account on the Git "
+                  "server, so nothing was sent or fetched. Please contact us.")),
     (r"the Hub does not send to this address",
      gettext_noop("The Hub exchanges commits only with this project's own "
                   "repository here. For another address use the terminal.")),

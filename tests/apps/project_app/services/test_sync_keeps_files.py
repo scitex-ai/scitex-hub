@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 from django.contrib.auth.models import User
 
+from apps.infra.gitea_app.models import GitAccount
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.repository_health_service import (
     RepositoryHealthChecker,
@@ -42,7 +43,11 @@ def paper(settings, tmp_path):
     (folder / "results.csv").write_text("the only copy")
     Project.objects.bulk_create([Project(name="paper", slug="paper", owner=ada)])
     checker = RepositoryHealthChecker(ada)
-    checker.client = SimpleNamespace(get_repository=lambda *args: {"name": args[-1]})
+    GitAccount.objects.create(user=ada, account_id=1)
+    checker.client = SimpleNamespace(
+        get_repository=lambda *args: {"name": args[-1]},
+        get_user=lambda name: {"id": 1, "login": name, "is_admin": False},
+    )
     return SimpleNamespace(folder=folder, checker=checker, server=tmp_path / "server")
 
 

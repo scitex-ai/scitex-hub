@@ -13,6 +13,7 @@ from django.contrib.auth.models import User
 from django.test import Client, override_settings
 from django.utils import translation
 
+from apps.infra.gitea_app.models import GitAccount
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.git_service import git_commit_and_push
 from apps.infra.project_app.services.git_words import git_words
@@ -41,6 +42,7 @@ class Lab:
 
     def __init__(self, tmp_path):
         owner = User.objects.create_user("plain", "plain@example.org", password="x")
+        GitAccount.objects.create(user=owner, account_id=1)
         project = Project.objects.create(name="lab", slug="lab", owner=owner)
         self.root = project.get_local_path()
         self.root.mkdir(parents=True, exist_ok=True)

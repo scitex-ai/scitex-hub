@@ -54,10 +54,17 @@ def address_of(project) -> str:
     """The project's repository on our Git server; "" without a server.
 
     Under the person's name, also for a project of an organisation: that is where
-    ``signals.gitea_repository`` makes it.
+    ``signals.gitea_repository`` makes it. Raises :class:`RepositoryRefused` for a
+    person without a recorded account there: the name may be somebody else's.
     """
+    from apps.infra.gitea_app.services.own_account import recorded_id
+
+    if not server():
+        return ""
+    if recorded_id(project.owner) is None:
+        raise RepositoryRefused("account", "its owner has no recorded Git account")
     name = getattr(project, "gitea_repo_name", "") or project.slug
-    return f"{server()}/{project.owner.username}/{name}.git" if server() else ""
+    return f"{server()}/{project.owner.username}/{name}.git"
 
 
 def _host(address: str) -> str:

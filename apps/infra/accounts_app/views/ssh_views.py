@@ -135,20 +135,22 @@ def handle_workspace_ssh_key_actions(request):
         # Optionally sync to Gitea
         if sync_to_gitea:
             from apps.infra.gitea_app.api_client import GiteaClient
+            from apps.infra.gitea_app.services.own_account import login_of
 
             try:
                 client = GiteaClient()
+                login = login_of(request.user, client)
                 # Check if key already exists in Gitea by fingerprint
                 existing_key = client.find_ssh_key_by_fingerprint(
                     result["fingerprint"].replace("SHA256:", ""),
-                    request.user.username,
+                    login,
                 )
 
                 if not existing_key:
                     client.add_ssh_key(
                         title=f"{title} (Workspace Key)",
                         key=result["formatted_key"],
-                        username=request.user.username,
+                        username=login,
                     )
                     messages.success(
                         request,

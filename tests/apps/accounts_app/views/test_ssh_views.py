@@ -10,6 +10,7 @@ from django.contrib.messages import get_messages
 from django.urls import reverse
 
 from apps.infra.accounts_app.models import WorkspaceSSHKey
+from apps.infra.gitea_app.models import GitAccount
 
 pytestmark = pytest.mark.django_db
 
@@ -82,6 +83,7 @@ def test_the_same_in_japanese(client, person, public_key, no_git_server):
 
 
 def test_a_key_that_may_still_work_on_the_git_server(client, person, no_git_server):
+    GitAccount.objects.create(user=person, account_id=1)
     notices(client, {"action": "generate"})
     told = " ".join(notices(client, {"action": "delete"}))
     assert "it may still open your repositories there" in told
@@ -98,6 +100,7 @@ def test_no_address_of_the_server_itself_is_named():
 def test_a_workspace_key_that_may_still_work_on_the_git_server(
     client, person, public_key, no_git_server
 ):
+    GitAccount.objects.create(user=person, account_id=1)
     notices(
         client,
         {"action": "add_workspace_key", "title": "Laptop", "public_key": public_key},

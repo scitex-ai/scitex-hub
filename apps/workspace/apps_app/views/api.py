@@ -431,11 +431,13 @@ def api_fork(request, module_name):
 
     try:
         from apps.infra.gitea_app.api_client import GiteaClient
+        from apps.infra.gitea_app.services.own_account import login_of
 
         client = GiteaClient()
+        login = login_of(request.user, client)
         owner = app_module.project.owner.username
         repo = app_module.project.slug
-        result = client.fork_repository(owner, repo, organization=request.user.username)
+        result = client.fork_repository(owner, repo, organization=login)
         fork_url = f"/{request.user.username}/{result.get('name', repo)}/"
         return JsonResponse({"success": True, "url": fork_url})
     except Exception:

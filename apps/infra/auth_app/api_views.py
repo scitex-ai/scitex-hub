@@ -20,6 +20,8 @@ from apps.infra.project_app.services.failed_answer import (
     did_not_work,
 )
 
+from apps.infra.gitea_app.services.own_account import name_is_taken
+
 from .otp_api_views import resend_otp_api, verify_email_api  # noqa: F401
 
 logger = logging.getLogger(__name__)
@@ -52,54 +54,21 @@ def check_username_availability(request):
                 }
             )
 
-        # Reserved usernames (must match forms.py)
-        reserved_usernames = [
-            "admin",
-            "administrator",
-            "api",
-            "auth",
-            "billing",
-            "blog",
-            "cloud",
-            "code",
-            "core",
-            "dashboard",
-            "dev",
-            "docs",
-            "help",
-            "login",
-            "logout",
-            "project",
-            "projects",
-            "scholar",
-            "signup",
-            "static",
-            "support",
-            "terms",
-            "privacy",
-            "about",
-            "contact",
-            "settings",
-            "user",
-            "users",
-            "viz",
-            "writer",
-            "root",
-            "system",
-            "scitex",
-        ]
-
-        # And every first path segment of the site: a user of that name would
+        # Reserved usernames,
+        # and every first path segment of the site: a user of that name would
         # have no reachable profile.
         from .validators import get_reserved_usernames
 
-        if username.lower() in {*reserved_usernames, *get_reserved_usernames()}:
+        if username.lower() in get_reserved_usernames():
             return JsonResponse(
                 {"available": False, "error": gettext("This username is reserved.")}
             )
 
         # Check if username already exists (case-insensitive)
-        if User.objects.filter(username__iexact=username).exists():
+        if (
+            User.objects.filter(username__iexact=username).exists()
+            or name_is_taken(username)
+        ):
             return JsonResponse(
                 {
                     "available": False,

@@ -14,6 +14,7 @@ import pytest
 from django.contrib.auth.models import User
 from django.test import override_settings
 
+from apps.infra.gitea_app.models import GitAccount
 from apps.infra.project_app.models import Project
 
 HOOKS = (
@@ -165,6 +166,7 @@ def listener():
 def project(db, tmp_path, listener, make_project):
     """A project of Ada's, with files in the folder the Hub expects them in."""
     ada = User.objects.create_user("ada", email="ada@example.org")
+    GitAccount.objects.create(user=ada, account_id=1)
     with override_settings(
         USER_DATA_ROOT=str(tmp_path / "users"),
         GITEA_URL=listener.url,

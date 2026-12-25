@@ -465,7 +465,11 @@ def _can_access_repo(user, owner, repo) -> bool:
     if not repo_info.get("private", True):
         return True
 
-    # Owner can always access
+    # Private: by the person's own account on the Git server, never by the name
+    from apps.infra.gitea_app.services.own_account import is_own
+
+    if not is_own(user, client):
+        return False
     if owner == user.username:
         return True
 

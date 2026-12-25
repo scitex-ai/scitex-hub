@@ -17,6 +17,7 @@ class FakeGitea:
         self.requests: list[tuple[str, str, dict]] = []
         self.delete_status = 204
         self.users: list[dict] = []
+        self.accounts: dict[str, int] = {}  # name -> id
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -51,6 +52,9 @@ class FakeGitea:
                     limit = int(query.get("limit", ["50"])[0])
                     start = (page - 1) * limit
                     self._reply(200, fake.users[start : start + limit])
+                elif (name := unquote(parts.path).rpartition("/")[2]) in fake.accounts:
+                    account = {"id": fake.accounts[name], "login": name}
+                    self._reply(200, {**account, "is_admin": False})
                 else:
                     self._reply(404, {"message": "not found"})
 

@@ -184,7 +184,18 @@ def purge_orphan(
     if paths:
         _run(record, "files", lambda: _remove_paths(list(paths)))
     if gitea_login:
-        _run(record, "gitea", lambda: _purge_gitea(gitea_login, gitea_client_factory))
+        # An operator names one account of the Git server: its id is looked up here.
+        from apps.infra.gitea_app.services.own_account import found
+
+        _run(
+            record,
+            "gitea",
+            lambda: _purge_gitea(
+                gitea_login,
+                gitea_client_factory,
+                (found(gitea_client_factory(), gitea_login) or {}).get("id"),
+            ),
+        )
     if tenant_id:
         _run(record, "clew_store", lambda: _deprovision_store([tenant_id]))
     if record.failed_steps():

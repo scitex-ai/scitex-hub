@@ -40,9 +40,11 @@ def _release_compute(username: str):
 
 
 def _snapshot(user: User) -> dict:
+    from apps.infra.gitea_app.services.own_account import recorded_id
     from apps.infra.project_app.models import Project, ProjectStoreTenant
 
     return {
+        "git_account_id": recorded_id(user),
         "project_ids": list(
             Project.objects.filter(owner=user).values_list("pk", flat=True)
         ),
@@ -142,7 +144,13 @@ def _execute(
         )
     _run(record, "sessions", lambda: (OK, f"{_delete_sessions(user_id)} sessions"))
     _run(record, "compute", lambda: _release_compute(username))
-    _run(record, "gitea", lambda: _purge_gitea(username, gitea_client_factory))
+    _run(
+        record,
+        "gitea",
+        lambda: _purge_gitea(
+            username, gitea_client_factory, record.snapshot.get("git_account_id")
+        ),
+    )
     _run(
         record,
         "clew_store",

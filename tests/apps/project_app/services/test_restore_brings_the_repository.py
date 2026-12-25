@@ -17,6 +17,7 @@ from django.contrib.auth.models import User
 from django.test import Client
 
 from apps.infra.gitea_app.api_client import GiteaClient
+from apps.infra.gitea_app.models import GitAccount
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services import repository_health_service as service
 
@@ -56,6 +57,8 @@ class Server:
         self.asked.append((method, url))
         if self.away:
             raise requests.ConnectionError("no route")
+        if url.endswith("/users/ada"):
+            return self._answer(200, {"id": 1, "login": "ada", "is_admin": False})
         if url.endswith("/users/ada/repos"):
             return self._answer(200, [self._described(n) for n in self.ids])
         name = url.rpartition("/")[2]
@@ -89,6 +92,7 @@ def ada(settings, tmp_path):
     server = Server(tmp_path / "server")
     server.add("old-study", "the only copy")
     user = User.objects.create_user("ada", "ada@example.org")
+    GitAccount.objects.create(user=user, account_id=1)
     client = GiteaClient(base_url="http://x", token="t", transport=server)
     return SimpleNamespace(
         user=user,
