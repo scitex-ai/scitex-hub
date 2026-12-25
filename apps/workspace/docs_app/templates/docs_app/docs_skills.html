@@ -1,0 +1,12 @@
+{% extends base_template|default:"global_base.html" %}
+{% load static i18n %}
+{# The same list as /docs/skills/. Context: skill_packages (services.skill_library). #}
+{% block title %}{% trans "Skills" %} — {% trans "SciTeX Documentation" %}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'public_app/css/skills.css' %}" />{% endblock %}
+{% block content %}
+    <div class="container py-2">
+        <h1>{% trans "Skills" %}</h1>
+        <p>{% trans "A skill is a set of short pages that tell an AI agent how to use a package. People can read them too." %}</p>
+        {% include "public_app/pages/skills_partials/packages.html" %}
+    </div>
+{% endblock %}

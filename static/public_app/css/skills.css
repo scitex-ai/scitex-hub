@@ -1,0 +1,217 @@
+/**
+ * The skills pages: /docs/skills/ and below.
+ * Templates: public_app/pages/skills_home.html, skills_reader.html
+ */
+
+.skills-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0 1rem;
+  font-size: 0.85rem;
+}
+
+/* ---- all packages ---- */
+.skills-packages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+  gap: 0 2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.skills-packages li {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.skills-packages span {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+/* ---- three columns: packages, pages, text ---- */
+.skills-reader {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 0.5rem 1.25rem 3rem;
+}
+
+.skills-columns {
+  display: grid;
+  grid-template-columns: 11rem 15rem minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.skills-column {
+  position: sticky;
+  top: 4.5rem;
+  max-height: calc(100vh - 6rem);
+  padding-right: 0.75rem;
+  overflow-y: auto;
+  font-size: 0.85rem;
+  border-right: 1px solid var(--border-default);
+}
+
+.skills-column h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.skills-column ul,
+.skills-phone-pages ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skills-column a,
+.skills-phone-pages a {
+  display: block;
+  padding: 0.25rem 0.5rem;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+.skills-column a:hover,
+.skills-phone-pages a:hover {
+  background: var(--bg-surface);
+}
+
+.skills-column a[aria-current],
+.skills-phone-pages a[aria-current] {
+  font-weight: 600;
+  background: var(--bg-surface);
+}
+
+.skills-tree + .skills-tree {
+  margin-top: 1rem;
+}
+
+.skills-tree a.skills-first {
+  font-weight: 600;
+}
+
+.skills-tree summary {
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+}
+
+.skills-tree details ul {
+  padding-left: 0.9rem;
+}
+
+.skills-phone-pages {
+  display: none;
+}
+
+/* ---- the text ---- */
+.skills-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.skills-summary {
+  color: var(--text-secondary);
+}
+
+.skills-body {
+  max-width: 52rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.skills-body h1 {
+  font-size: 1.6rem;
+}
+
+.skills-body h2 {
+  margin-top: 1.75rem;
+  font-size: 1.25rem;
+}
+
+.skills-body h3 {
+  margin-top: 1.25rem;
+  font-size: 1.05rem;
+}
+
+.skills-body pre {
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+}
+
+.skills-body table {
+  display: block;
+  max-width: 100%;
+  margin: 0.75rem 0;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  border-collapse: collapse;
+}
+
+.skills-body th,
+.skills-body td {
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid var(--border-default);
+}
+
+.skills-source {
+  max-width: 52rem;
+  margin-top: 2.5rem;
+  padding-top: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  border-top: 1px solid var(--border-default);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .skills-columns {
+    grid-template-columns: 14rem minmax(0, 1fr);
+  }
+
+  .skills-column-packages {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .skills-columns {
+    display: block;
+  }
+
+  .skills-column-pages {
+    display: none;
+  }
+
+  .skills-phone-pages {
+    display: block;
+    margin-bottom: 1rem;
+    padding: 0.5rem;
+    border: 1px solid var(--border-default);
+    border-radius: 6px;
+  }
+
+  .skills-phone-pages > summary {
+    min-height: 2rem;
+    line-height: 2rem;
+    cursor: pointer;
+  }
+
+  .skills-phone-pages a {
+    padding: 0.5rem;
+  }
+}

@@ -1,0 +1,18 @@
+{% load i18n %}
+{% comment %}
+  The texts of one package. Only the folder of the open text is unfolded, so the
+  open text stays in sight after a click, without a script.
+{% endcomment %}
+{% for listed in skills %}
+    <div class="skills-tree">
+        {% for folder in listed.folders %}
+            {% if folder.path %}<details{% if listed.namespace == skill.namespace and folder.path == page.folder %} open{% endif %}><summary>{{ folder.title }}</summary>{% endif %}
+            <ul>
+                {% for row in folder.pages %}
+                    <li><a href="{{ row.href }}" title="{{ row.summary }}"{% if row.href == page.href %} aria-current="page"{% endif %}{% if row.name == "SKILL" %} class="skills-first"{% endif %}>{{ row.title }}</a></li>
+                {% endfor %}
+            </ul>
+            {% if folder.path %}</details>{% endif %}
+        {% endfor %}
+    </div>
+{% endfor %}

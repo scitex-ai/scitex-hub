@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Skills to read and to take along (`/docs/skills/`): the packages, the pages of the chosen package, and the
+  text of the chosen page beside them, also for pages inside folders. A whole skill or all skills come as
+  one file, every page also as plain text (`.md` in place of the last slash). No account is needed. Only
+  public packages are shown: those the registry of scitex-dev names, and `PUBLIC_SKILL_PACKAGES`.
+- For people and AI agents who meet SciTeX for the first time: a page "Start here", every page of the
+  documentation as text (`/docs/index.md`, `/docs/<name>.md`), and `/llms.txt` says first what SciTeX is
+  and what to read. The head of every page names `/llms.txt`, and the sitemap lists the documentation.
 - When the month's computing time is used up, the message says since when, until which day and what still
   works, in the reader's language and by plan: a person on the free plan was told to raise a cap that the free
   plan does not have. A program gets the day as `starts_again` and need not ask again before it.
@@ -260,6 +267,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A notebook, a terminal or a short program of a project starts only with the project folder that was
   checked for it. The host helper (`deployment/host-setup/jupyter-helper`) must be installed again on the
   machine for this; its settings stay as they are.
+- Pages of a skill that lie in a folder answered "not found", although the list of skills linked to them.
 - The file list of a folder is Japanese for a Japanese reader, also "No commit message".
 - Opening any page of a project you work in (a mailed link to a file, a folder, the issues, the Live Paper)
   makes it the current project, so the next page is about the same one. It was the project chosen earlier. A

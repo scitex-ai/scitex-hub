@@ -21228,3 +21228,120 @@ msgstr "空のフォルダ"
 #: apps/infra/project_app/templates/project_app/repository/file_directory_partials/file_directory_file_list.html
 msgid "This directory doesn't contain any files or folders yet."
 msgstr "このフォルダには、まだファイルもフォルダもありません。"
+
+msgid "What SciTeX is, what works without an account, and where to read on. For people and for AI agents."
+msgstr "SciTeX とは何か、アカウントなしで何ができるか、次に何を読めばよいか。人にも AI エージェントにも向けた案内です。"
+
+msgid "What SciTeX is"
+msgstr "SciTeX とは"
+
+msgid "SciTeX is open-source software for research. It covers the way from data to a paper: literature, statistics, figures, the manuscript, and a record of where each number in it came from."
+msgstr "SciTeX は研究のためのオープンソースソフトウェアです。文献、統計、図、原稿、そして原稿の中の数値がどこから来たかの記録まで、データから論文までの道のりを扱います。"
+
+msgid "Python packages: they run on your own computer, and each one works alone."
+msgstr "Python パッケージ：ご自分のコンピューターで動き、それぞれ単独でも使えます。"
+
+msgid "SciTeX Hub, this website: the same tools in the browser, with projects and files."
+msgstr "SciTeX Hub（このサイト）：同じ道具をブラウザーで、プロジェクトとファイルとともに使えます。"
+
+msgid "Web API and MCP: programs and AI agents use the tools of SciTeX Hub."
+msgstr "Web API と MCP：プログラムや AI エージェントが SciTeX Hub の道具を使えます。"
+
+msgid "Without an account"
+msgstr "アカウントなしでできること"
+
+msgid "Read all documentation and skills. A skill is a set of short pages that tell an AI agent how to use a package."
+msgstr "すべてのドキュメントとスキルを読めます。スキルとは、パッケージの使い方を AI エージェントに伝える短いページのまとまりです。"
+
+msgid "Install a package:"
+msgstr "パッケージをインストールする："
+
+msgid "Download all skills in one file"
+msgstr "すべてのスキルを1つのファイルでダウンロード"
+
+msgid "Which package for what"
+msgstr "目的に合うパッケージ"
+
+msgid "You want to"
+msgstr "したいこと"
+
+msgid "Find literature and cite it"
+msgstr "文献を探して引用する"
+
+msgid "Choose and run a statistical test"
+msgstr "統計検定を選んで実行する"
+
+msgid "Make a figure for a paper"
+msgstr "論文の図を作る"
+
+msgid "Write a manuscript"
+msgstr "原稿を書く"
+
+msgid "Show where a number came from"
+msgstr "数値の出どころを示す"
+
+msgid "Read and save data files"
+msgstr "データファイルを読み書きする"
+
+msgid "All packages with skills"
+msgstr "スキルのあるパッケージ一覧"
+
+msgid "With an account"
+msgstr "アカウントがあるとできること"
+
+msgid "A person signs up and creates an API key in the account settings. An AI agent asks for the key, never for the password."
+msgstr "人がアカウントを登録し、アカウント設定で API キーを作成します。AI エージェントが尋ねてよいのはキーだけです。パスワードは決して尋ねません。"
+
+msgid "Programs: how to sign in, and every operation:"
+msgstr "プログラム：認証の方法とすべての操作："
+
+msgid "AI assistants: connect over MCP:"
+msgstr "AI アシスタント：MCP で接続する："
+
+msgid "Plain text for programs and AI agents"
+msgstr "プログラムと AI エージェントのためのテキスト"
+
+msgid "every page of the documentation"
+msgstr "ドキュメントの全ページ"
+
+msgid "every package with skills"
+msgstr "スキルのある全パッケージ"
+
+msgid "Any skill page as text: put <code>.md</code> in place of the last slash of its address."
+msgstr "スキルのどのページも、アドレスの最後のスラッシュを <code>.md</code> に替えるとテキストで読めます。"
+
+msgid "Download all skills (.zip)"
+msgstr "すべてのスキルをダウンロード（.zip）"
+
+msgid "This list as text (.md)"
+msgstr "この一覧をテキストで見る（.md）"
+
+msgid "Short pages that tell an AI agent how to use each SciTeX package. To read, as plain text, and as one file."
+msgstr "SciTeX の各パッケージの使い方を AI エージェントに伝える短いページ。そのまま読むことも、テキストや1つのファイルで受け取ることもできます。"
+
+msgid "A skill is a set of short pages that tell an AI agent how to use a package. People can read them too."
+msgstr "スキルとは、パッケージの使い方を AI エージェントに伝える短いページのまとまりです。人が読んでも役に立ちます。"
+
+msgid "New to SciTeX? Start here"
+msgstr "SciTeX が初めての方はこちら"
+
+msgid "Packages"
+msgstr "パッケージ"
+
+msgid "Pages"
+msgstr "ページ"
+
+msgid "Download this skill (.zip)"
+msgstr "このスキルをダウンロード（.zip）"
+
+msgid "All skills (.zip)"
+msgstr "すべてのスキル（.zip）"
+
+msgid "This page as text (.md)"
+msgstr "このページをテキストで見る（.md）"
+
+msgid "Whole skill as text (.md)"
+msgstr "スキル全体をテキストで見る（.md）"
+
+msgid "New to SciTeX, or an AI agent:"
+msgstr "SciTeX が初めての方、AI エージェント："

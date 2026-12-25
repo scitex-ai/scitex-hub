@@ -9,8 +9,7 @@ URLs have one shape for APIs and skills, keyed by the providing distribution
     /docs/api/<dist>/                            one provider's operations
     /docs/api/<dist>/catalog.json                ... as JSON
     /docs/api/<dist>/<operation_id>/             one operation
-    /docs/skills/<dist>/                         one provider's skills
-    /docs/skills/<dist>/<namespace>/<name>/      one skill
+    /docs/skills/...                             views/skill_library.py
 
 Every row comes from the providers (``services.api_catalog`` over admitted
 ``scitex.apis`` plugins, ``services.installed_skill_docs`` over installed
@@ -123,53 +122,6 @@ def api_catalog_json(request, distribution=None):
             raise Http404("This package provides no Web API operations")
         document["packages"] = [section]
     return JsonResponse(document)
-
-
-def skills_index(request, distribution):
-    """One provider's installed skills, beside its API section."""
-    from scitex_sdk.app.api_catalog import api_docs_path
-
-    from apps.infra.public_app.services import api_catalog
-    from apps.infra.public_app.services.installed_skill_docs import (
-        installed_skill_guides,
-    )
-
-    name = _distribution(distribution)
-    if name != distribution:
-        return redirect("public_app:skills_index", distribution=name, permanent=True)
-    guides = installed_skill_guides(name)
-    served = api_catalog.package(name, request.user) is not None
-    if guides["state"] != "available" or not (guides["entries"] or served):
-        raise Http404("No installed skills for this package")
-    return render(
-        request,
-        "public_app/pages/skills_reference.html",
-        {
-            **_base_context(request, name),
-            "guides": guides["entries"],
-            "api_path": api_docs_path(name) if served else "",
-        },
-    )
-
-
-def skill_page(request, distribution, namespace, name):
-    """One installed skill, read from its owning package."""
-    from scitex_sdk.app.api_catalog import skill_docs_path
-
-    from apps.infra.public_app.services.installed_skill_docs import (
-        read_installed_skill,
-    )
-
-    owner = _distribution(distribution)
-    try:
-        skill = read_installed_skill(owner, namespace, name)
-    except (ValueError, LookupError) as exc:
-        raise Http404("Installed skill not available for this package") from exc
-    return render(
-        request,
-        "public_app/pages/api_docs_skill.html",
-        {"skill": skill, "skills_path": skill_docs_path(owner)},
-    )
 
 
 def api_deprecations(request):

@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 # File: /home/ywatanabe/proj/scitex-hub/apps/docs_app/views.py
 
+import re
 from pathlib import Path
 
 from django.conf import settings
@@ -37,6 +38,13 @@ DOCS_PAGES = [
         "label": _("Golden path: first paper to first API call"),
         "icon": "fas fa-route",
         "template": "docs_app/docs_golden_path.html",
+        "badges": ["user"],
+    },
+    {
+        "slug": "start-here",
+        "label": _("Start here"),
+        "icon": "fas fa-flag-checkered",
+        "template": "docs_app/docs_start_here.html",
         "badges": ["user"],
     },
     # ── How-to guides ───────────────────────────────────────────────
@@ -116,6 +124,13 @@ DOCS_PAGES = [
         "label": "Agent Integration",
         "icon": "fas fa-robot",
         "template": "docs_app/docs_agent.html",
+        "badges": ["user"],
+    },
+    {
+        "slug": "skills",
+        "label": _("Skills"),
+        "icon": "fas fa-graduation-cap",
+        "template": "docs_app/docs_skills.html",
         "badges": ["user"],
     },
     {
@@ -253,6 +268,7 @@ DOCS_SECTIONS = [
 
 _PAGE_SECTIONS = {
     "overview": "getting-started",
+    "start-here": "getting-started",
     "golden-path": "getting-started",
     "howto-projects": "howto",
     "howto-scholar": "howto",
@@ -265,6 +281,7 @@ _PAGE_SECTIONS = {
     "console": "howto",
     "chat": "ai",
     "agent": "ai",
+    "skills": "ai",
     "agent-tooling": "ai",
     "auto-response": "ai",
     "app-development": "reference",
@@ -513,8 +530,17 @@ def _export_single_page(request, page) -> str:
     converter = _make_html2text()
     context = build_page_context(page["slug"], sphinx_page=request.GET.get("page"))
     html = render(request, page["template"], context).content.decode()
-    md = converter.handle(html)
-    return f"# {page['label']}\n\n{md}"
+    md = converter.handle(_content_only(html)).lstrip()
+    # Most pages bring their own title.
+    return md if md.startswith("# ") else f"# {page['label']}\n\n{md}"
+
+
+def _content_only(html: str) -> str:
+    """The text of a page: without its browser title, its breadcrumb and its icons."""
+    html = re.sub(r"<template\b.*?</template>", "", html, flags=re.S)
+    html = re.sub(r'<nav aria-label="breadcrumb".*?</nav>', "", html, flags=re.S)
+    html = re.sub(r"<i\b[^>]*>\s*</i>", "", html)
+    return re.sub(r"(<h\d[^>]*>)\s+", r"\1", html)
 
 
 def _export_all_pages(request, ver) -> str:

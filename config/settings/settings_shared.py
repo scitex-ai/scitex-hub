@@ -8,6 +8,7 @@ settings_integrations, settings_commerce, settings_email, settings_chat
 """
 
 import os
+import re
 from pathlib import Path
 
 from config import branding
@@ -331,6 +332,36 @@ from .settings_middleware import MIDDLEWARE  # noqa: E402, F401
 
 # HTTPS redirect, CSP, Permissions-Policy, admin access, security.txt.
 from .settings_security_headers import *  # noqa: E402, F401, F403
+
+# Public packages whose skills anybody may read at /docs/skills/, beside those
+# the registry of scitex-dev names. All are on PyPI. An app made for one
+# customer never belongs here.
+PUBLIC_SKILL_PACKAGES = (
+    "scitex-agentic-journal",
+    "scitex-core",
+    "scitex-live-paper",
+)
+# Texts of those packages that are not shown, linked or downloaded: they describe
+# the inside of one company's work. Remove a line when the package's text is cleaned.
+HIDDEN_SKILL_PAGES = (
+    "scitex-audio/06_http-api",
+    "scitex-genai/12_endpoints",
+    "scitex-live-paper/02_quick-start",
+    "scitex-notification/17_email-drafts",
+    "scitex-notification/21_notice-filing",
+    "scitex-notification/22_inbox-routing",
+)
+# The same for any text, in any version, that shows a machine or a home folder of
+# ours, or a word of SCITEX_HUB_HIDDEN_SKILL_WORDS (comma-separated).
+HIDDEN_SKILL_MARKS = (
+    r"/home/ywatanabe\b",
+    r"\bscitex-(?:compute|laptop|nas)-\d+",
+    *(
+        rf"(?i)\b{re.escape(word.strip())}\b"
+        for word in os.environ.get("SCITEX_HUB_HIDDEN_SKILL_WORDS", "").split(",")
+        if word.strip()
+    ),
+)
 
 # AUTHENTICATION_BACKENDS lives in settings_auth (imported below).
 
