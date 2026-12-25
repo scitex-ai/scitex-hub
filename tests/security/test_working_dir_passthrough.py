@@ -52,6 +52,7 @@ The auth tests drive the REAL ``@login_required`` URL views with an
 
 from __future__ import annotations
 
+import contextlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -419,34 +420,70 @@ def _test_storage_volumes(request):
     return request.test_storage_volumes
 
 
-@pytest.mark.parametrize("directory", ["", "../../..", ATTACKER_DIR])
-def test_storage_usage_never_passes_legacy_dir_to_scanner(tmp_path, directory):
-    # Usage replaced the legacy directory browser. Exercise its real scan
-    # adapter and host-provider port; rendering is outside this DB-free test.
+@contextlib.contextmanager
+def _recorded_scans():
+    """Every folder that reaches the package's scanner, whichever view calls it.
+
+    The function itself is watched, under both names callers import it by: the
+    Usage page scanned until scitex-storage 0.13, since then only its chart does.
+    """
     import scitex_storage
+    from scitex_storage._measure import _scan
+
+    scanned = []
+    real = _scan.scan
+
+    def scan(root, *args, **kwargs):
+        scanned.append(Path(root))
+        return real(root, *args, **kwargs)
+
+    with (
+        mock.patch.object(_scan, "scan", scan),
+        mock.patch.object(scitex_storage, "scan", scan),
+    ):
+        yield scanned
+
+
+def _open_usage(tmp_path, query):
+    """The Usage page and the chart it shows, for a person whose only volume is
+    *tmp_path*: the two status codes and the folders that were scanned."""
     from scitex_storage._django import organize, volumes
 
     views = _leaf_storage_views()
-    volume = volumes.Volume("workspace", "Workspace", tmp_path, "owned-test")
-    request = _storage_request(
-        "/apps/storage/", {"volume": "workspace", "dir": directory}
-    )
-    request.test_storage_volumes = [volume]
+    request = _storage_request("/apps/storage/", query)
+    request.test_storage_volumes = [
+        volumes.Volume("workspace", "Workspace", tmp_path, "owned-test")
+    ]
     with (
         override_settings(
             SCITEX_STORAGE_VOLUMES_PROVIDER=f"{__name__}._test_storage_volumes"
         ),
-        mock.patch.object(scitex_storage, "scan", wraps=scitex_storage.scan) as scan,
         mock.patch.object(organize, "render", return_value=HttpResponse("rendered")),
+        _recorded_scans() as scanned,
     ):
-        response = views.index(request)
-    # Both legitimate and hostile legacy input still reach only the actual
-    # authorized-root scanner. Path traversal on the current project API is
-    # tested separately above, including its positive in-jail read.
-    assert (response.status_code, [call.args[0] for call in scan.call_args_list]) == (
-        200,
-        [tmp_path],
-    )
+        codes = [views.index(request).status_code]
+        codes.append(organize.usage_sunburst(request).status_code)
+    return codes, set(scanned)
+
+
+@pytest.mark.parametrize("directory", ["", "../../..", "/etc", ATTACKER_DIR])
+def test_storage_usage_never_passes_legacy_dir_to_scanner(tmp_path, directory):
+    # Arrange: the legacy ``?dir=`` of the removed directory browser.
+    query = {"volume": "workspace", "dir": directory}
+    # Act
+    outcome = _open_usage(tmp_path, query)
+    # Assert: something was scanned, and only the person's own volume.
+    assert outcome == ([200, 200], {tmp_path})
+
+
+@pytest.mark.parametrize("volume", ["../../..", "/etc", ATTACKER_DIR])
+def test_storage_usage_never_scans_a_volume_named_as_a_path(tmp_path, volume):
+    # Arrange
+    query = {"volume": volume}
+    # Act
+    outcome = _open_usage(tmp_path, query)
+    # Assert
+    assert outcome == ([403, 403], set())
 
 
 def test_storage_anonymous_is_redirected():
