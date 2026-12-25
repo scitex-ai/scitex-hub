@@ -9,6 +9,7 @@ Gitea repositories. Ensures strict 1:1 mapping between:
 """
 
 import logging
+import os
 import shutil
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -23,6 +24,7 @@ from apps.infra.gitea_app.services.own_account import NotOwnAccount, login_of
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.services.project_creation import user_project_path
+from apps.infra.project_app.services.project_git.bring import cannot_be_opened
 from config.data_roots import orgs_data_root
 
 logger = logging.getLogger(__name__)
@@ -45,6 +47,7 @@ class RepositoryHealthIssue:
         "orphaned_in_gitea": "Orphaned in Gitea",
         "missing_in_gitea": "Missing in Gitea",
         "missing_directory": "Missing local directory",
+        "history_not_opened": "History cannot be opened",
         "healthy": "Healthy",
     }
 
@@ -165,11 +168,18 @@ class RepositoryHealthChecker:
             )
 
         # Many projects are only files: their history never arrived.
-        if not (self._folder(project) / ".git").exists():
+        folder = self._folder(project)
+        if not os.path.lexists(folder / ".git"):
             return RepositoryHealthIssue(
                 "missing_directory",
                 project_slug=project.slug,
                 message="Local git directory missing",
+            )
+        if cannot_be_opened(folder):
+            return RepositoryHealthIssue(
+                "history_not_opened",
+                project_slug=project.slug,
+                message="The history in the project's folder cannot be opened",
             )
 
         # All checks passed
@@ -236,7 +246,8 @@ class RepositoryHealthChecker:
         try:
             project = Project.objects.get(owner=self.user, slug=project_slug)
             folder = self._folder(project)
-            has_history = (folder / ".git").exists()
+            some_history = os.path.lexists(folder / ".git")
+            has_history = some_history and not cannot_be_opened(folder)
             try:
                 found = self._repository(project.gitea_repo_name or project_slug)
                 if found is not None:
@@ -248,7 +259,7 @@ class RepositoryHealthChecker:
                         ) % {"name": other.name}
                     if has_history:
                         return True, f"✓ Repository {project_slug} is in sync"
-                elif has_history:
+                elif some_history:
                     return False, _(
                         "The history of this project is in its folder, but not on the "
                         "Git server. Nothing was changed."

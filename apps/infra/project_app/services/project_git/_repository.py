@@ -9,14 +9,15 @@ worktree). For each call the Hub makes a small one outside the project: its own
 the index and a merge under way stay in the project's ``.git``. So Git never opens
 the project's ``config``, and nothing can change between a check and the use.
 
+* A project lies below one of the folders the Hub keeps projects in.
 * Only ``<project>/.git`` is used, and only when it is a real folder. Git does not
   search, neither upwards nor inside.
-* The links go through open folders (``/proc/self/fd``), so exchanging one of them
-  meanwhile has no effect.
+* The project, its ``.git`` and the linked folders are used through open folders
+  (``/proc/self/fd``).
 * A repository inside the project (a submodule) has settings of its own. When Git
   asks for its state, the program ``git`` of :func:`programs` answers "unchanged".
 
-Standard library only: ``git_program.py`` uses it outside Django.
+Of Django it needs the settings only (``config.data_roots``).
 """
 
 from __future__ import annotations
@@ -99,6 +100,20 @@ def programs() -> str:
     return folder
 
 
+def in_the_data(folder) -> str:
+    """The real path of *folder*, which lies where the Hub keeps projects.
+
+    Raises for every other one, before anything there is looked at.
+    """
+    from config.data_roots import project_roots
+
+    real = os.path.realpath(folder)
+    for root in project_roots():
+        if real.startswith(os.path.realpath(root) + os.sep):
+            return real
+    raise RepositoryRefused("outside", "the folder is not among the projects")
+
+
 def _open_folder(name, inside: Optional[int] = None) -> int:
     try:
         return os.open(name, _FOLDER, dir_fd=inside)
@@ -135,26 +150,45 @@ def _check(git_dir: int, folders: Mapping[str, int]) -> None:
                 raise RepositoryRefused("link", "its objects are in another repository")
 
 
-def read_config(git_dir: int, name: str = "config") -> bytes:
-    """The bytes of the project's settings file; none when there is no file."""
+def _open_file(git_dir: int, name: str):
+    """The file *name* of the project's ``.git``, open; ``None`` when there is none."""
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
     try:
         file = os.open(name, flags, dir_fd=git_dir)
     except FileNotFoundError:
-        return b""
+        return None
     except OSError as error:
         raise RepositoryRefused("link", f".git/{name} is a link") from error
-    with os.fdopen(file, "rb") as handle:
-        if not stat.S_ISREG(os.fstat(file).st_mode):
-            raise RepositoryRefused("link", ".git/config is not a file")
+    if not stat.S_ISREG(os.fstat(file).st_mode):
+        os.close(file)
+        raise RepositoryRefused("link", f".git/{name} is not a file")
+    return os.fdopen(file, "rb")
+
+
+def read_config(git_dir: int, name: str = "config") -> bytes:
+    """The bytes of the project's settings file; none when there is no file."""
+    handle = _open_file(git_dir, name)
+    if handle is None:
+        return b""
+    with handle:
         return handle.read(_settings.LARGEST + 1)
 
 
 def write_config(git_dir: int, content: bytes) -> None:
-    """Write the settings file in place: its owner and mode stay as they are."""
-    flags = os.O_WRONLY | os.O_NOFOLLOW | os.O_CREAT | os.O_CLOEXEC
+    """Write the settings file in place: its owner and mode stay as they are.
+
+    A missing one is made for the Hub alone and then gets the mode of ``HEAD``
+    beside it: whoever reads the repository in the terminal reads both.
+    """
+    flags = os.O_WRONLY | os.O_NOFOLLOW | os.O_CLOEXEC
     try:
-        file = os.open("config", flags, 0o644, dir_fd=git_dir)
+        try:
+            file = os.open("config", flags, dir_fd=git_dir)
+        except FileNotFoundError:
+            new = flags | os.O_CREAT | os.O_EXCL
+            file = os.open("config", new, 0o600, dir_fd=git_dir)
+            beside = os.stat("HEAD", dir_fd=git_dir, follow_symlinks=False)
+            os.fchmod(file, stat.S_IMODE(beside.st_mode) & ~stat.S_IWOTH)
     except OSError as error:
         raise RepositoryRefused("link", ".git/config is a link") from error
     with os.fdopen(file, "wb") as handle:
@@ -166,23 +200,34 @@ def write_config(git_dir: int, content: bytes) -> None:
 
 
 @contextlib.contextmanager
-def git_folder(project: Path) -> Iterator[int]:
-    """The project's own ``.git``, open. Raises when it has none, or a link."""
+def _open_project(project: Path) -> Iterator[tuple[int, int]]:
+    """The project and its own ``.git``, open. Raises when it has none, or a link."""
+    real = in_the_data(project)
     try:
-        root = os.open(project, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+        root = os.open(real, _FOLDER)
     except OSError as error:
         raise RepositoryRefused("none", f"no folder {project}") from error
     try:
+        # The folder that is open is the one that was asked for.
+        if os.readlink(f"/proc/self/fd/{root}") != real:
+            raise RepositoryRefused("link", "the folder was exchanged")
         try:
             git_dir = _open_folder(".git", root)
         except FileNotFoundError as error:
             raise RepositoryRefused("none", "no .git") from error
         try:
-            yield git_dir
+            yield root, git_dir
         finally:
             os.close(git_dir)
     finally:
         os.close(root)
+
+
+@contextlib.contextmanager
+def git_folder(project: Path) -> Iterator[int]:
+    """The project's own ``.git``, open. Raises when it has none, or a link."""
+    with _open_project(project) as (_, git_dir):
+        yield git_dir
 
 
 def command_of(args) -> str:
@@ -232,7 +277,7 @@ def prepared(
     git = real_git()
     environment = {**_settings.PLAIN_ENVIRONMENT, **_settings.from_caller(env)}
 
-    with git_folder(project) as git_dir, tempfile.TemporaryDirectory(
+    with _open_project(project) as (root, git_dir), tempfile.TemporaryDirectory(
         prefix="hub-git-"
     ) as common:
         folders: dict[str, int] = {}
@@ -256,16 +301,16 @@ def prepared(
             for name, folder in folders.items():
                 os.symlink(f"/proc/self/fd/{folder}", f"{common}/{name}")
             for name in ("packed-refs", "shallow"):
-                os.symlink(f"{project}/.git/{name}", f"{common}/{name}")
+                os.symlink(f"/proc/self/fd/{git_dir}/{name}", f"{common}/{name}")
             text = _settings.for_git(settings, _empty_folder(os.getpid()), more)
             config = Path(common, "config")
             config.write_text(text, encoding="utf-8")
             Path(common, "HEAD").write_text("ref: refs/heads/.none\n")
 
             environment.update(
-                GIT_DIR=f"{project}/.git",
+                GIT_DIR=f"/proc/self/fd/{git_dir}",
                 GIT_COMMON_DIR=common,
-                GIT_WORK_TREE=str(project),
+                GIT_WORK_TREE=".",
                 GIT_EXEC_PATH=programs(),
             )
             if transfer and login:
@@ -273,9 +318,9 @@ def prepared(
             yield (
                 [git, *args],
                 {
-                    "cwd": project,
+                    "cwd": f"/proc/self/fd/{root}",
                     "env": environment,
-                    "pass_fds": tuple(folders.values()),
+                    "pass_fds": (root, git_dir, *folders.values()),
                 },
             )
             if command in _CHANGE_SETTINGS:

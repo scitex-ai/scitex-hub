@@ -133,9 +133,8 @@ def cleanup_stale_mounts(self):
     try:
         import os
         import subprocess
-        from pathlib import Path
-        from django.conf import settings
         from apps.infra.project_app.models import RemoteProjectConfig
+        from config.data_roots import own_remote_root
 
         stats = {
             "checked": 0,
@@ -144,9 +143,9 @@ def cleanup_stale_mounts(self):
         }
 
         # Get base mount directory
-        mount_base = Path(settings.SCITEX_REMOTE_MOUNT_BASE)
+        mount_base = own_remote_root()
 
-        if not mount_base.exists():
+        if mount_base is None:
             return stats
 
         # Get all mount points from database

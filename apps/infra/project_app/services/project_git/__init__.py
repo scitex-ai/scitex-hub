@@ -25,7 +25,13 @@ from typing import Iterator, Mapping, Optional
 from urllib.parse import urlsplit
 
 from . import _repository, _settings
-from ._words import ELSEWHERE, NO_REPOSITORY, REFUSED, RepositoryRefused
+from ._words import (
+    ELSEWHERE,
+    NO_REPOSITORY,
+    REFUSED,
+    RepositoryRefused,
+    one_line,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -140,7 +146,9 @@ def run(
             done = subprocess.run(ready, **options, **popen)
     except RepositoryRefused as refused:
         if refused.kind not in ("none", "origin"):
-            logger.warning("git not run in %s: %s", cwd, refused.detail)
+            logger.warning(
+                "git not run in %s: %s", one_line(cwd), one_line(refused.detail)
+            )
         done = _refused(argv, refused, popen)
     if check:
         done.check_returncode()

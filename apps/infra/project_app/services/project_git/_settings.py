@@ -4,7 +4,7 @@ Git never reads a project's ``.git/config`` itself. The Hub reads it as data, ta
 the values listed here, and hands Git a file of its own. Everything else in the
 project's file has no effect in the Hub. It still works in the project's terminal.
 
-Standard library only: ``git_program.py`` uses it outside Django.
+Standard library only.
 """
 
 from __future__ import annotations

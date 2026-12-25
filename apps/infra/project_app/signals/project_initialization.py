@@ -77,8 +77,13 @@ def _clone_gitea_repo_to_data_dir(project, *, scaffold: bool = True) -> bool:
 
         project_dir = base_dir / project.slug
 
-        # Skip if directory already exists and is a git repo
-        if project_dir.exists() and (project_dir / ".git").exists():
+        from apps.infra.project_app.services.project_git.bring import (
+            cannot_be_opened,
+            clone_own,
+        )
+
+        # Skip if directory already exists and is a git repo that works
+        if (project_dir / ".git").exists() and not cannot_be_opened(project_dir):
             logger.info(f"Project directory already exists as git repo: {project_dir}")
             return _is_clone_of(project, project_dir)
 
@@ -107,8 +112,6 @@ def _clone_gitea_repo_to_data_dir(project, *, scaffold: bool = True) -> bool:
         # never into the address: ``.git/config`` is mounted into the user's
         # console, and a token there could be read by others (see
         # ``services.project_git``).
-        from apps.infra.project_app.services.project_git.bring import clone_own
-
         logger.info(f"Cloning Gitea repo to: {project_dir}")
         logger.info(f"  From: {clone_url}")  # credential-less URL
 

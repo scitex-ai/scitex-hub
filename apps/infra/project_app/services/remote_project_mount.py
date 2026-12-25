@@ -17,6 +17,7 @@ from apps.infra.project_app.ssh_safety import (
     minimal_ssh_env,
     ssh_remote_target,
 )
+from config.data_roots import own_remote_root
 
 from .failed_answer import ssh_did_not_work, told
 
@@ -87,6 +88,8 @@ class RemoteMountMixin:
         """
         # Create mount point
         try:
+            if own_remote_root(make=True) is None:
+                raise PermissionError("the folder of the mounts is not the Hub's own")
             self.mount_point.mkdir(parents=True, exist_ok=True)
         except Exception as e:
             return False, f"Failed to create mount point: {str(e)}"
