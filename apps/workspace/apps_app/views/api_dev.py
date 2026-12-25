@@ -235,7 +235,7 @@ def api_submit_dev_app(request, owner, repo):
 
     from apps.infra.project_app.models import Project
 
-    from ..models import AppsModule, ModuleSubmission
+    from ..models import ModuleSubmission
 
     # 1. Verify user owns this dev installation
     dev_install = DevInstallation.objects.filter(
@@ -262,7 +262,23 @@ def api_submit_dev_app(request, owner, repo):
             status=400,
         )
 
-    # 4. Run validation
+    # 4. Look up Django Project record
+    project = Project.objects.filter(owner__username=owner, slug=repo).first()
+    if not project:
+        return JsonResponse(
+            {"success": False, "error": f"Project '{owner}/{repo}' not found"},
+            status=404,
+        )
+    if not project.can_manage(request.user):
+        return JsonResponse(
+            {
+                "success": False,
+                "error": gettext("Only who manages the project may do this."),
+            },
+            status=403,
+        )
+
+    # 5. Run validation
     try:
         from scitex_hub.appmaker import validate
 
@@ -289,14 +305,6 @@ def api_submit_dev_app(request, owner, repo):
             status=400,
         )
 
-    # 5. Look up Django Project record
-    project = Project.objects.filter(owner__username=owner, slug=repo).first()
-    if not project:
-        return JsonResponse(
-            {"success": False, "error": f"Project '{owner}/{repo}' not found"},
-            status=404,
-        )
-
     # 6. Create or update AppsModule record
     app_name = manifest.get("slug") or manifest.get("name") or repo.replace("-", "_")
     module_name = (
@@ -313,21 +321,23 @@ def api_submit_dev_app(request, owner, repo):
     if requested_visibility not in VALID_VISIBILITIES:
         requested_visibility = "private"
 
+    from ..services.entries import NotAvailable, entry_for
+
     try:
-        app_module, created = AppsModule.objects.update_or_create(
-            project=project,
-            defaults={
-                "module_name": module_name,
-                "author": request.user,
-                "short_description": manifest.get("description", ""),
-                "category": manifest.get("category", "other"),
-                "visibility": requested_visibility,
-                "repository_url": project.gitea_repo_url or "",
-                # Display metadata from the manifest (SSoT); missing keys
-                # stay blank — the launcher's prettified fallback applies.
-                **manifest_display_fields(manifest),
-            },
-        )
+        app_module = entry_for(project, module_name)
+        for field, value in {
+            "short_description": manifest.get("description", ""),
+            "category": manifest.get("category", "other"),
+            "visibility": requested_visibility,
+            "repository_url": project.gitea_repo_url or "",
+            # Display metadata from the manifest (SSoT); missing keys
+            # stay blank — the launcher's prettified fallback applies.
+            **manifest_display_fields(manifest),
+        }.items():
+            setattr(app_module, field, value)
+        app_module.save()
+    except NotAvailable as refused:
+        return JsonResponse({"success": False, "error": str(refused)}, status=409)
     except Exception as e:
         logger.error("[api_dev] Failed to create/update AppsModule: %s", e)
         return JsonResponse(

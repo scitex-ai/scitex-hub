@@ -27,7 +27,7 @@ from apps.infra.project_app.services.failed_answer import (
     UNREADABLE_REQUEST,
 )
 
-from ..models import AppsModule, ModuleSubmission
+from ..models import ModuleSubmission
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +89,28 @@ def api_submit_jwt(request):
         module_name = manifest.get("name", project.slug)
         version = manifest.get("version", "0.1.0")
 
+        from ..services.entries import NotAvailable, entry_for
+
+        try:
+            app_module = entry_for(project, module_name)
+        except NotAvailable as refused:
+            return Response({"success": False, "error": str(refused)}, status=409)
+
+        # Reject if already pending
+        if (
+            app_module.pk
+            and ModuleSubmission.objects.filter(
+                module=app_module, status="pending"
+            ).exists()
+        ):
+            return Response(
+                {
+                    "success": False,
+                    "error": "A submission is already pending review.",
+                },
+                status=400,
+            )
+
         # Fetch HEAD commit SHA from author's Gitea repo
         pinned_commit = _fetch_head_commit(request.user.username, project.slug)
 
@@ -97,30 +119,15 @@ def api_submit_jwt(request):
         # blank and the launcher's prettified fallback applies.
         from ..services.manifest_display import manifest_display_fields
 
-        app_module, _created = AppsModule.objects.update_or_create(
-            module_name=module_name,
-            defaults={
-                "author": request.user,
-                "project": project,
-                "short_description": manifest.get("description", ""),
-                "category": manifest.get("category", "other"),
-                "visibility": "private",
-                "pinned_commit": pinned_commit,
-                **manifest_display_fields(manifest),
-            },
-        )
-
-        # Reject if already pending
-        if ModuleSubmission.objects.filter(
-            module=app_module, status="pending"
-        ).exists():
-            return Response(
-                {
-                    "success": False,
-                    "error": "A submission is already pending review.",
-                },
-                status=400,
-            )
+        for field, value in {
+            "short_description": manifest.get("description", ""),
+            "category": manifest.get("category", "other"),
+            "visibility": "private",
+            "pinned_commit": pinned_commit,
+            **manifest_display_fields(manifest),
+        }.items():
+            setattr(app_module, field, value)
+        app_module.save()
 
         # Open cross-repo PR: user/<app> -> scitex-apps/<app>
         pr_url = _submit_app_pr(
@@ -184,15 +191,14 @@ def api_registry_webhook(request):
     if not repo_name:
         return JsonResponse({"ok": True, "skipped": "no repository name"})
 
-    try:
-        app_module = AppsModule.objects.get(module_name=repo_name)
-    except AppsModule.DoesNotExist:
-        return JsonResponse(
-            {"ok": False, "error": f"AppsModule '{repo_name}' not found"}, status=404
-        )
-
+    # The submission this very request was opened for, not an app of that name.
     submission = (
-        ModuleSubmission.objects.filter(module=app_module, status="pending")
+        ModuleSubmission.objects.filter(
+            pr_url=f"/{APPS_ORG}/{repo_name}/pull/{pr.get('number')}/",
+            module__project__slug=repo_name,
+            status="pending",
+        )
+        .select_related("module")
         .order_by("-submitted_at")
         .first()
     )
@@ -202,6 +208,7 @@ def api_registry_webhook(request):
         )
 
     # Approve
+    app_module = submission.module
     from django.utils import timezone
 
     from .api_submission import _activate_approved_app

@@ -21456,3 +21456,6 @@ msgstr "このページを Markdown でコピー"
 
 msgid "Download this page as Markdown"
 msgstr "このページを Markdown でダウンロード"
+
+msgid "This name is not available for an app. Choose another name."
+msgstr "この名前はアプリに使えません。別の名前を選んでください。"
