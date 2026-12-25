@@ -21342,3 +21342,45 @@ msgstr "スキル全体をテキストで見る（.md）"
 
 msgid "New to SciTeX, or an AI agent:"
 msgstr "SciTeX が初めての方、AI エージェント："
+
+msgid "Categories"
+msgstr "分類"
+
+msgid "Sections"
+msgstr "項目"
+
+msgid "On this page"
+msgstr "このページの内容"
+
+msgid "Copy Markdown"
+msgstr "Markdown をコピー"
+
+msgid "Copy failed"
+msgstr "コピーできませんでした"
+
+msgid "This page as .md"
+msgstr "このページ（.md）"
+
+msgid "This page as .html"
+msgstr "このページ（.html）"
+
+msgid "This page as .pdf"
+msgstr "このページ（.pdf）"
+
+msgid "All as .md"
+msgstr "すべてのページ（.md）"
+
+msgid "All as .pdf"
+msgstr "すべてのページ（.pdf）"
+
+msgid "Show filtered out"
+msgstr "絞り込みで外れた項目も表示"
+
+msgid "Loading documentation..."
+msgstr "ドキュメントを読み込んでいます..."
+
+msgid "Copy this page as Markdown"
+msgstr "このページを Markdown でコピー"
+
+msgid "Download this page as Markdown"
+msgstr "このページを Markdown でダウンロード"

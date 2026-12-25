@@ -124,4 +124,14 @@ def test_the_sitemap_lists_the_documentation_and_the_skills(client):
     assert [path for path in wanted if f"{path}</loc>" not in text] == []
 
 
+@pytest.mark.django_db
+def test_the_frame_of_the_docs_is_in_the_language_of_the_reader(client):
+    # Arrange
+    address = "/apps/docs/?lang=ja"
+    # Act
+    html = client.get(address).content.decode()
+    # Assert
+    assert [word for word in ("分類", "項目", "Markdown をコピー", "ダウンロード") if word not in html] == []
+
+
 # EOF

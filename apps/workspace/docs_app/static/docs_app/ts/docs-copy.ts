@@ -2,6 +2,9 @@
 export function initDocsCopy(workspace: HTMLElement): void {
   const button = workspace.querySelector<HTMLButtonElement>("#docs-copy-page");
   if (!button) return;
+  // The page wrote both in the reader's language.
+  const ownLabel = button.querySelector("span")?.textContent ?? "";
+  const ownTitle = button.title;
   let reset: ReturnType<typeof setTimeout> | undefined;
   button.addEventListener("click", async () => {
     const link = workspace.querySelector<HTMLAnchorElement>("#docs-download-page");
@@ -15,14 +18,13 @@ export function initDocsCopy(workspace: HTMLElement): void {
       if (!response.headers.get("content-type")?.includes("text/markdown")) throw new Error("The server did not return Markdown.");
       const text = await response.text();
       await navigator.clipboard.writeText(text);
-      label.textContent = "Copied";
-      button.title = "This page's Markdown was copied to the clipboard";
+      label.textContent = button.dataset.copied || "Copied";
     } catch (error) {
-      label.textContent = "Copy failed";
+      label.textContent = button.dataset.failed || "Copy failed";
       button.title = error instanceof Error ? error.message : "Clipboard unavailable; use Download";
     } finally {
       button.disabled = false;
-      reset = setTimeout(() => { label.textContent = "Copy Markdown"; button.title = "Copy this page as Markdown"; }, 2500);
+      reset = setTimeout(() => { label.textContent = ownLabel; button.title = ownTitle; }, 2500);
     }
   });
 }
