@@ -47,15 +47,13 @@ def _keep(what, owner, make, good=lambda answer: True):
 def is_public_package(owner: str) -> bool:
     """Whether the skills of *owner* may be shown to anybody.
 
-    A package is public when the public registry of scitex-dev names it, or the
-    setting ``PUBLIC_SKILL_PACKAGES`` does. Any other package, such as an app
-    made for one customer, is refused: a new one stays unseen until it is named.
+    Only the setting ``PUBLIC_SKILL_PACKAGES`` makes a package public. Any other,
+    such as an app made for one customer, is refused: a new one stays unseen
+    until somebody names it there. No registry of a package adds to the list.
     """
-    import scitex_dev
     from django.conf import settings
 
-    named = {row["pypi_name"] for row in scitex_dev.ECOSYSTEM.values()}
-    return owner in named or owner in settings.PUBLIC_SKILL_PACKAGES
+    return owner in settings.PUBLIC_SKILL_PACKAGES
 
 
 def installed_skill_guides(package):

@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Skills to read and to take along (`/docs/skills/`): the packages, the pages of the chosen package, and the
   text of the chosen page beside them, also for pages inside folders. A whole skill or all skills come as
   one file, every page also as plain text (`.md` in place of the last slash). No account is needed. Only
-  public packages are shown: those the registry of scitex-dev names, and `PUBLIC_SKILL_PACKAGES`.
+  packages named in the setting `PUBLIC_SKILL_PACKAGES` are shown.
 - For people and AI agents who meet SciTeX for the first time: a page "Start here", every page of the
   documentation as text (`/docs/index.md`, `/docs/<name>.md`), and `/llms.txt` says first what SciTeX is
   and what to read. The head of every page names `/llms.txt`, and the sitemap lists the documentation.
@@ -266,6 +266,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The AI Setup page (`/ai-setup/skills/`, no account needed) listed the skills of every installed package. It
+  shows what `/docs/skills/` shows now: only packages named in `PUBLIC_SKILL_PACKAGES`, without the hidden
+  texts. A package that is new on the server stays unseen on both pages until it is named there.
 - The page shown while the server restarts notices that it is back: it asked an address that does not
   exist. Its status link works during an outage, too.
 - `/api/public-status/` gave everybody the text of an error, which can name hosts and accounts. It says
