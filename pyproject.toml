@@ -409,7 +409,7 @@ dependencies = [
     # 0.5.39: ProjectAccess.role and .is_guest (project_role, is_guest).
     # Minimum only (operator 2026-12-16): no upper bound in metadata; the exact
     # version a release ships is pinned in Dockerfile.prod.
-    "scitex-sdk>=0.5.39",
+    "scitex-sdk>=0.5.40",
     "gitpython>=3.1.51",
 ]
 
@@ -464,7 +464,7 @@ all = [
     # extra pins an older SDK and is not this host's GUI dependency contract.
     # Minimum only (operator 2026-12-16): no upper bound in metadata; the exact
     # version a release ships is pinned in Dockerfile.prod.
-    "scitex-sdk[gui]>=0.5.39",
+    "scitex-sdk[gui]>=0.5.40",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine
@@ -841,7 +841,7 @@ dev = [
     # extra pins an older SDK and is not this host's GUI dependency contract.
     # Minimum only (operator 2026-12-16): no upper bound in metadata; the exact
     # version a release ships is pinned in Dockerfile.prod.
-    "scitex-sdk[gui]>=0.5.39",
+    "scitex-sdk[gui]>=0.5.40",
     # 0.42.0: claim graphs drawn through figrecipe (scitex-clew PR 269,
     # contract 1.4.0, the graph-render port live-paper calls).
     # 0.42.1 adds the [graph] extra, which carries the drawing engine

@@ -329,7 +329,7 @@ scitex-pd==0.1.8
 scitex-plt==0.24.10
 scitex-repro==0.1.7
 scitex-scholar==1.34.1
-scitex-sdk==0.5.39
+scitex-sdk==0.5.40
 scitex-security==0.12.0
 scitex-session==0.9.4
 scitex-sh==0.2.0
