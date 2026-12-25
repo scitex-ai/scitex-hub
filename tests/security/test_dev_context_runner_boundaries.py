@@ -25,37 +25,6 @@ def load_source(name, path):
     return module
 
 
-@pytest.mark.parametrize(
-    "image", ["--help", "relative.sif", "docker://owned/image", "/owned\n--help"]
-)
-def test_native_image_cannot_be_an_option_uri_or_relative_path(image, tmp_path):
-    helper = load_source(
-        "owned_native_image",
-        ROOT / "apps/workspace/console_app/services/apptainer_runner.py",
-    )
-    with pytest.raises(ValueError, match="absolute native path"):
-        helper.build_apptainer_exec_cmd(
-            ["python", "owned.py"], tmp_path, container_path=image
-        )
-
-
-def test_native_image_separator_preserves_absolute_sif_and_sandbox_paths(tmp_path):
-    helper = load_source(
-        "owned_native_image",
-        ROOT / "apps/workspace/console_app/services/apptainer_runner.py",
-    )
-    commands = [
-        helper.build_apptainer_exec_cmd(
-            ["python", "owned.py"], tmp_path, container_path=str(path)
-        )
-        for path in (tmp_path / "image with spaces.sif", tmp_path / "sandbox directory")
-    ]
-    assert [command[-4:] for command in commands] == [
-        ["--", str(path), "python", "owned.py"]
-        for path in (tmp_path / "image with spaces.sif", tmp_path / "sandbox directory")
-    ]
-
-
 @pytest.fixture
 def runtime(tmp_path, monkeypatch):
     runner = load_source("owned_dev_runner", SERVICES / "dev_app_runner.py")
@@ -65,8 +34,7 @@ def runtime(tmp_path, monkeypatch):
     )
     project = tmp_path / "project"
     project.mkdir()
-    image = tmp_path / "approved image.sif"
-    image.write_bytes(b"owned unused image fixture")
+    (project / "views.py").write_text("")
     state = SimpleNamespace(
         runner=runner,
         project=project,
@@ -78,11 +46,11 @@ def runtime(tmp_path, monkeypatch):
             returncode=0, stdout='{"success":true,"context":{"ok":true}}', stderr=""
         ),
         action=None,
-        allocation=[],
-        image=image,
+        allocation=["123"],
     )
     loader = ModuleType("apps.workspace.apps_app.services.dev_app_loader")
     loader.resolve_dev_project_dir = lambda *_: project
+    loader.app_package_dir = lambda folder: folder
     monkeypatch.setitem(sys.modules, loader.__name__, loader)
     allocations = ModuleType(
         "apps.workspace.console_app.services.terminal_broker.allocation"
@@ -91,10 +59,11 @@ def runtime(tmp_path, monkeypatch):
         find_existing_jobs=lambda _: state.allocation
     )
     monkeypatch.setitem(sys.modules, allocations.__name__, allocations)
-    helper.get_container_for_user = lambda _: str(image)
     monkeypatch.setitem(
         sys.modules, "apps.workspace.console_app.services.apptainer_runner", helper
     )
+    # The command of a root Hub drops to the account; not the subject here.
+    helper.as_job_owner = lambda _, cmd: cmd
     monkeypatch.setattr(runner, "_generate_api_token", lambda _: CANARY)
 
     def capture(argv, **kwargs):
@@ -113,10 +82,9 @@ def runtime(tmp_path, monkeypatch):
         SimpleNamespace(run=capture, TimeoutExpired=subprocess.TimeoutExpired),
     )
     state.install = SimpleNamespace(
-        source_owner="owner",
+        source_owner="owned-user",
         source_repo="review",
         module_name="dev__owner__review",
-        apptainer_container_path=str(image),
     )
 
     def invoke():
@@ -175,11 +143,9 @@ def test_cleanup_does_not_unlink_a_replaced_file(runtime, tmp_path):
     assert runtime.paths[0].read_text() == "replacement must survive"
 
 
-@pytest.mark.parametrize("allocation", [[], [123]])
 def test_metadata_and_credentials_use_stdin_not_argv_or_logs(
-    runtime, caplog, allocation
+    runtime, caplog
 ):
-    runtime.allocation = allocation
     runtime.install.module_name = "dev__literal,$(owned)"
     caplog.set_level(logging.DEBUG)
     runtime.invoke()
@@ -223,6 +189,7 @@ def test_timeout_cleans_only_owned_helper(runtime):
     assert (result, runtime.paths[0].exists()) == ({}, False)
 
 
+@pytest.mark.django_db  # the run is recorded in the Workspace's row
 def test_runtime_exception_is_redacted_and_cleans_owned_helper(runtime, caplog):
     def fail(path):
         raise OSError(CANARY)
@@ -244,7 +211,7 @@ def test_helper_write_error_cleans_exclusive_file(runtime, monkeypatch):
     monkeypatch.setattr(runtime.runner.os, "fchmod", fail_mode)
     assert runtime.invoke() == {}
     assert runtime.calls == []
-    assert list(runtime.project.iterdir()) == []
+    assert [p.name for p in runtime.project.iterdir()] == ["views.py"]
 
 
 @pytest.mark.parametrize(
@@ -283,14 +250,10 @@ def test_sandbox_initializes_only_allowlisted_env_before_import(tmp_path, extra)
         },
         "app_env": app_env,
     }
-    harness = (
-        "import importlib.util,sys\nfrom pathlib import Path\n"
-        "s=importlib.util.spec_from_file_location('owned_runner',sys.argv[1]);m=importlib.util.module_from_spec(s);s.loader.exec_module(m)\n"
-        "real=Path;m.Path=lambda p: real(sys.argv[2]) if str(p)=='/workspace' else real(p)\n"
-        "raise SystemExit(m.main())\n"
-    )
+    helper = project / SCRIPT.name
+    helper.write_text(SCRIPT.read_text())
     result = subprocess.run(
-        [sys.executable, "-B", "-c", harness, str(SCRIPT), str(project)],
+        [sys.executable, "-B", str(helper)],
         input=json.dumps(envelope),
         text=True,
         capture_output=True,
@@ -335,3 +298,85 @@ def test_a_run_in_the_user_s_workspace_counts_as_its_activity(
     runtime.invoke()
     # Assert
     assert WorkloadSession.objects.get(pk=row.pk).tool_active_at is not None
+
+
+# --- where the program runs ---------------------------------------------------
+
+
+def test_without_a_workspace_nothing_runs(runtime):
+    # Arrange
+    runtime.allocation = []
+    # Act
+    with pytest.raises(runtime.runner.WorkspaceNotRunning) as told:
+        runtime.invoke()
+    # Assert
+    assert (runtime.calls, "Start your workspace first" in str(told.value)) == (
+        [],
+        True,
+    )
+
+
+def test_the_program_runs_in_the_authors_workspace(runtime):
+    # Arrange
+    runtime.invoke()
+    # Act
+    argv = runtime.calls[0]["argv"]
+    # Assert
+    assert argv[:3] == ["srun", "--overlap", "--jobid=123"]
+
+
+def test_the_program_of_somebody_else_does_not_run(runtime):
+    # Arrange
+    runtime.install.source_owner = "somebody-else"
+    # Act
+    with pytest.raises(PermissionError):
+        runtime.invoke()
+    # Assert
+    assert runtime.calls == []
+
+
+def test_an_app_without_a_program_needs_no_workspace(runtime):
+    # Arrange
+    (runtime.project / "views.py").unlink()
+    runtime.allocation = []
+    # Act
+    values = runtime.invoke()
+    # Assert
+    assert (values, runtime.calls) == ({}, [])
+
+
+def test_the_program_of_a_starter_app_is_found_by_its_package(runtime):
+    # Arrange
+    package = runtime.project / "trial_logger_app"
+    package.mkdir()
+    # Act
+    name = runtime.runner._function_name(runtime.install, runtime.project, package)
+    # Assert
+    assert name == "build_trial_logger_app_context"
+
+
+def test_a_value_json_does_not_know_does_not_lose_the_others(tmp_path):
+    # Arrange
+    (tmp_path / "views.py").write_text(
+        "import datetime\n"
+        "def build_x_context(request, project):\n"
+        "    return {'day': datetime.date(2026, 1, 2), 'project': project, 'n': 1}\n"
+    )
+    helper = tmp_path / SCRIPT.name
+    helper.write_text(SCRIPT.read_text())
+    keys = ("SCITEX_CURRENT_APP", "SCITEX_API_TOKEN", "SCITEX_API_URL")
+    payload = {"function": "build_x_context", "project_id": 7, "project_slug": "p"}
+    # Act
+    done = subprocess.run(
+        [sys.executable, "-B", str(helper)],
+        input=json.dumps({"payload": payload, "app_env": dict.fromkeys(keys, "x")}),
+        text=True,
+        capture_output=True,
+        timeout=20,
+    )
+    # Assert
+    assert json.loads(done.stdout)["context"] == {
+        "day": "2026-01-02",
+        "project": {"id": 7, "slug": "p"},
+        "n": 1,
+    }
