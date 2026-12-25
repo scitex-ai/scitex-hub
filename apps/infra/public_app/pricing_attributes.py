@@ -151,6 +151,35 @@ def _cancel_anytime_text(value: bool) -> str:
     return _("Cancel anytime")
 
 
+def terms_sentence(
+    *, card: bool, trial_days: int, cancel_anytime: bool, coming_soon: bool
+) -> str:
+    """Card, free time and cancelling of a monthly plan, from its catalogue row.
+
+    One sentence while the row holds all three; otherwise only what it holds.
+    """
+    month_free = trial_days >= 28
+    if card and month_free and cancel_anytime:
+        if coming_soon:
+            return _(
+                "When it starts: a card is needed, the first month is free, and you "
+                "can cancel anytime."
+            )
+        return _("A card is needed. The first month is free. You can cancel anytime.")
+    parts = []
+    if card:
+        parts.append(_("A card is required."))
+    if month_free:
+        parts.append(_("First month free."))
+    elif trial_days:
+        parts.append(_("First %(n)s days free.") % {"n": trial_days})
+    if cancel_anytime:
+        parts.append(_("Cancel anytime."))
+    if parts and coming_soon:
+        parts.insert(0, _("When it starts:"))
+    return " ".join(parts)
+
+
 def _workspace_limits_text(value: dict[str, Any]) -> str:
     gpu = _(", with GPU") if value.get("gpu") else _("")
     return _("%(cpu)s CPU, %(mem)s GB memory workspace%(gpu)s") % {

@@ -83,6 +83,17 @@ class Plan:
         return self.trial_days >= 28
 
     @property
+    def terms_text(self) -> str:
+        from .pricing_attributes import terms_sentence
+
+        return terms_sentence(
+            card=self.card_required,
+            trial_days=self.trial_days,
+            cancel_anytime=self.cancel_anytime,
+            coming_soon=self.coming_soon,
+        )
+
+    @property
     def metered(self) -> bool:
         return self.overage == "metered"
 
