@@ -8,10 +8,10 @@ Inspired by Emacs TRAMP — Transparent Remote Interaction Protocols.
 """
 
 import logging
-from pathlib import Path
 
 import paramiko
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.utils.html import format_html
@@ -21,6 +21,7 @@ from apps.infra.project_app.services.failed_answer import ssh_did_not_work, told
 
 from ...models import Project, RemoteCredential
 from ...services.return_to_app import return_address
+from ...ssh_connect import connect_ssh
 from ...ssh_safety import remote_directory_check, validate_remote_path
 from .create_helpers import report_creation_failure
 
@@ -44,8 +45,6 @@ def create_trip_project(request, name, description, remote_credential_id, remote
 
     # remote_path reaches a remote shell, as in create_remote.py. Reject shell
     # metacharacters BEFORE that. Fail loud.
-    from django.core.exceptions import ValidationError
-
     try:
         validate_remote_path(remote_path)
     except ValidationError as exc:
@@ -100,16 +99,7 @@ def _test_trip_connection(request, credential, remote_path):
     logger.info("Testing TRIP SSH connection via paramiko")
 
     try:
-        client = paramiko.SSHClient()
-        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-
-        client.connect(
-            hostname=credential.ssh_host,
-            port=credential.ssh_port,
-            username=credential.ssh_username,
-            key_filename=credential.private_key_path,
-            timeout=10,
-        )
+        client = connect_ssh(credential)
 
         # Test if remote path exists
         stdin, stdout, stderr = client.exec_command(remote_directory_check(remote_path))
@@ -130,29 +120,7 @@ def _test_trip_connection(request, credential, remote_path):
         client.close()
         return True
 
-    except paramiko.AuthenticationException:
-        messages.error(
-            request,
-            gettext(
-                "SSH authentication failed to %(username)s@%(host)s using key: %(path)s. Ensure the public key is in the remote ~/.ssh/authorized_keys."
-            )
-            % {
-                "username": credential.ssh_username,
-                "host": credential.ssh_host,
-                "path": Path(credential.private_key_path).name,
-            },
-        )
-        return False
-    except TimeoutError:
-        messages.error(
-            request,
-            gettext(
-                "SSH connection timeout to %(host)s:%(port)s. Check your network and remote host."
-            )
-            % {"host": credential.ssh_host, "port": credential.ssh_port},
-        )
-        return False
-    except (paramiko.SSHException, OSError):
+    except (ValidationError, paramiko.SSHException, OSError):
         logger.warning("ssh for a new project failed", exc_info=True)
         messages.error(request, ssh_did_not_work(credential.ssh_host))
         return False

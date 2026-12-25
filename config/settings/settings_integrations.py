@@ -130,6 +130,19 @@ _WRITER_TEMPLATE_LOCATIONS = [
     BASE_DIR / "docs" / "scitex_writer_template",
 ]
 
+# A person's own computer (remote projects, SSH): the Hub connects to public
+# addresses only (project_app.ssh_safety.ssh_address). The operator may name
+# hosts inside the network that people may use, and more ports than 22.
+# Comma-separated; no host is named by default.
+SCITEX_HUB_SSH_INTERNAL_HOSTS = [
+    host.strip()
+    for host in os.getenv("SCITEX_HUB_SSH_INTERNAL_HOSTS", "").split(",")
+    if host.strip()
+]
+SCITEX_HUB_SSH_PORTS = [
+    int(port) for port in (os.getenv("SCITEX_HUB_SSH_PORTS") or "22").split(",")
+]
+
 # Repository a new Writer workspace is cloned from (any URL or path `git clone`
 # accepts: a mirror, the deployment's Gitea copy, a local bare repository).
 # Unset -> scitex-writer's own default (its SCITEX_WRITER_TEMPLATE_URL env var,

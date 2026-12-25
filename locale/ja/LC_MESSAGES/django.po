@@ -19957,6 +19957,26 @@ msgstr ""
 "いまはこのプロジェクトの論文を用意できなかったため、何も書いていません。計算結果は"
 "残っています。数分後にもう一度試してください。"
 
+#: apps/user_pictures.py
+msgid "This picture is too large. Choose one of up to 10 MB."
+msgstr "画像が大きすぎます。10 MB以下の画像を選んでください。"
+
+#: apps/user_pictures.py
+msgid ""
+"This file is not a picture we can show. Choose a PNG, JPEG, WebP or GIF file."
+msgstr ""
+"このファイルは画像として表示できません。PNG、JPEG、WebP、GIFのいずれかを選んでください。"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "Only port %(ports)s is possible here."
+msgid_plural "Only these ports are possible here: %(ports)s."
+msgstr[0] "ここで使えるポートは%(ports)sだけです。"
+
+#: apps/infra/accounts_app/templates/accounts_app/remote_credentials.html
+msgid "e.g., hpc.example.com"
+msgstr "例：hpc.example.com"
+
 #, python-format
 msgid ""
 "This AI runs outside SciTeX: your question, this conversation and what it "

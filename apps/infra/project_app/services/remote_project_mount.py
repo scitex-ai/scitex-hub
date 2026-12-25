@@ -11,7 +11,13 @@ from typing import TYPE_CHECKING, Optional, Tuple
 
 from django.utils import timezone
 
-from apps.infra.project_app.ssh_safety import minimal_ssh_env, ssh_remote_target
+from apps.infra.project_app.ssh_safety import (
+    HostNotReached,
+    minimal_ssh_env,
+    ssh_remote_target,
+)
+
+from .failed_answer import ssh_did_not_work
 
 if TYPE_CHECKING:
     from apps.infra.project_app.models import Project
@@ -90,11 +96,15 @@ class RemoteMountMixin:
             return False, f"SSH key not found: {ssh_key_path}"
 
         # SSHFS mount command (validated target — see docstring)
-        remote_target = ssh_remote_target(
-            self.config.ssh_username,
-            self.config.ssh_host,
-            self.config.remote_path,
-        )
+        try:
+            remote_target = ssh_remote_target(
+                self.config.ssh_username,
+                self.config.ssh_host,
+                self.config.remote_path,
+                ssh_port=self.config.ssh_port,
+            )
+        except HostNotReached:
+            return False, ssh_did_not_work(self.config.ssh_host)
 
         cmd = self._build_sshfs_command(remote_target, ssh_key_path)
 
@@ -111,16 +121,15 @@ class RemoteMountMixin:
             return True, None
 
         except subprocess.CalledProcessError as e:
-            error_msg = f"SSHFS mount failed: {e.stderr}"
-            logger.error(error_msg)
-            return False, error_msg
+            logger.error("sshfs for a project failed: %s", e.stderr)
+            return False, ssh_did_not_work(self.config.ssh_host)
 
         except subprocess.TimeoutExpired:
-            return False, "SSH connection timeout (30 seconds)"
+            return False, ssh_did_not_work(self.config.ssh_host)
 
         except Exception as e:
             logger.error(f"Unexpected mount error: {str(e)}")
-            return False, f"Mount failed: {str(e)}"
+            return False, ssh_did_not_work(self.config.ssh_host)
 
     def _build_sshfs_command(self, remote_target: str, ssh_key_path: str) -> list:
         """Build SSHFS mount command with options."""
@@ -130,8 +139,18 @@ class RemoteMountMixin:
             str(self.mount_point),
             "-p",
             str(self.config.ssh_port),
+            "-F",
+            "/dev/null",
             "-o",
             f"IdentityFile={ssh_key_path}",
+            "-o",
+            "IdentitiesOnly=yes",
+            "-o",
+            "IdentityAgent=none",
+            "-o",
+            f"HostKeyAlias={self.config.ssh_host}",
+            "-o",
+            "ConnectTimeout=15",
             "-o",
             "StrictHostKeyChecking=accept-new",
             "-o",

@@ -5,10 +5,12 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render
-from django.utils.translation import gettext
+from django.utils.translation import gettext, ngettext
 
 from apps.infra.project_app.models import RemoteCredential
 from apps.infra.project_app.services.failed_answer import ssh_did_not_work, told
@@ -21,6 +23,16 @@ from apps.infra.project_app.ssh_safety import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _possible_ports() -> str:
+    """Which ports a person's computer may have (the operator's list)."""
+    ports = settings.SCITEX_HUB_SSH_PORTS
+    return ngettext(
+        "Only port %(ports)s is possible here.",
+        "Only these ports are possible here: %(ports)s.",
+        len(ports),
+    ) % {"ports": ", ".join(map(str, ports))}
 
 
 def _get_user_ssh_dir(username):
@@ -187,11 +199,12 @@ def handle_add_remote_credential(request):
     except ValueError:
         messages.error(request, gettext("Invalid SSH port number"))
         return False
+    if ssh_port not in settings.SCITEX_HUB_SSH_PORTS:
+        messages.error(request, _possible_ports())
+        return False
 
     # SECURITY: reject argument-injection-prone host/username BEFORE any
     # key generation or ORM write (SSH arg-injection → host RCE). Fail loud.
-    from django.core.exceptions import ValidationError
-
     try:
         validate_ssh_username(ssh_username)
         validate_ssh_host(ssh_host)
@@ -328,8 +341,8 @@ def handle_test_remote_credential(request):
                     ssh_did_not_work(credential.ssh_host),
                 )
 
-        except subprocess.TimeoutExpired:
-            messages.error(request, gettext("Connection timeout"))
+        except (ValidationError, subprocess.TimeoutExpired):
+            messages.error(request, ssh_did_not_work(credential.ssh_host))
         except Exception as e:
             logger.exception("handle_test_remote_credential failed")
             messages.error(request, told(e))
@@ -407,8 +420,8 @@ def handle_ssh_copy_id(request):
     except RemoteCredential.DoesNotExist:
         messages.error(request, gettext("Credential not found"))
         return False
-    except subprocess.TimeoutExpired:
-        messages.error(request, gettext("ssh-copy-id timed out"))
+    except (ValidationError, subprocess.TimeoutExpired):
+        messages.error(request, ssh_did_not_work(credential.ssh_host))
         return False
     except FileNotFoundError:
         messages.error(
@@ -450,6 +463,8 @@ def remote_credentials(request):
     context = {
         "credentials": credentials,
         "new_credential": new_credential,
+        "ssh_ports": settings.SCITEX_HUB_SSH_PORTS,
+        "possible_ports": _possible_ports(),
     }
 
     return render(request, "accounts_app/remote_credentials.html", context)

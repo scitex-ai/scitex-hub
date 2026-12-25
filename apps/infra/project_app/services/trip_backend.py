@@ -11,6 +11,7 @@ import stat as stat_module
 import paramiko
 
 from ..models import TripProjectConfig
+from ..ssh_connect import connect_ssh
 
 logger = logging.getLogger(__name__)
 
@@ -25,15 +26,7 @@ class TripFileBackend:
 
     def _connect(self) -> tuple[paramiko.SSHClient, paramiko.SFTPClient]:
         """Open SSH + SFTP connection."""
-        client = paramiko.SSHClient()
-        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-        client.connect(
-            hostname=self.credential.ssh_host,
-            port=self.credential.ssh_port,
-            username=self.credential.ssh_username,
-            key_filename=self.credential.private_key_path,
-            timeout=15,
-        )
+        client = connect_ssh(self.credential, timeout=15)
         sftp = client.open_sftp()
         return client, sftp
 

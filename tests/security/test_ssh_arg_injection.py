@@ -181,6 +181,13 @@ def _add_request(ssh_username, ssh_host):
     return request
 
 
+@pytest.fixture(autouse=True)
+def hosts_of_the_operator(settings):
+    """These tests are about the text of an argument, not about where it leads."""
+    settings.SCITEX_HUB_SSH_INTERNAL_HOSTS = ["example.com", "h"]
+    settings.SCITEX_HUB_SSH_PORTS = [22, 2222]
+
+
 @pytest.fixture
 def secret_env():
     """Put Django/DB secrets in the real environment, then restore them."""
