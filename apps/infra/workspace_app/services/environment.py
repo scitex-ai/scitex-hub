@@ -196,6 +196,10 @@ def start_message(user, project) -> dict:
     the broker checks the image again). ``project`` must belong to ``user``
     (:func:`workspace_homes`). Raises :class:`EnvironmentUnavailable`, naming
     the version, when the project's image cannot be started."""
+    from apps.workspace.console_app.services.console_switch import (
+        ConsoleOff,
+        require_console,
+    )
     from apps.workspace.console_app.services.user_workspace import (
         WorkspaceUnavailable,
     )
@@ -219,6 +223,17 @@ def start_message(user, project) -> dict:
 
     home, slurm_user_dir = workspace_homes(user, project)
     username, slug = user.username, project.slug
+    try:
+        require_console()
+    except ConsoleOff as exc:
+        logger.warning("Workspace start refused: %s", exc)
+        raise EnvironmentUnavailable(
+            _(
+                "This server does not offer SciTeX Workspaces yet. "
+                "Your files are safe and all other pages work."
+            ),
+            detail=str(exc),
+        ) from exc
     try:
         validate_terminal_host_paths(SLURM_CONTAINER_PATH, str(slurm_user_dir.parent))
         ensure_workspace_sync(home, username, slug)

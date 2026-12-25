@@ -123,6 +123,7 @@ def run_dev_context(
         resolve_dev_project_dir,
     )
     from apps.workspace.console_app.services.apptainer_runner import allocation_cmd
+    from apps.workspace.console_app.services.console_switch import console_enabled
     from apps.workspace.console_app.services.terminal_broker.allocation import (
         Allocation,
     )
@@ -143,6 +144,11 @@ def run_dev_context(
     if not job_ids:
         raise WorkspaceNotRunning(
             gettext("This app needs your workspace. Start your workspace first.")
+            if console_enabled()
+            else gettext(
+                "This server does not offer SciTeX Workspaces yet. "
+                "Your files are safe and all other pages work."
+            )
         )
 
     payload = {

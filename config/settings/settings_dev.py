@@ -345,6 +345,15 @@ SCITEX_HUB_GITEA_URL = os.environ.get(
 SCITEX_HUB_GIT_DOMAIN = os.environ.get("SCITEX_HUB_GIT_DOMAIN", "127.0.0.1")
 SCITEX_HUB_GITEA_SSH_PORT = require_env("SCITEX_HUB_GITEA_SSH_PORT_DEV")
 
+# The console is on in development; SCITEX_HUB_CONSOLE_ENABLED=false turns it off.
+SCITEX_HUB_CONSOLE_ENABLED = os.environ.get(
+    "SCITEX_HUB_CONSOLE_ENABLED", "true"
+).lower() in ("1", "true", "yes", "on")
+
+SCITEX_HUB_REMOTE_TERMINALS_ENABLED = os.environ.get(
+    "SCITEX_HUB_REMOTE_TERMINALS_ENABLED", "true"
+).lower() in ("1", "true", "yes", "on")
+
 # Development cache: the shared Redis cache whenever settings_shared reached
 # SCITEX_HUB_REDIS_URL; a local-memory cache only when Redis is unreachable.
 from ._dev_cache import dev_caches  # noqa: E402

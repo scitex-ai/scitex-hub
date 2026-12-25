@@ -24,6 +24,8 @@ from apps.workspace.console_app.services.terminal_broker.session import (
     TerminalSession,
 )
 
+pytestmark = pytest.mark.usefixtures("one_persons_server")
+
 
 @pytest.fixture
 def project(db):

@@ -21,6 +21,8 @@ from apps.workspace.console_app.services.terminal_broker.allocation import (
 
 SECRET = "SCITEX_HUB_DJANGO_SECRET_KEY"
 
+pytestmark = pytest.mark.usefixtures("one_persons_server")
+
 
 @pytest.fixture
 def cluster(fake_slurm):

@@ -185,8 +185,29 @@ def _ssh_options(ssh_host, ssh_key, host_key):
         "-i", ssh_key,
         "-o", "IdentitiesOnly=yes",
         "-o", "IdentityAgent=none",
+        *_NOTHING_HERE,
         *key_options(ssh_host, host_key),
     ]
+
+
+#: ssh connects and does nothing else on this server. Said here and not left to
+#: the defaults, which differ between versions: ``~C`` at the start of a line
+#: opened forwardings into this network until OpenSSH 9.2.
+_NOTHING_HERE = [
+    option
+    for setting in (
+        "EscapeChar=none",
+        "PermitLocalCommand=no",
+        "ClearAllForwardings=yes",
+        "ForwardAgent=no",
+        "ForwardX11=no",
+        "Tunnel=no",
+        "ControlMaster=no",
+        "ControlPath=none",
+        "ProxyCommand=none",
+    )
+    for option in ("-o", setting)
+]
 
 
 def ssh_destination(ssh_user, ssh_host):

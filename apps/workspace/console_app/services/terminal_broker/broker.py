@@ -21,6 +21,7 @@ import threading
 import time
 from typing import Dict, Optional
 
+from ..console_switch import ConsoleOff, require_console
 from ._environment import HANDLERS as ENV_HANDLERS
 from .session import TerminalSession
 
@@ -38,6 +39,10 @@ _SESSION_ID_RE = re.compile(r"\A[0-9a-fA-F-]{1,64}\Z")
 SHARED_ALLOCATION = os.environ.get(
     "SCITEX_HUB_SLURM_SHARED_ALLOCATION", ""
 ).lower() in ("true", "1", "yes")
+
+
+#: What starts a program, or lets somebody into one that runs.
+STARTING_ACTIONS = frozenset({"spawn", "restart", "env_start", "env_restart"})
 
 
 class TerminalBroker:
@@ -210,6 +215,13 @@ class TerminalBroker:
     def _handle_message(self, msg: dict, client: socket.socket) -> Optional[dict]:
         """Route incoming message to the appropriate handler."""
         action = msg.get("action")
+
+        if action in STARTING_ACTIONS:
+            try:
+                require_console()
+            except ConsoleOff as exc:
+                logger.warning("Terminal broker: %s", exc)
+                return {"status": "error", "error": exc.user_message}
 
         if action == "spawn":
             return self._handle_spawn(msg, client)

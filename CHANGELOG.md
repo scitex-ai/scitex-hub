@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `SCITEX_HUB_CONSOLE_ENABLED` decides whether a server offers terminals and SciTeX Workspaces. It is off unless
+  a server's settings turn it on, whatever images or schedulers are there; the development settings turn it on. A
+  self-hosted server with terminals must set it to `true` for the web process and the terminal broker.
+- `SCITEX_HUB_REMOTE_TERMINALS_ENABLED` does the same for terminals on people's own computers over ssh: off unless
+  set to `true`. That ssh now has no escape character and no forwarding, whatever its version allows.
+- A terminal or Workspace starts only under the person's own compute account on a server that several people use.
 - The page of a person's app is shown in a frame of its own, as data: `{{ name }}` becomes the value the app's
   program returned, template tags are not run. The program runs in its author's workspace, for its author
   only. A published app shows the page of its approved commit. Belongs together with the `scitex-sdk` version

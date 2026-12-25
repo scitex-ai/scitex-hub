@@ -21457,6 +21457,10 @@ msgstr "このページを Markdown でコピー"
 msgid "Download this page as Markdown"
 msgstr "このページを Markdown でダウンロード"
 
+#: apps/infra/workspace_app/services/environment.py
+msgid "This server does not offer SciTeX Workspaces yet. Your files are safe and all other pages work."
+msgstr "このサーバーでは、まだ SciTeX ワークスペースを使えません。ファイルは無事で、ほかのページはそのまま使えます。"
+
 #: apps/workspace/docs_app/templates/docs_app/howto/howto_chat.html
 msgid "We do not use your data to train AI. For an AI you use with your own key, that company's terms apply."
 msgstr "当社は、利用者のデータを AI の学習に使いません。ご自分のキーで使う AI には、その会社の規約が適用されます。"
