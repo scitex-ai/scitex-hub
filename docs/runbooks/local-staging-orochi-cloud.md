@@ -1,7 +1,7 @@
 <!-- ---
 !-- Timestamp: 2026-06-13
 !-- Author: ywatanabe
-!-- File: /home/ywatanabe/proj/scitex-hub/docs/runbooks/local-staging-orochi-cloud.md
+!-- File: docs/runbooks/local-staging-orochi-cloud.md
 !-- --- -->
 
 # Runbook — Local staging env for orochi-cloud
@@ -11,7 +11,7 @@
 Stand up a **local** SciTeX Hub staging environment on a developer
 workstation, optionally with the SciTeX Orochi orchestrator co-running
 beside it, and walk through trying the webapp via port-forward —
-without touching the NAS, production, or any shared service.
+without touching production or any shared service.
 
 This runbook is **descriptive**, not invocative: it documents the
 sequence and the safety rails. A human (or a separately-authorised
@@ -28,13 +28,13 @@ The hub has three deployment environments:
 | Env | Lives | Cloudflare tunnel | Daphne / dev-server | Code source |
 |-----|-------|-------------------|---------------------|-------------|
 | `dev` | developer workstation | none | Django dev-server (auto-reload) | bind-mounted host repo |
-| `staging` | dev workstation OR NAS | none (direct access) | Daphne ASGI | copied into image |
-| `prod` | NAS only | Cloudflare tunnel | Daphne ASGI | copied into image |
+| `staging` | workstation or server | none (direct access) | Daphne ASGI | copied into image |
+| `prod` | server | Cloudflare tunnel | Daphne ASGI | copied into image |
 
 Local **staging** sits between `dev` (fast, mounted, debug-friendly)
-and NAS-`prod` (real, locked down). It is the right surface for:
+and `prod` (real, locked down). It is the right surface for:
 
-- Verifying a build is production-shape before pushing the NAS.
+- Verifying a build is production-shape before releasing it.
 - Hand-testing flows that need a real ASGI server (websockets, daphne
   routing) — `dev` uses Django's dev server which behaves differently.
 - Letting an Orochi agent drive the webapp end-to-end against a
@@ -154,8 +154,7 @@ Once the page loads, the smoke checks in priority order:
 4. `make logs-web` shows no exception traceback over a 60-second
    window.
 
-Document anything unexpected in `docs/incidents/` rather than fixing
-it in-flight from the runbook.
+Write anything unexpected down rather than fixing it in-flight from the runbook.
 
 ## Optional — wiring an Orochi orchestrator alongside
 
@@ -207,33 +206,6 @@ docker volume rm <volume-name>               # only if you are sure
 match the staging name pattern. Production volumes share the Docker
 daemon if the same workstation also has a prod sandbox.
 
-## Known unknowns / discuss with lead
-
-These are the things this runbook deliberately does **not** prescribe;
-they need the project lead to decide:
-
-1. **Staging secrets distribution.** Where does a new developer
-   workstation obtain `SECRETS/.env.staging`? Currently undocumented
-   here.
-2. **Daphne port conflicts on shared dev boxes.** If two devs on the
-   same workstation each want a staging, the `SCITEX_HUB_HTTP_PORT`
-   env var needs a clear allocation rule (e.g. each developer picks
-   `31294 + N` from an org-wide table).
-3. **SLURM / Singularity bind mounts.** The staging compose file
-   bind-mounts the SLURM controller config and `/etc/munge` from the
-   host (read-only). On a workstation without SLURM these are missing
-   files; behaviour is undefined. Either patch the compose with a
-   `SCITEX_SLURM_PRESENT` flag or document the workaround here.
-4. **`scitex-container` host path.** The compose bind-mounts
-   `/home/ywatanabe/proj/scitex-container/src/scitex_container` as
-   read-only into the Django container — that's a developer-specific
-   path. Locally-staged workstations of other users need either the
-   same path or an env override.
-5. **Orochi `dashboard_port`.** Orochi's config currently treats the
-   websocket port and dashboard port as the same value; staging serves
-   both from one daphne instance, but that should be confirmed before
-   we depend on it.
-
 ## Recovery checklist (if something goes wrong)
 
 | Symptom | Most-likely cause | First check |
@@ -243,14 +215,12 @@ they need the project lead to decide:
 | `/admin/` shows `OperationalError` | DB not yet migrated | `make migrate ENV=staging` |
 | `make logs-web` shows `ImportError: scitex.cloud` | Stale image after rename | `make ENV=staging rebuild` |
 
-Once recovered, capture what happened in `docs/incidents/` with a
-date-stamped filename — the next person who hits this will thank you.
+Once recovered, write down what happened and what fixed it.
 
 ## See also
 
 - `deployment/README.md` — top-level deployment topology (dev / staging / prod).
-- `docs/DEV_VS_NAS.md` — when to deploy to NAS vs run locally.
-- `docs/incidents/` — past failures and what fixed them.
+- `docs/DEV_VS_PRODUCTION.md` — how development and production differ.
 - `~/proj/scitex-orochi/docs/getting-started.md` — orochi-side launch.
 
 <!-- EOF -->

@@ -69,6 +69,3 @@ exposed until the typed Storage Broker and split NAS/node executors exist.
 6. SLURM
 7. container runtime
 8. single-node canary
-
-The target architecture and acceptance criteria are documented in
-`SciTeX_Hub_Login_Storage_Design_v3.2_2026-09-16.pdf` (operator artifact).

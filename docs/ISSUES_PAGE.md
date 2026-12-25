@@ -1,7 +1,7 @@
 <!-- ---
 !-- Timestamp: 2026-02-01 04:32:52
 !-- Author: ywatanabe
-!-- File: /home/ywatanabe/proj/scitex-hub/docs/ISSUES_PAGE.md
+!-- File: docs/ISSUES_PAGE.md
 !-- --- -->
 
 # SciTeX Hub - GitHub for Researchers

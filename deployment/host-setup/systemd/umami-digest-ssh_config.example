@@ -3,9 +3,9 @@
 # are never consulted: if the digest key is not installed, the run fails instead
 # of falling back to a broader key.
 Host umami-digest
-    # The prod database host (scitex-nas-03) on the office LAN.
-    HostName 192.168.11.133
-    User ywatanabe
+    # The host of the production database: write your own address and account.
+    HostName 192.0.2.30
+    User operator
     IdentityFile ~/.ssh/id_umami_digest
     IdentitiesOnly yes
     IdentityAgent none

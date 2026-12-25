@@ -63,7 +63,7 @@ The manifest task date is 2026-11-03; new image filenames and per-image timestam
 use the capture host's observed UTC date, 2026-11-02, rather than forcing that date.
 
 The new four images are actual authenticated development views at
-<https://compute-03-net.scitex.ai/>, captured at 1440 × 900, device scale 1:
+the development site, captured at 1440 × 900, device scale 1:
 
 - `agent-container-20261102-*`: cached fleet inventory and controls, with 21
   roster rows. The visible stale-cache banner is preserved. Liveness badges are
@@ -103,7 +103,7 @@ verification or production availability.
 `product-captures-20261102.json` records the actual capture times, original PNG
 hashes, privacy-masked PNG hashes, responsive rendition hashes and dimensions.
 The six new capture sets were taken from the running development site at
-<https://compute-03-net.scitex.ai/> with a 1440 × 900 viewport and device scale 1.
+the development site with a 1440 × 900 viewport and device scale 1.
 The date comes from the capture host's observed UTC clock.
 
 - `hub-20261102-*`: current application launcher. The account/project label is

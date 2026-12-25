@@ -284,7 +284,7 @@ def test_installer_covers_every_dropin():
 
 
 def _canonical_keys() -> dict[str, str]:
-    conf = (CLUSTER_ETC / "slurm.conf").read_text()
+    conf = (CLUSTER_ETC / "slurm.conf.example").read_text()
     pairs = (
         line.split("=", 1)
         for line in conf.splitlines()

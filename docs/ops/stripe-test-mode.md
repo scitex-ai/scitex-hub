@@ -129,56 +129,28 @@ signature is its only authentication), and no middleware redirects it.
 
 ### Dev (behind Cloudflare Access): Stripe CLI forwarding — the method in use
 
-Verified 2026-12-16 on compute-03. Stripe's servers cannot reach
-`https://compute-03-net.scitex.ai/billing/webhook/stripe/` (Cloudflare Access
-answers 302); the Access bypass for that one path is requested in
-`GITIGNORED/HANDOFF_affairs-a5.md`. Until then dev receives events through the
-Stripe CLI, which opens an OUTBOUND connection to Stripe:
+Stripe's servers cannot reach a host behind Cloudflare Access (it answers 302).
+Such a host receives events through the Stripe CLI, which opens an OUTBOUND
+connection to Stripe. On the development host, whose name is `hub-dev.example.org`
+here:
 
 ```bash
-# on compute-03; the CLI is ~/.local/stripe-cli/stripe (sha256-checked release tarball)
 KEY=$(docker exec scitex-hub-dev-django-1 printenv SCITEX_HUB_STRIPE_SECRET_KEY)   # sk_test_ only
-STRIPE_API_KEY=$KEY ~/.local/stripe-cli/stripe listen --print-secret   # whsec_ for SCITEX_HUB_STRIPE_WEBHOOK_SECRET
+export STRIPE_API_KEY="$KEY"
+stripe listen --print-secret   # whsec_ for SCITEX_HUB_STRIPE_WEBHOOK_SECRET
 EVENTS=checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.paid,invoice.payment_succeeded,invoice.payment_failed,charge.refunded,charge.dispute.created,charge.dispute.closed,setup_intent.succeeded
-STRIPE_API_KEY=$KEY setsid nohup ~/.local/stripe-cli/stripe listen --events $EVENTS \
+stripe listen --events $EVENTS \
   --forward-to http://127.0.0.1:8000/billing/webhook/stripe/ \
-  --headers "Host: compute-03-net.scitex.ai,X-Forwarded-Proto: https" \
-  > /scratch/ywatanabe/stripe-listen-dev.log 2>&1 < /dev/null &
-```
-
-Stripe CLI 1.56 refuses to start without `--events` ("must specify events to
-forward"); it then prints `Ready!` in its log. The `whsec_` goes in the dev billing overlay (`dev-django-overlays/billing-test.compose.json`,
-with the two flags), applied with `dev_django_overlays.py apply`. To replay one
-event without the CLI, sign it with that secret exactly as Stripe does
-(`t=<ts>,v1=HMAC-SHA256("<ts>." + body)`) and POST it; the tests do this
-(`tests/apps/spend_app/_credits_http.signed_webhook`, lifecycle step B08).
-
-### Dev, earlier notes
-
-Stripe cannot reach a URL behind Cloudflare Access, so dev receives events
-through `stripe listen`, which opens an outbound connection to Stripe and
-replays events locally. It is meant to run as a `scitex-hub-dev-stripe-listen`
-sidecar that shares the Django container's network namespace. As of 2026-11-29
-no such sidecar exists in the dev compose and the Stripe CLI is not installed on
-compute-03, so dev relies on the return read-back described above:
-
-```bash
-stripe listen \
-  --forward-to http://127.0.0.1:8000/billing/webhook/stripe/ \
-  --headers "Host: compute-03-net.scitex.ai"
+  --headers "Host: hub-dev.example.org,X-Forwarded-Proto: https"
 ```
 
 - `--headers Host:` makes the forwarded request pass `ALLOWED_HOSTS`.
-- The CLI authenticates with the test secret key (`--api-key sk_test_...` or
-  `STRIPE_API_KEY` env); `stripe listen --print-secret` prints the `whsec_...`
-  to put in `SCITEX_HUB_STRIPE_WEBHOOK_SECRET`. It normally survives sidecar
-  restarts; if deliveries start returning 400 `invalid_signature`, print it
-  again and update the env.
-- Name the events with `--events` (above); CLI 1.56+ no longer forwards everything by default.
-- Run it on compute-03 directly the same way if the sidecar is not running;
-  point `--forward-to` at the Django port published on that host.
-- Watch deliveries in the sidecar log: `docker logs -f scitex-hub-dev-stripe-listen`
-  (each line shows the event type and our HTTP status; 200 is success).
+- CLI 1.56 and later refuse to start without `--events`. They print `Ready!`.
+- The `whsec_` normally survives a restart. If deliveries answer 400
+  `invalid_signature`, print it again and update the settings.
+- To replay one event without the CLI, sign it as Stripe does
+  (`t=<ts>,v1=HMAC-SHA256("<ts>." + body)`) and POST it. The tests do this
+  (`tests/apps/spend_app/_credits_http.signed_webhook`, lifecycle step B08).
 
 ### Prod or any publicly reachable host: Dashboard endpoint
 
@@ -205,7 +177,7 @@ Any future expiry, any 3-digit CVC, any postal code.
 
 ## 7. Demo script (click path)
 
-1. Open `https://compute-03-net.scitex.ai/auth/signup/`. Point at the copy:
+1. Open `https://hub-dev.example.org/auth/signup/`. Point at the copy:
    "card required, no charge during the trial". Sign up with a fresh email and enter the emailed code.
 2. You land on **Settings > Billing** with the welcome banner, and the Trial
    card shows the trial end date (registration + 30 days).
@@ -222,13 +194,3 @@ Any future expiry, any 3-digit CVC, any postal code.
    (cancel at period end, no proration, matching 特商法).
 8. Optional: in the Dashboard, cancel the subscription immediately; the
    `customer.subscription.deleted` webhook flips the plan off on refresh.
-
-## 8. Known gaps (not in this change)
-
-- Card data retention after an unconverted trial (特商法: discard after 7 days)
-  is not automated; detach payment methods manually for now.
-- "One trial per email or card" is not enforced (needs card fingerprint check).
-- No automatic Japanese consumption-tax breakdown on invoices: Stripe Tax is
-  not enabled and the 適格請求書 registration number is not on invoices.
-- The legacy staff-only `billing/checkout/` uses `SCITEX_HUB_BILLING_PLANS`
-  (JPY); do not set that variable, it would replace the USD table on /tokushoho/.
