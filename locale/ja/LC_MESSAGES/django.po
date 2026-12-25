@@ -3909,8 +3909,8 @@ msgid "Visibility"
 msgstr "公開範囲"
 
 #: apps/infra/project_app/templates/project_app/projects/create.html
-msgid "Only you and collaborators you add can see this project."
-msgstr "あなたと、追加した共同作業者だけがこのプロジェクトを閲覧できます。"
+msgid "Not open to the public. You can add collaborators."
+msgstr "一般には公開されません。共同作業者を追加できます。"
 
 #: apps/infra/project_app/templates/project_app/projects/create.html
 msgid "Anyone on the internet can see this project."
@@ -6335,8 +6335,8 @@ msgid "Starter template"
 msgstr "ひな形"
 
 #: apps/workspace/apps_app (create app)
-msgid "Your app is created in a new private project that only you can see."
-msgstr "アプリは、あなただけが見られる新しい非公開プロジェクトに作成されます。"
+msgid "Your app is created in a new private project."
+msgstr "アプリは、新しい非公開プロジェクトに作成されます。"
 
 #: apps/workspace/apps_app (create app)
 msgid "Data entry form"
@@ -12531,8 +12531,8 @@ msgid "The project is public, so everyone can read it."
 msgstr "このプロジェクトは公開なので、だれでも読めます。"
 
 #: apps/infra/project_app/services/key_mail.py
-msgid "The change was saved. The project is private, so only its members can read it."
-msgstr "変更は保存しました。このプロジェクトは非公開なので、読めるのはメンバーだけです。"
+msgid "The change was saved. The project is private, so it is not open to the public."
+msgstr "変更は保存しました。このプロジェクトは非公開なので、一般には公開されていません。"
 
 #: apps/infra/project_app/services/key_mail.py
 msgid "What to do: make a new key at the service, stop using this one, and take it out of the file. Keep keys outside the project."
@@ -14676,8 +14676,8 @@ msgid "%(done)s of %(total)s files"
 msgstr "%(total)s ファイル中 %(done)s"
 
 #, python-format
-msgid "%(label)s is ready; it is private to its owner."
-msgstr "%(label)s の準備ができました。見られるのは、所有者だけです。"
+msgid "%(label)s is ready. It is a private project."
+msgstr "%(label)s の準備ができました。非公開のプロジェクトです。"
 
 #, python-format
 msgid "%(n)s item left out"
@@ -15006,12 +15006,12 @@ msgstr "SciTeX Hub:2025年6月から2026年2月まで"
 msgid "This part is an archive. Newer changes are in the changelog of the repository:"
 msgstr "ここは過去の記録です。新しい変更はリポジトリの変更履歴にあります。"
 #: apps/infra/project_app/services/file_findings.py
-msgid "A virus scan found something in this file. Only the members of the project can open it."
-msgstr "ウイルス検査で、このファイルから検出がありました。開けるのはプロジェクトのメンバーだけです。"
+msgid "A virus scan found something in this file. The members of the project can still open it; the public cannot."
+msgstr "ウイルス検査で、このファイルから検出がありました。プロジェクトのメンバーは開けます。一般には公開していません。"
 
 #: templates/global_base_partials/file_findings.html
-msgid "The virus scan found something. Other people cannot open:"
-msgstr "ウイルス検査で検出がありました。次のファイルは、ほかの人には開けません。"
+msgid "The virus scan found something. Closed to the public:"
+msgstr "ウイルス検査で検出がありました。次のファイルは、一般には公開していません。"
 
 #: apps/infra/project_app/services/file_finding_mail.py
 msgid "SciTeX: the virus scan found something in your project"
@@ -15030,8 +15030,8 @@ msgid "Your project: %(url)s"
 msgstr "プロジェクト: %(url)s"
 
 #: apps/infra/project_app/services/file_finding_mail.py
-msgid "Other people cannot open these files on the pages of SciTeX now. You and the other members of the project still can."
-msgstr "これらのファイルは、いま SciTeX の画面からは、ほかの人には開けません。あなたとプロジェクトのメンバーは開けます。"
+msgid "The pages of SciTeX do not show these files to the public now. You and the other members of the project still can."
+msgstr "これらのファイルは、いま SciTeX の画面では、一般には公開していません。あなたとプロジェクトのメンバーは開けます。"
 
 #: apps/infra/project_app/services/file_finding_mail.py
 msgid "Your project is public. If you pushed such a file, everyone can still open it on our Git server, also in older versions. To stop this, remove the file from the whole Git history and push again, or make the project private. Deleting it in a new commit is not enough."
@@ -16380,8 +16380,8 @@ msgstr "限定公開（URL を知っている人）"
 msgid "Public (listed on Apps catalog)"
 msgstr "公開（アプリカタログに掲載）"
 
-msgid "Private apps are only visible to collaborators. Unlisted apps require a direct link."
-msgstr "非公開のアプリは、共同作業者だけが見られます。限定公開のアプリを開くには、直接のリンクが必要です。"
+msgid "Private apps are open to your collaborators, not to the public. Unlisted apps require a direct link."
+msgstr "非公開のアプリは、共同作業者が見られます。一般には公開されません。限定公開のアプリを開くには、直接のリンクが必要です。"
 
 msgid "Category"
 msgstr "カテゴリ"
@@ -19512,7 +19512,7 @@ msgstr "ファイルを入れるプロジェクトを作れませんでした。
 
 #, python-format
 msgid "I made a private project for you: [%(name)s](%(link)s). Your files are there."
-msgstr "あなただけが見られるプロジェクトを作りました: [%(name)s](%(link)s)。ファイルはそこにあります。"
+msgstr "非公開のプロジェクトを作りました: [%(name)s](%(link)s)。ファイルはそこにあります。"
 
 msgid "I have not started, because you cannot work in the project of this page. Open one of your own projects or the start page, and send it again."
 msgstr "このページのプロジェクトでは作業する権限がないため、始めていません。ご自分のプロジェクトかホームを開いて、もう一度送ってください。"

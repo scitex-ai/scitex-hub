@@ -25,7 +25,7 @@ from .filesystem.permissions import is_project_member
 
 KEPT_MESSAGE = _(
     "A virus scan found something in this file. "
-    "Only the members of the project can open it."
+    "The members of the project can still open it; the public cannot."
 )
 
 
