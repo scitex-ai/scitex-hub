@@ -2,6 +2,8 @@
 
 Last updated: {{ updated_en }}
 
+Article 11 was changed on December 25, 2026.
+
 These Terms of Use (the "Terms") set out the conditions for using SciTeX Cloud, including the scitex.ai website, API, CLI, MCP, SDK and related services (the "Service"), provided by {{ company_name }} (SciTeX Inc., "we", "us"). This English version of these Terms is the governing version; the Japanese version is a translation for reference (Article 22).
 
 ## Article 1 (Scope and agreement) {#agreement}
@@ -111,8 +113,8 @@ Card payments are processed by our payment processor, Stripe. We do not store ca
 
 ## Article 11 (Changes, interruptions and ending the Service) {#service-availability}
 
-1. We may interrupt all or part of the Service for maintenance, failures, security emergencies or other unavoidable reasons. Planned maintenance will be announced in advance where reasonably possible. Current status is published on the [status page]({% url 'public_app:public-status' %}).
-2. We may change or end all or part of the Service. If we end the Service, we will announce it on the Service and by email at least 30 days in advance and give you time to export your data, except where this is impossible, such as in a security emergency.
+1. We may interrupt all or part of the Service for maintenance, failures, security emergencies or other unavoidable reasons. Planned maintenance will be announced in advance where reasonably possible; we may also carry out maintenance without prior notice. Current status is published on the [status page]({% url 'public_app:public-status' %}).
+2. We may change or end all or part of the Service. If we decide to end the Service, we will tell you as soon as we reasonably can, on the Service and by email, and at least 30 days in advance, and we will give you time to export your data. Only where this is impossible, for example in a security emergency, may the notice be shorter. During an incident we may have to stop the Service without notice. The [status page](https://status.scitex.ai/) shows the current state and the record of past availability.
 3. If the Service ends, unused purchased credit expires on the end date and is not refunded, except where the law (including the Payment Services Act of Japan) requires a refund, in which case we will refund it accordingly.
 
 ## Article 12 (Suspension and termination) {#suspension}

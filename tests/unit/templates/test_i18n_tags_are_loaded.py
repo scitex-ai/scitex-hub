@@ -42,7 +42,8 @@ def template_files() -> list[Path]:
         if not root.exists():
             continue
         for path in sorted(root.rglob("*.html")):
-            text = str(path)
+            # Inside the repository: a checkout in ".../venv-x/" found nothing.
+            text = str(path.relative_to(REPO_ROOT.parent))[len(REPO_ROOT.name) :]
             if any(part in text for part in SKIP_PARTS):
                 continue
             found.append(path)

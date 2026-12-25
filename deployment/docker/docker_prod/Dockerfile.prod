@@ -55,7 +55,7 @@ RUN apk add --no-cache ca-certificates curl \
 
 FROM python:3.12-slim-bookworm AS slurm-builder
 
-# Controller is slurmctld 23.11.4 on compute-01; a client newer than the
+# Controller is slurmctld 23.11.4 on node01; a client newer than the
 # controller is unsupported. Override with --build-arg SLURM_VERSION=...
 ARG SLURM_VERSION=23.11.4
 
@@ -765,6 +765,7 @@ RUN uv pip install --system --no-cache \
     # example's data and figure that 2.53.0's wheel lacked.
     # 2.57.0 (2026-12-24, release 20): two compiles at once do not mix; an operator
     # can turn compiling off.
+    # 2.60.0: new papers come from the template in the package, not from GitHub.
     "scitex-writer==2.60.2" \
     "scitex-agentic-journal==0.7.0" \
     # Exact pins for the leaves the ".[all]" layer above resolves from a
@@ -995,10 +996,10 @@ RUN ja="$(mktemp -d)" && cd "$ja" && \
 # _dataclasses → config). A wheel missing a subpackage (the
 # 2.18.0–2.26.0 PyPI breakage) fails the BUILD here instead of
 # quarantining all 16 slots at runtime.
-# NOTE: a REAL clone_scitex_minimal is deliberately NOT run here — the
-# writer workspace clone is a `git clone` of
-# github.com/ywatanabe1989/scitex-writer at call time, so it would make
-# the build depend on GitHub availability. The marker-layout contract
+# NOTE: a REAL clone_scitex_minimal is not run here. Since scitex-writer 2.60.0
+# it copies the template in the package and needs no GitHub, which
+# tests/apps/project_app/services/test_writer_template.py checks. The
+# marker-layout contract
 # (.scitex/writer, TEMPLATE_MARKER_RELPATH) is instead reality-locked in
 # tests/apps/project_app/services/visitor_pool/
 # test_template_marker_reality.py.

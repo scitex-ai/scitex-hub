@@ -47,7 +47,7 @@ DEFAULT_LANGUAGE = "en"
 PAID_PLAN_IDS = ("subscription-student", "subscription-general")
 
 #: The date each document's text was last changed. Move it with every text change.
-LAST_UPDATED = {"terms": date(2026, 12, 23), "privacy": date(2026, 12, 25)}
+LAST_UPDATED = {"terms": date(2026, 12, 25), "privacy": date(2026, 12, 25)}
 
 #: The date the current text takes effect (the documents' supplementary
 #: provision). Registered users are notified in advance by the official notice

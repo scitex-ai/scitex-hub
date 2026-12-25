@@ -212,7 +212,7 @@ curl http://localhost:3334/health
 ```json
 {
   "status": "healthy",
-  "database_path": "/home/ywatanabe/proj/crossref_local/data/crossref.db",
+  "database_path": "/path/to/crossref_local/data/crossref.db",
   "database_accessible": true,
   "cache_enabled": true,
   "cache_size": 42,

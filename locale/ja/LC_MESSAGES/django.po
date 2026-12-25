@@ -2487,8 +2487,8 @@ msgstr "クッキーを使用しないプライバシー重視の解析プラッ
 msgid "Research Functionality"
 msgstr "研究機能"
 
-msgid "We remember your preferences (such as theme and recent research context) using your browser's local storage, not cookies. This is stored only on your device, does not track you across websites, and is never sent to our servers."
-msgstr "設定（テーマや最近の研究コンテキストなど）はクッキーではなくブラウザのローカルストレージで記憶します。これはあなたの端末にのみ保存され、サイト間で追跡されることはなく、当社のサーバーに送信されることもありません。"
+msgid "We remember your preferences in your browser's local storage, not in cookies. If you are signed in, some of them, such as the theme, are also saved in your account. They do not track you across websites."
+msgstr "設定は、クッキーではなく、ブラウザのローカルストレージに保存します。ログイン中は、テーマなど一部の設定をアカウントにも保存します。サイトをまたいで利用者を追跡することはありません。"
 
 msgid "Your Cookie Choices and Control"
 msgstr "あなたのクッキーの選択と制御"
@@ -21460,3 +21460,7 @@ msgstr "このページを Markdown でダウンロード"
 #: apps/infra/workspace_app/services/environment.py
 msgid "This server does not offer SciTeX Workspaces yet. Your files are safe and all other pages work."
 msgstr "このサーバーでは、まだ SciTeX ワークスペースを使えません。ファイルは無事で、ほかのページはそのまま使えます。"
+
+#: apps/workspace/docs_app/templates/docs_app/howto/howto_chat.html
+msgid "We do not use your data to train AI. For an AI you use with your own key, that company's terms apply."
+msgstr "当社は、利用者のデータを AI の学習に使いません。ご自分のキーで使う AI には、その会社の規約が適用されます。"

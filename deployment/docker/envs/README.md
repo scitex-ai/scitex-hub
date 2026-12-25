@@ -67,7 +67,8 @@ file secret is a plain bind mount (no uid or mode remapping outside swarm).
 ## Creating New Environment
 
 1. Copy `.env.example` to `.env.<environment>`
-2. Fill in all required values
+2. Fill in all required values. `SCITEX_HUB_POSTGRES_PASSWORD` has no default:
+   Compose refuses to start without it and says so
 3. Generate new secrets:
    ```bash
    python3 -c 'import secrets; print(secrets.token_urlsafe(32))'

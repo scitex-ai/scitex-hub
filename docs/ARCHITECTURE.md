@@ -1,7 +1,7 @@
 <!-- ---
 !-- Timestamp: 2025-11-22 01:46:59
 !-- Author: ywatanabe
-!-- File: /home/ywatanabe/proj/scitex-hub/docs/ARCHITECTURE.md
+!-- File: docs/ARCHITECTURE.md
 !-- --- -->
 
 ## SciTeX Hub

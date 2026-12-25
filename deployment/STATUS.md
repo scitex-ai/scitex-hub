@@ -1,7 +1,7 @@
 <!-- ---
 !-- Timestamp: 2025-11-28 13:43:42
 !-- Author: ywatanabe
-!-- File: /ssh:ywatanabe@nas:/home/ywatanabe/proj/scitex-hub/deployment/STATUS.md
+!-- File: deployment/STATUS.md
 !-- --- -->
 
 # Server Status Page

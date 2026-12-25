@@ -118,7 +118,11 @@ def _execute(
 ) -> AccountDeletion:
     record.attempts += 1
     record.status = AccountDeletion.Status.PENDING
-    record.save(update_fields=["attempts", "status", "updated_at"])
+    # What failed before is open again: the last steps run only when nothing
+    # has failed, and their own old failure would keep them from ever running.
+    for name in record.failed_steps():
+        del record.steps[name]
+    record.save(update_fields=["attempts", "status", "steps", "updated_at"])
     username, user_id = record.username, record.user_id
 
     if user is not None:

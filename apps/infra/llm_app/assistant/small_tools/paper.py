@@ -77,7 +77,6 @@ def workspace_of(root: Path) -> Path:
         try:
             ensure_writer_workspace_at(root)
         except (RuntimeError, OSError) as exc:
-            # Its template comes from GitHub, which may be out of reach.
             logger.warning("no paper could be made in %s: %s", root.name, exc)
             raise CannotWrite("no_paper") from exc
     return workspace
@@ -202,7 +201,7 @@ def write_results(
     root: Path, store, comparison: dict, given_words: dict, language: str = "en"
 ) -> dict:
     """Write the comparison's paragraph and figure into the paper's Results."""
-    from apps.workspace.writer_app.services.compiler import get_paper_claims
+    from scitex_writer.claims import add_claims, load_claims, render_claims
 
     if store is None:
         raise CannotWrite("no_store")
@@ -211,8 +210,7 @@ def write_results(
     workspace = workspace_of(root)
     section = workspace / SECTION
     with claims_of_project(root, store):
-        paper_claims = get_paper_claims()
-        claims = paper_claims.load(workspace)
+        claims = load_claims(workspace)
         # First without the figure: a missing claim must leave no figure behind.
         text_of.paragraph(slug, result, claims, words, "", language)
         label = _add_figure(root, workspace, slug, result, words, language)
@@ -222,8 +220,8 @@ def write_results(
         after = text_of.with_block(before, slug, block)
         _change(root, section, before, after)
         line = after[: after.index(text)].count("\n") + 1
-        _say_where(paper_claims, workspace, claims, used, line)
-        paper_claims.render(str(workspace))
+        add_claims(workspace, _placed(claims, used, line))
+        render_claims(workspace)
     return {
         "text": text_of.as_read(text, claims),
         "language": language,
@@ -243,11 +241,9 @@ def write_given(root: Path, sentence: str, message: str) -> dict:
     return {"text": text, "file": section.relative_to(root).as_posix()}
 
 
-def _say_where(
-    paper_claims, workspace: Path, claims: dict, used: list[str], line: int
-) -> None:
-    """Tell Clew at which line of the paper each number stands now."""
-    placed = [
+def _placed(claims: dict, used: list[str], line: int) -> list[dict]:
+    """The claims again, each with the line of the paper its number stands at."""
+    return [
         {
             "claim_id": claim_id,
             "claim_type": claims[claim_id].get("type") or "value",
@@ -258,7 +254,6 @@ def _say_where(
         }
         for claim_id in used
     ]
-    paper_claims.add_many(str(workspace), placed)
 
 
 def remove_results(root: Path) -> bool:
@@ -276,7 +271,7 @@ def put_back(root: Path, store) -> dict | None:
 
     ``texts``: what stands there now, as a reader sees it.
     """
-    from apps.workspace.writer_app.services.compiler import get_paper_claims
+    from scitex_writer.claims import load_claims
 
     kept = undo.kept(root)
     workspace = workspace_of(root)
@@ -297,7 +292,7 @@ def put_back(root: Path, store) -> dict | None:
     claims = {}
     if store is not None:
         with claims_of_project(root, store):
-            claims = get_paper_claims().load(workspace)
+            claims = load_claims(workspace)
     texts = [
         text_of.as_read(_without_comments(block), claims)
         for block in text_of.blocks(after).values()

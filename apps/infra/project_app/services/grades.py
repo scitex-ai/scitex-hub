@@ -12,6 +12,8 @@ places, links; read its docstring). This module is the Hub's side of it:
   functions here that answer "which grade?" always pass them on: another
   package's operation may name the same file, and no caller can forget them.
   So import from HERE in the Hub, never from ``scitex_sdk.grades``.
+  When the places cannot be found out, every answer here is the strictest,
+  the log says why, and it is tried again (:func:`places_known`).
 * **The host's levels.** The steps in use and their names are configuration
   (``SCITEX_HUB_GRADE_LEVELS``), applied once at start-up in every process
   (:func:`apply_host_levels`, from ``ProjectAppConfig.ready``). Ask the
@@ -26,7 +28,9 @@ places, links; read its docstring). This module is the Hub's side of it:
 from __future__ import annotations
 
 import json
+import logging
 import re
+import time
 from functools import lru_cache
 from pathlib import Path
 
@@ -59,11 +63,14 @@ from scitex_sdk.grades import (
     with_rule,
 )
 
+logger = logging.getLogger(__name__)
+
 __all__ = [
     "GRADES_FILE",
     "GradesFileError",
     "LevelsError",
     "Place",
+    "PlacesUnknown",
     "RECORD_FIELD",
     "Refusal",
     "Rule",
@@ -83,6 +90,7 @@ __all__ = [
     "lowest",
     "may_receive",
     "parse",
+    "places_known",
     "places_of",
     "rank",
     "recorded_above",
@@ -135,34 +143,86 @@ def places_of(plugins) -> tuple[Place, ...]:
     return tuple(dict.fromkeys(place for plugin in plugins for place in plugin.places))
 
 
+class PlacesUnknown(GradesFileError):
+    """Where the apps keep confidential material could not be found out."""
+
+
 @lru_cache(maxsize=1)
 def app_places() -> tuple[Place, ...]:
-    """The places of every app this Hub admits (fixed until a restart)."""
-    from scitex_sdk.app.api_serve import admitted_plugins
+    """The places of every trusted app (fixed until a restart).
 
-    return places_of(plugin for _ref, plugin in admitted_plugins())
+    :class:`PlacesUnknown` when one of them cannot be read or loaded: that is
+    never the same as an app without places, and it is not remembered.
+    """
+    from .app_registrations import trusted_plugins
+
+    try:
+        return places_of(trusted_plugins())
+    except Exception as exc:  # noqa: BLE001 - whatever it is, they are not known
+        raise PlacesUnknown(
+            "Which materials the installed apps keep confidential is not known at "
+            "the moment, so no grade is changed. Try again in a few minutes."
+        ) from exc
+
+
+#: After a failure the next look waits this long; a listing asks once per file.
+_NEXT_LOOK_SECONDS = 10.0
+_next_look = 0.0
+
+
+def _places() -> tuple[Place, ...] | None:
+    """:func:`app_places`, or ``None`` (and a line in the log) while unknown."""
+    global _next_look
+    if time.monotonic() < _next_look:
+        return None
+    try:
+        return app_places()
+    except PlacesUnknown as exc:
+        logger.error(
+            "The confidential places of the apps are not known (%s). Until they are, "
+            "every material counts as %s and no AI below that gets one.",
+            exc.__cause__,
+            highest(),
+        )
+        _next_look = time.monotonic() + _NEXT_LOOK_SECONDS
+        return None
+
+
+def places_known() -> bool:
+    """Whether the places of the apps are known in this process."""
+    return _places() is not None
 
 
 def grade_of(root: Path, relative: str, *, folder: bool = False) -> str:
     """The grade of one project-relative path (a folder: its highest inside)."""
-    return shared.grade_of(root, relative, folder=folder, places=app_places())
+    places = _places()
+    if places is None:
+        return highest()
+    return shared.grade_of(root, relative, folder=folder, places=places)
 
 
 def grade_under(rules, relative: str, *, folder: bool = False) -> str:
     """The grade *rules* and the apps' places give a path (``None`` rules: closed)."""
-    return shared.grade_under(rules, relative, folder=folder, places=app_places())
+    places = _places()
+    if places is None:
+        return highest()
+    return shared.grade_under(rules, relative, folder=folder, places=places)
 
 
 def all_public(root: Path | None) -> bool:
     """Whether every file of the project at *root* may go to anybody."""
-    return shared.all_public(root, places=app_places())
+    places = _places()
+    return places is not None and shared.all_public(root, places=places)
 
 
 def check(
     root: Path, relative: str, clearance: str, destination: str = ""
 ) -> Refusal | None:
     """``None`` when an AI cleared for *clearance* may receive the path, else why not."""
-    return shared.check(root, relative, clearance, destination, places=app_places())
+    places = _places()
+    if places is None and not may_receive(clearance, highest()):
+        return Refusal(relative, highest(), clearance, destination)
+    return shared.check(root, relative, clearance, destination, places=places or ())
 
 
 def set_grade(root: Path, relative: str, grade: str) -> str:

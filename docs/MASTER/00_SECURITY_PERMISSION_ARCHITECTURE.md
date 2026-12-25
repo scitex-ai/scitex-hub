@@ -83,8 +83,8 @@ container (UID = 100 000 + `user.pk`), and their data directory is `chmod 700`.
 ### UID Assignment
 
 ```
-Django user.pk=21  →  unix_uid=100021  →  Linux account "ywatanabe" UID 100021
-Django user.pk=22  →  unix_uid=100022  →  Linux account "test-user"  UID 100022
+Django user.pk=21  →  unix_uid=100021  →  Linux account "alice" UID 100021
+Django user.pk=22  →  unix_uid=100022  →  Linux account "bob"   UID 100022
 …
 Range: 100 000 – 199 999  (100 000 concurrent users)
 ```
@@ -174,62 +174,6 @@ def can_edit(self, user):
         return False
 ```
 
-**Remaining gaps (planned):**
-- Admin-panel enforcement (superuser can currently see any project via ORM)
-- Rate limiting per user on API endpoints
-
----
-
-## Layer 5 — LDAP / FreeIPA  🔲 PLANNED
-
-LDAP is the intended long-term identity provider for:
-1. **Centralised UID allocation** — replace `100000 + user.pk` with LDAP `uidNumber`
-2. **SSO** — users log in once; SciTeX, Gitea, JupyterHub, etc. share the token
-3. **Group policies** — LDAP groups map to Django Groups / project roles
-
-**Migration path (no downstream code changes needed):**
-
-```python
-# Current (deterministic local):
-def get_unix_uid(user: User) -> int:
-    return UID_BASE + user.pk
-
-# Future (LDAP):
-def get_unix_uid(user: User) -> int:
-    return ldap_client.get_uid_number(user.username)  # swap here only
-```
-
-All consumers (`bash.py`, `signals.py`, `sync_unix_users.py`) call
-`get_unix_uid()` — none need to change.
-
----
-
-## Layer 6 — Apptainer for Bash Exec  🔲 PLANNED
-
-Interactive terminals already use Apptainer via SLURM.  The AI-chat bash exec
-path currently does **not** use Apptainer — it uses `setpriv` only.
-
-Adding Apptainer here would provide:
-- Filesystem `--containall` (no host `/proc` leakage)
-- Mount-only the user's own data dir (`--bind /app/data/users/<user>:/home`)
-- Custom kernel namespace (network policy, PID namespace)
-
-Proposed invocation:
-```bash
-setpriv --reuid=<uid> --regid=<gid> --clear-groups -- \
-  apptainer exec --containall \
-    --bind /app/data/users/<username>:/home/<username>:rw \
-    /opt/scitex.sif \
-    bash -c "<command>"
-```
-
-This is not yet implemented because:
-1. Apptainer requires SIF image management (build pipeline)
-2. `setpriv` alone is sufficient for the current user base
-3. Apptainer adds latency (~1–2 s container spin-up per command)
-
-Will be revisited when HPC integration (SLURM) is extended to bash exec.
-
 ---
 
 ## Attack Surface Summary
@@ -247,8 +191,6 @@ Will be revisited when HPC integration (SLURM) is extended to bash exec.
 | CSRF on state-changing endpoints | Django `CsrfViewMiddleware` | ✅ |
 | XSS via file content | Templates use `{{ var\|escape }}` | ✅ |
 | Fine-grained project RBAC | `project.can_edit()` on all write endpoints | ✅ |
-| SSO / centralized identity | LDAP planned | 🔲 |
-| bash exec container isolation | Apptainer planned | 🔲 |
 
 ---
 
@@ -271,7 +213,7 @@ docker exec scitex-hub-dev-django-1 ls -la /app/data/users/
 # Should be "Permission denied"
 docker exec scitex-hub-dev-django-1 \
   setpriv --reuid=100021 --regid=100021 --clear-groups \
-  -- ls /app/data/users/test-user/
+  -- ls /app/data/users/bob/
 ```
 
 ### Check setpriv capability
@@ -285,18 +227,6 @@ docker exec scitex-hub-dev-django-1 getcap /usr/bin/setpriv
 squeue   # All terminal sessions should be SLURM jobs
 ps aux | grep apptainer | grep -v srun   # Should be empty (all via SLURM)
 ```
-
----
-
-## Roadmap
-
-| Priority | Item | Effort | Status |
-|----------|------|--------|--------|
-| ~~High~~ | ~~Fine-grained project roles (read/write member)~~ | ~~Medium~~ | ✅ Done (`455a13cc`) |
-| Medium | LDAP/FreeIPA integration | Large | 🔲 Planned |
-| Medium | Apptainer for AI-chat bash exec | Medium | 🔲 Planned |
-| Low | Rate limiting on API endpoints | Small | 🔲 Planned |
-| Low | Audit log (who ran what command, when) | Small | 🔲 Planned |
 
 ---
 

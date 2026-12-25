@@ -8,7 +8,7 @@ by files on disk, and one command recreates django from it.
 ## Layout
 
 ```
-/scratch/ywatanabe/dev-django-overlays/
+<overlays>/   (`overlays` in `dev_django_overlays.py`)
 ├── base-config-files.txt        the base compose files, one per line
 ├── live-paper.compose.json      one overlay per role
 ├── writer.compose.json
