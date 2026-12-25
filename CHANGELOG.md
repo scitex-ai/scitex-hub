@@ -294,6 +294,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/api/public-status/` gave everybody the text of an error, which can name hosts and accounts. It says
   "no answer" or "slow or incomplete" now, and the text is in the server's log.
 - The status readings say "not visible from here" for Docker where the Hub may not see it, not "down".
+- An app's entry in the store belongs to its author and its project, whichever way the app is submitted.
+  A name that is not available is said in one sentence.
 - The paper on a project's page: the time of its PDF is the reader's own and was that of UTC, the PDF looks
   like a link, and a phone shows that line too.
 - The terminal reads the person's own `~/proj/dotfiles` again (`bashrc`, `vimrc`, `gitconfig` ...). In a

@@ -21468,3 +21468,5 @@ msgstr "{total} 件中 {matched} 件が一致"
 
 msgid "The open page is outside the filter."
 msgstr "開いているページは絞り込みの対象外です。"
+msgid "This name is not available for an app. Choose another name."
+msgstr "この名前はアプリに使えません。別の名前を選んでください。"
