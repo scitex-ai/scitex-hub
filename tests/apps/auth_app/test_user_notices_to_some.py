@@ -81,6 +81,13 @@ def _notice(settings, tmp_path):
         ),
         person=lambda user: {"page": page_url(user.username)},
         sample={"page": page_url("example-user")},
+        groups={
+            "off": Audience(
+                addressed_to="the readers",
+                accounts=lambda: User.objects.filter(username__startswith="reader"),
+                switched_off=True,
+            )
+        },
     )
     yield
     del NOTICES[NOTICE]
@@ -262,6 +269,43 @@ def test_it_waits_between_two_messages(people):
     notice_send.broadcast(NOTICE, dry_run=False, sleep=waits.append)
     # Assert
     assert waits == [2.0]
+
+
+def _send_group(*more, confirm=f"{NOTICE}:off"):
+    return (NOTICE, "--its-audience", "--group", "off", "--send", "--confirm", confirm, "--throttle-seconds", "0", *more)
+
+
+def test_a_further_group_is_left_out_until_it_is_named(people):
+    # Arrange
+    _run(*SEND, "--expect", "2")
+    first = len(mail.outbox)
+    # Act
+    _run(*_send_group("--expect", "2"))
+    # Assert
+    assert (first, sorted(m.to[0] for m in mail.outbox[first:])) == (2, ["five@example.com", "six@example.com"])
+
+
+@pytest.mark.parametrize(
+    "wrong", [{"confirm": NOTICE}, {"more": ("--expect", "3")}, {"more": ()}], ids=["confirm", "number", "no number"]
+)
+def test_a_group_has_its_own_confirmation_and_number(people, wrong):
+    # Arrange
+    more = wrong.get("more", ("--expect", "2"))
+    # Act
+    _refused(*_send_group(*more, confirm=wrong.get("confirm", f"{NOTICE}:off")))
+    # Assert
+    assert mail.outbox == []
+
+
+def test_who_got_it_does_not_get_it_again_in_another_group(people):
+    # Arrange: switched off after the letter.
+    _run(*SEND, "--expect", "2")
+    User.objects.filter(username="reader1").update(is_active=False)
+    mail.outbox = []
+    # Act
+    out = _run(*_send_group("--expect", "3"))
+    # Assert
+    assert (sorted(m.to[0] for m in mail.outbox), "already sent 1" in out) == (["five@example.com", "six@example.com"], True)
 
 
 # EOF

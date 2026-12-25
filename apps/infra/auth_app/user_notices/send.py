@@ -134,9 +134,8 @@ def send_demo(notice_id: str, to: str) -> DeliveryResult:
     return result
 
 
-def _accounts(notice_id: str | None):
-    """The accounts a notice is for, switched off or not, oldest first."""
-    audience = get_notice(notice_id).audience if notice_id else None
+def _accounts(audience):
+    """The accounts of an audience (None: all), switched off or not, oldest first."""
     users = audience.accounts() if audience else get_user_model().objects.all()
     users = exclude_internal(users.exclude(email="").exclude(email__isnull=True))
     for user in users.order_by("id").iterator():
@@ -144,7 +143,9 @@ def _accounts(notice_id: str | None):
             yield user
 
 
-def recipients(notice_id: str | None = None) -> Iterator[tuple[str, object]]:
+def recipients(
+    notice_id: str | None = None, group: str | None = None
+) -> Iterator[tuple[str, object]]:
     """``(address, user)`` for every active account the notice is for (all of them
     without an audience) that has an address, one per address (case-insensitive),
     oldest account first.
@@ -156,10 +157,14 @@ def recipients(notice_id: str | None = None) -> Iterator[tuple[str, object]]:
     Internal accounts (visitor pool, QA throwaways, staff; see
     :mod:`apps.infra.auth_app.internal_accounts`) are never recipients: they
     are not the researchers a notice is addressed to.
+
+    ``group``: another audience of the notice; it may be the switched-off accounts.
     """
     seen: set[str] = set()
-    for user in _accounts(notice_id):
-        if not user.is_active:
+    audience = get_notice(notice_id).audience_of(group) if notice_id else None
+    wanted = not (audience and audience.switched_off)
+    for user in _accounts(audience):
+        if user.is_active != wanted:
             continue
         address = user.email.strip().lower()
         if "@" not in address or address in seen:
@@ -243,6 +248,7 @@ def broadcast(
     throttle_seconds: float = DEFAULT_THROTTLE_SECONDS,
     limit: Optional[int] = None,
     expect: Optional[int] = None,
+    group: Optional[str] = None,
     sleep: Callable[[float], None] = time.sleep,
     progress: Callable[[str], None] = lambda line: None,
 ) -> BroadcastReport:
@@ -254,10 +260,11 @@ def broadcast(
     between two sends.
     """
     report = BroadcastReport(notice_id=notice_id, dry_run=dry_run)
-    people = list(recipients(notice_id))
+    people = list(recipients(notice_id, group))
+    audience = get_notice(notice_id).audience_of(group)
     report.recipients = len(people)
-    if get_notice(notice_id).audience:
-        off = [user for user in _accounts(notice_id) if not user.is_active]
+    if audience and not audience.switched_off:
+        off = [user for user in _accounts(audience) if not user.is_active]
         report.switched_off = len(off)
         report.switched_off_used = sum(user.last_login is not None for user in off)
     if expect is not None and expect != len(people):
