@@ -335,6 +335,9 @@ jobs:
           # on scitex-ci-03-02), so every run has the time that pull requests
           # into develop have.
           SCITEX_HUB_TEST_WATCHDOG_SECONDS: "4080"
+          # The whole suite in one part: a run in which too few tests passed is
+          # red (tests/_enough_passed.py holds the number).
+          SCITEX_HUB_TEST_SUITE_PARTS: "1"
           SCITEX_HUB_TEST_WATCHDOG_DIR: ${{ github.workspace }}/.ci/pytest-hang-dumps
         run: |
           set -euo pipefail
