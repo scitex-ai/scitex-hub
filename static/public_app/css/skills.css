@@ -141,7 +141,7 @@
 }
 
 .skills-body a,
-.skills-home > p a,
+.skills-home > p a:not(.btn),
 .skills-packages a {
   color: var(--text-link, #2c5d8f);
   text-decoration: underline;
@@ -243,6 +243,13 @@
     min-height: 2rem;
     line-height: 2rem;
     cursor: pointer;
+  }
+
+  .skills-summary {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
   }
 
   .skills-phone-pages a {
