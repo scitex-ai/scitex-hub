@@ -14,7 +14,7 @@ Who may do what:
 | Action | Who |
 |--------|-----|
 | Open for review / close review | The project owner |
-| Open a ticket, reply | Anyone who can see the project (members of a private project; anyone signed in for a public one) |
+| Open a ticket, reply | Anyone who can open the project (for a public one: anyone signed in) |
 | Mark addressed | The project's authors (owner and editors) |
 | Resolve / reopen | The ticket's author or the project's authors |
 

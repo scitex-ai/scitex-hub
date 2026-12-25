@@ -23,7 +23,7 @@
             {% if copy.target and copy.target.owner_id == request.user.pk %}
                 <p><a href="{{ copy.target.get_absolute_url }}">{% trans "Open the copy" %}</a></p>
             {% else %}
-                <p>{% blocktrans with label=copy.target_label %}{{ label }} is ready; it is private to its owner.{% endblocktrans %}</p>
+                <p>{% blocktrans with label=copy.target_label %}{{ label }} is ready. It is a private project.{% endblocktrans %}</p>
             {% endif %}
         {% endif %}
         {% if copy.skipped %}

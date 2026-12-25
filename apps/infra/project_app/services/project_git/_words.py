@@ -11,6 +11,12 @@ ELSEWHERE = "fatal: the Hub does not send to this address"
 NO_ACCOUNT = "fatal: the Hub has no recorded Git account of the owner"
 
 
+def one_line(value, longest: int = 500) -> str:
+    """*value* as one line of plain signs, for the log."""
+    shown = "".join(c if c.isprintable() or c == "\n" else "?" for c in str(value))
+    return shown[:longest].replace("\r\n", " ").replace("\n", " ")
+
+
 class RepositoryRefused(Exception):
     """The Hub does not run Git here. ``kind`` is for the code, the rest for the log."""
 

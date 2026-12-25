@@ -33,8 +33,9 @@ _CASES = (
     (r"the Hub does not open this repository",
      gettext_noop("The Hub does not open this project's Git repository, because "
                   "parts of it lie outside the project or have an unknown form. "
-                  "Its files are not affected. In the terminal, a new clone of the "
-                  "repository puts it right.")),
+                  "Its files are not affected. To get the history from the Git "
+                  'server again, open "Project Health" in your settings and choose '
+                  '"Sync Project".')),
     (r"the Hub has no recorded Git account of the owner",
      gettext_noop("The owner of this project has no recorded account on the Git "
                   "server, so nothing was sent or fetched. Please contact us.")),

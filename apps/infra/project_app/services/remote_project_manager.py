@@ -31,6 +31,7 @@ from apps.infra.project_app.ssh_safety import (
     minimal_ssh_env,
     ssh_probe_argv,
 )
+from config.data_roots import remote_projects_root
 
 from .failed_answer import ssh_did_not_work, told
 from .remote_project_files import RemoteFilesMixin
@@ -84,7 +85,7 @@ class RemoteProjectManager(RemoteMountMixin, RemoteFilesMixin):
         self.config = project.remote_config
 
         # Mount point: /tmp/scitex_remote/{user_id}/{project_slug}/
-        self.mount_base = Path("/tmp/scitex_remote")
+        self.mount_base = remote_projects_root()
         self.mount_point = self.mount_base / str(project.owner.id) / project.slug
 
     def test_connection(self, runner=subprocess.run) -> Tuple[bool, Optional[str]]:

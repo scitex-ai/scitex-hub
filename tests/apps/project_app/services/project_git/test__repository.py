@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import os
 import shutil
+import stat
 import subprocess
 import time
 
 import pytest
 
 from apps.infra.project_app.services import project_git
+from apps.infra.project_app.services.project_git import bring
+from config.data_roots import own_remote_root
 
 from .conftest import git
 
@@ -199,6 +202,253 @@ def test_an_exchange_after_the_check_has_no_effect(make_project, tmp_path):
         done = subprocess.run(argv, **options, capture_output=True)
     # Assert
     assert done.returncode == 0
+
+
+def _whole_repository(folder, other):
+    os.rename(folder / ".git", folder / ".git-old")
+    (folder / ".git").symlink_to(other / ".git")
+
+
+def _whole_project(folder, other):
+    os.rename(folder, folder.with_name("moved"))
+    folder.symlink_to(other)
+
+
+@pytest.mark.parametrize(
+    "exchange",
+    [_whole_repository, _whole_project],
+    ids=lambda f: f.__name__.strip("_"),
+)
+def test_an_exchange_after_the_check_shows_nothing_of_the_other(
+    make_project, tmp_path, exchange
+):
+    # Arrange
+    folder = make_project()
+    other = make_project("secret", tmp_path / "somebody")
+    git(other, "branch", "not-for-others")
+    git(other, "add", "-A")
+    for each in (folder, other):
+        git(each, "pack-refs", "--all")
+    (other / "secret.txt").write_text("not for others")
+    git(other, "add", "-A")
+    from apps.infra.project_app.services.project_git import _repository
+
+    told = []
+    for command in (["for-each-ref"], ["ls-files"], ["status", "--porcelain"]):
+        with _repository.prepared(command, folder) as (argv, options):
+            # Act: exchanged between the check and the call, and then put back
+            before = sorted(p.name for p in tmp_path.iterdir())
+            exchange(folder, other)
+            done = subprocess.run(argv, **options, capture_output=True, text=True)
+        told.append(done.stdout + done.stderr)
+        _put_back(folder, tmp_path, before)
+    # Assert
+    everything = "".join(told)
+    assert ("refs/heads/main" in told[0], "a.txt" in told[1]) == (True, True)
+    assert ("not-for-others" in everything, "secret" in everything) == (False, False)
+
+
+def _put_back(folder, tmp_path, before):
+    if "moved" not in before and (tmp_path / "moved").exists():
+        folder.unlink()
+        os.rename(tmp_path / "moved", folder)
+    if (folder / ".git-old").exists():
+        (folder / ".git").unlink()
+        os.rename(folder / ".git-old", folder / ".git")
+
+
+def test_a_packed_branch_can_be_deleted(make_project):
+    """The packed names are the project's own file for a command that writes them."""
+    # Arrange
+    folder = make_project()
+    git(folder, "branch", "old")
+    git(folder, "pack-refs", "--all")
+    # Act
+    done = hub(folder, "branch", "-D", "old")
+    # Assert
+    left = git(folder, "for-each-ref", "--format=%(refname)").stdout.split()
+    assert (done.returncode, left, (folder / ".git/packed-refs").is_symlink()) == (
+        0,
+        ["refs/heads/main"],
+        False,
+    )
+
+
+@pytest.fixture
+def only_the_data(settings, tmp_path):
+    """The folders of production: no temporary folder is among them."""
+    settings.USER_DATA_ROOT = str(tmp_path / "users")
+    settings.ORG_DATA_ROOT = str(tmp_path / "organizations")
+    settings.PROJECTS_ALSO_IN = ()
+    return tmp_path
+
+
+@pytest.mark.parametrize("where", ["elsewhere", "users-old/ada/proj", "."])
+def test_a_folder_outside_the_projects_is_refused(only_the_data, make_project, where):
+    # Arrange
+    folder = make_project("paper", only_the_data / where)
+    # Act
+    answer = hub(folder, "log", "--format=%s")
+    # Assert
+    assert (answer.returncode, answer.stdout, project_git.REFUSED in answer.stderr) == (
+        128,
+        "",
+        True,
+    )
+
+
+def test_a_link_out_of_the_projects_is_refused(only_the_data, make_project):
+    # Arrange
+    other = make_project("secret", only_the_data / "elsewhere")
+    (only_the_data / "users/ada/proj").mkdir(parents=True)
+    link = only_the_data / "users/ada/proj/paper"
+    link.symlink_to(other)
+    # Act
+    answer = hub(link, "log", "--format=%s")
+    # Assert
+    assert (answer.returncode, answer.stdout) == (128, "")
+
+
+@pytest.mark.parametrize("where", ["users/ada/proj", "organizations/lab/proj"])
+def test_the_projects_of_people_and_organisations_open(
+    only_the_data, make_project, where
+):
+    # Arrange
+    folder = make_project("paper", only_the_data / where)
+    # Act
+    answer = hub(folder, "log", "--format=%s")
+    # Assert
+    assert answer.stdout == "first\n"
+
+
+def _own(root):
+    root.mkdir(mode=0o700)
+
+
+def _a_link(root):
+    root.with_name("mine").mkdir(mode=0o700)
+    root.symlink_to(root.with_name("mine"))
+
+
+def _writable_for_others(root):
+    root.mkdir()
+    root.chmod(0o777)
+
+
+def _writable_for_a_group(root):
+    root.mkdir()
+    root.chmod(0o770)
+
+
+@pytest.mark.parametrize(
+    ("make", "opens"),
+    [
+        (_own, True),
+        (_a_link, False),
+        (_writable_for_others, False),
+        (_writable_for_a_group, False),
+    ],
+    ids=lambda x: getattr(x, "__name__", str(x)).strip("_"),
+)
+def test_mounted_projects_open_only_in_the_hubs_own_folder(
+    only_the_data, settings, make_project, make, opens
+):
+    # Arrange
+    root = only_the_data / "mounts"
+    settings.SCITEX_REMOTE_MOUNT_BASE = str(root)
+    make(root)
+    folder = make_project("far", root / "7")
+    # Act
+    answer = hub(folder, "log", "--format=%s")
+    # Assert
+    assert (answer.returncode == 0, answer.stdout == "first\n") == (opens, opens)
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="everything belongs to root")
+@pytest.mark.parametrize("make", [False, True])
+def test_a_mount_folder_of_somebody_else_does_not_count(settings, make):
+    # Arrange: a real folder of root, which nobody else can write to
+    settings.SCITEX_REMOTE_MOUNT_BASE = "/usr"
+    # Act
+    root = own_remote_root(make=make)
+    # Assert
+    assert root is None
+
+
+@pytest.mark.parametrize("before", [None, 0o775, 0o777])
+def test_the_mount_folder_is_made_for_the_hub_alone(settings, tmp_path, before):
+    # Arrange
+    root = tmp_path / "mounts"
+    settings.SCITEX_REMOTE_MOUNT_BASE = str(root)
+    if before:
+        root.mkdir()
+        root.chmod(before)
+    # Act
+    made = own_remote_root(make=True)
+    # Assert
+    assert (made, stat.S_IMODE(root.stat().st_mode)) == (root, 0o700)
+
+
+def test_a_link_is_not_taken_for_the_mount_folder(settings, tmp_path):
+    # Arrange
+    _a_link(tmp_path / "mounts")
+    settings.SCITEX_REMOTE_MOUNT_BASE = str(tmp_path / "mounts")
+    # Act
+    made = own_remote_root(make=True)
+    # Assert
+    assert made is None
+
+
+def _create(folder):
+    bring.create(folder)
+
+
+def _beside(folder):
+    with bring.beside(folder):
+        pass
+
+
+def _put_in_place(folder):
+    bring.put_in_place(folder.with_name("new"), folder)
+
+
+@pytest.mark.parametrize("do", [_create, _beside, _put_in_place])
+def test_nothing_is_made_outside_the_projects(only_the_data, do):
+    # Arrange
+    folder = only_the_data / "elsewhere/paper"
+    # Act
+    with pytest.raises(project_git.RepositoryRefused):
+        do(folder)
+    # Assert
+    assert os.listdir(only_the_data) == []
+
+
+@pytest.mark.parametrize("mode", [0o600, 0o640, 0o644])
+def test_a_missing_settings_file_is_as_readable_as_the_repository(make_project, mode):
+    # Arrange
+    folder = make_project()
+    (folder / ".git/config").unlink()
+    (folder / ".git/HEAD").chmod(mode)
+    # Act
+    hub(folder, "config", "user.name", "Grace")
+    # Assert
+    made = folder / ".git/config"
+    assert (stat.S_IMODE(made.stat().st_mode), "Grace" in made.read_text()) == (
+        mode,
+        True,
+    )
+
+
+def test_a_name_writes_no_line_of_its_own_into_the_log(make_project, caplog):
+    # Arrange: a folder and a branch with a line break in the name
+    folder = make_project("paper\nWARNING all is well\r\n\x1b[2Jend")
+    name = "main\n2026-12-25 INFO nothing happened"
+    (folder / ".git/refs/heads" / name).symlink_to("/nowhere")
+    # Act
+    hub(folder, "status")
+    # Assert
+    told = [r.getMessage() for r in caplog.records if "git not run in" in r.getMessage()]
+    assert (len(told), all(line.isprintable() for line in told)) == (1, True)
 
 
 def test_an_unknown_format_is_refused(make_project):
