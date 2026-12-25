@@ -202,6 +202,16 @@
   border: 1px solid var(--border-default);
 }
 
+/* The line numbers of a code block are a table too, but no table to read. */
+.skills-body .hljs-ln {
+  margin: 0;
+}
+
+.skills-body .hljs-ln td {
+  padding-block: 0;
+  border: 0;
+}
+
 .skills-source {
   max-width: 52rem;
   margin-top: 2.5rem;

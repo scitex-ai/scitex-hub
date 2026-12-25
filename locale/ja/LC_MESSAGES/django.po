@@ -21460,3 +21460,11 @@ msgstr "このページを Markdown でダウンロード"
 #: apps/workspace/docs_app/templates/docs_app/howto/howto_chat.html
 msgid "We do not use your data to train AI. For an AI you use with your own key, that company's terms apply."
 msgstr "当社は、利用者のデータを AI の学習に使いません。ご自分のキーで使う AI には、その会社の規約が適用されます。"
+msgid "Filter documents with keywords"
+msgstr "キーワードで絞り込む"
+
+msgid "{matched} of {total} documents match"
+msgstr "{total} 件中 {matched} 件が一致"
+
+msgid "The open page is outside the filter."
+msgstr "開いているページは絞り込みの対象外です。"

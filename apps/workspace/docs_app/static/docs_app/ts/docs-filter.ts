@@ -32,6 +32,12 @@ export function initDocsFilter(workspace: HTMLElement): void {
   const options = workspace.querySelector<HTMLElement>("#docs-filter-options");
   if (!input || !clear || !show || !summary || !options) return;
   input.setAttribute("aria-describedby", "docs-filter-summary");
+  // The page says it in the reader's language; the SDK's field knows English only.
+  const words = input.closest<HTMLElement>("[data-stx-filter-field]")?.dataset.words;
+  if (words) {
+    input.placeholder = words;
+    input.setAttribute("aria-label", words);
+  }
   const pages = Array.from(workspace.querySelectorAll<HTMLAnchorElement>(".docs-nav-item"));
   const labels = new Map(pages.map((page) => [page, page.querySelector("span")?.textContent?.trim() ?? ""]));
   const categories = Array.from(workspace.querySelectorAll<HTMLButtonElement>(".docs-category"));
@@ -83,7 +89,10 @@ export function initDocsFilter(workspace: HTMLElement): void {
     clear!.hidden = !query;
     options!.hidden = !query;
     const active = pages.find((page) => page.classList.contains("active"));
-    summary!.textContent = `${matched} of ${pages.length} documents match` + (active?.classList.contains("docs-filtered-out") ? ". Open page is outside the filter." : "");
+    const count = (summary!.dataset.words ?? "")
+      .replace("{matched}", String(matched)).replace("{total}", String(pages.length));
+    const outside = active?.classList.contains("docs-filtered-out") ? summary!.dataset.outside ?? "" : "";
+    summary!.textContent = [count, outside].filter(Boolean).join(" · ");
   }
   input.addEventListener("input", () => { if (!input.value) show.checked = false; apply(); });
   show.addEventListener("change", apply);

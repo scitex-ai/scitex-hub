@@ -3,7 +3,7 @@ import { initDocsFilter } from "../../apps/workspace/docs_app/static/docs_app/ts
 import { initDocsCopy } from "../../apps/workspace/docs_app/static/docs_app/ts/docs-copy";
 
 beforeEach(() => {
- document.body.innerHTML = `<div class="docs-workspace"><div data-stx-filter-field data-filter-subject="documents" data-filter-id="docs-filter-input"></div><button id="docs-filter-clear" hidden>Clear</button><input type="checkbox" id="docs-filter-show-hidden"><div id="docs-filter-options" hidden><span id="docs-filter-summary"></span></div>
+ document.body.innerHTML = `<div class="docs-workspace"><div data-stx-filter-field data-filter-subject="documents" data-filter-id="docs-filter-input" data-words="キーワードで絞り込む"></div><button id="docs-filter-clear" hidden>Clear</button><input type="checkbox" id="docs-filter-show-hidden"><div id="docs-filter-options" hidden><span id="docs-filter-summary" data-words="{matched} of {total} match" data-outside="outside the filter"></span></div>
  <button class="docs-category active" data-doc-category="apps">Workspace Apps</button>
  <div class="docs-page-group" data-doc-group="apps"><a class="docs-nav-item active" data-doc-slug="app-scholar"><span>Scholar</span></a><a class="docs-nav-item" data-doc-slug="app-storage"><span>Storage</span></a></div>
  <div id="docs-content-area">The open page</div><a id="docs-download-page" href="/apps/docs/export/app-storage/"></a><button id="docs-copy-page"><span>Copy Markdown</span></button></div>`;
@@ -25,6 +25,16 @@ test("fuzzy matches highlight letters, show counts and preserve the open documen
  expect(document.querySelector("#docs-filter-summary")!.textContent).toContain("outside the filter");
  expect(document.querySelector("#docs-content-area")!.textContent).toBe("The open page");
  expect(document.querySelectorAll(".docs-category")).toHaveLength(1);
+});
+
+test("the filter field says what the page wrote on it, not the English of the SDK", () => {
+ // Arrange
+ const root = document.querySelector<HTMLElement>(".docs-workspace")!;
+ // Act
+ initDocsFilter(root);
+ // Assert
+ const input = document.querySelector<HTMLInputElement>("#docs-filter-input")!;
+ expect([input.placeholder, input.getAttribute("aria-label")]).toEqual(["キーワードで絞り込む", "キーワードで絞り込む"]);
 });
 
 test("show filtered out reveals dimmed clickable rows and clear restores them", () => {
