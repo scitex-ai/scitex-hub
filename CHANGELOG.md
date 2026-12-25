@@ -297,8 +297,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   texts. A package that is new on the server stays unseen on both pages until it is named there.
 - The page shown while the server restarts notices that it is back: it asked an address that does not
   exist. Its status link works during an outage, too.
-- `/api/public-status/` gave everybody the text of an error, which can name hosts and accounts. It says
-  "no answer" or "slow or incomplete" now, and the text is in the server's log.
+- `/api/public-status/` says "no answer" or "slow or incomplete" for a check that failed; the details are in
+  the server's log.
 - The status readings say "not visible from here" for Docker where the Hub may not see it, not "down".
 - An app's entry in the store belongs to its author and its project, whichever way the app is submitted.
   A name that is not available is said in one sentence.
