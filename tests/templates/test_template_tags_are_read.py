@@ -13,7 +13,10 @@ import pytest
 from django.template.base import Lexer, TokenType
 
 ROOT = Path(__file__).resolve().parents[2]
-COMMENTS = re.compile(r"\{%\s*comment\b[^%]*%\}.*?\{%\s*endcomment\s*%\}", re.S)
+#: A comment, and a block whose tags are meant as text.
+MEANT = re.compile(
+    r"\{%\s*(comment|verbatim)\b[^%]*%\}.*?\{%\s*end\1\b[^%]*%\}", re.S
+)
 #: The beginning of a tag that Django left as text.
 LEFT = re.compile(r"\{%|\{\{|\{#")
 
@@ -24,7 +27,7 @@ def _templates():
 
 
 def _left_as_text(source: str) -> list[str]:
-    tokens = Lexer(COMMENTS.sub("", source)).tokenize()
+    tokens = Lexer(MEANT.sub("", source)).tokenize()
     return [
         token.contents[found.start() :][:80]
         for token in tokens
@@ -53,6 +56,8 @@ def test_no_template_leaves_a_tag_as_text():
         ("{# a note\n over lines #}", 1),
         ("{% include 'a.html' %} {{ name }} {# note #}", 0),
         ("{% comment %}{% include\n 'a.html' %}{% endcomment %}", 0),
+        ("{% verbatim %}<code>{{ name }}</code>{% endverbatim %}", 0),
+        ("{% verbatim %}{{ a }}{% endverbatim %} {{\n b }} {% verbatim %}{% endverbatim %}", 1),
     ],
 )
 def test_a_broken_tag_is_found(source, count):
