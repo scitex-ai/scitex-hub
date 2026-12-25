@@ -260,6 +260,8 @@ def handle_empty_creation(request, project, manager):
     """Handle empty project creation."""
     success, path = manager.create_project_directory(project, use_template=False)
     if success:
+        # Else a new project shows its first file as a change.
+        _publish(request, path, "Describe the project", "README")
         messages.success(
             request,
             gettext('Project "%(name)s" created successfully') % {"name": project.name},
