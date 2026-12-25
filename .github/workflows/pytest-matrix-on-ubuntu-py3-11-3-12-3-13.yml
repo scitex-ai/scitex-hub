@@ -147,7 +147,7 @@ jobs:
         # full_page_writes and synchronous_commit off and fails the job if
         # they do not read back "off".
         options: >-
-          --tmpfs /var/lib/postgresql/data
+          --tmpfs /var/lib/postgresql/data:rw,size=4g
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
@@ -435,7 +435,7 @@ jobs:
         ports:
           - 5432
         options: >-
-          --tmpfs /var/lib/postgresql/data
+          --tmpfs /var/lib/postgresql/data:rw,size=4g
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s

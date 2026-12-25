@@ -741,7 +741,7 @@ test: validate
 # E2E Testing Commands
 test-e2e: validate
 	@echo -e "$(CYAN)🎭 Running E2E tests ($(ENV))...$(NC)"
-	@cd $(DOCKER_DIR) && $(COMPOSE_CMD) exec django python -m pytest tests/e2e/ -v
+	@cd $(DOCKER_DIR) && $(COMPOSE_CMD) exec -e SCITEX_BASE_URL=http://127.0.0.1:8000 django python -m pytest tests/e2e/ -v
 
 # Onboarding critical path: landing -> demo -> sign-up -> project -> apps -> API key.
 # Runs on the host against any reachable hub; see docs/product/CRITICAL_PATH_UX_CHECKLIST.md.
@@ -775,7 +775,7 @@ lifecycle-e2e:
 
 test-e2e-headed: validate
 	@echo -e "$(CYAN)🎭 Running E2E tests with browser visible ($(ENV))...$(NC)"
-	@cd $(DOCKER_DIR) && $(COMPOSE_CMD) exec django python -m pytest tests/e2e/ -v --headed
+	@cd $(DOCKER_DIR) && $(COMPOSE_CMD) exec -e SCITEX_BASE_URL=http://127.0.0.1:8000 django python -m pytest tests/e2e/ -v --headed
 
 test-e2e-specific: validate
 	@if [ -z "$(TEST)" ]; then \
@@ -783,7 +783,7 @@ test-e2e-specific: validate
 		exit 1; \
 	fi
 	@echo -e "$(CYAN)🎭 Running specific E2E test: $(TEST) ($(ENV))...$(NC)"
-	@cd $(DOCKER_DIR) && $(COMPOSE_CMD) exec django python -m pytest $(TEST) -v
+	@cd $(DOCKER_DIR) && $(COMPOSE_CMD) exec -e SCITEX_BASE_URL=http://127.0.0.1:8000 django python -m pytest $(TEST) -v
 
 # Test Synchronization (mirrors apps/ -> tests/apps/)
 sync-tests:

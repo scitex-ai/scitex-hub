@@ -37,7 +37,9 @@ jobs:
           POSTGRES_PASSWORD: scitex_test_pass  # pragma: allowlist secret
         ports:
           - 5432:5432
+        # Thrown away with the job: in memory, nothing is written to a disk.
         options: >-
+          --tmpfs /var/lib/postgresql/data:rw,size=4g
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s

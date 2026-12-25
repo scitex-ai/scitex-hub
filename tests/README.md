@@ -242,9 +242,10 @@ Nothing to set up and nothing to start. The suite's plugin
 in pyproject's `addopts`) gives every run its own database:
 
 - **Server.** The first test process (the xdist controller, or the only
-  process) starts a private PostgreSQL: `initdb` + `pg_ctl` in a temporary
-  directory, on a free `127.0.0.1` port with trust authentication and no
-  fsync. Without PostgreSQL binaries it starts a `postgres:16` container on a
+  process) starts a private PostgreSQL: `initdb` + `pg_ctl` in a directory
+  in memory (`/dev/shm`; on the disk, with a line that says so, where less than
+  3 GB are free there), on a free `127.0.0.1` port with trust authentication
+  and no fsync. Without PostgreSQL binaries it starts a `postgres:16` container on a
   random loopback port instead. xdist workers reuse it through the
   environment. It is stopped and deleted when the run ends; a server left by
   a killed run is reaped by the next run on the same host.
@@ -584,8 +585,8 @@ def project(user):
 
 @pytest.fixture
 def base_url():
-    """Base URL for the test server."""
-    return "http://127.0.0.1:8000"
+    """The site SCITEX_BASE_URL names; without it the test is skipped."""
+    return _live_site.required()
 
 @pytest.fixture
 def test_credentials():
