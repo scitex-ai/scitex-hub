@@ -32,6 +32,9 @@ from django.db import connection
 logger = logging.getLogger("scitex")
 
 
+DOCKER_SOCKET = "/var/run/docker.sock"
+
+
 def check_docker_containers(status_data):
     """Check Docker containers status."""
     try:
@@ -78,18 +81,27 @@ def check_docker_containers(status_data):
             )
     except Exception as e:
         logger.warning(f"Could not check Docker containers: {e}")
-        status_data["services"].append(
-            {
-                "name": "Docker",
-                "status": "unavailable",
-                "display_status": "unavailable",
-                "health_status": None,
-                "health_class": "down",
-                "is_running": False,
-                "is_healthy": False,
-                "error": str(e),
-            }
-        )
+        status_data["services"].append(docker_out_of_reach(str(e)))
+
+
+def docker_out_of_reach(error: str, socket_path: str = DOCKER_SOCKET) -> dict:
+    """The row for Docker when it gave no answer.
+
+    The web container gets no Docker socket on purpose (docker_prod compose): then
+    nothing is known about the containers, which is not "down".
+    """
+    blind = not os.environ.get("DOCKER_HOST") and not os.path.exists(socket_path)
+    status = "not visible from here" if blind else "unavailable"
+    return {
+        "name": "Docker",
+        "status": status,
+        "display_status": status,
+        "health_status": None,
+        "health_class": "unknown" if blind else "down",
+        "is_running": False,
+        "is_healthy": False,
+        "error": error,
+    }
 
 
 def _check_ssh_banner(host: str, port: int, timeout: float = 2.0) -> tuple[bool, str]:

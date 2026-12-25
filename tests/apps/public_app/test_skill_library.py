@@ -195,7 +195,7 @@ def test_a_download_is_the_same_each_time(general):
     ],
 )
 def test_a_package_that_is_not_named_public_is_not_there(client, settings, address):
-    # Arrange: installed, but only this setting makes it public.
+    # Arrange: installed, but this setting alone makes it public.
     owner = "scitex-core"
     settings.PUBLIC_SKILL_PACKAGES = ()
     # Act
@@ -206,11 +206,11 @@ def test_a_package_that_is_not_named_public_is_not_there(client, settings, addre
 
 def test_the_list_leaves_out_what_is_not_named_public(settings):
     # Arrange
-    settings.PUBLIC_SKILL_PACKAGES = ()
+    settings.PUBLIC_SKILL_PACKAGES = ("scitex-stats",)
     # Act
     names = {row["name"] for row in library.public_packages()}
     # Assert
-    assert ("scitex-core" in names, "scitex-stats" in names) == (False, True)
+    assert names == {"scitex-stats"}
 
 
 HOUSE = "scitex-notification"

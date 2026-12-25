@@ -31,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Skills to read and to take along (`/docs/skills/`): the packages, the pages of the chosen package, and the
   text of the chosen page beside them, also for pages inside folders. A whole skill or all skills come as
   one file, every page also as plain text (`.md` in place of the last slash). No account is needed. Only
-  public packages are shown: those the registry of scitex-dev names, and `PUBLIC_SKILL_PACKAGES`.
+  packages named in the setting `PUBLIC_SKILL_PACKAGES` are shown.
 - For people and AI agents who meet SciTeX for the first time: a page "Start here", every page of the
   documentation as text (`/docs/index.md`, `/docs/<name>.md`), and `/llms.txt` says first what SciTeX is
   and what to read. The head of every page names `/llms.txt`, and the sitemap lists the documentation.
@@ -233,6 +233,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `/status/` and `/server-status/` lead to the status page that stands outside the Hub, in the reader's
+  language. They measured something else and gave another figure for the same days. Administrators keep
+  `/server-status/`. Another deployment names its own page with `SCITEX_HUB_STATUS_PAGE_URL`; without one
+  it keeps the pages of the Hub.
 - The first login in the terminal downloads nothing any more. It installed Node.js, Claude Code, Codex,
   Gemini and `agents` into the person's home. In a home made earlier the step is switched off, and nothing
   that was installed is removed. Whoever wants such a program installs it (documentation: Agents). A Hub
@@ -280,6 +284,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The AI Setup page (`/ai-setup/skills/`, no account needed) listed the skills of every installed package. It
+  shows what `/docs/skills/` shows now: only packages named in `PUBLIC_SKILL_PACKAGES`, without the hidden
+  texts. A package that is new on the server stays unseen on both pages until it is named there.
+- The page shown while the server restarts notices that it is back: it asked an address that does not
+  exist. Its status link works during an outage, too.
+- `/api/public-status/` gave everybody the text of an error, which can name hosts and accounts. It says
+  "no answer" or "slow or incomplete" now, and the text is in the server's log.
+- The status readings say "not visible from here" for Docker where the Hub may not see it, not "down".
 - The paper on a project's page: the time of its PDF is the reader's own and was that of UTC, the PDF looks
   like a link, and a phone shows that line too.
 - The terminal reads the person's own `~/proj/dotfiles` again (`bashrc`, `vimrc`, `gitconfig` ...). In a

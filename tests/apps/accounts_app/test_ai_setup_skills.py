@@ -117,3 +117,65 @@ def test_skill_reader_never_reads_outside_the_skill_tree(cold_cache, tmp_path):
     content = ai_setup_skills.read_skill(climbing)
     # Assert
     assert content == ""
+
+
+# ---- the page needs no account: it shows what /docs/skills/ shows
+
+
+def _public_names():
+    """What /docs/skills/ shows, in the words of this page."""
+    from apps.infra.public_app.services import skill_library
+
+    return {
+        page["namespace"]
+        if page["name"] == "SKILL"
+        else f"{page['namespace']}:{page['name']}"
+        for row in skill_library.public_packages()
+        for page in skill_library.installed_skill_guides(row["name"])["entries"]
+    }
+
+
+def test_the_page_lists_no_text_that_the_docs_hide(cold_cache):
+    # Arrange
+    shown = _public_names()
+    # Act
+    listed = {item["name"] for item in ai_setup_skills.get_skill_items()}
+    # Assert
+    assert listed - shown == set()
+
+
+def test_a_hidden_text_cannot_be_read_by_its_name(cold_cache, client, db, settings):
+    # Arrange
+    settings.HIDDEN_SKILL_PAGES = ("figrecipe/01_installation", "figrecipe/SKILL")
+    leaves = [i["name"] for i in ai_setup_skills.get_skill_items()]
+    # Act
+    said = [
+        client.get(f"/ai-setup/api/item/skills/{name}/").json()["content"]
+        for name in ("figrecipe", "figrecipe:SKILL", "figrecipe:01_installation")
+    ]
+    # Assert
+    assert (said, any(n.startswith("figrecipe:") for n in leaves)) == ([""] * 3, True)
+
+
+def test_a_text_with_a_mark_is_not_listed(cold_cache, settings):
+    # Arrange
+    settings.HIDDEN_SKILL_MARKS = (r"(?i)figrecipe",)
+    # Act
+    names = {item["name"] for item in ai_setup_skills.get_skill_items()}
+    # Assert
+    assert "figrecipe" not in names
+
+
+def test_the_skills_of_a_package_that_is_not_public_stay_unseen(
+    cold_cache, client, db, settings
+):
+    # Arrange
+    settings.PUBLIC_SKILL_PACKAGES = ()
+    # Act
+    html = client.get(URL, **PARTIAL).content.decode()
+    said = client.get("/ai-setup/api/item/skills/figrecipe/").json()["content"]
+    # Assert
+    assert ('data-item-name="' in html, said) == (False, "")
+
+
+# EOF
