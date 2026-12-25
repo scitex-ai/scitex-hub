@@ -28,7 +28,7 @@ def _storage_banner(user) -> dict:
     No disk scan: the over-quota state reads the LAST cached scan only (every
     gated write refreshes it), so the banner costs one indexed lookup.
     """
-    from config.settings.quotas import STORAGE_QUOTAS, get_user_quotas
+    from config.settings.quotas import get_user_quotas, quotas_of_the_plan
 
     from .services.gate import GIB, spend_settings_url
     from .services.usage import cached_storage_bytes
@@ -42,7 +42,7 @@ def _storage_banner(user) -> dict:
         plan_gb = (
             row.storage_total_gb
             if row is not None and row.storage_total_gb is not None
-            else int(STORAGE_QUOTAS["total_gb"])
+            else int(quotas_of_the_plan(user)["storage"]["total_gb"])
         )
         return {
             "kind": "grace",

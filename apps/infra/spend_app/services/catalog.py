@@ -17,8 +17,11 @@ limits must not silently run uncapped.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from decimal import Decimal
+
+logger = logging.getLogger("scitex")
 
 FREE_PLAN_ID = "subscription-free"
 
@@ -256,6 +259,34 @@ def plan_id_for(user) -> str:
     return FREE_PLAN_ID
 
 
+def paid_storage_gb(user) -> int:
+    """The storage a paid plan of ``user`` includes, in GB, or 0 without one.
+
+    Only a plan the provider has confirmed: a checkout that was begun gives none.
+    """
+    from apps.infra.public_app.models import PlanSubscription
+
+    from ..credits.plan_grants import PAID_PLAN_STATUSES
+
+    if getattr(user, "pk", None) is None:
+        return 0
+    pricing_id = (
+        PlanSubscription.objects.filter(user=user, status__in=PAID_PLAN_STATUSES)
+        .exclude(pricing_id="")
+        .order_by("-created_at")
+        .values_list("pricing_id", flat=True)
+        .first()
+    )
+    if pricing_id is None:
+        return 0
+    try:
+        return int(plan_terms(pricing_id).included_storage_gb)
+    except CatalogError as exc:
+        # The account keeps the free limit; somebody has to mend the catalogue.
+        logger.error("storage of the plan %r is unknown: %s", pricing_id, exc)
+        return 0
+
+
 __all__ = [
     "BillingPolicy",
     "CatalogError",
@@ -264,6 +295,7 @@ __all__ = [
     "PlanTerms",
     "Rates",
     "billing_policy",
+    "paid_storage_gb",
     "plan_id_for",
     "plan_terms",
     "rates",

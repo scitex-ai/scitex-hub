@@ -16,7 +16,8 @@ The FREE plan's allowances are read from the code that ENFORCES them, never
 restated:
 
 * ``storage_gb``  — the storage quota the upload gate enforces
-  (``config/settings/quotas.py``; per-user overrides in ``UserQuota``);
+  (``config/settings/quotas.py``; more with a paid plan, and per-user
+  overrides in ``UserQuota``);
 * ``compute_credit_usd`` — the monthly free credit the ledger grants
   (``spend_app.credits.config.free_monthly_grant_usd``);
 * ``payment_live`` — whether credit can actually be bought
@@ -415,14 +416,18 @@ def plan_facts(user=None) -> PlanFacts:
 
     from apps.infra.public_app.services.billing_provider import subscriptions_enabled
     from apps.infra.spend_app.credits import config as credits
+    from apps.infra.spend_app.services import catalog
 
     plan = _cloud_plan()
     storage = free_storage_gb(user)
     credit = credits.free_monthly_grant_usd()
     subscriptions = subscriptions_enabled()
+    # The Free plan is described with its own storage, also to somebody whose
+    # paid plan has more.
+    paid = user is not None and catalog.paid_storage_gb(user) > 0
     plans = _plans(
         plan.get("plans") or (),
-        free_storage=storage,
+        free_storage=free_storage_gb() if paid else storage,
         free_credit=credit,
         subscriptions=subscriptions,
     )
