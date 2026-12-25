@@ -109,7 +109,9 @@ class ProjectGiteaMethodsMixin:
             # Rollback: delete the Gitea repository we just created
             logger.error(f"Failed to save project after Gitea creation: {e}")
             try:
-                client.delete_repository(self.owner.username, self.slug)
+                client.delete_repository(
+                    self.owner.username, self.slug, expected_id=repo["id"]
+                )
                 logger.info(f"✓ Rolled back Gitea repository {self.slug}")
             except Exception as cleanup_error:
                 logger.error(

@@ -87,24 +87,20 @@ def has_repository(project: Project) -> bool:
 def _delete_unrecorded_repository(project: Project) -> None:
     """Remove a repository Gitea made after the signal had given up on it.
 
-    A repository request that times out on the client can still complete on
-    the server. Its name was checked free before this creation began
-    (verify_gitea_availability), so a repository there now is this creation's.
+    Only the one this creation asked for. Any other of the name was there before
+    and may be all that is left of someone's work (repository_request.py).
     """
     if not gitea_is_configured():
         return
     try:
-        from apps.infra.gitea_app.api_client import GiteaAPIError, GiteaClient
+        from apps.infra.gitea_app.api_client import GiteaClient
 
-        GiteaClient().delete_repository(owner=project.owner.username, repo=project.slug)
-        logger.warning(
-            "Removed late repository %s/%s", project.owner.username, project.slug
-        )
-    except GiteaAPIError:
-        pass  # none was made: the usual case
+        from .repository_request import remove_unclaimed
+
+        remove_unclaimed(project, GiteaClient())
     except Exception:
         logger.exception(
-            "Could not check for a late repository %s/%s",
+            "Could not remove a late repository %s/%s; it is unused",
             project.owner.username,
             project.slug,
         )

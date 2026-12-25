@@ -118,9 +118,10 @@ def verify_gitea_availability(request, user, unique_slug):
                     username=user.username,
                 )
                 return False, error_msg
-        except GiteaAPIError:
-            # Repository doesn't exist in Gitea - this is good
-            pass
+        except GiteaAPIError as e:
+            # 404: it doesn't exist in Gitea - this is good. Anything else says nothing.
+            if e.status_code != 404:
+                raise
 
         return True, None
 
