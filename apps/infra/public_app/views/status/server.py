@@ -30,7 +30,7 @@ from django.shortcuts import render
 
 from config.django_db_threads import close_database_connections_after
 
-from .access import is_instance_admin
+from .access import is_instance_admin, status_page_redirect
 from .compute_resources import (  # noqa: F401 - resolved dynamically by name
     check_container_runtime_status,
     check_slurm_status,
@@ -195,6 +195,8 @@ def server_status(request, checks=None, deadline_seconds=None):
     ``checks`` / ``deadline_seconds`` are injectable for tests; URL
     routing calls this with the defaults.
     """
+    if elsewhere := status_page_redirect(request):
+        return elsewhere
     if not is_instance_admin(getattr(request, "user", None)):
         # Host metrics, charts and internal details are for instance admins
         # (site audit 2026-09-14). Everyone else gets the public service list
