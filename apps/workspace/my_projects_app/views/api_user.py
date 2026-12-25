@@ -156,14 +156,14 @@ api_update_topics = api_update_about
 def api_avatar_upload(request):
     """POST /hub/api/avatar-upload/ — Upload avatar via AJAX."""
     from apps.infra.accounts_app.models import UserProfile
-    from apps.user_pictures import NotAPicture, profile_picture
+    from apps.user_pictures import NotAPicture, profile_picture, why_not
 
     if "avatar" not in request.FILES:
         return JsonResponse({"success": False, "error": NO_FILE_CHOSEN}, status=400)
     try:
         picture = profile_picture(request.FILES["avatar"])
     except NotAPicture as exc:
-        return JsonResponse({"success": False, "error": str(exc)}, status=400)
+        return JsonResponse({"success": False, "error": why_not(exc)}, status=400)
 
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
     profile.avatar = picture

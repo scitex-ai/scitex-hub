@@ -21161,3 +21161,35 @@ msgstr "空のフォルダ"
 #: apps/infra/project_app/templates/project_app/repository/file_directory_partials/file_directory_file_list.html
 msgid "This directory doesn't contain any files or folders yet."
 msgstr "このフォルダには、まだファイルもフォルダもありません。"
+
+#: apps/infra/project_app/services/failed_answer.py
+#, python-format
+msgid "The key of %(host)s is not known yet. Test the connection on the page Remote Credentials first. It shows the key."
+msgstr "%(host)s の鍵は、まだ確認されていません。先に「リモート認証情報」のページで接続テストをしてください。鍵が表示されます。"
+
+#: apps/infra/project_app/services/failed_answer.py
+#, python-format
+msgid "%(host)s shows another key than the one stored for it, so nothing was sent. If the computer was set up anew, renew its key on the page Remote Credentials. Otherwise do not connect, and ask its administrator."
+msgstr "%(host)s の鍵が、保存されているものと違うため、何も送信していません。コンピューターを設定し直した場合は、「リモート認証情報」のページで鍵を更新してください。心当たりがなければ、接続せずに管理者に確かめてください。"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "%(host)s shows the key %(fingerprint)s. Neither a password nor your key was sent yet. Compare it with the key its administrator names, then press the button again. If it is another one, delete this credential."
+msgstr "%(host)s の鍵は %(fingerprint)s です。パスワードもあなたの鍵も、まだ送信していません。管理者が示す鍵と同じか確かめてから、もう一度ボタンを押してください。違う場合は、この認証情報を削除してください。"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "The stored key of %(host)s was removed. Test the connection to see the key it shows now."
+msgstr "%(host)s の保存済みの鍵を削除しました。接続テストをすると、今の鍵が表示されます。"
+
+#: apps/infra/accounts_app/templates/accounts_app/remote_credentials.html
+msgid "Key of the computer"
+msgstr "コンピューターの鍵"
+
+#: apps/infra/accounts_app/templates/accounts_app/remote_credentials.html
+msgid "Not known yet. Test the connection to see it."
+msgstr "未確認です。接続テストをすると表示されます。"
+
+#: apps/infra/accounts_app/templates/accounts_app/remote_credentials.html
+msgid "Renew the key of the computer"
+msgstr "コンピューターの鍵を更新"

@@ -22,7 +22,16 @@ from PIL import Image
 from apps.infra.accounts_app.models import UserProfile
 from apps.infra.organizations_app.models import Organization, OrganizationMembership
 from apps.infra.project_app.models import Project
-from apps.user_pictures import MAX_BYTES, MAX_PIXELS, NotAPicture, profile_picture
+from apps.user_pictures import (
+    MAX_BYTES,
+    MAX_PIXELS,
+    NOT_A_PICTURE,
+    TOO_LARGE,
+    NotAPicture,
+    PictureTooLarge,
+    profile_picture,
+    why_not,
+)
 
 pytestmark = [pytest.mark.security, pytest.mark.django_db]
 
@@ -81,7 +90,7 @@ def test_a_file_that_is_no_picture_is_refused(name):
     # Arrange
     upload = _file(name, NOT_PICTURES[name])
     # Act
-    refused = pytest.raises(NotAPicture, match="not a picture")
+    refused = pytest.raises(NotAPicture)
     # Assert
     with refused:
         profile_picture(upload)
@@ -91,7 +100,7 @@ def test_a_file_that_is_too_large_is_refused():
     # Arrange
     upload = _file("me.png", _picture() + b"0" * MAX_BYTES)
     # Act
-    refused = pytest.raises(NotAPicture, match="too large")
+    refused = pytest.raises(PictureTooLarge)
     # Assert
     with refused:
         profile_picture(upload)
@@ -103,10 +112,26 @@ def test_a_picture_of_too_many_pixels_is_refused():
     Image.new("1", (8000, MAX_PIXELS // 8000 + 1)).save(out, "PNG")
     upload = _file("me.png", out.getvalue())
     # Act
-    refused = pytest.raises(NotAPicture, match="too large")
+    refused = pytest.raises(PictureTooLarge)
     # Assert
     with refused:
         profile_picture(upload)
+
+
+@pytest.mark.parametrize(
+    "refused, sentence",
+    [
+        (NotAPicture("/srv/data/x.png"), NOT_A_PICTURE),
+        (PictureTooLarge("/srv/data/x.png"), TOO_LARGE),
+    ],
+)
+def test_the_person_is_told_a_sentence_and_not_the_reason(refused, sentence):
+    # Arrange
+    wanted = str(sentence)
+    # Act
+    said = why_not(refused)
+    # Assert
+    assert said == wanted
 
 
 @pytest.mark.parametrize("kind", ["PNG", "JPEG", "WEBP", "GIF"])

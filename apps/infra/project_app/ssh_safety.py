@@ -174,18 +174,18 @@ def ssh_address(ssh_host, ssh_port, *, resolve=None):
         raise refused from exc
 
 
-def _ssh_options(ssh_host, ssh_key):
-    """Options every ssh gets: the person's key alone, no settings file.
-
-    The host key is filed under the name the person gave, not the address.
+def _ssh_options(ssh_host, ssh_key, host_key):
+    """Options every ssh gets: the person's key alone, no settings file, and the
+    computer must show its stored key (filed under the name the person gave).
     """
+    from .ssh_host_key import key_options
+
     return [
         "-F", "/dev/null",
         "-i", ssh_key,
         "-o", "IdentitiesOnly=yes",
         "-o", "IdentityAgent=none",
-        "-o", f"HostKeyAlias={ssh_host}",
-        "-o", "StrictHostKeyChecking=accept-new",
+        *key_options(ssh_host, host_key),
     ]
 
 
@@ -248,17 +248,19 @@ def minimal_ssh_env():
 def ssh_probe_argv(
     *, ssh_port, ssh_key, ssh_user, ssh_host, remote_command="echo OK",
     connect_timeout=10,
+    host_key="",
 ):
     """argv for a non-interactive connectivity probe (``--`` hardened)."""
     validate_ssh_username(ssh_user)
+    address = ssh_address(ssh_host, ssh_port)
     return [
         "ssh",
         "-p", str(ssh_port),
-        *_ssh_options(ssh_host, ssh_key),
+        *_ssh_options(ssh_host, ssh_key, host_key),
         "-o", "BatchMode=yes",
         "-o", f"ConnectTimeout={connect_timeout}",
         "--",
-        ssh_destination(ssh_user, ssh_address(ssh_host, ssh_port)),
+        ssh_destination(ssh_user, address),
         remote_command,
     ]
 
@@ -266,6 +268,7 @@ def ssh_probe_argv(
 def ssh_login_argv(
     *, ssh_port, ssh_key, ssh_user, ssh_host, remote_command,
     tty=True, keepalive=True,
+    host_key="",
 ):
     """argv for an interactive login shell over ssh (``--`` hardened)."""
     validate_ssh_username(ssh_user)
@@ -275,7 +278,7 @@ def ssh_login_argv(
         argv.append("-t")
     argv += [
         "-p", str(ssh_port),
-        *_ssh_options(ssh_host, ssh_key),
+        *_ssh_options(ssh_host, ssh_key, host_key),
         "-o", "ConnectTimeout=15",
     ]
     if keepalive:
@@ -284,7 +287,9 @@ def ssh_login_argv(
     return argv
 
 
-def ssh_copy_id_argv(*, ssh_password, pub_key_path, ssh_port, ssh_user, ssh_host):
+def ssh_copy_id_argv(
+    *, ssh_password, pub_key_path, ssh_port, ssh_user, ssh_host, host_key=""
+):
     """argv for ``sshpass ... ssh-copy-id ...``.
 
     The ``--`` below is cosmetic for this sink only: ssh-copy-id is a
@@ -294,6 +299,8 @@ def ssh_copy_id_argv(*, ssh_password, pub_key_path, ssh_port, ssh_user, ssh_host
     """
     validate_ssh_username(ssh_user)
     address = ssh_address(ssh_host, ssh_port)
+    from .ssh_host_key import key_options
+
     return [
         "sshpass",
         "-p", ssh_password,
@@ -303,8 +310,7 @@ def ssh_copy_id_argv(*, ssh_password, pub_key_path, ssh_port, ssh_user, ssh_host
         # It signs in with the password: no key of this server is offered.
         "-o", "IdentityFile=none",
         "-o", "IdentityAgent=none",
-        "-o", f"HostKeyAlias={ssh_host}",
-        "-o", "StrictHostKeyChecking=accept-new",
+        *key_options(ssh_host, host_key),
         "-o", "ConnectTimeout=15",
         "--",
         ssh_destination(ssh_user, address),

@@ -11,13 +11,14 @@ from typing import TYPE_CHECKING, Optional, Tuple
 
 from django.utils import timezone
 
+from apps.infra.project_app.ssh_host_key import key_options, ssh_failed
 from apps.infra.project_app.ssh_safety import (
     HostNotReached,
     minimal_ssh_env,
     ssh_remote_target,
 )
 
-from .failed_answer import ssh_did_not_work
+from .failed_answer import ssh_did_not_work, told
 
 if TYPE_CHECKING:
     from apps.infra.project_app.models import Project
@@ -103,10 +104,13 @@ class RemoteMountMixin:
                 self.config.remote_path,
                 ssh_port=self.config.ssh_port,
             )
-        except HostNotReached:
-            return False, ssh_did_not_work(self.config.ssh_host)
+            identity = key_options(
+                self.config.ssh_host, self.config.remote_credential.host_key
+            )
+        except HostNotReached as refused:
+            return False, told(refused)
 
-        cmd = self._build_sshfs_command(remote_target, ssh_key_path)
+        cmd = self._build_sshfs_command(remote_target, ssh_key_path, identity)
 
         try:
             runner(
@@ -122,7 +126,7 @@ class RemoteMountMixin:
 
         except subprocess.CalledProcessError as e:
             logger.error("sshfs for a project failed: %s", e.stderr)
-            return False, ssh_did_not_work(self.config.ssh_host)
+            return False, ssh_failed(self.config.ssh_host, e.stderr)
 
         except subprocess.TimeoutExpired:
             return False, ssh_did_not_work(self.config.ssh_host)
@@ -131,7 +135,9 @@ class RemoteMountMixin:
             logger.error(f"Unexpected mount error: {str(e)}")
             return False, ssh_did_not_work(self.config.ssh_host)
 
-    def _build_sshfs_command(self, remote_target: str, ssh_key_path: str) -> list:
+    def _build_sshfs_command(
+        self, remote_target: str, ssh_key_path: str, identity: list
+    ) -> list:
         """Build SSHFS mount command with options."""
         return [
             "sshfs",
@@ -147,12 +153,9 @@ class RemoteMountMixin:
             "IdentitiesOnly=yes",
             "-o",
             "IdentityAgent=none",
-            "-o",
-            f"HostKeyAlias={self.config.ssh_host}",
+            *identity,
             "-o",
             "ConnectTimeout=15",
-            "-o",
-            "StrictHostKeyChecking=accept-new",
             "-o",
             "ServerAliveInterval=15",
             "-o",

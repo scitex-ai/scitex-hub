@@ -14,6 +14,11 @@ from django.utils.translation import gettext, ngettext
 
 from apps.infra.project_app.models import RemoteCredential
 from apps.infra.project_app.services.failed_answer import ssh_did_not_work, told
+from apps.infra.project_app.ssh_host_key import (
+    fingerprint,
+    read_host_key,
+    ssh_failed,
+)
 from apps.infra.project_app.ssh_safety import (
     minimal_ssh_env,
     ssh_copy_id_argv,
@@ -162,6 +167,7 @@ def test_remote_credential_connection(credential, runner=subprocess.run):
         ssh_key=ssh_key_path,
         ssh_user=credential.ssh_username,
         ssh_host=credential.ssh_host,
+        host_key=credential.host_key,
         remote_command="echo OK",
     )
 
@@ -318,12 +324,62 @@ def handle_delete_remote_credential(request):
         return False
 
 
+def _computer_is_known(request, credential) -> bool:
+    """Whether the computer's key is stored; otherwise it is read, stored and shown.
+
+    The person compares it and presses the button again. Until then neither the
+    password nor a sign-in has been sent.
+    """
+    if credential.host_key:
+        return True
+    try:
+        key = read_host_key(credential.ssh_host, credential.ssh_port)
+    except ValidationError as refused:
+        messages.error(request, told(refused))
+        return False
+    credential.host_key = key
+    credential.save(update_fields=["host_key"])
+    messages.warning(
+        request,
+        gettext(
+            "%(host)s shows the key %(fingerprint)s. Neither a password nor your key "
+            "was sent yet. Compare it with the key its administrator names, then "
+            "press the button again. If it is another one, delete this credential."
+        )
+        % {"host": credential.ssh_host, "fingerprint": fingerprint(key)},
+    )
+    return False
+
+
+def handle_renew_host_key(request):
+    """Remove the stored key of a computer; the next test shows its key anew."""
+    credential = RemoteCredential.objects.filter(
+        id=request.POST.get("credential_id"), user=request.user
+    ).first()
+    if credential is None:
+        messages.error(request, gettext("Credential not found"))
+        return False
+    credential.host_key = ""
+    credential.save(update_fields=["host_key"])
+    messages.success(
+        request,
+        gettext(
+            "The stored key of %(host)s was removed. Test the connection to see the "
+            "key it shows now."
+        )
+        % {"host": credential.ssh_host},
+    )
+    return True
+
+
 def handle_test_remote_credential(request):
     """Handle testing remote credential connection."""
     credential_id = request.POST.get("credential_id")
 
     try:
         credential = RemoteCredential.objects.get(id=credential_id, user=request.user)
+        if not _computer_is_known(request, credential):
+            return False
 
         try:
             success, error = test_remote_credential_connection(credential)
@@ -336,12 +392,11 @@ def handle_test_remote_credential(request):
                 )
             else:
                 logger.warning("ssh to credential %s failed: %s", credential.pk, error)
-                messages.error(
-                    request,
-                    ssh_did_not_work(credential.ssh_host),
-                )
+                messages.error(request, ssh_failed(credential.ssh_host, error))
 
-        except (ValidationError, subprocess.TimeoutExpired):
+        except ValidationError as refused:
+            messages.error(request, told(refused))
+        except subprocess.TimeoutExpired:
             messages.error(request, ssh_did_not_work(credential.ssh_host))
         except Exception as e:
             logger.exception("handle_test_remote_credential failed")
@@ -368,6 +423,7 @@ def run_ssh_copy_id(credential, ssh_password, pub_key_path, runner=subprocess.ru
         ssh_port=credential.ssh_port,
         ssh_user=credential.ssh_username,
         ssh_host=credential.ssh_host,
+        host_key=credential.host_key,
     )
     return runner(
         cmd,
@@ -399,6 +455,11 @@ def handle_ssh_copy_id(request):
             )
             return False
 
+        if not _computer_is_known(request, credential):
+            # The form for the password stands beside the new key: show it again.
+            request.session["new_credential_id"] = credential.id
+            return False
+
         result = run_ssh_copy_id(credential, ssh_password, pub_key_path)
 
         if result.returncode == 0:
@@ -413,14 +474,19 @@ def handle_ssh_copy_id(request):
             logger.warning(
                 "ssh-copy-id for credential %s failed: %s", credential.pk, result.stderr
             )
-            messages.error(request, ssh_did_not_work(credential.ssh_host))
+            messages.error(
+                request, ssh_failed(credential.ssh_host, result.stderr)
+            )
 
         return True
 
     except RemoteCredential.DoesNotExist:
         messages.error(request, gettext("Credential not found"))
         return False
-    except (ValidationError, subprocess.TimeoutExpired):
+    except ValidationError as refused:
+        messages.error(request, told(refused))
+        return False
+    except subprocess.TimeoutExpired:
         messages.error(request, ssh_did_not_work(credential.ssh_host))
         return False
     except FileNotFoundError:
@@ -451,6 +517,8 @@ def remote_credentials(request):
             handle_test_remote_credential(request)
         elif action == "ssh_copy_id":
             handle_ssh_copy_id(request)
+        elif action == "renew_host_key":
+            handle_renew_host_key(request)
 
         return redirect("accounts_app:remote_credentials")
 

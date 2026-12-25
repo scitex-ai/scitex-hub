@@ -120,7 +120,10 @@ def _test_trip_connection(request, credential, remote_path):
         client.close()
         return True
 
-    except (ValidationError, paramiko.SSHException, OSError):
+    except ValidationError as refused:
+        messages.error(request, told(refused))
+        return False
+    except (paramiko.SSHException, OSError):
         logger.warning("ssh for a new project failed", exc_info=True)
         messages.error(request, ssh_did_not_work(credential.ssh_host))
         return False
