@@ -344,42 +344,43 @@ def test_registry_submission_still_authenticates_to_gitea(registry_submission):
 # ---------------------------------------------------------------------------
 # Invariants of the replacement credential path
 # ---------------------------------------------------------------------------
-def test_auth_credential_is_scoped_to_the_gitea_origin():
-    """A bare ``http.extraHeader`` would leak the admin token to any redirect."""
-    # Arrange
-    from apps.infra.project_app.services import git_service
+def _login(token: str, address: str = "http://gitea:3000/alice/p.git"):
+    from apps.infra.project_app.services import project_git
 
+    with override_settings(GITEA_TOKEN=token):
+        return project_git._login(address)
+
+
+def test_auth_credential_is_scoped_to_the_one_repository():
+    """A bare ``http.extraHeader`` would go along with any redirect, and one for the
+    whole server would open the repositories of other people."""
+    # Arrange
+    address = "http://gitea:3000/alice/p.git"
     # Act
-    env = git_service.build_gitea_auth_env(
-        token=ADMIN_TOKEN, gitea_url="http://gitea:3000/", base_env={}
-    )
+    name, _value = _login(ADMIN_TOKEN, address)
     # Assert
-    assert env["GIT_CONFIG_KEY_0"] == "http.http://gitea:3000.extraHeader"
+    assert name == f"http.{address}.extraHeader"
 
 
 def test_auth_credential_value_is_the_gitea_basic_header():
     # Arrange
-    from apps.infra.project_app.services import git_service
-
+    expected = f"Authorization: {EXPECTED_BASIC}"
     # Act
-    env = git_service.build_gitea_auth_env(
-        token=ADMIN_TOKEN, gitea_url="http://gitea:3000", base_env={}
-    )
+    _name, value = _login(ADMIN_TOKEN)
     # Assert
-    assert env["GIT_CONFIG_VALUE_0"] == f"Authorization: {EXPECTED_BASIC}"
+    assert value == expected
 
 
 def test_auth_credential_never_prompts_when_token_is_missing():
     """No credential must fail loud, never hang on an interactive prompt."""
     # Arrange
-    from apps.infra.project_app.services import git_service
+    from apps.infra.project_app.services.project_git import _settings
 
     # Act
-    env = git_service.build_gitea_auth_env(
-        token="", gitea_url="http://gitea:3000", base_env={}
-    )
+    login = _login("")
     # Assert
-    assert env == {"GIT_TERMINAL_PROMPT": "0"}
+    prompt = _settings.PLAIN_ENVIRONMENT["GIT_TERMINAL_PROMPT"]
+    assert (login, prompt) == (None, "0")
 
 
 @pytest.mark.parametrize(

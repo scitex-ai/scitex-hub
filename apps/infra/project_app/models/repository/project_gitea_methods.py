@@ -142,26 +142,21 @@ class ProjectGiteaMethodsMixin:
                 clone_path.rmdir()
 
         try:
-            result = subprocess.run(
-                ["git", "clone", self.git_url, str(clone_path)],
-                capture_output=True,
-                text=True,
-                timeout=300,
+            from apps.infra.project_app.services.project_git.bring import clone_own
+
+            cloned, why = clone_own(self, clone_path, timeout=300)
+            if not cloned:
+                return False, why
+            self.git_clone_path = str(clone_path)
+            self.directory_created = True
+            self.data_location = str(clone_path.relative_to(manager.base_path))
+            self.save()
+            from apps.infra.project_app.services.agent_environment import (
+                try_record_environment,
             )
 
-            if result.returncode == 0:
-                self.git_clone_path = str(clone_path)
-                self.directory_created = True
-                self.data_location = str(clone_path.relative_to(manager.base_path))
-                self.save()
-                from apps.infra.project_app.services.agent_environment import (
-                    try_record_environment,
-                )
-
-                try_record_environment(clone_path)
-                return True, str(clone_path)
-            else:
-                return False, result.stderr
+            try_record_environment(clone_path)
+            return True, str(clone_path)
 
         except subprocess.TimeoutExpired:
             return False, "Clone operation timed out"

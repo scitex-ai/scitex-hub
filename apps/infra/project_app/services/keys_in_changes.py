@@ -25,7 +25,6 @@ from __future__ import annotations
 import logging
 import os
 import re
-import subprocess
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
@@ -39,6 +38,7 @@ from apps.infra.gitea_app.webhook_auth import (
     gitea_webhook_secret,
     sign_gitea_body,
 )
+from apps.infra.project_app.services import project_git
 from config.data_roots import orgs_data_root, users_data_root
 
 from . import key_mail
@@ -336,7 +336,7 @@ def found_in_diff(
 
 def _git_words(directory, *args) -> list[str]:
     """What a git command answers, in words; none when it fails."""
-    done = subprocess.run(
+    done = project_git.run(
         ["git", *args], cwd=directory, capture_output=True, timeout=_GIT_SECONDS
     )
     return [] if done.returncode else done.stdout.decode("utf-8", "replace").split()
@@ -357,7 +357,7 @@ def check_commit(directory) -> str:
     # Before the diff: what is staged meanwhile then has another name.
     tree = _git_words(directory, "write-tree") if _pushes_are_checked() else []
     folder = at[1].removesuffix("file")
-    done = subprocess.run(
+    done = project_git.run(
         ["git", *_GIT_PLAIN, "diff", "--cached", "-p", *_DIFF_PLAIN],
         cwd=directory,
         capture_output=True,

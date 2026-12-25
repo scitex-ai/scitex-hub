@@ -23,6 +23,7 @@ from django.utils.translation import gettext as _
 
 from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import project_git
 
 logger = logging.getLogger(__name__)
 
@@ -110,7 +111,7 @@ def file_history_view(request, username, slug, branch, file_path):
         if author_filter:
             git_cmd.insert(3, f"--author={author_filter}")
 
-        result = subprocess.run(
+        result = project_git.run(
             git_cmd, cwd=project_path, capture_output=True, text=True, timeout=30
         )
 
@@ -133,7 +134,7 @@ def file_history_view(request, username, slug, branch, file_path):
                 ) = parts
 
                 # Get file-specific stats for this commit
-                stats_result = subprocess.run(
+                stats_result = project_git.run(
                     [
                         "git",
                         "show",

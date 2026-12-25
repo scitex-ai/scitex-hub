@@ -227,7 +227,8 @@ def test_post_save_clone_leaves_a_template_clone_untouched(clone_settings, tmp_p
 def test_clone_gitea_to_local_records_the_image(clone_settings, tmp_path):
     # Arrange
     project = _project("env-local", "env-local-made")
-    project.git_url = str(_origin(tmp_path / "origin" / "env-local-made"))
+    origin = _origin(tmp_path / "gitea" / "env-local" / "env-local-made.git")
+    project.git_url = str(origin)
     # Act
     ok, path = project.clone_gitea_to_local()
     # Assert

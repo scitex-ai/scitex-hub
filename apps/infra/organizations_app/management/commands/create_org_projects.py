@@ -10,7 +10,6 @@ Remotes:
 - scitex-ai-local: Local Gitea server
 """
 
-import subprocess
 from pathlib import Path
 
 from django.contrib.auth.models import User
@@ -18,6 +17,9 @@ from django.core.management.base import BaseCommand
 
 from apps.infra.organizations_app.models import Organization
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.git_source_safety import clone_tenant_source
+from apps.infra.project_app.services import project_git
+from apps.infra.project_app.services.project_git import bring
 
 # Gitea server URL (will be set dynamically based on environment)
 GITEA_BASE_URL = "http://gitea:3000"  # Docker internal URL
@@ -128,7 +130,7 @@ class Command(BaseCommand):
     def _run_git(self, args: list, cwd: Path) -> tuple[bool, str]:
         """Run a git command and return (success, output)."""
         try:
-            result = subprocess.run(
+            result = project_git.run(
                 ["git"] + args,
                 capture_output=True,
                 text=True,
@@ -167,9 +169,7 @@ class Command(BaseCommand):
         if clone_from and clone_from in remotes:
             # Clone from specified remote
             clone_url = remotes[clone_from]
-            success, output = self._run_git(
-                ["clone", clone_url, str(project_path)], project_path.parent
-            )
+            success, output = clone_tenant_source(clone_url, project_path)
             if not success:
                 return False, f"Clone failed: {output}"
 
@@ -182,9 +182,7 @@ class Command(BaseCommand):
                 )
         else:
             # Just initialize empty repo
-            success, output = self._run_git(["init"], project_path)
-            if not success:
-                return False, f"Git init failed: {output}"
+            bring.create(project_path)
 
         # Add/update all remotes
         return self._update_remotes(project_path, remotes)

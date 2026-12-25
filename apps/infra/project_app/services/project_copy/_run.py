@@ -6,7 +6,6 @@ import logging
 import os
 import shutil
 import stat
-import subprocess
 import threading
 import time
 from pathlib import Path, PurePosixPath
@@ -14,6 +13,9 @@ from pathlib import Path, PurePosixPath
 from django.conf import settings
 from django.db import close_old_connections, transaction
 from django.utils import timezone
+
+from apps.infra.project_app.services import project_git
+from apps.infra.project_app.services.project_git import bring
 
 from ...models import Project, ProjectCopy
 from ..project_creation import (
@@ -66,14 +68,13 @@ def _run_in_thread(copy_id: int) -> None:
         close_old_connections()
 
 
-def _git(args: list[str], cwd: Path, env: dict | None = None) -> str:
-    result = subprocess.run(
+def _git(args: list[str], cwd: Path) -> str:
+    result = project_git.run(
         ["git", *args],
         cwd=cwd,
         capture_output=True,
         text=True,
         timeout=_GIT_TIMEOUT,
-        env=env,
     )
     if result.returncode != 0:
         raise RuntimeError(f"git {args[0]} failed: {result.stderr.strip()[:200]}")
@@ -82,14 +83,14 @@ def _git(args: list[str], cwd: Path, env: dict | None = None) -> str:
 
 def _source_head(root: Path) -> tuple[str, str]:
     """``(branch, commit)`` the source is on; read-only git queries."""
-    branch = subprocess.run(
+    branch = project_git.run(
         ["git", "symbolic-ref", "-q", "--short", "HEAD"],
         cwd=root,
         capture_output=True,
         text=True,
         timeout=60,
     ).stdout.strip()
-    commit = subprocess.run(
+    commit = project_git.run(
         ["git", "rev-parse", "-q", "--verify", "HEAD"],
         cwd=root,
         capture_output=True,
@@ -122,7 +123,7 @@ def _create_target(record: ProjectCopy, source: Project) -> tuple[Project, Path]
     project.save()
     if not (path / ".git").exists():  # no Gitea here (tests, a Gitea outage)
         path.mkdir(parents=True, exist_ok=True)
-        _git(["init", "-q"], cwd=path)
+        bring.create(path)
         project.git_clone_path = str(path)
         project.directory_created = True
         project.save(update_fields=["git_clone_path", "directory_created"])
@@ -130,23 +131,13 @@ def _create_target(record: ProjectCopy, source: Project) -> tuple[Project, Path]
 
 
 def _bring_history(source_root: Path, dest: Path, branch: str) -> None:
-    _git(
-        [
-            "fetch",
-            "-q",
-            "--no-tags",
-            "--update-head-ok",
-            "--no-recurse-submodules",
-            str(source_root),
-            "+refs/heads/*:refs/heads/*",
-            "+refs/tags/*:refs/tags/*",
-        ],
-        cwd=dest,
-    )
+    why = bring.bring_history(source_root, dest)
+    if why:
+        raise RuntimeError(f"git fetch failed: {why.strip()[:200]}")
     if branch:
         _git(["symbolic-ref", "HEAD", f"refs/heads/{branch}"], cwd=dest)
     if (
-        subprocess.run(
+        project_git.run(
             ["git", "rev-parse", "-q", "--verify", "HEAD"],
             cwd=dest,
             capture_output=True,
@@ -217,20 +208,19 @@ def _copy_tree(record: ProjectCopy, source_root: Path, dest: Path) -> None:
 
 
 def _push(dest: Path) -> None:
-    from ..git_service import build_gitea_auth_env, sanitize_origin_url
+    from ..git_service import sanitize_origin_url
     from ..project_creation import gitea_is_configured
 
     if not gitea_is_configured():
         return
-    remotes = subprocess.run(
+    remotes = project_git.run(
         ["git", "remote"], cwd=dest, capture_output=True, text=True, timeout=60
     ).stdout.split()
     if "origin" not in remotes:
         return
-    env = build_gitea_auth_env()
     # The new repository only holds Gitea's README commit: replace it.
-    _git(["push", "-q", "origin", "+refs/heads/*:refs/heads/*"], cwd=dest, env=env)
-    _git(["push", "-q", "origin", "+refs/tags/*:refs/tags/*"], cwd=dest, env=env)
+    _git(["push", "-q", "origin", "+refs/heads/*:refs/heads/*"], cwd=dest)
+    _git(["push", "-q", "origin", "+refs/tags/*:refs/tags/*"], cwd=dest)
     sanitize_origin_url(dest)
 
 

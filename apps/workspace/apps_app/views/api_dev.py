@@ -15,6 +15,7 @@ from django.http import JsonResponse
 from django.utils.translation import gettext
 from django.views.decorators.http import require_POST
 
+from apps.infra.project_app.services import project_git
 from apps.infra.project_app.services.failed_answer import (
     APP_NOT_FOUND,
     INCOMPLETE_REQUEST,
@@ -231,7 +232,6 @@ def api_submit_dev_app(request, owner, repo):
     POST /apps/store/api/dev/<owner>/<repo>/submit/
     Validates the app, creates an AppsModule record, opens a PR on scitex/apps.
     """
-    import subprocess
 
     from apps.infra.project_app.models import Project
 
@@ -337,7 +337,7 @@ def api_submit_dev_app(request, owner, repo):
 
     # 7. Get pinned commit
     try:
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "rev-parse", "HEAD"],
             cwd=str(project_dir),
             capture_output=True,

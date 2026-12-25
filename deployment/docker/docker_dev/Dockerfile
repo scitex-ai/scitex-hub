@@ -309,6 +309,8 @@ COPY . .
 # project never start a program (deployment/docker/common/git/git).
 COPY deployment/docker/common/git /opt/scitex-git
 RUN sh /opt/scitex-git/install.sh && [ "$(command -v git)" = /usr/local/bin/git ] && git --version
+# A folder that only looks like a repository is not one; ours are always named.
+RUN git config --system safe.bareRepository explicit && [ "$(git config --system safe.bareRepository)" = explicit ]
 
 # Copy dev-specific entrypoint and helper scripts
 COPY deployment/docker/docker_dev/entrypoint.sh /entrypoint.sh

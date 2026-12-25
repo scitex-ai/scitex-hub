@@ -5,6 +5,9 @@ Provides visual Git interface for non-technical users:
 - Commit history visualization
 - Diff display
 - Branch management
+
+Every call goes through ``project_git``: with the settings of the Hub, and only in
+the writer folder's own repository.
 """
 
 import logging
@@ -12,12 +15,48 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
 
-import git
-from git import Actor, GitCommandError, Repo
-
+from apps.infra.project_app.services import project_git
+from apps.infra.project_app.services.git_ref_validation import (
+    END_OF_OPTIONS,
+    is_valid_git_ref,
+)
 from apps.infra.project_app.services.keys_in_changes import check_commit
+from apps.infra.project_app.services.project_git import bring
 
 logger = logging.getLogger(__name__)
+
+_SECONDS = 60
+_START, _PART = "\x1e", "\x1f"
+_HISTORY = _PART.join(["%H", "%an", "%ae", "%ct", "%P", "%B"]) + _PART
+_CHANGES = {"A": "added", "D": "deleted", "R": "renamed", "C": "added"}
+_NO_DIFF = {"files": [], "stats": {"files": 0, "insertions": 0, "deletions": 0}}
+
+GITIGNORE = """# Compiled PDFs (temporary)
+.preview/
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# System files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE
+.vscode/
+.idea/
+*.code-workspace
+"""
+
+
+class GitFailed(Exception):
+    """What git wrote when a command failed; for the log."""
 
 
 class GitService:
@@ -40,60 +79,32 @@ class GitService:
         self.writer_dir = Path(writer_dir)
         self.user_name = user_name
         self.user_email = user_email
-        self.repo: Optional[Repo] = None
+        if not (self.writer_dir / ".git").exists():
+            self._init_repo()
 
-        # Initialize or load repository
-        self._init_or_load_repo()
+    def _git(self, *args: str, who: Optional[dict] = None) -> str:
+        done = project_git.run(
+            ["git", *args],
+            cwd=self.writer_dir,
+            env=who,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=_SECONDS,
+        )
+        if done.returncode:
+            raise GitFailed(done.stderr.strip())
+        return done.stdout
 
-    def _init_or_load_repo(self) -> None:
-        """Initialize new Git repo or load existing one."""
-        try:
-            # Try to load existing repo
-            self.repo = Repo(self.writer_dir)
-            logger.info(f"[Git] Loaded existing repository at {self.writer_dir}")
-        except (git.InvalidGitRepositoryError, git.NoSuchPathError):
-            # Initialize new repository
-            self.repo = Repo.init(self.writer_dir)
-            logger.info(f"[Git] Initialized new repository at {self.writer_dir}")
-
-            # Configure user
-            with self.repo.config_writer() as config:
-                config.set_value("user", "name", self.user_name)
-                config.set_value("user", "email", self.user_email)
-
-            # Create .gitignore
-            self._create_gitignore()
-
-            # Initial commit
-            self.commit("Initial commit", auto_stage=True)
-
-    def _create_gitignore(self) -> None:
-        """Create .gitignore file for writer directory."""
-        gitignore_content = """# Compiled PDFs (temporary)
-.preview/
-*.aux
-*.log
-*.out
-*.toc
-*.synctex.gz
-*.fls
-*.fdb_latexmk
-
-# System files
-.DS_Store
-Thumbs.db
-*.swp
-*.swo
-*~
-
-# IDE
-.vscode/
-.idea/
-*.code-workspace
-"""
-        gitignore_path = self.writer_dir / ".gitignore"
-        gitignore_path.write_text(gitignore_content)
-        logger.info("[Git] Created .gitignore")
+    def _init_repo(self) -> None:
+        """A new repository with a first commit."""
+        self.writer_dir.mkdir(parents=True, exist_ok=True)
+        bring.create(self.writer_dir)
+        logger.info(f"[Git] Initialized new repository at {self.writer_dir}")
+        self._git("config", "user.name", self.user_name)
+        self._git("config", "user.email", self.user_email)
+        (self.writer_dir / ".gitignore").write_text(GITIGNORE)
+        self.commit("Initial commit", auto_stage=True)
 
     def commit(
         self,
@@ -114,39 +125,26 @@ Thumbs.db
         Returns:
             Commit SHA if successful, None otherwise
         """
-        if not self.repo:
-            logger.error("[Git] Repository not initialized")
-            return None
-
+        name = author_name or self.user_name
+        email = author_email or self.user_email
+        who = {
+            "GIT_AUTHOR_NAME": name,
+            "GIT_AUTHOR_EMAIL": email,
+            "GIT_COMMITTER_NAME": name,
+            "GIT_COMMITTER_EMAIL": email,
+        }
         try:
-            # Stage changes
             if auto_stage:
-                self.repo.git.add(A=True)  # Add all files
-                logger.info("[Git] Staged all changes")
-
-            # Check if there are changes to commit
-            if not self.repo.is_dirty() and not self.repo.untracked_files:
+                self._git("add", "-A")
+            if not self._git("status", "--porcelain").strip():
                 logger.info("[Git] No changes to commit")
                 return None
-
-            check_commit(self.repo.working_tree_dir)
-
-            # Create author
-            author = Actor(
-                author_name or self.user_name, author_email or self.user_email
-            )
-
-            # Commit
-            # GitPython runs the repository's hooks itself. They belong to the
-            # project's user, and this process is the server.
-            commit = self.repo.index.commit(
-                message, author=author, committer=author, skip_hooks=True
-            )
-            logger.info(f"[Git] Created commit {commit.hexsha[:8]}: {message}")
-
-            return commit.hexsha
-
-        except GitCommandError as e:
+            check_commit(self.writer_dir)
+            self._git("commit", "--quiet", "--allow-empty", "-m", message, who=who)
+            sha = self._git("rev-parse", "HEAD").strip()
+            logger.info(f"[Git] Created commit {sha[:8]}: {message}")
+            return sha
+        except GitFailed as e:
             logger.error(f"[Git] Failed to commit: {e}")
             return None
 
@@ -163,36 +161,49 @@ Thumbs.db
         Returns:
             List of commit dictionaries with user-friendly info
         """
-        if not self.repo:
-            return []
-
         try:
-            commits = []
-            for commit in self.repo.iter_commits(branch, max_count=max_count):
-                commits.append(
-                    {
-                        "sha": commit.hexsha,
-                        "sha_short": commit.hexsha[:8],
-                        "message": commit.message.strip(),
-                        "author_name": commit.author.name,
-                        "author_email": commit.author.email,
-                        "date": datetime.fromtimestamp(commit.committed_date),
-                        "date_relative": self._get_relative_time(commit.committed_date),
-                        "parent_shas": [p.hexsha for p in commit.parents],
-                        "stats": {
-                            "files_changed": len(commit.stats.files),
-                            "insertions": commit.stats.total["insertions"],
-                            "deletions": commit.stats.total["deletions"],
-                        },
-                    }
-                )
-
-            logger.info(f"[Git] Retrieved {len(commits)} commits")
-            return commits
-
-        except GitCommandError as e:
+            told = self._git(
+                "log",
+                f"--max-count={int(max_count)}",
+                f"--format={_START}{_HISTORY}",
+                "--numstat",
+                "--root",
+                "--diff-merges=first-parent",
+                END_OF_OPTIONS,
+                branch,
+                "--",
+            )
+        except GitFailed as e:
             logger.error(f"[Git] Failed to get history: {e}")
             return []
+        commits = []
+        for entry in told.split(_START)[1:]:
+            sha, name, email, at, parents, message, numbers = entry.split(_PART, 6)
+            stats = _numbers(numbers)
+            commits.append(
+                {
+                    "sha": sha,
+                    "sha_short": sha[:8],
+                    "message": message.strip(),
+                    "author_name": name,
+                    "author_email": email,
+                    "date": datetime.fromtimestamp(int(at)),
+                    "date_relative": self._get_relative_time(int(at)),
+                    "parent_shas": parents.split(),
+                    "stats": {
+                        "files_changed": len(stats),
+                        "insertions": sum(added for added, _ in stats.values()),
+                        "deletions": sum(gone for _, gone in stats.values()),
+                    },
+                }
+            )
+        return commits
+
+    def _named(self, commit: str) -> str:
+        """The full name of a commit; raises for anything else."""
+        return self._git(
+            "rev-parse", "--verify", "--quiet", END_OF_OPTIONS, f"{commit}^{{commit}}"
+        ).strip()
 
     def get_diff(
         self, commit_sha: Optional[str] = None, compare_to: Optional[str] = None
@@ -207,103 +218,70 @@ Thumbs.db
         Returns:
             Dictionary with diff information
         """
-        if not self.repo:
-            return {"files": [], "stats": {"files": 0, "insertions": 0, "deletions": 0}}
-
         try:
             if commit_sha:
-                # Diff for specific commit
-                commit = self.repo.commit(commit_sha)
+                new = self._named(commit_sha)
                 if compare_to:
-                    diff_index = commit.diff(compare_to)
+                    old = self._named(compare_to)
                 else:
-                    # Diff against parent
-                    if commit.parents:
-                        diff_index = commit.diff(commit.parents[0])
-                    else:
-                        # Initial commit
-                        diff_index = commit.diff(git.NULL_TREE)
+                    parents = self._git("rev-list", "--parents", "-n1", new).split()
+                    # The empty tree stands before the first commit.
+                    old = (
+                        parents[1]
+                        if len(parents) > 1
+                        else self._git("hash-object", "-t", "tree", "/dev/null").strip()
+                    )
+                between = [old, new]
             else:
-                # Diff for working directory
-                diff_index = self.repo.head.commit.diff(None)
-
-            files = []
-            total_insertions = 0
-            total_deletions = 0
-
-            for diff_item in diff_index:
-                # Get file path
-                file_path = diff_item.a_path or diff_item.b_path
-
-                # Get change type
-                if diff_item.new_file:
-                    change_type = "added"
-                elif diff_item.deleted_file:
-                    change_type = "deleted"
-                elif diff_item.renamed_file:
-                    change_type = "renamed"
-                else:
-                    change_type = "modified"
-
-                # Get diff content
-                try:
-                    diff_text = diff_item.diff.decode("utf-8", errors="replace")
-                except AttributeError:
-                    diff_text = ""
-
-                # Count insertions/deletions
-                insertions = diff_text.count("\n+") - 1  # -1 for header
-                deletions = diff_text.count("\n-") - 1
-
-                # Retrieve original and modified file contents for Monaco DiffEditor
-                original_content = ""
-                modified_content = ""
-                try:
-                    if diff_item.a_blob:
-                        original_content = diff_item.a_blob.data_stream.read().decode(
-                            "utf-8", errors="replace"
-                        )
-                    if diff_item.b_blob:
-                        modified_content = diff_item.b_blob.data_stream.read().decode(
-                            "utf-8", errors="replace"
-                        )
-                    elif not commit_sha and file_path:
-                        # Working-directory diff: b_blob is None, read from disk
-                        working_file = self.writer_dir / file_path
-                        if working_file.is_file():
-                            modified_content = working_file.read_text(
-                                encoding="utf-8", errors="replace"
-                            )
-                except Exception as blob_err:
-                    logger.debug(f"[Git] Could not read blob content: {blob_err}")
-
-                files.append(
-                    {
-                        "path": file_path,
-                        "change_type": change_type,
-                        "diff": diff_text,
-                        "insertions": insertions,
-                        "deletions": deletions,
-                        "original_content": original_content,
-                        "modified_content": modified_content,
-                    }
-                )
-
-                total_insertions += insertions
-                total_deletions += deletions
-
-            return {
-                "files": files,
-                "stats": {
-                    "files": len(files),
-                    "insertions": total_insertions,
-                    "deletions": total_deletions,
-                },
-            }
-
-        except (GitCommandError, ValueError) as e:
+                old, new = self._named("HEAD"), None
+                between = [old]
+            changes = self._git("diff", "--name-status", "-M", "-z", *between, "--")
+            files = [
+                self._file_diff(kind, before, after, old, new, between)
+                for kind, before, after in _changed(changes)
+            ]
+        except GitFailed as e:
             logger.error(f"[Git] Failed to get diff: {e}")
-            return {"files": [], "stats": {"files": 0, "insertions": 0, "deletions": 0}}
+            return _NO_DIFF
+        return {
+            "files": files,
+            "stats": {
+                "files": len(files),
+                "insertions": sum(f["insertions"] for f in files),
+                "deletions": sum(f["deletions"] for f in files),
+            },
+        }
+
+    def _file_diff(self, kind, before, after, old, new, between) -> Dict:
+        paths = list(dict.fromkeys([before, after]))
+        text = self._git("--literal-pathspecs", "diff", "-M", *between, "--", *paths)
+        body = text.partition("\n@@")[2].splitlines()
+        if new:
+            modified = "" if kind == "D" else self._content(new, after)
+        else:  # the working directory
+            modified = self._working_file(after)
+        return {
+            "path": after,
+            "change_type": _CHANGES.get(kind, "modified"),
+            "diff": text,
+            "insertions": sum(line.startswith("+") for line in body),
+            "deletions": sum(line.startswith("-") for line in body),
+            "original_content": "" if kind == "A" else self._content(old, before),
+            "modified_content": modified,
+        }
+
+    def _content(self, commit: str, path: str) -> str:
+        try:
+            return self._git("cat-file", "blob", f"{commit}:{path}")
+        except GitFailed as e:
+            logger.debug(f"[Git] Could not read {path}: {e}")
+            return ""
+
+    def _working_file(self, path: str) -> str:
+        file = self.writer_dir / path
+        if file.is_symlink() or not file.is_file():
+            return ""
+        return file.read_text(encoding="utf-8", errors="replace")
 
     def get_branches(self) -> List[Dict]:
         """
@@ -312,32 +290,31 @@ Thumbs.db
         Returns:
             List of branch dictionaries
         """
-        if not self.repo:
-            return []
-
+        fields = ["%(refname:short)", "%(HEAD)", "%(objectname)"]
+        fields += ["%(committerdate:unix)", "%(contents)"]
         try:
-            branches = []
-            for branch in self.repo.branches:
-                is_current = branch == self.repo.active_branch
-
-                branches.append(
-                    {
-                        "name": branch.name,
-                        "is_current": is_current,
-                        "commit_sha": branch.commit.hexsha,
-                        "commit_sha_short": branch.commit.hexsha[:8],
-                        "commit_message": branch.commit.message.strip(),
-                        "last_commit_date": datetime.fromtimestamp(
-                            branch.commit.committed_date
-                        ),
-                    }
-                )
-
-            return branches
-
-        except GitCommandError as e:
+            told = self._git(
+                "for-each-ref",
+                f"--format={_START}{_PART.join(fields)}",
+                "refs/heads",
+            )
+        except GitFailed as e:
             logger.error(f"[Git] Failed to get branches: {e}")
             return []
+        branches = []
+        for entry in told.split(_START)[1:]:
+            name, current, sha, at, message = entry.split(_PART, 4)
+            branches.append(
+                {
+                    "name": name,
+                    "is_current": current == "*",
+                    "commit_sha": sha,
+                    "commit_sha_short": sha[:8],
+                    "commit_message": message.strip(),
+                    "last_commit_date": datetime.fromtimestamp(int(at)),
+                }
+            )
+        return branches
 
     def create_branch(
         self, branch_name: str, from_commit: Optional[str] = None
@@ -352,20 +329,13 @@ Thumbs.db
         Returns:
             True if successful
         """
-        if not self.repo:
+        if not is_valid_git_ref(branch_name):
             return False
-
         try:
-            if from_commit:
-                start_point = self.repo.commit(from_commit)
-                self.repo.create_head(branch_name, start_point)
-            else:
-                self.repo.create_head(branch_name)
-
+            self._git("branch", branch_name, self._named(from_commit or "HEAD"))
             logger.info(f"[Git] Created branch '{branch_name}'")
             return True
-
-        except GitCommandError as e:
+        except GitFailed as e:
             logger.error(f"[Git] Failed to create branch: {e}")
             return False
 
@@ -379,21 +349,16 @@ Thumbs.db
         Returns:
             True if successful
         """
-        if not self.repo:
+        if not is_valid_git_ref(branch_name):
             return False
-
         try:
-            # Check for uncommitted changes
-            if self.repo.is_dirty():
+            if self._git("status", "--porcelain", "--untracked-files=no").strip():
                 logger.warning("[Git] Working directory has uncommitted changes")
                 return False
-
-            # Switch branch
-            self.repo.git.checkout(branch_name)
+            self._git("checkout", "--quiet", branch_name, "--")
             logger.info(f"[Git] Switched to branch '{branch_name}'")
             return True
-
-        except GitCommandError as e:
+        except GitFailed as e:
             logger.error(f"[Git] Failed to switch branch: {e}")
             return False
 
@@ -404,24 +369,32 @@ Thumbs.db
         Returns:
             Dictionary with status information
         """
-        if not self.repo:
-            return {"clean": True, "files": []}
-
         try:
-            status = {
-                "branch": self.repo.active_branch.name,
-                "clean": not self.repo.is_dirty(),
-                "files": {
-                    "modified": [item.a_path for item in self.repo.index.diff(None)],
-                    "staged": [item.a_path for item in self.repo.index.diff("HEAD")],
-                    "untracked": self.repo.untracked_files,
-                },
-            }
-            return status
-
-        except GitCommandError as e:
+            branch = self._git("branch", "--show-current").strip()
+            told = self._git("status", "--porcelain", "-z", "--untracked-files=all")
+        except GitFailed as e:
             logger.error(f"[Git] Failed to get status: {e}")
             return {"clean": True, "files": []}
+        modified, staged, untracked = [], [], []
+        items = iter(told.split("\0"))
+        for item in items:
+            if not item:
+                continue
+            code, path = item[:2], item[3:]
+            if "R" in code or "C" in code:
+                next(items, None)  # the former name
+            if code == "??":
+                untracked.append(path)
+                continue
+            if code[0] != " ":
+                staged.append(path)
+            if code[1] != " ":
+                modified.append(path)
+        return {
+            "branch": branch,
+            "clean": not (modified or staged),
+            "files": {"modified": modified, "staged": staged, "untracked": untracked},
+        }
 
     def _get_relative_time(self, timestamp: int) -> str:
         """Convert timestamp to relative time string."""
@@ -445,3 +418,31 @@ Thumbs.db
             return f"{minutes} minute{'s' if minutes > 1 else ''} ago"
         else:
             return "just now"
+
+
+def _numbers(text: str) -> dict[str, tuple[int, int]]:
+    """``path -> (added, removed)`` of ``--numstat``; a binary file counts as 0."""
+    out = {}
+    for line in text.splitlines():
+        parts = line.split("\t", 2)
+        if len(parts) == 3:
+            added, gone, path = parts
+            out[path] = (
+                int(added) if added.isdigit() else 0,
+                int(gone) if gone.isdigit() else 0,
+            )
+    return out
+
+
+def _changed(text: str):
+    """``(kind, former path, path)`` of ``--name-status -z``."""
+    items = iter(text.split("\0"))
+    for kind in items:
+        if not kind:
+            continue
+        before = next(items)
+        after = next(items) if kind[0] in "RC" else before
+        yield kind[0], before, after
+
+
+# EOF

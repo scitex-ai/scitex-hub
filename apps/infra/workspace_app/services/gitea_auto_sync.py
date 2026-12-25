@@ -19,7 +19,8 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 
 from apps.infra.project_app.models import Project
-from apps.infra.project_app.services import keys_in_changes
+from apps.infra.project_app.services import keys_in_changes, project_git
+from apps.infra.project_app.services.project_git import bring
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +64,7 @@ class GiteaAutoSync:
             cwd = self.workspace_path
 
         try:
-            result = subprocess.run(
+            result = project_git.run(
                 cmd, cwd=cwd, capture_output=True, text=True, timeout=30
             )
 
@@ -93,9 +94,10 @@ class GiteaAutoSync:
             return True
 
         # Initialize repo
-        success, output = self._run_git_command(["git", "init"])
-        if not success:
-            logger.error(f"Failed to initialize git repo: {output}")
+        try:
+            bring.create(self.workspace_path, branch="main")
+        except (OSError, subprocess.SubprocessError) as error:
+            logger.error(f"Failed to initialize git repo: {error}")
             return False
 
         # Configure user
@@ -286,14 +288,9 @@ class GiteaAutoSync:
         # Push to Gitea
         success, output = self._run_git_command(["git", "push", "-u", "origin", "main"])
         if not success:
-            # Try force push if regular push fails (for first push or conflicts)
-            success, output = self._run_git_command(
-                ["git", "push", "-u", "origin", "main", "--force"]
-            )
-            if not success:
-                return False, f"Failed to push to Gitea: {output}"
-            else:
-                logger.warning("Used force push to resolve conflicts")
+            # Never by force: a push fails for many reasons, and one of them is
+            # that the server has commits which are not here.
+            return False, f"Failed to push to Gitea: {output}"
 
         logger.info(f"✓ Synced {self.project.name} to Gitea")
         return True, "Successfully synced to Gitea"

@@ -5,10 +5,10 @@
 from __future__ import annotations
 
 import logging
-import subprocess
 from itertools import chain
 from operator import attrgetter
 
+from apps.infra.project_app.services import project_git
 from apps.infra.project_app.services.git_ref_validation import END_OF_OPTIONS
 
 logger = logging.getLogger(__name__)
@@ -33,7 +33,7 @@ def get_pr_diff(project, pr):
             return None, []
 
         # Get full diff
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "diff", END_OF_OPTIONS, f"{pr.target_branch}...{pr.source_branch}"],
             cwd=project_path,
             capture_output=True,
@@ -57,7 +57,7 @@ def get_pr_diff(project, pr):
 
 def _get_changed_files(project_path, pr):
     """Get list of changed files in a PR."""
-    files_result = subprocess.run(
+    files_result = project_git.run(
         [
             "git",
             "diff",
