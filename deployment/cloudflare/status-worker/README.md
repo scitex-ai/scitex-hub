@@ -32,8 +32,12 @@ the thing it monitors.
     independently, so both are **optional**. A missing binding, an unreadable
     value, or an unknown schema each degrade to a stated message — never to a
     blank section, and never to a green bar for a day nobody measured.
-- **A table, not cards.** The operator asked for legibility over looks. The state
-  word is the largest element on each row.
+- **One row for each service people use**, with a strip of 90 days and one
+  percentage. There is no number for "everything": one inner tool that was down for
+  weeks once made the whole site read 31 %.
+- **No number is prettier than the data.** The percentage is the share of successful
+  checks over all checks taken, rounded down. A day without a check is grey and
+  counts neither way. A service that is added counts from its first check.
 - **English by default; Japanese only via an explicit `?lang=ja`.** Deliberately
   NOT negotiated from `Accept-Language`: this page is edge-cached, and a response
   varying by request header is cached per-variant only if the CDN honours `Vary`,
@@ -47,8 +51,10 @@ the thing it monitors.
   page must not have.
 - **Always HTTP 200**, including when services are down. A monitoring page that
   itself returns an error status is indistinguishable from a broken page.
-- **A redirect is healthy.** `scitex.ai/` 302s to `/landing/`; only 5xx and
-  transport failures count as down.
+- **Only the expected page is up** (`isExpected` in `services.js`): 200, at the
+  service's own site, after redirects. So the start page may lead on and an app may
+  lead to the sign-in, but "not found" is down. Until that rule came, any answer
+  below 500 counted; the page says since when.
 
 ## Layout
 
@@ -56,6 +62,9 @@ the thing it monitors.
 |------|---------|
 | `worker.js` | Entry module: probes, page shell, translations. `export default { fetch }`. |
 | `internals.js` | Renders the hub-reported half of the page from `/api/status/`. |
+| `services.js` | The addresses, the answer each one owes, and whether it is on the page. |
+| `history.js` | The record: reads it, adds a round, writes it. |
+| `availability.js` | Draws the strips, percentages and incidents from the record. |
 | `selftest.mjs` | Renders a fixture and fails if a section or value stops appearing. |
 | `deploy.sh` | Runs the self-check, uploads both modules, ensures the route. Idempotent. |
 
@@ -67,7 +76,8 @@ part filenames. No bundler, no dependencies, nothing to install.
 
 | Path | Returns |
 |------|---------|
-| `/` | The HTML status table. |
+| `/` | The page for people who use SciTeX. |
+| `/internal` | Every check, and the hub's own readings. Not linked anywhere. |
 | `/api/status` | JSON: `{ok, checked_at, services[]}`, CORS-open. |
 | `/api/history.json` | JSON: the record. Per day the number of checks and the failures per address, and the incidents. CORS-open, reads only. |
 
@@ -153,7 +163,7 @@ explicitly — `deploy.sh` does.
 
 ## Adding a service
 
-Append to `TARGETS` in `worker.js` and redeploy. Keep the list short: this page
+Append to `SERVICES` in `services.js` and redeploy. Keep the list short: this page
 answers "is SciTeX up", not "what is every component doing".
 
 ## Why CrossRef is not listed

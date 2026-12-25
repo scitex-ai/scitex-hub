@@ -225,33 +225,8 @@ try {
 // "not measured", in both directions.
 // ---------------------------------------------------------------------------
 
-const { recordSample, dayStrip, renderTimeline } = await import("./history.js");
+const { recordSample } = await import("./history.js");
 
-const TT = {
-  ...T,
-  timeline: "History",
-  timelineUnbound: "UNBOUND-MARKER",
-  timelineError: "HISTERR-MARKER",
-  timelineSchema: "HISTSCHEMA-MARKER",
-  timelineEmpty: "HISTEMPTY-MARKER",
-  noData: "no data",
-  samples: "samples",
-  ongoing: "ONGOING-MARKER",
-  resolved: "RESOLVED-MARKER",
-  noIncidents: "NOINCIDENT-MARKER",
-  colStarted: "Started (UTC)",
-  colDuration: "Duration",
-  colAffected: "Affected",
-  stripAria: "Daily availability",
-  overDays: (n) => `over ${n} measured days`,
-  unmeasured: (n) => `${n} days not measured`,
-  hours: "h",
-  minutes: "min",
-};
-
-const GROUPS_FIX = [
-  { targets: [{ url: "https://scitex.ai/", en: "Home" }, { url: "https://git.scitex.ai/", en: "Git hosting" }] },
-];
 const UP = [
   { url: "https://scitex.ai/", up: true },
   { url: "https://git.scitex.ai/", up: true },
@@ -298,53 +273,196 @@ check("day counted every sample", day.n === 5);
 check("day counted only the down ones as down", day.down["https://scitex.ai/"] === 2);
 check("a service that stayed up has no down count", day.down["https://git.scitex.ai/"] === undefined);
 
-// THE HONESTY CHECK, and the reason most of this file exists: days we never
-// sampled must render as "nodata", never as uptime. Ask for a 3-day strip ending
-// the day AFTER the only recorded day, so one day is real and two are not.
-const strip = dayStrip(st.days, "2026-08-05", 3);
-check("strip spans the requested number of days", strip.length === 3);
-check("unmeasured days are nodata, not ok", strip.filter((d) => d.state === "nodata").length === 2);
-check("the measured day is not nodata", strip.some((d) => d.date === "2026-08-04" && d.state !== "nodata"));
-check(
-  "a day with downtime is not rendered as ok",
-  strip.find((d) => d.date === "2026-08-04").state === "down",
-);
-// NEGATIVE CONTROL for the line above: a clean day of the same shape MUST come
-// back ok, or "never ok" would pass the assertion for free.
-let clean = { days: {}, incidents: [], last: null };
-for (let i = 0; i < 3; i++) clean = recordSample(clean, UP, `2026-08-04T0${i}:00:00.000Z`);
-check(
-  "a clean day is NOT reported as down",
-  dayStrip(clean.days, "2026-08-04", 1)[0].state !== "down",
-);
-
 // Retention: a day older than the window must fall out.
 let old = { days: { "2026-01-01": { n: 288, down: {} } }, incidents: [], last: null };
 old = recordSample(old, UP, "2026-08-04T00:00:00.000Z");
 check("days beyond the retention window are pruned", old.days["2026-01-01"] === undefined);
 check("the current day survives pruning", old.days["2026-08-04"] !== undefined);
 
-// Rendering degradations — each states itself rather than showing a blank or
-// falsely-clean section.
-check("unbound storage says so", renderTimeline({ status: "unbound", state: {} }, TT, GROUPS_FIX, "2026-08-05").includes(TT.timelineUnbound));
-check("unreadable storage says so", renderTimeline({ status: "error", state: {}, detail: "boom" }, TT, GROUPS_FIX, "2026-08-05").includes(TT.timelineError));
-check("unknown history schema refuses to render", renderTimeline({ status: "schema", state: {}, detail: "v=9" }, TT, GROUPS_FIX, "2026-08-05").includes(TT.timelineSchema));
-check("empty history says so", renderTimeline({ status: "empty", state: {} }, TT, GROUPS_FIX, "2026-08-05").includes(TT.timelineEmpty));
+// THE HONESTY CHECKS of the page, and the reason most of this file exists.
+const {
+  availability, incidentDays, percent, renderIncidents, renderMethod, renderServices, serviceDays,
+} = await import("./availability.js");
+const { SERVICES, SHOWN, isExpected } = await import("./services.js");
+const { T: WORDS } = await import("./strings.js");
+const EN = WORDS.en;
+const HOME = "https://scitex.ai/";
+const STAGING = "https://stag.scitex.ai/";
+const read = (state) => ({ status: "ok", state });
 
-const rendered = renderTimeline({ status: "ok", state: st }, TT, GROUPS_FIX, "2026-08-05");
-check("rendered timeline labels the section", rendered.includes(TT.timeline));
-check("rendered timeline lists the incident as resolved", rendered.includes(TT.resolved));
-check("rendered timeline uses the service's display name", rendered.includes("Home"));
-check("rendered timeline reports how many days were measured", rendered.includes("measured day"));
-// Discrimination: with no incidents the table must say so and must NOT claim one.
-const noneRendered = renderTimeline({ status: "ok", state: clean }, TT, GROUPS_FIX, "2026-08-04");
-check("no-incident history says so", noneRendered.includes(TT.noIncidents));
-check("no-incident history does not render a resolved row", !noneRendered.includes(TT.resolved));
+// --- a day nobody measured is grey, never uptime
+const three = serviceDays(st.days, HOME, "2026-08-05", 3);
+check("a strip spans the days asked for", three.length === 3);
+check("days without a check are nodata", three.filter((d) => d.state === "nodata").length === 2);
+check("a day with failed checks is not ok", three.find((d) => d.date === "2026-08-04").state === "bad");
+let clean = { days: {}, incidents: [], last: null };
+for (let i = 0; i < 3; i++) clean = recordSample(clean, UP, `2026-08-04T0${i}:00:00.000Z`);
+check("a clean day is ok", serviceDays(clean.days, HOME, "2026-08-04", 1)[0].state === "ok");
+check("a day with few checks says so", serviceDays(clean.days, HOME, "2026-08-04", 1)[0].short);
+check("a service without any check has no percentage", availability(serviceDays({}, HOME, "2026-08-04")).percent === null);
+
+// --- one service each: a dead one does not pull down the others
+const month = {};
+for (let i = 1; i <= 30; i++) {
+  month[`2026-11-${String(i).padStart(2, "0")}`] = { n: 288, down: { [STAGING]: 288, ...(i === 7 ? { [HOME]: 3 } : {}) } };
+}
+const home = availability(serviceDays(month, HOME, "2026-11-30", 30));
+check("the website counts its own failures only", home.failed === 3 && home.taken === 30 * 288);
+check(`and its percentage is over all checks (${home.percent})`, home.percent === "99.96");
+check("a service that was down all the time reads 0.00", availability(serviceDays(month, STAGING, "2026-11-30", 30)).percent === "0.00");
+check("three failed checks make a day amber", serviceDays(month, HOME, "2026-11-30", 30)[6].state === "some");
+
+// --- no number prettier than the data
+check("one failure in 100000 is not 100", percent(99999, 100000) === "99.99");
+check("99.996 is not rounded up", percent(249990, 250000) === "99.99");
+check("100 means no failure", percent(288, 288) === "100.00");
+check("a clean fraction keeps its value", percent(9994, 10000) === "99.94");
+
+// --- a service that was added later counts from its first day
+{
+  const NEWCOMER = "https://scitex.ai/new/";
+  const old = { v: 1, days: { ...month }, incidents: [], last: {} };
+  const later = recordSample(old, [...UP, { url: NEWCOMER, up: true, shown: true }], "2026-12-01T00:00:00.000Z");
+  const days = serviceDays(later.days, NEWCOMER, "2026-12-01", 31);
+  check("the days before it are nodata", days.slice(0, 30).every((d) => d.state === "nodata"));
+  check("and it counts from its first check", days[30].taken === 1 && days[30].state === "ok");
+  check("the old services keep their old days", serviceDays(later.days, HOME, "2026-12-01", 31)[0].taken === 288);
+  check("no old day is rewritten", JSON.stringify(later.days["2026-11-07"]) === JSON.stringify(month["2026-11-07"]));
+  const same = recordSample({ ...old, days: { "2026-12-01": { n: 60, down: { [HOME]: 2 } } } }, UP, "2026-12-01T05:00:00.000Z");
+  const day = serviceDays(same.days, HOME, "2026-12-01", 1)[0];
+  check("a day begun by the old recorder goes on", day.taken === 61 && day.failed === 2);
+}
+
+// --- which answer counts
+const page = SERVICES.find((s) => s.url === HOME);
+const apps = SERVICES.find((s) => s.url === "https://scitex.ai/apps/store/");
+for (const [name, service, status, at, want] of [
+  ["the page itself", page, 200, HOME, true],
+  ["the page behind a redirect of the same site", page, 200, "https://scitex.ai/landing/", true],
+  ["the sign-in of the same site", apps, 200, "https://scitex.ai/auth/login/?next=/apps/store/", true],
+  ["not found", apps, 404, apps.url, false],
+  ["forbidden", page, 403, HOME, false],
+  ["a server error", page, 502, HOME, false],
+  ["no answer", page, 0, "", false],
+  ["another site's page", page, 200, "https://example.org/", false],
+]) {
+  check(`${name} is ${want ? "" : "not "}the expected answer`, isExpected(service, status, at) === want);
+}
+
+// --- what an outsider sees
+check("the page lists what people use, the website first", SHOWN[0].url === HOME && SHOWN.length >= 4);
+for (const url of [STAGING, "https://umami.scitex.ai/", "https://openalex.scitex.ai/health"]) {
+  check(`${url} is checked but not on the page`, SERVICES.some((s) => s.url === url && !s.shown));
+}
+check("the staff-only board is not checked as a service", !SERVICES.some((s) => s.url.includes("/apps/cards/")));
+check("the services are named in both languages", SERVICES.every((s) => s.en && s.ja));
+
+// --- the texts exist in both languages, and none is left over from the old page
+check(
+  "both languages have the same texts",
+  Object.keys(WORDS.en).sort().join() === Object.keys(WORDS.ja).sort().join(),
+);
+
+// --- incidents: all that are kept, folded by day
+{
+  const incidents = [];
+  for (let i = 0; i < 60; i++) {
+    const start = new Date(Date.parse("2026-12-10T00:00:00Z") + i * 6 * 3600000);
+    incidents.unshift({ start: start.toISOString(), end: new Date(+start + 300000).toISOString(), services: [HOME], samples: 1 });
+  }
+  incidents.push({ start: "2026-12-09T00:00:00.000Z", end: "2026-12-09T09:00:00.000Z", services: [HOME, STAGING], samples: 9 });
+  incidents.push({ start: "2026-12-08T00:00:00.000Z", end: "2026-12-08T09:00:00.000Z", services: [STAGING], samples: 9 });
+  const days = incidentDays(incidents, SHOWN);
+  check("every incident of a service on the page is there", days.reduce((a, d) => a + d.list.length, 0) === 61);
+  check("newest day first", days[0].date === "2026-12-24" && days.at(-1).date === "2026-12-09");
+  check("an incident of an inner tool alone is not", !days.some((d) => d.date === "2026-12-08"));
+  const mixed = days.at(-1).list[0];
+  check("one mixed with an inner tool says 'at most' and names only the service", mixed.atMost && mixed.services.length === 1);
+  const once = incidentDays([{ start: "2026-12-09T00:00:00.000Z", end: "2026-12-09T00:05:00.000Z", services: [STAGING, "https://git.scitex.ai/", HOME], samples: 1 }], SHOWN)[0].list[0];
+  check("one failed round needs no 'at most'", !once.atMost);
+  check("services are named in the order of the page", once.services.map((s) => s.url).join() === `${HOME},https://git.scitex.ai/`);
+  const html = renderIncidents(read({ days: {}, incidents }), SHOWN, EN, "en");
+  check("each day folds", (html.match(/<details/g) || []).length === days.length);
+  check("the newest day is open", (html.match(/<details open/g) || []).length === 1);
+  check("the page says from when on incidents are recorded", html.includes("2026-12-08"));
+  check("no inner tool is named", !html.includes("Staging") && !html.includes("stag."));
+  const none = renderIncidents(read(clean), SHOWN, EN, "en");
+  check("no incident says so", none.includes(EN.noIncidents) && !none.includes("<details"));
+}
+
+// --- an inner tool's outage does not lengthen one of the site
+{
+  const inner = (up) => ({ url: STAGING, up, shown: false });
+  const site = (up) => ({ url: HOME, up, shown: true });
+  let two = { days: {}, incidents: [], last: null };
+  two = recordSample(two, [site(true), inner(false)], "2026-12-26T00:00:00.000Z");
+  two = recordSample(two, [site(false), inner(false)], "2026-12-26T00:05:00.000Z");
+  two = recordSample(two, [site(true), inner(false)], "2026-12-26T00:10:00.000Z");
+  const site1 = two.incidents.filter((i) => i.scope === "page");
+  check("the site's outage ends when the site is back", site1.length === 1 && site1[0].end === "2026-12-26T00:10:00.000Z");
+  check("the inner one goes on by itself", two.incidents.find((i) => i.scope === "internal").end === null);
+  check("and names only the inner tool", two.incidents.find((i) => i.scope === "internal").services.join() === STAGING);
+  const begun = { days: {}, incidents: [{ start: "2026-12-26T00:00:00.000Z", end: null, services: [HOME], samples: 1 }], last: null };
+  const closed = recordSample(begun, [site(true), inner(true)], "2026-12-26T00:05:00.000Z");
+  check("an incident begun by the old recorder is closed", closed.incidents.length === 1 && closed.incidents[0].end !== null);
+}
+
+// --- a store that cannot be read says so; the state now still stands
+const NOW = SHOWN.map((s) => ({ ...s, up: true }));
+for (const [status, text] of [
+  ["unbound", EN.timelineUnbound], ["error", EN.timelineError], ["schema", EN.timelineSchema], ["empty", EN.timelineEmpty],
+]) {
+  const html = renderServices(NOW, { status, state: {}, detail: "" }, EN, "en", "2026-12-25");
+  check(`a store that is ${status} says so`, html.includes(text) && !html.includes("%") && html.includes(EN.up));
+}
+
+// --- the page as a whole, through the Worker, with the answers of a stand-in
+{
+  const { default: worker } = await import("./worker.js");
+  const real = globalThis.fetch;
+  const asked = [];
+  let answer = 200;
+  globalThis.fetch = async (url) => {
+    asked.push(String(url));
+    if (String(url).endsWith("/api/status/")) return Response.json(FIXTURE);
+    return { status: String(url).includes("git.") ? answer : 200, url: String(url) };
+  };
+  const FULLSTATE = { ...ninetyDaysOf(month), strict_since: "2026-12-25T06:00:00.000Z" };
+  const env = { HISTORY: { get: async (key) => (key === "history" ? FULLSTATE : null) } };
+  const get = async (path) => (await worker.fetch(new Request(`https://status.scitex.ai${path}`), env)).text();
+  try {
+    const main = await get("/");
+    check("the page says all is well when what people use is up", main.includes(EN.allUp));
+    check("one strip and one percentage for each service", (main.match(/class="strip"/g) || []).length === SHOWN.length && (main.match(/<b>[\d.]+%<\/b>/g) || []).length === SHOWN.length);
+    check("the method stands on the page", main.includes("Every 5 minutes") && main.includes("rounded down"));
+    check("and since when only the expected page counts", main.includes("Before 2026-12-25"));
+    for (const word of ["django", "postgresql", "SLURM", "scitex-hub:0.19.0", "visitor-001", "Staging", "/internal"]) {
+      check(`an outsider does not read: ${word}`, !main.includes(word));
+    }
+    check("and the hub is not asked for its inner readings", !asked.some((u) => u.endsWith("/api/status/")));
+    const inner = await get("/internal");
+    for (const word of ["django", "postgresql", "Staging", "HTTP 200"]) check(`the inner page has: ${word}`, inner.includes(word));
+    const ja = await get("/?lang=ja");
+    check("the Japanese page is Japanese", ja.includes("ウェブサイト") && ja.includes("過去の障害") && !ja.includes("Operational"));
+    answer = 404;
+    const down = await get("/");
+    check("a page that is not found counts as down", down.includes(EN.someDown(1)) && down.includes(EN.down));
+    const api = JSON.parse(await get("/api/status"));
+    check("the API agrees with the page", api.ok === false && api.availability.length === SHOWN.length);
+  } finally {
+    globalThis.fetch = real;
+  }
+}
+
+function ninetyDaysOf(days) {
+  return { v: 1, days, incidents: [], last: {}, updated: "2026-12-25T06:00:00.000Z" };
+}
+
+check("the method stands without a start of the stricter count", !renderMethod(read({ days: {} }), EN).includes("Before "));
 
 // Escaping, same reason as the internals section: this page is public.
-const evil = recordSample({ days: {}, incidents: [], last: null }, [{ url: "https://x/<script>y</script>", up: false }], "2026-08-04T00:00:00.000Z");
-const evilHtml = renderTimeline({ status: "ok", state: evil }, TT, GROUPS_FIX, "2026-08-04");
-check("html in a service url is escaped in the timeline", !evilHtml.includes("<script>y</script>"));
+const evil = [{ url: "https://x/<script>y</script>", en: "<script>y</script>", ja: "", up: false }];
+check("html in a service is escaped", !renderServices(evil, read(clean), EN, "en", "2026-08-04").includes("<script>y"));
 
 try {
   const mod = await import("./worker.js");

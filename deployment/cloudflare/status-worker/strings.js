@@ -71,7 +71,6 @@ export const T = {
     minutes: "min",
     slotsAllocated: "slots in use",
     djangoRecordMissing: "Django record missing",
-    timeline: "History",
     timelineUnbound:
       "History storage is not attached to this Worker, so no timeline can be shown. The live checks above are unaffected.",
     timelineError:
@@ -81,17 +80,27 @@ export const T = {
     timelineEmpty:
       "No history recorded yet. The recorder samples every 5 minutes; the first full day appears tomorrow.",
     noData: "no data",
-    samples: "samples",
     ongoing: "Ongoing",
     resolved: "Resolved",
     noIncidents: "No incidents recorded in the retained window.",
-    colStarted: "Started (UTC)",
-    colDuration: "Duration",
-    colAffected: "Affected",
     stripAria: "Daily availability, oldest day on the left",
-    overDays: (n) => `over ${n} measured day${n === 1 ? "" : "s"}`,
     unmeasured: (n) => `${n} day${n === 1 ? "" : "s"} not measured`,
     hours: "h",
+    today: "Today",
+    daysAgo: (n) => `${n} days ago`,
+    failedOf: (failed, taken) => `${failed} of ${taken} checks failed`,
+    incidents: "Past incidents",
+    incidentCount: (n) => `${n} incident${n === 1 ? "" : "s"}`,
+    inTotal: (time) => `${time} in total`,
+    atMost: "at most",
+    incidentsSince: (day) => `The record of single incidents begins on ${day}. Times are UTC.`,
+    method:
+      "Every 5 minutes a check from outside opens each page. Anything but the expected page counts as a failure. The percentage is the share of successful checks, rounded down; days without a check count neither way. An interruption shorter than 5 minutes can be missed.",
+    methodBefore: (day) =>
+      `Before ${day} an answer such as "not found" still counted as successful.`,
+    legendOk: "no failed check",
+    legendSome: "under 5 % of the checks failed",
+    legendBad: "5 % or more failed",
     other: "日本語",
   },
   ja: {
@@ -154,7 +163,6 @@ export const T = {
     minutes: "分",
     slotsAllocated: "スロット使用中",
     djangoRecordMissing: "Django レコードなし",
-    timeline: "履歴",
     timelineUnbound:
       "履歴の保存先がこの Worker に接続されていないため、タイムラインを表示できません。上のリアルタイム確認には影響しません。",
     timelineError:
@@ -164,17 +172,27 @@ export const T = {
     timelineEmpty:
       "まだ履歴がありません。5 分ごとに記録しており、丸一日分は翌日に表示されます。",
     noData: "記録なし",
-    samples: "件",
     ongoing: "継続中",
     resolved: "復旧済み",
     noIncidents: "保持期間内に障害の記録はありません。",
-    colStarted: "開始（UTC）",
-    colDuration: "継続時間",
-    colAffected: "影響範囲",
     stripAria: "日ごとの稼働率。左が古い日です",
-    overDays: (n) => `測定できた ${n} 日間`,
     unmeasured: (n) => `${n} 日は未測定`,
     hours: "時間",
+    today: "今日",
+    daysAgo: (n) => `${n} 日前`,
+    failedOf: (failed, taken) => `${taken} 回中 ${failed} 回失敗`,
+    incidents: "過去の障害",
+    incidentCount: (n) => `${n} 件`,
+    inTotal: (time) => `合計 ${time}`,
+    atMost: "最長",
+    incidentsSince: (day) => `個々の障害の記録は ${day} からです。時刻は UTC です。`,
+    method:
+      "5 分ごとに外部から各ページを開いて確認しています。期待したページが返らなければ失敗と数えます。割合は成功した確認の割合で、端数は切り捨てです。確認のなかった日は、どちらにも数えません。5 分より短い中断は、記録されないことがあります。",
+    methodBefore: (day) =>
+      `${day} より前は、「見つかりません」などの応答も成功と数えていました。`,
+    legendOk: "失敗なし",
+    legendSome: "失敗が 5 % 未満",
+    legendBad: "失敗が 5 % 以上",
     other: "English",
   },
 };

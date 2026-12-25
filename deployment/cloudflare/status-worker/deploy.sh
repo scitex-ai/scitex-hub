@@ -70,6 +70,8 @@ echo "source : $HERE/worker.js ($(wc -c < "$HERE/worker.js") bytes)"
 echo "         $HERE/internals.js ($(wc -c < "$HERE/internals.js") bytes)"
 echo "         $HERE/strings.js ($(wc -c < "$HERE/strings.js") bytes)"
 echo "         $HERE/history.js ($(wc -c < "$HERE/history.js") bytes)"
+echo "         $HERE/services.js ($(wc -c < "$HERE/services.js") bytes)"
+echo "         $HERE/availability.js ($(wc -c < "$HERE/availability.js") bytes)"
 echo "kv     : $KV_BINDING -> $KV_NAMESPACE_ID"
 echo "cron   : $SAMPLE_CRON"
 
@@ -144,6 +146,8 @@ curl -sS --max-time 60 "${AUTH[@]}" -X PUT \
   -F "internals.js=@$HERE/internals.js;filename=internals.js;type=application/javascript+module" \
   -F "strings.js=@$HERE/strings.js;filename=strings.js;type=application/javascript+module" \
   -F "history.js=@$HERE/history.js;filename=history.js;type=application/javascript+module" \
+  -F "services.js=@$HERE/services.js;filename=services.js;type=application/javascript+module" \
+  -F "availability.js=@$HERE/availability.js;filename=availability.js;type=application/javascript+module" \
  | python3 -c 'import sys,json;d=json.load(sys.stdin);print("upload success=",d.get("success"));print("errors=",d.get("errors"))'
 
 echo
