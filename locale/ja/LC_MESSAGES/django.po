@@ -18204,8 +18204,8 @@ msgstr "<strong>{inviter}</strong> さんが、プロジェクト <strong>{proje
 
 #: apps/infra/project_app/views/settings_views.py
 #, python-format
-msgid "✓ Invitation sent to %(username)s! They'll receive an email at %(email)s"
-msgstr "✓ %(username)s さんに招待を送りました。%(email)s にメールが届きます。"
+msgid "✓ Invitation sent to %(username)s! They'll receive an email."
+msgstr "✓ %(username)s さんに招待を送りました。メールが届きます。"
 
 #: apps/infra/project_app/views/settings_views.py
 msgid "This invitation expires in 7 days."

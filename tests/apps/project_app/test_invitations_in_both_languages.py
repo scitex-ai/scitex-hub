@@ -244,13 +244,13 @@ def _invite_bob(client, role="collaborator"):
             "ja",
             "alice さんが、demo の共同作業に招待しています",
             "<strong>役割:</strong> 共同作業者 (編集可)",
-            "✓ bob さんに招待を送りました。bob@example.org にメールが届きます。",
+            "✓ bob さんに招待を送りました。メールが届きます。",
         ),
         (
             "en",
             "alice invited you to collaborate on demo",
             "<strong>Role:</strong> Collaborator (Read/Write)",
-            "✓ Invitation sent to bob! They'll receive an email at bob@example.org",
+            "✓ Invitation sent to bob! They'll receive an email.",
         ),
     ],
 )
