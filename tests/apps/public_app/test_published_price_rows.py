@@ -294,8 +294,8 @@ def test_every_catalogue_attribute_renders_as_one_phrase() -> None:
 
 @translation.override("ja")
 def test_the_subscription_rows_state_what_they_include() -> None:
-    """Pins SSOT v1.0 §2 (32 GB Cool, $10 credit — coming soon, 100 GB egress,
-    30-day trial, metered overage, user-set cap — coming soon)."""
+    """Pins SSOT v1.0 §2 (32 GB Cool, $10 credit, 100 GB egress, 30-day trial,
+    metered overage, user-set cap). "Coming soon" is said once, by the row."""
     # Arrange
     needles = (
         "30日間の無料トライアル",
@@ -303,7 +303,7 @@ def test_the_subscription_rows_state_what_they_include() -> None:
         "計算クレジット $10 / 請求サイクル",
         "インターネットへの送信 100 GB",
         "含まれる量を超えたストレージと送信は従量課金",
-        "月間の利用上限を利用者が設定（近日提供）",
+        "月間の利用上限を利用者が設定",
     )
     # Act: the paid rows carry the full §2 list; the Free row is exempt —
     # it has no trial, no 32 GB, no metered overage — but must say no card.

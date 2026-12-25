@@ -31,7 +31,6 @@ JA_CATALOG = REPO_ROOT / "locale" / "ja" / "LC_MESSAGES" / "django.po"
 #: Nothing else belongs on this list.
 AWAITING_APPROVAL = (
     "*/public_app/legal/*",
-    "*/public_app/pricing_attributes.py",
     "*/fundraising.html",
     "*/public_app/funding.py",
     "*/payment_step.html",
