@@ -519,7 +519,7 @@ all = [
     # that the public light compute tier serves (settings_api_tier).
     # 1.4.2 corrects p-values and stars of versions up to 1.3.0 (Tukey, Games-Howell,
     # two-way and repeated-measures ANOVA, the normality test of the MCP tool).
-    "scitex-stats[server]>=1.4.2",
+    "scitex-stats[server]>=1.5.0",
     # --- Django stack (web framework + DRF + auth + ORM + ASGI) ---
     "Django>=5.2.11",
     "djangorestframework>=3.16",
@@ -896,7 +896,7 @@ dev = [
     # that the public light compute tier serves (settings_api_tier).
     # 1.4.2 corrects p-values and stars of versions up to 1.3.0 (Tukey, Games-Howell,
     # two-way and repeated-measures ANOVA, the normality test of the MCP tool).
-    "scitex-stats[server]>=1.4.2",
+    "scitex-stats[server]>=1.5.0",
     # Same floor as [all], and it must STAY the same — the two are swept
     # together by tests/config/test_shell_pane_contract_floor.py, which reads
     # every dependency group rather than one, precisely so the copies cannot

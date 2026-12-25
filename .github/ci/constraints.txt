@@ -334,7 +334,7 @@ scitex-security==0.12.0
 scitex-session==0.9.4
 scitex-sh==0.2.0
 scitex-ssh==1.2.1
-scitex-stats==1.4.2
+scitex-stats==1.5.0
 scitex-storage==0.13.3
 scitex-str==0.1.14
 scitex-template==0.7.13

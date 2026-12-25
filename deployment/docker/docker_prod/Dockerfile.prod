@@ -686,7 +686,7 @@ RUN uv pip install --system --no-cache \
     "scitex-io==0.7.2" \
     # 1.4.2 corrects p-values and stars of versions up to 1.3.0. Exact, here and in
     # the upgrade below: the version decides the numbers a user publishes.
-    "scitex-stats==1.4.2" \
+    "scitex-stats==1.5.0" \
     "scitex-plt==0.24.0" \
     # scitex-writer 2.42.0 requires scitex-ui>=0.8.0. The C0 pin below was
     # ==0.6.3, which made this whole RUN unresolvable the moment writer was
@@ -865,7 +865,7 @@ RUN uv pip install --system --no-cache --upgrade \
     "scitex-live-paper==0.5.76" \
     "scitex-sdk==0.5.40" \
     "scitex-clew==0.75.0" \
-    "scitex-stats==1.4.2" \
+    "scitex-stats==1.5.0" \
     "scitex-scholar==1.34.1" \
     "scitex-decorators" \
     "scitex-sh" \
