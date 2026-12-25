@@ -347,6 +347,7 @@ HIDDEN_SKILL_PAGES = (
     "scitex-audio/06_http-api",
     "scitex-genai/12_endpoints",
     "scitex-live-paper/02_quick-start",
+    "scitex-notification/11_agent-update-sender",
     "scitex-notification/17_email-drafts",
     "scitex-notification/21_notice-filing",
     "scitex-notification/22_inbox-routing",
