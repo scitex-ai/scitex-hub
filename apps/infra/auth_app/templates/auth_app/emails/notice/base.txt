@@ -8,5 +8,5 @@
 Contact: {{ contact_email }}
 {{ site_url }}/
 
-This is an official notice to everyone with a SciTeX account.
+This is an official notice to {{ addressed_to }}.
 {% endautoescape %}
