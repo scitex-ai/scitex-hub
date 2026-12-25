@@ -7,6 +7,21 @@
 
 export const EMBED_PARENT_NAVIGATION = "stx-chat-parent-navigate" as const;
 export const AI_PROVIDER_SETTINGS_PATH = "/accounts/settings/ai-providers/";
+/** Profile settings: where an unverified reader sends a code to their address. */
+export const PROFILE_SETTINGS_PATH = "/accounts/settings/profile/";
+
+/** The only pages the embedded chat may send its parent to. */
+const PARENT_NAVIGATION_PATHS: ReadonlySet<string> = new Set([
+  AI_PROVIDER_SETTINGS_PATH,
+  PROFILE_SETTINGS_PATH,
+]);
+/** App pages the assistant opens for the user ("open it in Live Paper"). */
+const APP_PAGE_PREFIX = "/apps/";
+
+/** True for an app page: the panel stays open when the parent goes there. */
+export function isAppPagePath(path: string): boolean {
+  return path.startsWith(APP_PAGE_PREFIX) && !path.includes("//");
+}
 
 export interface EmbedParentNavigationMessage {
   type: typeof EMBED_PARENT_NAVIGATION;
@@ -34,7 +49,11 @@ export function parentNavigationPath(
     if (target.origin !== currentOrigin) return null;
     if (target.protocol !== "http:" && target.protocol !== "https:") return null;
     if (target.username || target.password) return null;
-    if (target.pathname !== AI_PROVIDER_SETTINGS_PATH) return null;
+    if (
+      !PARENT_NAVIGATION_PATHS.has(target.pathname) &&
+      !isAppPagePath(target.pathname)
+    )
+      return null;
     return `${target.pathname}${target.search}${target.hash}`;
   } catch {
     return null;

@@ -13,6 +13,7 @@ import json
 import logging
 
 from django import template
+from django.contrib.auth.models import AnonymousUser
 from django.utils.safestring import mark_safe
 
 logger = logging.getLogger(__name__)
@@ -53,7 +54,8 @@ def tree_preseed_script(context, project):
             build_project_file_tree,
         )
 
-        result = build_project_file_tree(project)
+        reader = getattr(request, "user", None) or AnonymousUser()
+        result = build_project_file_tree(project, reader=reader)
         if not result:
             return ""
 

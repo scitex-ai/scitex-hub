@@ -11,6 +11,8 @@ from urllib.parse import urljoin
 
 import pytest
 
+from tests import _live_site
+
 # Skip the whole ``tests/e2e/`` tree when ``requests`` isn't installed
 # (PA-303) — collection-safety on minimal envs.
 requests = pytest.importorskip(
@@ -22,7 +24,6 @@ requests = pytest.importorskip(
 # Configuration
 # =============================================================================
 
-BASE_URL = os.getenv("SCITEX_BASE_URL", "http://127.0.0.1:8000")
 TEST_USER = os.getenv("SCITEX_E2E_TEST_USER", "test-user")
 # No literal default — see tests/develop/test_no_usable_credential_defaults.py.
 # E2E runs against a live server whose password is supplied by the environment
@@ -39,7 +40,7 @@ TIMEOUT = int(os.getenv("SCITEX_E2E_TIMEOUT", "30"))
 @pytest.fixture(scope="session")
 def base_url():
     """Base URL for the running server."""
-    return BASE_URL.rstrip("/")
+    return _live_site.required()
 
 
 @pytest.fixture(scope="session")

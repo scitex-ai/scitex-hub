@@ -4,30 +4,34 @@ Pull Request Detail Views
 Handles PR detail display with diff, commits, and conversation.
 """
 
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
-from django.contrib import messages
-from django.http import Http404
-from django.db.models import Prefetch
 import logging
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db.models import Prefetch
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import (
     Project,
     PullRequest,
-    PullRequestReview,
     PullRequestComment,
     PullRequestCommit,
     PullRequestEvent,
+    PullRequestReview,
 )
+from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.services.git_ref_validation import is_valid_git_ref
+
 from .utils import (
-    get_pr_diff,
+    check_pr_conflicts,
+    compare_branches,
     get_pr_checks,
+    get_pr_diff,
     get_pr_timeline,
     get_project_branches,
-    compare_branches,
     sync_pr_commits,
-    check_pr_conflicts,
 )
 
 logger = logging.getLogger(__name__)
@@ -87,7 +91,7 @@ def pr_detail(request, username, slug, pr_number):
     diff_data = None
     changed_files = []
     if active_tab == "files":
-        diff_data, changed_files = get_pr_diff(project, pr)
+        diff_data, changed_files = get_pr_diff(project, pr, request.user)
 
     # Get checks status (if checks are configured)
     checks = []
@@ -105,6 +109,7 @@ def pr_detail(request, username, slug, pr_number):
         "can_merge": can_merge,
         "merge_reason": merge_reason,
         "can_edit": project.can_edit(request.user),
+        "can_comment": project.can_comment(request.user),
         "is_author": (
             request.user == pr.author if request.user.is_authenticated else False
         ),
@@ -128,7 +133,7 @@ def pr_create(request, username, slug):
 
     # Check permissions
     if not project.can_edit(request.user):
-        messages.error(request, "You don't have permission to create pull requests")
+        messages.error(request, _("You don't have permission to create pull requests"))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Get compare parameters (base and head branches)
@@ -149,16 +154,16 @@ def pr_create(request, username, slug):
 
         # Validation
         if not title:
-            messages.error(request, "PR title is required")
+            messages.error(request, _("PR title is required"))
         elif not head:
-            messages.error(request, "Source branch is required")
+            messages.error(request, _("Source branch is required"))
         elif base == head:
-            messages.error(request, "Source and target branches must be different")
+            messages.error(request, _("Source and target branches must be different"))
         elif not (is_valid_git_ref(base) and is_valid_git_ref(head)):
             # base/head are stored as target/source_branch and later reach
             # git (sync_pr_commits, check_pr_conflicts, get_pr_diff). Reject a
             # ``-``-leading value here so no argument-injecting ref is stored.
-            messages.error(request, "Invalid branch name")
+            messages.error(request, _("Invalid branch name"))
         else:
             try:
                 # Create PR
@@ -194,7 +199,9 @@ def pr_create(request, username, slug):
                 )
 
                 messages.success(
-                    request, f"Pull request #{pr.number} created successfully"
+                    request,
+                    _("Pull request #%(number)s created successfully")
+                    % {"number": pr.number},
                 )
                 return redirect(
                     "project_app:pr_detail",
@@ -205,7 +212,10 @@ def pr_create(request, username, slug):
 
             except Exception as e:
                 logger.error(f"Failed to create PR: {e}")
-                messages.error(request, f"Failed to create pull request: {str(e)}")
+                messages.error(
+                    request,
+                    told(e),
+                )
 
     # Get comparison data if both branches are selected
     comparison = None

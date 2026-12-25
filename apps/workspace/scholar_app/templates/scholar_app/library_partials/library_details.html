@@ -1,12 +1,12 @@
 {% load static %}
 
-<!-- Empty State -->
+{# Empty State #}
 <div class="library-details-empty" id="library-details-empty">
     <i class="fas fa-file-alt library-details-empty-icon"></i>
     <div class="library-details-empty-title">Select a paper to view details</div>
     <div class="library-details-empty-description">Click on any paper from the list to see and edit its details here.</div>
 </div>
-<!-- Paper Details -->
+{# Paper Details #}
 <div class="library-paper-details" id="library-paper-details" hidden>
     <div class="library-details-header">
         <h5 class="library-details-title" id="details-title"></h5>
@@ -15,7 +15,7 @@
         </button>
     </div>
     <div class="library-details-content">
-        <!-- DOI -->
+        {# DOI #}
         <div class="library-details-section">
             <div class="library-details-label">DOI</div>
             <div class="library-details-value">
@@ -29,22 +29,22 @@
                 </a>
             </div>
         </div>
-        <!-- Authors -->
+        {# Authors #}
         <div class="library-details-section">
             <div class="library-details-label">Authors</div>
             <div class="library-details-value" id="details-authors"></div>
         </div>
-        <!-- Journal + Year -->
+        {# Journal + Year #}
         <div class="library-details-section">
             <div class="library-details-label">Publication</div>
             <div class="library-details-value" id="details-publication"></div>
         </div>
-        <!-- Abstract -->
+        {# Abstract #}
         <div class="library-details-section">
             <div class="library-details-label">Abstract</div>
             <div class="library-details-abstract" id="details-abstract"></div>
         </div>
-        <!-- Reading Status -->
+        {# Reading Status #}
         <div class="library-details-section">
             <div class="library-details-label">Reading Status</div>
             <div class="library-details-status-selector">
@@ -85,7 +85,7 @@
                 </label>
             </div>
         </div>
-        <!-- Importance Rating -->
+        {# Importance Rating #}
         <div class="library-details-section">
             <div class="library-details-label">Importance</div>
             <div class="library-details-rating">
@@ -97,7 +97,7 @@
                 <span class="library-rating-text" id="details-rating-text">Not rated</span>
             </div>
         </div>
-        <!-- Tags -->
+        {# Tags #}
         <div class="library-details-section">
             <div class="library-details-label">Tags</div>
             <div class="library-details-tags-container">
@@ -113,7 +113,7 @@
                 </div>
             </div>
         </div>
-        <!-- Personal Notes -->
+        {# Personal Notes #}
         <div class="library-details-section">
             <div class="library-details-label">Personal Notes</div>
             <textarea class="library-details-notes"
@@ -121,7 +121,7 @@
                       placeholder="Add your notes about this paper..."
                       rows="6"></textarea>
         </div>
-        <!-- Actions -->
+        {# Actions #}
         <div class="library-details-actions">
             <button class="library-details-save-btn" id="details-save-btn">
                 <i class="fas fa-save"></i>
@@ -132,7 +132,7 @@
                 View in Search
             </a>
         </div>
-        <!-- Danger Zone -->
+        {# Danger Zone #}
         <div class="library-details-danger-zone">
             <button class="library-details-remove-btn" id="details-remove-btn">
                 <i class="fas fa-trash-alt"></i>
@@ -141,7 +141,7 @@
         </div>
     </div>
 </div>
-<!-- Tag Badge Template -->
+{# Tag Badge Template #}
 <template id="library-tag-template">
     <span class="library-tag">
         <span class="library-tag-text"></span>

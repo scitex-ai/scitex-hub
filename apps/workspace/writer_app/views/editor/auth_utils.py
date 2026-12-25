@@ -86,7 +86,7 @@ def user_can_access_project(request, project):
         return False
     if project.owner_id == user.id:
         return True
-    return project.collaborators.filter(id=user.id).exists()
+    return project.has_member(user)
 
 
 def user_can_write_project(request, project):

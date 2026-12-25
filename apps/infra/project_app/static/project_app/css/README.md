@@ -42,13 +42,11 @@ css/
 ├── pull_requests/          # Pull request styles
 │   ├── pr-list.css         # PR list
 │   └── pr-detail.css       # PR detail view
-├── actions/                # GitHub Actions/workflow styles
-│   ├── list.css            # Workflow list
-│   ├── workflow-detail.css # Workflow detail
-│   ├── workflow-editor.css # Workflow YAML editor
-│   └── workflow-run-detail.css # Workflow run details
-└── security/               # Security scanning styles
-    └── security.css        # Security dashboard and alerts
+└── actions/                # GitHub Actions/workflow styles
+    ├── list.css            # Workflow list
+    ├── workflow-detail.css # Workflow detail
+    ├── workflow-editor.css # Workflow YAML editor
+    └── workflow-run-detail.css # Workflow run details
 ```
 
 ## Import Order

@@ -1,18 +1,18 @@
-<!-- =============================================================================
+{% comment %} =============================================================================
      SIDEBAR IMPROVEMENTS - HTML Updates
      Replace the sidebar section in project_detail.html (around line 850-900)
-============================================================================= -->
-<!-- Sidebar (LEFT side like GitHub) - File Tree Navigation -->
+============================================================================= {% endcomment %}
+{# Sidebar (LEFT side like GitHub) - File Tree Navigation #}
 <aside class="repo-sidebar collapsed" id="repo-sidebar">
-    <!-- Toggle Button - UPDATED icon and title -->
+    {# Toggle Button - UPDATED icon and title #}
     <button class="stx-shell-sidebar__toggle-btn"
             id="stx-shell-sidebar__toggle"
             onclick="toggleSidebar()"
             title="Expand sidebar">
         <span class="stx-shell-sidebar__toggle-icon">▶</span>
-        <!-- Changed from ◀ -->
+        {# Changed from ◀ #}
     </button>
-    <!-- File Tree - UPDATED font size -->
+    {# File Tree - UPDATED font size #}
     <div class="sidebar-section" id="file-tree-section">
         <div class="stx-shell-sidebar__title"
              onclick="toggleSidebarSection('file-tree-section')">
@@ -23,8 +23,8 @@
         </div>
         <div class="stx-shell-sidebar__content">
             <div id="file-tree" style="font-size: 13px">
-                <!-- Changed from 12px -->
-                <!-- File tree will be loaded here -->
+                {# Changed from 12px #}
+                {# File tree will be loaded here #}
                 <div class="tree-loading"
                      style="color: var(--color-fg-muted);
                             padding: 1rem">
@@ -33,45 +33,45 @@
             </div>
         </div>
     </div>
-    <!-- About Section - ENHANCED with stats -->
+    {# About Section - ENHANCED with stats #}
     <div class="sidebar-section collapsible" id="about-section">
-        <!-- <div class="stx-shell-sidebar__title" onclick="toggleSidebarSection('about-section')">
-         !--     <span>About</span>
-         !--     <span class="sidebar-section-chevron">▼</span>
-         !-- </div> -->
+        {% comment %} <div class="stx-shell-sidebar__title" onclick="toggleSidebarSection('about-section')">
+            <span>About</span>
+            <span class="sidebar-section-chevron">▼</span>
+        </div> {% endcomment %}
         <div class="stx-shell-sidebar__content">
             {% if project.description %}
                 <p style="font-size: 13px;
                           color: var(--color-fg-default);
                           margin-bottom: 12px;
                           line-height: 1.5">
-                    <!-- Added line-height -->
+                    {# Added line-height #}
                     {{ project.description }}
                 </p>
             {% endif %}
-            <!-- Owner -->
+            {# Owner #}
             <div class="sidebar-item">
                 <i class="fas fa-user" style="color: var(--color-fg-muted)"></i>
                 <a href="/{{ project.owner.username }}/"
                    class="sidebar-link"
                    style="padding: 0">{{ project.owner.username }}</a>
             </div>
-            <!-- Stars - ADDED -->
+            {# Stars - ADDED #}
             <div class="sidebar-item">
                 <i class="fas fa-star" style="color: var(--color-fg-muted)"></i>
                 <span id="sidebar-star-count">0 stars</span>
             </div>
-            <!-- Forks - ADDED -->
+            {# Forks - ADDED #}
             <div class="sidebar-item">
                 <i class="fas fa-code-branch" style="color: var(--color-fg-muted)"></i>
                 <span id="sidebar-fork-count">0 forks</span>
             </div>
-            <!-- Created Date -->
+            {# Created Date #}
             <div class="sidebar-item">
                 <i class="fas fa-calendar" style="color: var(--color-fg-muted)"></i>
                 <span>Created {{ project.created_at|date:"M j, Y" }}</span>
             </div>
-            <!-- Updated Date -->
+            {# Updated Date #}
             <div class="sidebar-item">
                 <i class="fas fa-clock" style="color: var(--color-fg-muted)"></i>
                 <span>Updated {{ project.updated_at|date:"M j, Y" }}</span>
@@ -79,6 +79,6 @@
         </div>
     </div>
 </aside>
-<!-- =============================================================================
+{% comment %} =============================================================================
      END OF HTML IMPROVEMENTS
-     ============================================================================= -->
+     ============================================================================= {% endcomment %}

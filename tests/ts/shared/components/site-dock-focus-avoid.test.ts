@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  avoidedElement,
   focusAvoidanceShift,
   isFocusAvoidanceTarget,
 } from "@/components/_site-dock/focus-avoid";
@@ -14,6 +15,17 @@ const rect = (left: number, top: number, width: number, height: number) =>
   ({ left, top, right: left + width, bottom: top + height }) as DOMRect;
 
 describe("site dock focus avoidance", () => {
+  it("keeps off the notes above a chat input, not only off the input", () => {
+    document.body.innerHTML =
+      '<div class="stx-shell-ai-input-area"><p>note</p><textarea id="a"></textarea></div>' +
+      '<div data-dock-avoid><p>note</p><textarea id="b"></textarea></div><input id="c">';
+    const avoided = (id: string) =>
+      avoidedElement(document.getElementById(id) as HTMLElement);
+    expect(avoided("a").className).toBe("stx-shell-ai-input-area");
+    expect(avoided("b").hasAttribute("data-dock-avoid")).toBe(true);
+    expect(avoided("c").id).toBe("c");
+  });
+
   it("ignores body and focusable panels while preserving real controls", () => {
     const panel = document.createElement("div");
     panel.tabIndex = 0;

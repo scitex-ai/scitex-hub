@@ -44,18 +44,6 @@ SCITEX_HUB_INTERNAL_APPS_RELEASED = (
 # ---------------------------------------
 # Functions
 # ---------------------------------------
-def test_redis_connection():
-    """Test if Redis is available"""
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(1)
-        result = sock.connect_ex(("127.0.0.1", 6379))
-        sock.close()
-        return result == 0
-    except:
-        return False
-
-
 # ---------------------------------------
 # Env
 # ---------------------------------------
@@ -89,14 +77,6 @@ APP_UNIX_OWNER = (
     os.getenv("SCITEX_HUB_APP_UNIX_OWNER") or f"{os.getuid()}:{os.getgid()}"
 )
 
-# ---------------------------------------
-# SciTeX Settings
-# ---------------------------------------
-# Use main branch for clean writer template (develop has dev artifacts)
-_wtb = os.getenv("SCITEX_WRITER_TEMPLATE_BRANCH", "main")
-SCITEX_WRITER_TEMPLATE_BRANCH = None if _wtb in ("", "null", "None") else _wtb
-_wtt = os.getenv("SCITEX_WRITER_TEMPLATE_TAG", "")
-SCITEX_WRITER_TEMPLATE_TAG = None if _wtt in ("", "null", "None") else _wtt
 # SECRET_KEY is deliberately NOT re-read here. settings_shared already resolves
 # it through getenv_with_legacy_alias() -- which honors the deprecated
 # SCITEX_CLOUD_DJANGO_SECRET_KEY name (ADR-0001) -- and raises if it is unset.
@@ -118,8 +98,6 @@ try:
 except Exception:
     pass
 
-# Also allow any 172.x.x.x IP for WSL2 flexibility in development
-ALLOWED_HOSTS.append(".172.19.33.56")  # Specific WSL2 IP
 ALLOWED_HOSTS.append("*")  # Allow all hosts in development
 
 # CSRF trusted origins for dev. Django's Origin-header CSRF check is a
@@ -196,7 +174,7 @@ if VITE_USE_BUILD:
     # working, but every resulting URL still 404'd because of this gap -- so
     # neither prior fix could have been verified end-to-end without it.
     STATICFILES_DIRS.append(("vite", BASE_DIR / "staticfiles" / "vite"))
-# Set to your Windows LAN IP for iPhone dev testing (e.g. "192.168.0.67").
+# Set to your Windows LAN IP for iPhone dev testing (e.g. "192.0.2.10").
 # Default "127.0.0.1" works for localhost-only dev.
 # "auto" tries to detect the Windows host LAN IP via default gateway.
 _vite_host_env = os.environ.get("SCITEX_HUB_VITE_HOST_IP", "127.0.0.1")
@@ -215,9 +193,9 @@ else:
 
 
 # django-browser-reload configuration
-# Non-watching servers can retain DEBUG and strict asset checks without
-# injecting a development-only reload worker. Interactive development opts in
-# by default; the baked E2E server explicitly opts out.
+# Verified artifact inspection keeps DEBUG checks without a live reload worker.
+SCITEX_HUB_FRONTEND_MODE = os.environ.get("SCITEX_HUB_FRONTEND_MODE", "build")
+# Non-watching servers retain DEBUG checks without the unused reload worker.
 SCITEX_HUB_BROWSER_RELOAD_ENABLED = os.getenv(
     "SCITEX_HUB_BROWSER_RELOAD_ENABLED", "True"
 ).lower() in ("true", "1", "yes")
@@ -367,20 +345,23 @@ SCITEX_HUB_GITEA_URL = os.environ.get(
 SCITEX_HUB_GIT_DOMAIN = os.environ.get("SCITEX_HUB_GIT_DOMAIN", "127.0.0.1")
 SCITEX_HUB_GITEA_SSH_PORT = require_env("SCITEX_HUB_GITEA_SSH_PORT_DEV")
 
-# Development Cache Configuration - fallback to dummy cache if Redis not available
-# Override cache configuration for development if Redis is not available
-if not test_redis_connection():
+# The console is on in development; SCITEX_HUB_CONSOLE_ENABLED=false turns it off.
+SCITEX_HUB_CONSOLE_ENABLED = os.environ.get(
+    "SCITEX_HUB_CONSOLE_ENABLED", "true"
+).lower() in ("1", "true", "yes", "on")
+
+SCITEX_HUB_REMOTE_TERMINALS_ENABLED = os.environ.get(
+    "SCITEX_HUB_REMOTE_TERMINALS_ENABLED", "true"
+).lower() in ("1", "true", "yes", "on")
+
+# Development cache: the shared Redis cache whenever settings_shared reached
+# SCITEX_HUB_REDIS_URL; a local-memory cache only when Redis is unreachable.
+from ._dev_cache import dev_caches  # noqa: E402
+
+CACHES, _dev_session_engine = dev_caches(CACHES)
+if _dev_session_engine is not None:
     print("⚠️  Redis not available in development, using local memory cache")
-    CACHES = {
-        "default": {
-            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-            "LOCATION": "scitex-hub-dev",
-            "TIMEOUT": 3600,
-            "OPTIONS": {"MAX_ENTRIES": 1000},
-        }
-    }
-    # Use database sessions if Redis is not available
-    SESSION_ENGINE = "django.contrib.sessions.backends.db"
+    SESSION_ENGINE = _dev_session_engine
 
 # ---------------------------------------
 # Logging
@@ -427,7 +408,7 @@ LOGGING = merge_logging(
             # Loggers redefined for development. Every logger NOT named here
             # keeps the base's handlers.
             "django": {
-                "handlers": ["console", "django_file"],
+                "handlers": ["console", "django_file", "error_store"],
                 "level": "INFO",
                 "propagate": True,
             },
@@ -442,7 +423,7 @@ LOGGING = merge_logging(
             # also means a developer debugging with DEBUG=False sees the real
             # production behaviour rather than a quieter imitation of it.
             "django.request": {
-                "handlers": ["file_requests", "mail_admins"],
+                "handlers": ["file_requests", "error_store"],
                 "level": "ERROR",  # Only log errors, not 404s for __reload__
                 "propagate": True,
             },
@@ -459,7 +440,7 @@ LOGGING = merge_logging(
                 "propagate": False,
             },
             "scitex": {
-                "handlers": ["console_debug", "file_app"],
+                "handlers": ["console_debug", "file_app", "error_store"],
                 "level": "DEBUG",
                 "propagate": True,
             },

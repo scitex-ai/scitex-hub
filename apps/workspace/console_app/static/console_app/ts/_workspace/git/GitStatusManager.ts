@@ -19,7 +19,7 @@ export class GitStatusManager {
 
     try {
       const response = await fetch(
-        `/code/api/git-status/?project_id=${this.config.currentProject.id}`
+        `/apps/console/api/git-status/?project_id=${this.config.currentProject.id}`
       );
       const data = await response.json();
 
@@ -44,7 +44,7 @@ export class GitStatusManager {
 
     try {
       const response = await fetch(
-        `/code/api/file-diff/${filePath}?project_id=${this.config.currentProject.id}`
+        `/apps/console/api/file-diff/${filePath}?project_id=${this.config.currentProject.id}`
       );
       const data = await response.json();
 

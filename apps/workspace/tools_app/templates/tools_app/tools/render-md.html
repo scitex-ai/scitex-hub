@@ -1,4 +1,6 @@
 {% extends base_template|default:"global_base.html" %}
+{% load static %}
+{% load i18n %}
 
 {% block title %}
     Markdown Renderer -
@@ -9,12 +11,13 @@
 {% endblock %}
 {% block head_extra %}
 
-    <!-- Marked.js for markdown parsing -->
-    <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
-    <!-- Highlight.js for syntax highlighting -->
+    {# Marked.js for markdown parsing #}
+    <script src="{% static 'vendor/markdown/marked-11.1.1.min.js' %}"></script>
+    <script src="{% static 'vendor/markdown/purify-3.5.0.min.js' %}"></script>
+    {# Highlight.js for syntax highlighting #}
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="{% static 'vendor/markdown/highlight-11.9.0.min.js' %}"></script>
 {% endblock %}
 {% block extra_css %}
     <style>
@@ -33,28 +36,6 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
-        }
-
-        .tool-header {
-            text-align: center;
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-
-        .tool-title {
-            font-size: 42px;
-            font-weight: 700;
-            margin-bottom: 16px;
-        }
-
-        .tool-breadcrumb {
-            font-size: 14px;
-            margin-bottom: 16px;
-        }
-
-        .tool-breadcrumb a {
-            color: var(--workspace-text-link, #58a6ff);
-            text-decoration: none;
         }
 
         .editor-container {
@@ -257,19 +238,12 @@
             margin: 24px 0;
         }
     </style>
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container">
-        {% if not embed %}
-            <div class="tool-breadcrumb">
-                <a href="{% url 'tools_app:tools' %}">← Back to Tools</a>
-            </div>
-            <div class="tool-header">
-                <div style="font-size: 64px; margin-bottom: 20px;">📝</div>
-                <h1 class="tool-title">Render MD</h1>
-                <p style="font-size: 18px; color: var(--text-secondary);">Real-time Markdown preview with syntax highlighting</p>
-            </div>
-        {% endif %}
+    <div class="tool-detail-container stx-tool" data-stx-needs-js>
+        {% trans "Markdown Renderer" as stx_title %}{% trans "Write Markdown and see it rendered." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
         <div class="editor-container">
             <div class="editor-panel">
                 <div class="panel-header">
@@ -318,7 +292,8 @@
   function updatePreview() {
     const markdown = markdownInput.value;
     const html = marked.parse(markdown);
-    markdownPreview.innerHTML = html;
+    // A document may come from somebody else: only sanitised markup is shown.
+    markdownPreview.innerHTML = DOMPurify.sanitize(html);
 
     // Re-highlight code blocks
     markdownPreview.querySelectorAll('pre code').forEach((block) => {
@@ -338,15 +313,11 @@
   });
 
   copyMdBtn.addEventListener('click', () => {
-    navigator.clipboard.writeText(markdownInput.value);
-    copyMdBtn.textContent = '✓ Copied';
-    setTimeout(() => copyMdBtn.textContent = 'Copy', 1500);
+    stxCopy(markdownInput.value, copyMdBtn);
   });
 
   copyHtmlBtn.addEventListener('click', () => {
-    navigator.clipboard.writeText(markdownPreview.innerHTML);
-    copyHtmlBtn.textContent = '✓ Copied';
-    setTimeout(() => copyHtmlBtn.textContent = 'Copy HTML', 1500);
+    stxCopy(markdownPreview.innerHTML, copyHtmlBtn);
   });
 
   downloadBtn.addEventListener('click', () => {
@@ -384,5 +355,8 @@
     '| Export  | OK |',
   ].join('\n');
   updatePreview();
-    </script>
+    // Handlers are attached: the load-error banner stops treating a press
+    // here as a dead click.
+    document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
+</script>
 {% endblock %}

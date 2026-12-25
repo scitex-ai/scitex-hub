@@ -11,6 +11,7 @@ import re
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from django.contrib.auth import get_user_model
+from django.utils.translation import gettext_lazy as _
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -21,6 +22,48 @@ class SciTexAccountAdapter(DefaultAccountAdapter):
     Custom account adapter for SciTeX.
     Handles standard account operations with SciTeX-specific logic.
     """
+
+    def format_email_subject(self, subject):
+        formatted = super().format_email_subject(subject)
+        if formatted.startswith("[example.com] "):
+            return "[SciTeX Hub] " + formatted.removeprefix("[example.com] ")
+        return formatted
+
+    def render_mail(self, template_prefix, email, context, headers=None):
+        """Avoid Django's placeholder Site on installations with a public URL."""
+        from types import SimpleNamespace
+        from urllib.parse import urlsplit
+
+        from django.conf import settings
+
+        site = context.get("current_site")
+        public = urlsplit(getattr(settings, "SITE_URL", "") or "")
+        if public.hostname and getattr(site, "domain", "") == "example.com":
+            context = dict(
+                context, current_site=SimpleNamespace(name="SciTeX Hub", domain=public.hostname)
+            )
+        link = context.get("activate_url")
+        if link and public.scheme == "https" and public.hostname:
+            target = urlsplit(link)
+            if target.scheme == "http" and target.netloc == public.netloc:
+                context = dict(context, activate_url=target._replace(scheme="https").geturl())
+        return super().render_mail(template_prefix, email, context, headers=headers)
+
+    def get_client_ip(self, request):
+        """allauth's own rate limits key on the same client address as ours."""
+        from apps.client_ip import get_client_ip
+
+        return get_client_ip(request)
+
+    def get_reauthentication_methods(self, user):
+        """allauth's list, with passkeys named as everywhere else in the Hub."""
+        methods = super().get_reauthentication_methods(user)
+        for method in methods:
+            if method["id"] == "mfa_reauthenticate:webauthn":
+                method["description"] = _(
+                    "Use a passkey (fingerprint, face or screen lock)"
+                )
+        return methods
 
     def save_user(self, request, user, form, commit=True):
         """
@@ -155,7 +198,22 @@ class SciTexSocialAccountAdapter(DefaultSocialAccountAdapter):
         from_settings = {app.provider for app in apps if app.pk is None}
         if not from_settings:
             return apps
-        return [app for app in apps if app.pk is None or app.provider not in from_settings]
+        return [
+            app for app in apps if app.pk is None or app.provider not in from_settings
+        ]
+
+    def get_app(self, request, provider, client_id=None):
+        """A provider this deployment has no credentials for is not found (404).
+
+        The sign-in page offers no button for it; its address still exists.
+        """
+        from allauth.socialaccount.models import SocialApp
+        from django.http import Http404
+
+        try:
+            return super().get_app(request, provider=provider, client_id=client_id)
+        except SocialApp.DoesNotExist as exc:
+            raise Http404(f"Sign-in with {provider} is not set up") from exc
 
     def populate_user(self, request, sociallogin, data):
         """
@@ -219,10 +277,19 @@ class SciTexSocialAccountAdapter(DefaultSocialAccountAdapter):
         if not base_username:
             base_username = "user"
 
-        # Make unique
+        # Make unique: no person's, no page's, and no account's on the Git server
+        from apps.infra.gitea_app.services.own_account import name_is_taken
+
+        from .validators import get_reserved_usernames
+
+        reserved = get_reserved_usernames()
         username = base_username
         counter = 1
-        while User.objects.filter(username__iexact=username).exists():
+        while (
+            User.objects.filter(username__iexact=username).exists()
+            or username.lower() in reserved
+            or name_is_taken(username)
+        ):
             username = f"{base_username}_{counter}"
             counter += 1
             if counter > 1000:
@@ -291,10 +358,37 @@ class SciTexSocialAccountAdapter(DefaultSocialAccountAdapter):
             )
             return
 
+        # BOTH SIDES must have proven the address. A provider-verified claim
+        # says nothing about who created the LOCAL account: anyone can sign
+        # up with someone else's address and wait, and connecting would hand
+        # that account (and its password) the victim's identity. An
+        # unverified local account is left alone; allauth then refuses the
+        # duplicate address and the owner signs in and connects explicitly.
+        from apps.infra.auth_app.email_addresses import is_verified
+
+        # An UNFINISHED sign-up is nobody's account yet, and the provider has
+        # just proven who reads this mailbox. It makes way, and allauth creates
+        # the account of the owner, under the name that was chosen.
+        if not existing_user.is_active:
+            from apps.infra.auth_app.signup_address import make_way_for_owner
+
+            username = make_way_for_owner(existing_user, email)
+            if username:
+                sociallogin.user.username = username
+                return
+
+        if not is_verified(existing_user, email):
+            logger.warning(
+                "Refusing to auto-connect %s account to user %s: the local "
+                "address is not verified.",
+                sociallogin.account.provider,
+                existing_user.username,
+            )
+            return
+
         sociallogin.connect(request, existing_user)
         logger.info(
-            "Connected %s account to existing user %s on a provider-VERIFIED "
-            "address",
+            "Connected %s account to existing user %s on a provider-VERIFIED address",
             sociallogin.account.provider,
             existing_user.username,
         )

@@ -4,18 +4,25 @@ Pull Request Review
 Handles PR review submission and comments.
 """
 
-from django.shortcuts import get_object_or_404
+import logging
+
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext
 from django.views.decorators.http import require_POST
-import logging
 
 from apps.infra.project_app.models import (
     Project,
     PullRequest,
-    PullRequestReview,
     PullRequestComment,
     PullRequestEvent,
+    PullRequestReview,
+)
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    NO_PERMISSION,
+    told,
 )
 
 logger = logging.getLogger(__name__)
@@ -33,8 +40,8 @@ def pr_review_submit(request, username, slug, pr_number):
     pr = get_object_or_404(PullRequest, project=project, number=pr_number)
 
     # Check permissions
-    if not project.can_view(request.user):
-        return JsonResponse({"error": "Permission denied"}, status=403)
+    if not project.can_comment(request.user):
+        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     # Get review data
     review_state = request.POST.get(
@@ -44,10 +51,10 @@ def pr_review_submit(request, username, slug, pr_number):
 
     # Validation
     if review_state not in ["approved", "changes_requested", "commented"]:
-        return JsonResponse({"error": "Invalid review state"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     if not content and review_state != "approved":
-        return JsonResponse({"error": "Review content is required"}, status=400)
+        return JsonResponse({"error": gettext("Write a review first.")}, status=400)
 
     try:
         # Create review
@@ -79,7 +86,7 @@ def pr_review_submit(request, username, slug, pr_number):
         return JsonResponse(
             {
                 "success": False,
-                "error": str(e),
+                "error": told(e),
             },
             status=500,
         )
@@ -97,8 +104,8 @@ def pr_comment_create(request, username, slug, pr_number):
     pr = get_object_or_404(PullRequest, project=project, number=pr_number)
 
     # Check permissions
-    if not project.can_view(request.user):
-        return JsonResponse({"error": "Permission denied"}, status=403)
+    if not project.can_comment(request.user):
+        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     # Get comment data
     content = request.POST.get("content", "").strip()
@@ -109,7 +116,7 @@ def pr_comment_create(request, username, slug, pr_number):
 
     # Validation
     if not content:
-        return JsonResponse({"error": "Comment content is required"}, status=400)
+        return JsonResponse({"error": gettext("Write a comment first.")}, status=400)
 
     try:
         # Create comment
@@ -154,7 +161,7 @@ def pr_comment_create(request, username, slug, pr_number):
         return JsonResponse(
             {
                 "success": False,
-                "error": str(e),
+                "error": told(e),
             },
             status=500,
         )

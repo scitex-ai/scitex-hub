@@ -53,7 +53,8 @@ _SAME_IN_BOTH = re.compile(
     r"(?<![A-Za-z])(SciTeX|Minimal|Full|GitHub|GitLab|Gitea|Google|ORCID|HPC|SSH|SSHFS|TRIP|"
     r"HTTPS|URL|JSON|YAML|Font Awesome|FA|Git|Writer|Scholar|Code|Viz|App Maker|"
     r"AGPL|GPL|MIT|Apache|BSD|MPL|Proprietary|Clause|TensorBoard|Jupyter|CLI|"
-    r"Cloud|Academic|pip|Python|scitex\.ai|username|OEM)(?![A-Za-z])"
+    r"Cloud Pro|Cloud|Academic|pip|Python|scitex\.ai|username|OEM|GB|API|IP|"
+    r"Word|LaTeX|ZIP|PNG|JPEG|TIFF|bib)(?![A-Za-z])"
 )
 _LATIN_WORD = re.compile(r"[A-Za-z]{2,}")
 
@@ -489,3 +490,11 @@ def test_japanese_particles_do_not_turn_product_names_into_untranslated_prose():
 
 def test_product_names_do_not_hide_untranslated_billing_prose():
     assert _english_words("SciTeX Cloud Academic pricing") == ["pricing"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("lang,phrase", [("en", "Writing a paper?"), ("ja", "論文を書くには")])
+def test_minimal_explains_writer_before_project_name(signed_in_client, lang, phrase):
+    html = _get(signed_in_client, reverse("project_create"), lang)
+    guide = html.index('data-for-tab="minimal" id="minimal-writer-guide"')
+    assert guide < html.index(phrase) < html.index('id="name"')

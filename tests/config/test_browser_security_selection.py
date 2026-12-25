@@ -28,6 +28,7 @@ def test_browser_gate_executes_real_diagram_and_monaco_security_controls():
         "test_page_readiness_contract.py",
         "test_diagram_rendering_boundary.py",
         "test_monaco_sanitizer_boundary.py",
+        "test_page_steps_ask_first.py",
     ):
         relative = "tests/e2e/playwright/" + name
         assert command.count(relative) == 1 and (ROOT / relative).is_file()

@@ -134,6 +134,10 @@ class _StubProject:
         self.git_clone_path = str(git_clone_path)
         self.collaborators = _StubCollaborators()
 
+    def can_edit(self, user):
+        """As the model answers for a project without members."""
+        return user == self.owner
+
 
 class _StubProjectManager:
     def __init__(self, project):

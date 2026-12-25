@@ -357,7 +357,7 @@ function probe(){
   addLog('Probe #'+attempts+' checking backend...','dim');
   var x = new XMLHttpRequest();
   x.timeout = 5000;
-  x.open('GET','/server-status/api/',true);
+  x.open('GET','/healthz/',true);
   x.onload = function(){
     if(x.status>=200 && x.status<400){
       addLog('Backend UP (HTTP '+x.status+') reloading...','ok');
@@ -424,7 +424,7 @@ setInterval(probe, 5000);
                     <a href="/docs/web-api/">API Documentation</a>
                     <a href="/docs/web-api/mcp-api/">MCP Tools</a>
                     <a href="/about/">About SciTeX</a>
-                    <a href="/server-status/">Server Status</a>
+                    <a href="https://status.scitex.ai/">Server Status</a>
                     <a href="/tools/">Research Tools</a>
                     <a href="/releases/">Release Notes</a>
                 </div>

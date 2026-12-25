@@ -1,0 +1,50 @@
+{% extends "project_app/guest/_base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Project invite" %}{% endblock %}
+{% block card %}
+<div data-guest-invite="true" data-guest-invite-state="{{ state }}">
+{% if state == "review" or state == "sign_in" %}
+    <p class="eyebrow">{% trans "Invitation" %}</p>
+    {% if project_name %}
+        <h1 data-guest-fact="project">{{ project_name }}</h1>
+        <p class="lead">
+            {% blocktrans with who=inviter_name trimmed %}<strong data-guest-fact="inviter">{{ who }}</strong> invited you to this project.{% endblocktrans %}
+        </p>
+        <dl>
+            <dt>{% trans "Role" %}</dt><dd data-guest-fact="role">{{ role }}</dd>
+            <dt>{% trans "Access" %}</dt><dd data-guest-fact="days">{% blocktrans with days=access_days %}{{ days }} days{% endblocktrans %}</dd>
+        </dl>
+    {% else %}
+        <h1>{% trans "You are invited to a project" %}</h1>
+        <p class="lead">{% trans "Sign in with the email address the invite was sent to." %}</p>
+    {% endif %}
+    {% if state == "review" %}
+        <form method="post" action="{{ accept_url }}">
+            {% csrf_token %}
+            <div class="actions">
+                <button type="submit" class="btn btn-primary" data-guest-action="accept">{% trans "Open the project" %}</button>
+            </div>
+        </form>
+        <p class="muted">{% trans "The owner can end access at any time." %}</p>
+    {% else %}
+        <div class="actions">
+            <a class="btn btn-primary" href="{{ signup_url }}" data-guest-action="signup">{% trans "Join free to open it" %}</a>
+            <span class="muted">{% trans "Have an account?" %} <a class="link" href="{{ login_url }}" data-guest-action="signin">{% trans "Sign in" %}</a></span>
+        </div>
+        <p class="muted">{% trans "A free guest account opens this project only." %}</p>
+    {% endif %}
+{% elif state == "not_yours" %}
+    <h1>{% trans "This invite is for another account" %}</h1>
+    <p>{% trans "Sign in with the email address the invite was sent to." %}</p>
+{% elif state == "rate_limited" %}
+    <h1>{% trans "Too many attempts" %}</h1>
+    <p>{% trans "Please wait a few minutes and try again." %}</p>
+{% elif state == "error" %}
+    <h1>{% trans "Could not accept the invite" %}</h1>
+    <p class="error">{{ error }}</p>
+{% else %}
+    <h1>{% trans "This invite is not valid" %}</h1>
+    <p>{% trans "It may have been used, revoked or expired. Ask the project owner for a new one." %}</p>
+{% endif %}
+</div>
+{% endblock %}

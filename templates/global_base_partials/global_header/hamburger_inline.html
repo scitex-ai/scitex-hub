@@ -1,4 +1,4 @@
-<!-- Inline handler: the mobile hamburger must work even if the Vite JS
+{% comment %} Inline handler: the mobile hamburger must work even if the Vite JS
      bundle fails to load (2026-07-08 iPhone field report: hamburger dead on
      the cookie-consent page). Same failure mode the visitor-menu and
      badge-popover inline fallbacks in global_header.html already guard
@@ -11,8 +11,8 @@
      aria-expanded and aria-label follow the state, and closing hands focus back
      to the hamburger. The sheet's top is measured from the header's real
      bottom edge, so an iOS status-bar inset can never slide it under the
-     header again. -->
-<!-- hook-bypass: inline-script — primary mobile nav must not depend on Vite -->
+     header again. {% endcomment %}
+{# hook-bypass: inline-script — primary mobile nav must not depend on Vite #}
 <script>
 (function() {
     var btn = document.getElementById('mobile-hamburger-btn');
@@ -28,6 +28,7 @@
     }
     function setState(open) {
         menu.classList.toggle('open', open);
+        document.documentElement.classList.toggle('stx-header-menu-open', open);
         btn.setAttribute('aria-expanded', open ? 'true' : 'false');
         btn.setAttribute('aria-label', open ? labelClose : labelOpen);
         var icon = btn.querySelector('i');
@@ -54,11 +55,23 @@
         e.stopImmediatePropagation();
         setState(!isOpen());
     });
-    // Choosing an entry closes the menu (focus follows the navigation).
-    menu.querySelectorAll('a.mobile-menu-item').forEach(function(link) {
-        link.addEventListener('click', function() {
-            close(false);
-        });
+    // Choosing an entry closes the menu. Delegated, so entries added later
+    // are covered too. Kept open: the theme toggle (adjusted repeatedly) and
+    // anything that opens a sub-menu (aria-haspopup / aria-expanded). Links
+    // hand focus to the navigation; in-page actions return it to the
+    // hamburger unless the action already moved focus elsewhere.
+    menu.addEventListener('click', function(e) {
+        var target = e.target;
+        if (!(target instanceof Element)) return;
+        var item = target.closest('a.mobile-menu-item, button.mobile-menu-item, button.mobile-menu-lang-toggle');
+        if (!item || !menu.contains(item)) return;
+        if (item.matches('#theme-toggle, [data-keep-menu-open], [aria-haspopup]:not([aria-haspopup="false"]), [aria-expanded]')) return;
+        var isLink = item.tagName === 'A';
+        close(false);
+        if (!isLink) {
+            var active = document.activeElement;
+            if (!active || active === document.body || menu.contains(active)) btn.focus();
+        }
     });
     document.addEventListener('click', function(e) {
         if (!isOpen()) return;

@@ -123,6 +123,10 @@ class Command(BaseCommand):
             try:
                 from django.contrib.sessions.models import Session
 
+                from apps.infra.auth_app.internal_accounts import (
+                    count_real_user_ids,
+                )
+
                 # Get all active sessions (not expired)
                 active_sessions = Session.objects.filter(
                     expire_date__gte=timezone.now()
@@ -136,7 +140,8 @@ class Command(BaseCommand):
                     if user_id:
                         user_ids.add(user_id)
 
-                active_users_count = len(user_ids)
+                # Internal accounts (visitor pool, QA, staff) are not users.
+                active_users_count = count_real_user_ids(user_ids)
             except Exception as e:
                 logger.debug(f"Could not get active users count: {e}")
 

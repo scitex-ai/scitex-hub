@@ -11,12 +11,23 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import re
 from typing import Tuple
+
+from django.utils.translation import gettext
 
 
 class SSHKeyValidator:
     """Validate and parse SSH public keys."""
+
+    #: How many fields follow the type's name inside a key (RFC 4253, 5656, 8709).
+    _FIELDS = {
+        "ssh-rsa": 2,
+        "ssh-dss": 4,
+        "ecdsa-sha2-nistp256": 2,
+        "ecdsa-sha2-nistp384": 2,
+        "ecdsa-sha2-nistp521": 2,
+        "ssh-ed25519": 1,
+    }
 
     # Supported key types
     SUPPORTED_KEY_TYPES = [
@@ -66,17 +77,37 @@ class SSHKeyValidator:
                 f"Unsupported key type: {key_type}. Supported types: {', '.join(cls.SUPPORTED_KEY_TYPES)}",
             )
 
-        # Validate base64 encoding
-        try:
-            base64.b64decode(key_data)
-        except Exception:
-            return False, "", "Invalid base64 encoding in key data"
-
-        # Check key length (basic sanity check)
-        if len(key_data) < 100:
-            return False, "", "Key data too short to be a valid SSH public key"
+        fields = cls._fields(key_data)
+        if (
+            len(fields) != cls._FIELDS[key_type] + 1
+            or fields[0] != key_type.encode("ascii")
+            or not all(fields)
+        ):
+            return (
+                False,
+                "",
+                gettext(
+                    "The key is damaged or incomplete. Please copy the whole line of the .pub file."
+                ),
+            )
 
         return True, key_type, ""
+
+    @staticmethod
+    def _fields(key_data: str) -> list:
+        """The fields of an encoded key, each written as length and content; [] if not one."""
+        try:
+            data = base64.b64decode(key_data, validate=True)
+        except ValueError:
+            return []
+        fields = []
+        while data:
+            end = 4 + int.from_bytes(data[:4], "big")
+            if len(data) < end or end < 4:
+                return []
+            fields.append(data[4:end])
+            data = data[end:]
+        return fields
 
     @classmethod
     def calculate_fingerprint(cls, public_key: str) -> str:

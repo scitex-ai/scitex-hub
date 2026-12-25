@@ -6,7 +6,7 @@
  */
 
 import { loadZipBundle, loadFolderBundle as loadFolderBundleImpl, BundleState } from './_BundleLoader';
-import { setText, setStyle, showElement, hideElement, formatFileSize } from './_viewer-utils';
+import { setText, setStyle, showElement, hideElement, formatFileSize, drawing } from './_viewer-utils';
 
 // State variables
 let currentImage: HTMLImageElement | null = null;
@@ -39,6 +39,8 @@ export function initImageViewer(): void {
   setupUploadHandlers();
   setupControlHandlers();
   setupPdfNavigation();
+  // Handlers attached: the load-error banner stops treating a press here as a dead click.
+  document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
 }
 
 function setupUploadHandlers(): void {
@@ -247,7 +249,7 @@ function loadSvg(file: File): void {
   const reader = new FileReader();
   reader.onload = (e) => {
     const svgContent = e.target?.result as string;
-    svgPreview.innerHTML = svgContent;
+    svgPreview.replaceChildren(drawing(svgContent));
     svgPreview.style.display = 'block';
     imagePreview.style.display = 'none';
     pdfCanvas.style.display = 'none';

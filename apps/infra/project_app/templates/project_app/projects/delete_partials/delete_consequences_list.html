@@ -1,8 +1,9 @@
-<!-- Deletion Consequences List Partial -->
-<p>Are you absolutely sure you want to delete this project? This will:</p>
+{% load i18n %}
+{# Deletion Consequences List Partial #}
+<p>{% trans "Are you absolutely sure you want to delete this project? This will:" %}</p>
 <ul>
-    <li>Permanently delete all project files and documents</li>
-    <li>Remove all project configurations and settings</li>
-    <li>Delete any associated data and analysis results</li>
-    <li>Remove collaboration access for all team members</li>
+    <li>{% trans "Permanently delete all project files and documents" %}</li>
+    <li>{% trans "Remove all project configurations and settings" %}</li>
+    <li>{% trans "Delete any associated data and analysis results" %}</li>
+    <li>{% trans "Remove collaboration access for all team members" %}</li>
 </ul>

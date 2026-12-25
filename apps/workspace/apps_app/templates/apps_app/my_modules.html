@@ -38,7 +38,7 @@
                             </div>
                         </div>
                         <div class="ap-my-controls">
-                            <!-- Enable / Disable toggle -->
+                            {# Enable / Disable toggle #}
                             <label class="ap-toggle-switch"
                                    title="{% if inst.is_enabled %}{% trans 'Disable' %}{% else %}{% trans 'Enable' %}{% endif %}">
                                 <input type="checkbox"
@@ -48,7 +48,7 @@
                                        aria-label="{% if inst.is_enabled %}{% blocktrans with name=inst.module.module_name %}Disable {{ name }}{% endblocktrans %}{% else %}{% blocktrans with name=inst.module.module_name %}Enable {{ name }}{% endblocktrans %}{% endif %}" />
                                 <span class="ap-toggle-slider"></span>
                             </label>
-                            <!-- Uninstall (non-builtin only) -->
+                            {# Uninstall (non-builtin only) #}
                             {% if not inst.module.is_builtin %}
                                 <button class="ap-btn-action ap-btn-danger ap-btn-sm ap-uninstall-btn"
                                         data-module="{{ inst.module.module_name }}"

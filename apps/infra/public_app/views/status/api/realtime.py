@@ -12,6 +12,11 @@ from django.contrib.sessions.models import Session
 from django.http import JsonResponse
 from django.utils import timezone
 
+from apps.infra.auth_app.internal_accounts import (
+    count_real_user_ids,
+    exclude_internal,
+)
+
 from ..access import admin_only_json_response
 from ..helpers import get_gpu_utilization
 
@@ -63,11 +68,10 @@ def server_status_api(request):
                 user_id = session_data.get("_auth_user_id")
                 if user_id:
                     user_ids.add(user_id)
-            data["active_users_count"] = len(user_ids)
+            # Internal accounts (visitor pool, QA, staff) are not users.
+            data["active_users_count"] = count_real_user_ids(user_ids)
 
-            data["total_users_count"] = User.objects.exclude(
-                username__startswith="visitor-"
-            ).count()
+            data["total_users_count"] = exclude_internal(User.objects.all()).count()
         except Exception as e:
             logger.debug(f"Could not get users count: {e}")
             data["active_users_count"] = None

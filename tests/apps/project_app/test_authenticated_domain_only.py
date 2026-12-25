@@ -135,7 +135,7 @@ def test_authenticated_collaborator_keeps_writer_project_access():
     user = SimpleNamespace(is_authenticated=True, id=8)
     project = SimpleNamespace(
         owner_id=7,
-        collaborators=_Collaborators(allowed_id=8),
+        has_member=lambda candidate: candidate is user,
     )
     request = SimpleNamespace(user=user, session={})
 

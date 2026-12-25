@@ -1,5 +1,6 @@
 /** Header command palette: grouped jump-to results from /api/search/. */
 
+import { isFocusChord } from "./_site-dock/agent-panel-keys";
 import {
   isOpenPaletteShortcut,
   nextActiveIndex,
@@ -85,11 +86,19 @@ function initializeHeaderSearch(): void {
   let pendingRequest: AbortController | null = null;
   let openerElement: HTMLElement | null = null;
 
+  function replaceResults(content: Node): void {
+    // A delayed response can remove the link reached by Tab.
+    if (!modal!.hidden && resultsBox!.contains(document.activeElement)) {
+      input!.focus();
+    }
+    resultsBox!.replaceChildren(content);
+  }
+
   function showMessage(text: string): void {
     const message = document.createElement("p");
     message.className = "search-modal-hint";
     message.textContent = text;
-    resultsBox!.replaceChildren(message);
+    replaceResults(message);
     resultLinks = [];
     setActiveIndex(-1);
   }
@@ -136,7 +145,7 @@ function initializeHeaderSearch(): void {
       }
       fragment.append(section);
     }
-    resultsBox!.replaceChildren(fragment);
+    replaceResults(fragment);
     activeIndex = -1;
     setActiveIndex(0);
   }
@@ -180,6 +189,11 @@ function initializeHeaderSearch(): void {
     document.body.classList.remove("search-modal-open");
     showMessage(hintText);
     openerElement?.focus();
+    // A breakpoint change can hide the original header button.
+    if (openerElement?.matches("[data-search-open]") && document.activeElement !== openerElement) {
+      const triggers = document.querySelectorAll<HTMLElement>("[data-search-open]");
+      Array.from(triggers).find((button) => button.getClientRects().length)?.focus();
+    }
   }
 
   document
@@ -208,6 +222,18 @@ function initializeHeaderSearch(): void {
   });
 
   modal.addEventListener("keydown", (event: KeyboardEvent) => {
+    // Let the IME handle candidate selection, confirmation and cancellation.
+    if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+    if (event.key === "Tab") {
+      const cancel = modal.querySelector<HTMLButtonElement>("button[data-search-close]");
+      const last = resultLinks.at(-1) ?? (cancel?.getClientRects().length ? cancel : input);
+      const boundary = event.shiftKey ? input : last;
+      if (event.target === boundary) {
+        event.preventDefault();
+        (event.shiftKey ? last : input).focus();
+      }
+      return;
+    }
     const action = paletteActionForKey(event.key);
     if (!action) return;
     if (action === "close") {
@@ -233,6 +259,12 @@ function initializeHeaderSearch(): void {
   window.addEventListener(
     "keydown",
     (event: KeyboardEvent) => {
+      // Keep the underlying chat shortcut out of the search dialog.
+      // Preserve native text entry, including Option+A on macOS.
+      if (!modal.hidden && isFocusChord(event)) {
+        event.stopPropagation();
+        return;
+      }
       if (
         event.key !== "/" ||
         !isOpenPaletteShortcut(event, isEditableTarget(event.target))

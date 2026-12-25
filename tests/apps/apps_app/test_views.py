@@ -191,7 +191,7 @@ class AppsInstallTest(TestCase):
         # Act
         resp = self.client.post(url)
         # Assert
-        assert "Built-in" in resp.json()["error"]
+        assert "belongs to SciTeX Hub" in resp.json()["error"]
 
     def test_toggle_disables_an_enabled_installation(self):
         # Arrange

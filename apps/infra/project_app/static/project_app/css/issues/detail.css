@@ -53,6 +53,13 @@
   padding: 1.5rem 0;
 }
 
+.issue-event {
+  margin: 0 0 1.5rem 1rem;
+  color: var(--color-fg-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
 .comment-box {
   border: 1px solid var(--color-border-default);
   border-radius: 6px;

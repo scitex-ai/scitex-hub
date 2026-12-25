@@ -16,6 +16,8 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
 
+from apps.infra.project_app.services.failed_answer import told
+
 logger = logging.getLogger(__name__)
 
 
@@ -48,7 +50,7 @@ def context(request):
 
     except Exception as exc:
         logger.exception("Error building context")
-        return JsonResponse({"success": False, "error": str(exc)}, status=500)
+        return JsonResponse({"success": False, "error": told(exc)}, status=500)
 
 
 def _resolve_project(request):

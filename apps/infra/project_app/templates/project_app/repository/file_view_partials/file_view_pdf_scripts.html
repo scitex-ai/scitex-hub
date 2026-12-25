@@ -1,7 +1,7 @@
 {% load static vite %}
-<!-- PDF.js rendering with navigation -->
+{# PDF.js rendering with navigation #}
 {% if render_type == 'pdf' %}
-    <!-- Pass Django template variables to JavaScript via data attributes -->
+    {# Pass Django template variables to JavaScript via data attributes #}
     <script>
   // Make project and file data available globally for JS modules
   window.SCITEX_PROJECT_DATA = {
@@ -10,6 +10,6 @@
   };
   window.SCITEX_FILE_PATH = "{{ file_path }}";
     </script>
-    <!-- Load PDF viewer via Vite -->
+    {# Load PDF viewer via Vite #}
     {% vite_script 'project_app/shared/pdf_viewer' %}
 {% endif %}

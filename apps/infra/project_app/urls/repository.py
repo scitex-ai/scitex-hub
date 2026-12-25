@@ -118,10 +118,8 @@ urlpatterns = [
     # /<username>/<slug>/commit/<commit-hash>/
     path("commit/<str:commit_hash>/", commit_detail, name="commit_detail"),
     # GitHub-style folder deep links - /tree/<branch>/<folder-path>
-    # Open the file-tree Project UI with that folder expanded. Registered here
-    # because this package (not the shadowed project_app/urls.py module, which
-    # also declares it) is what Django imports; without it the catch-all below
-    # took "tree/<branch>/..." as a literal directory path.
+    # Open the file-tree Project UI with that folder expanded. Without it the
+    # catch-all below took "tree/<branch>/..." as a literal directory path.
     path("tree/<str:branch>/", project_tree_or_blob, name="tree_root"),
     path("tree/<str:branch>/<path:path>", project_tree_or_blob, name="tree_browse"),
     # "Add file" menu targets; without these the catch-all read them as folders.

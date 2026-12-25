@@ -19,8 +19,11 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.models import User
 from django.core.paginator import Paginator
+from django.utils.translation import gettext as _
 
+from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import project_git
 
 logger = logging.getLogger(__name__)
 
@@ -44,12 +47,12 @@ def file_history_view(request, username, slug, branch, file_path):
     # Check access
     has_access = (
         project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists()
+        or project.has_member(request.user)
         or getattr(project, "visibility", None) == "public"
     )
 
     if not has_access:
-        messages.error(request, "You don't have permission to access this file.")
+        messages.error(request, _("You don't have permission to access this file."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Get project path
@@ -61,7 +64,7 @@ def file_history_view(request, username, slug, branch, file_path):
     project_path = manager.get_project_root_path(project)
 
     if not project_path or not project_path.exists():
-        messages.error(request, "Project directory not found.")
+        messages.error(request, _("Project directory not found."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Build breadcrumb
@@ -108,7 +111,7 @@ def file_history_view(request, username, slug, branch, file_path):
         if author_filter:
             git_cmd.insert(3, f"--author={author_filter}")
 
-        result = subprocess.run(
+        result = project_git.run(
             git_cmd, cwd=project_path, capture_output=True, text=True, timeout=30
         )
 
@@ -131,7 +134,7 @@ def file_history_view(request, username, slug, branch, file_path):
                 ) = parts
 
                 # Get file-specific stats for this commit
-                stats_result = subprocess.run(
+                stats_result = project_git.run(
                     [
                         "git",
                         "show",
@@ -179,10 +182,10 @@ def file_history_view(request, username, slug, branch, file_path):
 
     except subprocess.TimeoutExpired:
         logger.error(f"Git log timeout for {file_path} in {project.slug}")
-        messages.error(request, "Timeout while fetching file history.")
+        messages.error(request, _("Timeout while fetching file history."))
     except Exception as e:
         logger.error(f"Error getting file history for {file_path}: {e}")
-        messages.error(request, f"Error fetching file history: {str(e)}")
+        messages.error(request, told(e))
 
     # Pagination
     paginator = Paginator(commits, 30)

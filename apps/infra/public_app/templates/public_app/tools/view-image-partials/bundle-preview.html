@@ -1,11 +1,11 @@
-<!-- Bundle multi-figure display (shows all figures simultaneously) -->
+{# Bundle multi-figure display (shows all figures simultaneously) #}
 <div id="bundleFiguresContainer" style="display: none; width: 100%;">
     <div id="bundleFiguresGrid"
          style="display: grid;
                 grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
                 gap: 16px;
                 margin-bottom: 20px">
-        <!-- PNG card -->
+        {# PNG card #}
         <div id="pngCard"
              style="display: none;
                     background: var(--workspace-bg-secondary, #161b22);
@@ -31,7 +31,7 @@
                         color: var(--workspace-text-secondary, #8b949e);
                         font-family: monospace"></div>
         </div>
-        <!-- SVG card -->
+        {# SVG card #}
         <div id="svgCard"
              style="display: none;
                     background: var(--workspace-bg-secondary, #161b22);
@@ -58,7 +58,7 @@
                         color: var(--workspace-text-secondary, #8b949e);
                         font-family: monospace"></div>
         </div>
-        <!-- PDF card -->
+        {# PDF card #}
         <div id="pdfCard"
              style="display: none;
                     background: var(--workspace-bg-secondary, #161b22);
@@ -82,7 +82,7 @@
                         font-family: monospace"></div>
         </div>
     </div>
-    <!-- CSV Data table -->
+    {# CSV Data table #}
     <div id="csvContainer"
          style="display: none;
                 background: var(--workspace-bg-secondary, #161b22);

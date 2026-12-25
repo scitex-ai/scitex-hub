@@ -3,16 +3,11 @@
  * "Add to library" (project bibliography) and "Explore from here".
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { NetworkNode } from "./types";
 import { gt } from "./_graph-i18n";
 import { getCsrfToken } from "../common/_scholar-index/utilities";
 import { getSelectedProjectId as selectedProjectId } from "../common/_project-context";
-
-export function escapeHtml(text: string): string {
-  const div = document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
-}
 
 async function addToLibrary(
   node: NetworkNode,
@@ -113,7 +108,7 @@ export class NodeSheet {
       ${meta ? `<div class="cg-sheet__meta">${escapeHtml(String(meta))}</div>` : ""}
       ${authorText ? `<div class="cg-sheet__authors">${escapeHtml(authorText)}</div>` : ""}
       <div class="cg-sheet__actions">
-        <a class="cg-sheet__btn" href="https://doi.org/${encodeURI(node.id)}" target="_blank" rel="noopener">
+        <a class="cg-sheet__btn" href="https://doi.org/${escapeHtml(encodeURI(node.id))}" target="_blank" rel="noopener">
           <i class="fas fa-external-link-alt"></i> ${gt("openDoi")}
         </a>
         <button type="button" class="cg-sheet__btn cg-sheet__btn--primary" data-act="add">

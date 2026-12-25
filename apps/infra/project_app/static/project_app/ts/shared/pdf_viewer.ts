@@ -1,6 +1,7 @@
 /**
  * PDF.js Viewer for Repository Files
  */
+import { escapeHtml } from "@/utils/escape-html";
 
 (function () {
   "use strict";
@@ -8,7 +9,7 @@
   // Load PDF.js from CDN
   const script = document.createElement("script");
   script.src =
-    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    "/static/vendor/libs/pdfjs/3-11-174/pdf.min.js";
 
   let pdfDoc: any = null;
   let currentScale = 1.5;
@@ -248,7 +249,7 @@
     }
 
     pdfjsLib.GlobalWorkerOptions.workerSrc =
-      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      "/static/vendor/libs/pdfjs/3-11-174/pdf.worker.min.js";
 
     const projectData = (window as any).SCITEX_PROJECT_DATA;
     const filePath = (window as any).SCITEX_FILE_PATH;
@@ -427,8 +428,8 @@
         const errorHtml = `
                 <div style="text-align: center; padding: 2rem; color: #d73a49;">
                     <i class="fas fa-exclamation-triangle"></i>
-                    <p>Error loading PDF: ${error.message}</p>
-                    <p><a href="/${projectData.owner}/${projectData.slug}/blob/${filePath}?mode=raw" class="btn btn-primary" download>Download PDF</a></p>
+                    <p>Error loading PDF: ${escapeHtml(error.message)}</p>
+                    <p><a href="/${escapeHtml(projectData.owner)}/${escapeHtml(projectData.slug)}/blob/${escapeHtml(filePath)}?mode=raw" class="btn btn-primary" download>Download PDF</a></p>
                 </div>
             `;
         if (container) container.innerHTML = errorHtml;

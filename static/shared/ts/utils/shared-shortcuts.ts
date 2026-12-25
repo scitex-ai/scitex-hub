@@ -5,7 +5,7 @@
  * by any app-specific shortcuts. If a conflict is detected, an error will be logged.
  *
  * Reserved Shortcuts:
- * - Alt+A: Toggle AI Assistant
+ * - Alt+A: Toggle SciTeX Cloud Agent
  * - Alt+Z: Toggle Zen Mode
  * - Alt+F: Go to Files Mode
  * - Alt+S: Go to Scholar Mode
@@ -38,7 +38,7 @@ export const SHARED_SHORTCUTS: SharedShortcut[] = [
     ctrlKey: false,
     shiftKey: false,
     metaKey: false,
-    description: "Toggle AI Assistant",
+    description: "Toggle SciTeX Cloud Agent",
     action: "toggle-ai",
   },
   {

@@ -1,54 +1,8 @@
 ---
-description: Evaluate JavaScript in the user's browser and drive UI interactions with eval_js() and ui_action().
+description: Drive UI interactions in the user's browser with ui_action().
 ---
 
 # Browser Control
-
-## eval_js
-
-Evaluates a JavaScript expression or statement in the user's connected browser and returns the result.
-
-```python
-eval_js(code: str, timeout: int = 10, **kw) -> dict
-```
-
-**Parameters**
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `code` | `str` | required | JavaScript code to evaluate in the browser. |
-| `timeout` | `int` | `10` | Seconds to wait for the result before raising. |
-| `**kw` | any | — | Forwarded to `CloudClient.__init__`. |
-
-**Returns:** `dict` — result of the JavaScript evaluation as returned by `scitex_cloud`.
-
-**Implementation:** `_Client(**kw).eval_js(code, timeout)`
-
-### Examples
-
-```python
-import scitex as stx
-
-# Read the page title
-result = stx.cloud.eval_js("document.title")
-
-# Get current URL
-result = stx.cloud.eval_js("window.location.href")
-
-# Read a DOM element's text
-result = stx.cloud.eval_js("document.querySelector('#status').innerText")
-
-# Execute multi-line JS
-result = stx.cloud.eval_js("""
-    const items = document.querySelectorAll('.item');
-    Array.from(items).map(el => el.textContent);
-""")
-
-# With custom timeout
-result = stx.cloud.eval_js("longRunningFunction()", timeout=30)
-```
-
----
 
 ## ui_action
 
@@ -74,6 +28,11 @@ ui_action(steps: list, delay_ms: int = 900, **kw) -> dict
 
 Each step is a dict. The exact keys are defined by `scitex_cloud`. Common action types include `navigate`, `click`, `fill`, `scroll`, and `highlight`.
 
+- `highlight`, `scroll` and `open-file` run at once. `navigate` opens pages of the Hub only and ends the steps.
+- `click` and `fill` ask the user in the page, each time. A no, or no answer within a minute, ends the steps.
+- Fields for passwords, codes, payments and typed confirmations are never filled, and the buttons beside them never pressed.
+- The result says how many steps were sent, not whether they were done.
+
 ### Examples
 
 ```python
@@ -84,9 +43,8 @@ stx.cloud.ui_action([
     {"action": "click", "selector": "#submit-btn"}
 ])
 
-# Multi-step: navigate then fill a form
+# Multi-step: fill a form, then press its button
 stx.cloud.ui_action([
-    {"action": "navigate", "url": "/dashboard"},
     {"action": "fill", "selector": "#search-input", "value": "my query"},
     {"action": "click", "selector": "#search-btn"},
 ], delay_ms=500)
@@ -104,6 +62,6 @@ stx.cloud.ui_action(
 
 ## Notes
 
-- Both functions require an active browser connection managed by `scitex-cloud`.
+- Requires an active browser connection managed by `scitex-cloud`.
 - `**kw` passes authentication or connection options to `CloudClient` — see `scitex-cloud` docs for supported kwargs.
 - Raises `ImportError` if `scitex-cloud` is not installed (see [01_availability.md](01_availability.md)).

@@ -179,7 +179,9 @@ def mcp_doctor():
     import os
 
     api_key = os.environ.get("SCITEX_HUB_API_KEY")
-    base_url = os.environ.get("SCITEX_HUB_URL", "https://scitex.ai")
+    from .._config._url import hub_url
+
+    base_url = hub_url()
 
     if api_key:
         click.echo("  [OK] SCITEX_HUB_API_KEY configured")

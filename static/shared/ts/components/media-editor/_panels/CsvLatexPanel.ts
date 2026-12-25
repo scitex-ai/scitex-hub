@@ -5,6 +5,7 @@
  * Extracted from CsvEditor.ts for single responsibility.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { Dataset, DataRow } from '../../data-table/types';
 
 export interface LatexOptions {
@@ -57,7 +58,7 @@ export class CsvLatexPanel {
           </label>
         </div>
         <div class="latex-preview-wrapper">
-          <textarea class="latex-preview" readonly>${latex}</textarea>
+          <textarea class="latex-preview" readonly>${escapeHtml(latex)}</textarea>
         </div>
         <div class="latex-actions">
           <button class="csv-control-btn latex-copy-btn" title="Copy to clipboard">

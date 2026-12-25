@@ -1,18 +1,19 @@
 /**
  * Mermaid Diagram Renderer — live editor with SVG/PNG export.
  *
- * Dynamically imports mermaid from CDN to avoid bundling the large library.
+ * Loads mermaid from our own build, only on this page.
  * Extracted from render-mmd.html inline <script type="module">.
  */
 
+import DOMPurify from "dompurify";
+
 async function initMermaidRenderer(): Promise<void> {
-  const { default: mermaid } =
-    await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs");
+  const { default: mermaid } = await import("mermaid");
 
   mermaid.initialize({
     startOnLoad: false,
     theme: "dark",
-    securityLevel: "loose",
+    securityLevel: "strict",
   });
 
   const input = document.getElementById("mermaidInput") as HTMLTextAreaElement;
@@ -36,7 +37,11 @@ async function initMermaidRenderer(): Promise<void> {
       const old = document.getElementById("mermaid-diagram");
       if (old) old.remove();
       const { svg } = await mermaid.render("mermaid-diagram", syntax);
-      output.innerHTML = svg;
+      output.innerHTML = DOMPurify.sanitize(svg, {
+        ADD_TAGS: ["foreignObject"], // the labels
+        ADD_ATTR: ["dominant-baseline"],
+        HTML_INTEGRATION_POINTS: { foreignobject: true },
+      });
     } catch (error: unknown) {
       errorBar.textContent = (error as Error).message;
       errorBar.style.display = "block";
@@ -114,6 +119,8 @@ async function initMermaidRenderer(): Promise<void> {
     D --> B
     C --> E[End]`;
   renderDiagram();
+  // Handlers attached: the load-error banner stops treating a press here as a dead click.
+  document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
 }
 
 if (document.readyState === "loading") {

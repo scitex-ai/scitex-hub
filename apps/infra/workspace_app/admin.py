@@ -1,20 +1,24 @@
-#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2025-11-14 17:45:00 (ywatanabe)"
 # File: ./apps/workspace_app/admin.py
 
-from django.contrib import admin
-from django.contrib import messages
-from .models import UserWorkspace
+from django.contrib import admin, messages
+from django.utils.translation import ngettext
 
-# Temporarily disabled due to missing docker dependency
-try:
-    from .services import UserContainerManager
+from .models import UserWorkspace, WorkspaceFeedback
+from .services import environment
 
-    DOCKER_AVAILABLE = True
-except ImportError:
-    DOCKER_AVAILABLE = False
-    UserContainerManager = None
+
+def _stopped_text(count):
+    return ngettext(
+        "%(count)d environment stopped", "%(count)d environments stopped", count
+    ) % {"count": count}
+
+
+def _deleted_text(count):
+    return ngettext(
+        "%(count)d environment deleted", "%(count)d environments deleted", count
+    ) % {"count": count}
 
 
 @admin.register(UserWorkspace)
@@ -38,12 +42,7 @@ class UserWorkspaceAdmin(admin.ModelAdmin):
         "created_at",
         "updated_at",
     ]
-    actions = [
-        "start_containers",
-        "stop_containers",
-        "remove_containers",
-        "cleanup_idle",
-    ]
+    actions = ["stop_environments", "delete_environments"]
 
     def cpu_limit_display(self, obj):
         """Display CPU limit in cores"""
@@ -57,82 +56,35 @@ class UserWorkspaceAdmin(admin.ModelAdmin):
 
     memory_limit_display.short_description = "Memory Limit"
 
-    @admin.action(description="Start selected user containers")
-    def start_containers(self, request, queryset):
-        """Start containers for selected users"""
-        if not DOCKER_AVAILABLE:
-            messages.error(request, "Docker support not available")
-            return
+    @admin.action(description="Stop the selected users' environments")
+    def stop_environments(self, request, queryset):
+        self._apply(request, queryset, environment.stop, _stopped_text)
 
-        manager = UserContainerManager()
-        started = 0
-        for workspace in queryset:
+    @admin.action(description="Delete the selected users' environments")
+    def delete_environments(self, request, queryset):
+        self._apply(request, queryset, environment.delete, _deleted_text)
+
+    def _apply(self, request, queryset, action, done_text):
+        done = 0
+        for workspace in queryset.select_related("user"):
             try:
-                manager.get_or_create_container(workspace.user)
-                started += 1
-            except Exception as e:
-                messages.error(
-                    request,
-                    f"Failed to start container for {workspace.user.username}: {e}",
-                )
+                action(workspace.user)
+                done += 1
+            except environment.EnvironmentUnavailable as exc:
+                messages.error(request, f"{workspace.user.username}: {exc}")
+        if done:
+            messages.success(request, done_text(done))
 
-        if started:
-            messages.success(request, f"Started {started} container(s)")
 
-    @admin.action(description="Stop selected user containers")
-    def stop_containers(self, request, queryset):
-        """Stop containers for selected users"""
-        if not DOCKER_AVAILABLE:
-            messages.error(request, "Docker support not available")
-            return
+@admin.register(WorkspaceFeedback)
+class WorkspaceFeedbackAdmin(admin.ModelAdmin):
+    list_display = ("kind", "author", "created_at")
+    list_filter = ("kind", "created_at")
+    search_fields = ("author__username", "message")
+    readonly_fields = ("author", "kind", "message", "recent_activity", "created_at")
 
-        manager = UserContainerManager()
-        stopped = 0
-        for workspace in queryset.filter(is_running=True):
-            try:
-                if manager.stop_container(workspace.user):
-                    stopped += 1
-            except Exception as e:
-                messages.error(
-                    request,
-                    f"Failed to stop container for {workspace.user.username}: {e}",
-                )
-
-        if stopped:
-            messages.success(request, f"Stopped {stopped} container(s)")
-
-    @admin.action(description="Remove selected user containers")
-    def remove_containers(self, request, queryset):
-        """Remove containers for selected users (WARNING: Data persists but container removed)"""
-        if not DOCKER_AVAILABLE:
-            messages.error(request, "Docker support not available")
-            return
-
-        manager = UserContainerManager()
-        removed = 0
-        for workspace in queryset:
-            try:
-                if manager.remove_container(workspace.user, force=True):
-                    removed += 1
-            except Exception as e:
-                messages.error(
-                    request,
-                    f"Failed to remove container for {workspace.user.username}: {e}",
-                )
-
-        if removed:
-            messages.success(request, f"Removed {removed} container(s)")
-
-    @admin.action(description="Cleanup idle containers (30+ min)")
-    def cleanup_idle(self, request, queryset):
-        """Stop containers idle for 30+ minutes"""
-        if not DOCKER_AVAILABLE:
-            messages.error(request, "Docker support not available")
-            return
-
-        manager = UserContainerManager()
-        stopped = manager.cleanup_idle_containers(idle_minutes=30)
-        messages.success(request, f"Stopped {stopped} idle container(s)")
+    def has_add_permission(self, request):
+        return False
 
 
 # EOF

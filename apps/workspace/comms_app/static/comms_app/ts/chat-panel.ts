@@ -8,6 +8,7 @@
  * the collaboration-panel pattern in writer_app.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { CommsClient } from "./comms-client";
 import type {
   Channel,
@@ -28,12 +29,6 @@ declare const COMMS_CONFIG: {
 };
 
 // ------------------------------------------------------------ helper fns
-
-function escapeHtml(text: string): string {
-  const div = document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
-}
 
 function relativeTime(isoString: string): string {
   const now = Date.now();
@@ -224,7 +219,7 @@ export class ChatPanel {
         const activeClass =
           this.activeChannel?.slug === ch.slug ? " active" : "";
         return `
-          <li class="comms-channel-item${activeClass}" data-slug="${ch.slug}">
+          <li class="comms-channel-item${activeClass}" data-slug="${escapeHtml(ch.slug)}">
             <i class="fas ${icon} comms-channel-icon"></i>
             <span class="comms-channel-name">${escapeHtml(ch.name)}</span>
           </li>`;
@@ -277,7 +272,7 @@ export class ChatPanel {
     this.channelHeaderEl.innerHTML = `
       <span class="comms-header__name"># ${escapeHtml(ch.name)}</span>
       <span class="comms-header__desc">${escapeHtml(ch.description || "")}</span>
-      <span class="comms-header__members">${ch.member_count} member${ch.member_count !== 1 ? "s" : ""}</span>
+      <span class="comms-header__members">${escapeHtml(ch.member_count)} member${ch.member_count !== 1 ? "s" : ""}</span>
     `;
   }
 
@@ -420,7 +415,7 @@ export class ChatPanel {
       : "";
     const threadTag =
       msg.reply_count && msg.reply_count > 0
-        ? `<span class="comms-thread-link">${msg.reply_count} repl${msg.reply_count === 1 ? "y" : "ies"}</span>`
+        ? `<span class="comms-thread-link">${escapeHtml(msg.reply_count)} repl${msg.reply_count === 1 ? "y" : "ies"}</span>`
         : "";
     const parentIndicator =
       msg.parent_id !== null
@@ -435,9 +430,9 @@ export class ChatPanel {
     const msgClass = isAgent ? "comms-msg comms-msg--agent" : "comms-msg";
 
     return `
-      <div class="${msgClass}" data-msg-id="${msg.id}">
+      <div class="${msgClass}" data-msg-id="${escapeHtml(msg.id)}">
         <div class="comms-msg__avatar" style="background:${color};" title="${escapeHtml(displayName)}">
-          ${avatarInitials(displayName)}
+          ${escapeHtml(avatarInitials(displayName))}
           ${presenceDot}
         </div>
         <div class="comms-msg__body">
@@ -445,7 +440,7 @@ export class ChatPanel {
             ${parentIndicator}
             <span class="comms-msg__sender">${escapeHtml(displayName)}</span>
             ${agentBadge}
-            <span class="comms-msg__time" title="${msg.created_at}">${relativeTime(msg.created_at)}</span>
+            <span class="comms-msg__time" title="${escapeHtml(msg.created_at)}">${relativeTime(msg.created_at)}</span>
             ${editedTag}
           </div>
           <div class="comms-msg__text">${escapeHtml(msg.text)}</div>

@@ -36,6 +36,10 @@ from django.template.loader import render_to_string
 from django.test import Client
 from django.utils import translation
 
+# The provenance section asks the database whether there is a public example
+# paper to show (public_app.templatetags.demo_link).
+pytestmark = pytest.mark.django_db
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 MODAL_TEMPLATE = "global_base_partials/auth_required_modal.html"
 MODULES_TEMPLATE = "public_app/landing_partials/landing_modules.html"

@@ -16,183 +16,18 @@ from __future__ import annotations
 
 import json
 import logging
-from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Optional
 
+from .module_config import (  # noqa: F401 (re-exported)
+    AVAILABILITY_STATES,
+    SCOPE_STATES,
+    ModuleConfig,
+    _import_builder,
+)
 from .registry_overrides import MANIFEST_OVERRIDES
 
 logger = logging.getLogger(__name__)
-
-# Tile availability states (card hub-launcher-tile-availability-states).
-# Honest can/cannot signalling AT the home icon, operator directive
-# (Telegram 1483): "available" launches everywhere; "coming_soon" renders
-# a badge and never navigates; "desktop_only" launches on desktop but is
-# badged + blocked on a phone. The manifest is the SSoT for built-ins;
-# the AppsModule catalog row carries it for store-published apps.
-AVAILABILITY_STATES = ("available", "coming_soon", "desktop_only")
-SCOPE_STATES = ("user", "project")
-
-
-@dataclass
-class ModuleConfig:
-    """Configuration for a workspace module."""
-
-    # Identity
-    name: str  # URL slug, e.g. "writer"
-    label: str  # Display label, e.g. "Writer"
-    app_name: str  # Django app name, e.g. "writer_app"
-
-    # Icon (one of icon_fa or icon_svg_tab/icon_svg_nav)
-    icon_fa: str = ""  # Full FontAwesome class, e.g. "fas fa-pen"
-    icon_svg_tab: str = ""  # Custom SVG for tab bar
-    icon_svg_nav: str = ""  # Custom SVG for nav bar
-    # Optional small overlay glyph on the launcher tile, e.g. "fas fa-globe".
-    # My Projects and Public Projects share ONE folder icon (operator,
-    # 2026-09-14); the globe badge + tile colour is what tells them apart.
-    icon_badge: str = ""
-
-    # Templates
-    partial_template: str = ""  # e.g. "writer_app/writer_partial.html"
-
-    # Does this module render a surface in the workspace shell at all?
-    # Defaults to True, so a module that simply FORGOT its partial_template
-    # still fails the registry check. Only a module that explicitly declares
-    # `"renders_ui": false` in its manifest is exempt — an exemption that is
-    # greppable and individually revisitable, rather than an empty string
-    # that means both "no UI by design" and "not filled in yet".
-    renders_ui: bool = True
-
-    # Context builder (dotted path or callable)
-    context_builder: str = (
-        ""  # e.g. "apps.workspace.writer_app.views.index.main.build_writer_context"
-    )
-
-    # Layout / tracking
-    body_class: str = ""  # e.g. "writer-page"
-    track_module: str = ""  # Analytics tracking name (defaults to name)
-    keyboard_shortcut: str = ""  # Alt+X shortcut key
-
-    # Sort order in tab bar (lower = leftmost)
-    order: int = 50
-
-    # Launcher-tile category. Drives the tile's icon gradient (see
-    # launcher/grid.css [data-tile-category]). The manifest is the SSOT: an app
-    # declares what it IS. Previously the launcher took this from the AppsModule
-    # DB row only, so any module without a seeded row fell back to "other" and
-    # rendered with the generic yellow puzzle gradient — which is exactly the
-    # look the operator flagged on the custom-app tiles.
-    category: str = ""
-
-    # Visibility defaults
-    default_enabled: bool = True  # Show in tab bar for new users (no installations)
-
-    # Tile availability (see AVAILABILITY_STATES above). "" means the
-    # manifest declared nothing — readers fall back to the AppsModule
-    # catalog row, then to "available". Never invented in a template.
-    availability: str = ""
-    availability_reason: str = ""
-    builtin: bool = True
-
-    # Persistence scope declared by the app manifest. Project-scoped apps get
-    # the active Hub project in their launch URL; user-scoped apps do not.
-    scope: str = "user"
-
-    # Launcher-grid visibility. Some registered modules are workspace
-    # panes / nav items, not standalone launcher apps — e.g. Clew (opens
-    # within a manuscript) and comms (reached from the workspace, not the
-    # grid). They stay fully registered (routes, tab bar, sidebar) but
-    # are suppressed as launcher tiles. Default True = every module tiles.
-    #
-    # This comment used to say comms "lives in the left sidebar at /chat/".
-    # It does not, and that sentence cost the site a page: comms is the
-    # real-time MESSAGING app at /apps/comms/, while /chat/ is the LLM
-    # welcome pane dispatched by my_projects_app.views.dispatch.root_dispatch.
-    # They are different surfaces, and /chat/ has no registry entry at
-    # all — so its absence from the launcher grid was never a decision
-    # anyone made, it just followed from a mistaken identity.
-    show_in_launcher: bool = True
-
-    # Release-channel visibility. "public" (default) = visible to all users.
-    # "internal" = staff/operators only (WIP apps before dogfood is stable).
-    # The manifest is the SSoT; the AppsModule DB row can override per-deployment.
-    visibility: str = "public"
-
-    # Runtime state (set by context processor, not persisted)
-    is_active: bool = False
-    is_dev: bool = False  # True for private (non-published) apps
-    status: str = ""  # Module status: stable, wip, beta, deprecated
-    # Operator-marked experimental: shows the flask badge titled
-    # "Experimental" INSTEAD of the dev-only badge. Set from the manifest
-    # "experimental" key or MANIFEST_OVERRIDES; the leaf's own
-    # visibility/status stay untouched.
-    experimental: bool = False
-    # Operator-ordered badge silence for a specific tile (e.g. Storage):
-    # no badge of any kind renders. Hub-side override only.
-    hide_badges: bool = False
-
-    # LLM integration
-    ai_hint: str = ""  # Short description for data-ai-hint (shown to LLM)
-    accent_color: str = ""  # Module accent identifier (maps to CSS --app-accent-X)
-
-    # Documentation
-    docs_slug: str = ""  # Slug for auto-registering docs page (e.g. "clew")
-
-    # Privileges — declared capabilities with reasons (security, resources)
-    privileges: list = field(default_factory=list)
-
-    # Legal
-    license: str = "AGPL-3.0"  # SPDX identifier, default matches SciTeX project license
-
-    # Version — read from the app's manifest.json "version" key. This is the
-    # single source of truth for the deployed/code version surfaced on the
-    # launcher tiles and the app header (dev-loop aid). Empty when a manifest
-    # omits it — callers degrade gracefully (hide the label, never break).
-    version: str = ""  # e.g. "0.14.0"
-
-    # URL override — empty means default to /apps/{name}/
-    url: str = ""  # e.g. "/hub/" for top-level exceptions
-
-    # File tree configuration
-    tree_mode: str = ""  # WorkspaceMode in types.ts (defaults to name)
-    allowed_extensions: list = field(default_factory=list)
-    hidden_patterns: list = field(
-        default_factory=lambda: ["__pycache__", "node_modules", ".git", ".venv"]
-    )
-    pip_package: str = ""  # Registered owner; appended to preserve positional callers.
-
-    def get_track_module(self) -> str:
-        return self.track_module or self.name
-
-    def get_url(self) -> str:
-        """Return the navigation URL for this module."""
-        if self.url:
-            return self.url
-        return f"/apps/{self.name}/"
-
-    def get_tree_mode(self) -> str:
-        return self.tree_mode or self.name
-
-    def build_context(self, request, current_project=None) -> dict[str, Any]:
-        """Build template context using the registered context builder."""
-        if not self.context_builder:
-            return {"current_project": current_project}
-        builder = _import_builder(self.context_builder)
-        if builder:
-            return builder(request, current_project)
-        return {"current_project": current_project}
-
-
-def _import_builder(dotted_path: str) -> Optional[Callable]:
-    """Import a context builder function from a dotted path."""
-    try:
-        from django.utils.module_loading import import_string
-
-        return import_string(dotted_path)
-    except ImportError as e:
-        logger.warning(f"[registry] Cannot import context builder '{dotted_path}': {e}")
-        return None
-
 
 # Per-module overrides that cannot be expressed in JSON (e.g. SVG icons)
 _MANIFEST_OVERRIDES = MANIFEST_OVERRIDES
@@ -211,7 +46,6 @@ _BUILTIN_MANIFEST_PATHS: list[str] = [
     "workspace/figrecipe_app/manifest.json",
     "workspace/journal_app/manifest.json",
     "workspace/live_paper_app/manifest.json",
-    "workspace/clew_app/manifest.json",
     # NOTE: infra/public_app/manifest.json is intentionally NOT listed here.
     # It declares name="tools", which collided with workspace/tools_app
     # (also name="tools") once tools_app gained its own manifest in 20279c9e
@@ -237,7 +71,8 @@ _BUILTIN_MANIFEST_PATHS: list[str] = [
 # Upstream plugin-app tiles (agents, cards, storage, ...) need NO hub-side
 # manifest and NO conditional probe here: the generic plugin mount lists
 # each tile from the plugin's OWN manifest (register_plugin_modules, via
-# the scitex.apps entry point), and only installed plugins are listed — so
+# the scitex.apps entry point), and only installed plugins this Hub offers
+# (config/settings/_offered_apps.py) are listed — so
 # the launcher never shows a dead tile, with zero hub-side package names.
 
 
@@ -301,9 +136,7 @@ def _resolve_leaf_manifest(data: dict) -> dict:
     try:
         from importlib.resources import files as _files
 
-        text = (_files(pkg) / "_django" / "manifest.json").read_text(
-            encoding="utf-8"
-        )
+        text = (_files(pkg) / "_django" / "manifest.json").read_text(encoding="utf-8")
         leaf = json.loads(text)
         return leaf if isinstance(leaf, dict) else {}
     except Exception:
@@ -338,6 +171,23 @@ def _resolve_scope(data: dict) -> str:
     return scope
 
 
+def manifest_needs_project(manifest: dict) -> bool:
+    """Whether an app cannot open without a project, by its own manifest.
+
+    ``mount_policy.requires_project`` decides when it is declared. Otherwise a
+    project app (``scope: "project"``) needs one, unless it declares that it
+    also works for the user alone (``scope_capabilities.user``), as the dataset
+    search does.
+    """
+    policy = manifest.get("mount_policy")
+    if isinstance(policy, dict) and "requires_project" in policy:
+        return bool(policy["requires_project"])
+    if manifest.get("scope") != "project":
+        return False
+    capabilities = manifest.get("scope_capabilities")
+    return not (isinstance(capabilities, dict) and capabilities.get("user") is True)
+
+
 def _manifest_to_module_config(data: dict) -> ModuleConfig:
     """Convert a manifest dict to a ModuleConfig dataclass."""
     name = data["name"]
@@ -353,7 +203,8 @@ def _manifest_to_module_config(data: dict) -> ModuleConfig:
         name=name,
         label=label,
         app_name=data["app_name"],
-        pip_package=data.get("pip_package") or ("scitex-hub" if data.get("builtin", True) else ""),
+        pip_package=data.get("pip_package")
+        or ("scitex-hub" if data.get("builtin", True) else ""),
         icon_fa=icon,
         icon_badge=data.get("icon_badge", ""),
         icon_svg_tab=overrides.get("icon_svg_tab", ""),
@@ -367,20 +218,28 @@ def _manifest_to_module_config(data: dict) -> ModuleConfig:
         category=data.get("category", ""),
         availability=_resolve_availability(effective_data),
         scope=_resolve_scope(effective_data),
+        # The installed app knows better than the hub's copy of its manifest.
+        needs_project=manifest_needs_project(leaf or effective_data),
         availability_reason=str(effective_data.get("availability_reason", "")),
         builtin=bool(effective_data.get("builtin", True)),
         default_enabled=data.get("default_enabled", True),
         show_in_launcher=data.get("show_in_launcher", True),
         visibility=data.get("visibility", "public"),
+        look_only=data.get("look_only") is True,
         experimental=bool(effective_data.get("experimental", False)),
         hide_badges=bool(effective_data.get("hide_badges", False)),
         ai_hint=data.get("ai_hint", ""),
         accent_color=data.get("accent_color", ""),
+        assistant_prompt=str(
+            effective_data.get("assistant_prompt") or leaf.get("assistant_prompt") or ""
+        ),
         docs_slug=data.get("docs_slug", ""),
         license=data.get("license", "AGPL-3.0"),
         version=_resolve_version(data),
         url=data.get("url", ""),
         privileges=data.get("privileges", []),
+        actions=list(data.get("actions", [])),
+        page_namespaces=list(data.get("page_namespaces", [])),
         allowed_extensions=data.get("allowed_extensions", []),
         hidden_patterns=data.get(
             "hidden_patterns",

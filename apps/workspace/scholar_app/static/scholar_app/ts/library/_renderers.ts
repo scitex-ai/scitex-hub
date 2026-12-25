@@ -2,6 +2,8 @@
  * HTML rendering functions for Scholar Library
  */
 
+import DOMPurify from "dompurify";
+import { escapeHtml } from "@/utils/escape-html";
 import { LibraryPaper, LibraryStats } from "./types";
 
 export class LibraryRenderers {
@@ -15,33 +17,18 @@ export class LibraryRenderers {
     "scp",
   ]);
 
-  static escapeHtml(text: string): string {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
-  }
-
   /** Allow safe scientific markup (i, b, em, strong, sub, sup, scp), strip everything else. */
   static sanitizeHtml(text: string): string {
     // Decode entity-encoded safe tags (common in CrossRef/PubMed metadata)
     const safeTagRe = /&lt;(\/?(?:i|b|em|strong|sub|sup|scp))&gt;/gi;
     const decoded = text.replace(safeTagRe, "<$1>");
 
-    const div = document.createElement("div");
-    div.innerHTML = decoded;
-    const walker = document.createTreeWalker(div, NodeFilter.SHOW_ELEMENT);
-    const toUnwrap: Element[] = [];
-    while (walker.nextNode()) {
-      const el = walker.currentNode as Element;
-      if (!this.SAFE_TAGS.has(el.tagName.toLowerCase())) {
-        toUnwrap.push(el);
-      }
-      // Strip all attributes from any tag
-      while (el.attributes.length > 0)
-        el.removeAttribute(el.attributes[0].name);
-    }
-    for (const el of toUnwrap) el.replaceWith(...Array.from(el.childNodes));
-    return div.innerHTML;
+    return DOMPurify.sanitize(decoded, {
+      ALLOWED_TAGS: [...this.SAFE_TAGS],
+      ALLOWED_ATTR: [],
+      ALLOW_DATA_ATTR: false,
+      ALLOW_ARIA_ATTR: false,
+    });
   }
 
   static renderStats(
@@ -119,8 +106,8 @@ export class LibraryRenderers {
       listContainer.innerHTML = `
         <div class="library-empty-state">
           <i class="fas fa-book-open"></i>
-          <div class="library-empty-state-title">${title}</div>
-          <div class="library-empty-state-description">${description}</div>
+          <div class="library-empty-state-title">${escapeHtml(title)}</div>
+          <div class="library-empty-state-description">${escapeHtml(description)}</div>
         </div>
       `;
       return;
@@ -166,12 +153,12 @@ export class LibraryRenderers {
   ): string {
     const isSelected = paper.id === selectedPaperId;
     return `
-      <div class="library-paper-card ${isSelected ? "selected" : ""}" data-paper-id="${paper.id}">
+      <div class="library-paper-card ${isSelected ? "selected" : ""}" data-paper-id="${escapeHtml(paper.id)}">
         <div class="library-paper-title">${this.sanitizeHtml(paper.title)}</div>
         <div class="library-paper-meta">
-          ${paper.authors ? `<span>${this.escapeHtml(paper.authors)}</span>` : ""}
-          ${paper.journal ? `<span>${this.escapeHtml(paper.journal)}</span>` : ""}
-          ${paper.year ? `<span>${paper.year}</span>` : ""}
+          ${paper.authors ? `<span>${escapeHtml(paper.authors)}</span>` : ""}
+          ${paper.journal ? `<span>${escapeHtml(paper.journal)}</span>` : ""}
+          ${paper.year ? `<span>${escapeHtml(paper.year)}</span>` : ""}
         </div>
         <div class="library-paper-badges">
           ${this.getStatusBadgeHtml(paper.reading_status)}
@@ -179,7 +166,7 @@ export class LibraryRenderers {
           ${this.tagsToArray(paper.tags)
             .map(
               (tag) =>
-                `<span class="library-tag">${this.escapeHtml(tag)}</span>`,
+                `<span class="library-tag">${escapeHtml(tag)}</span>`,
             )
             .join("")}
         </div>
@@ -195,7 +182,7 @@ export class LibraryRenderers {
       referenced: "Referenced",
     };
     const label = statusLabels[status] || status;
-    return `<span class="library-status-badge ${status}">${label}</span>`;
+    return `<span class="library-status-badge ${escapeHtml(status)}">${escapeHtml(label)}</span>`;
   }
 
   static getImportanceStarsHtml(rating: number): string {
@@ -226,9 +213,9 @@ export class LibraryRenderers {
       <div class="library-detail-header">
         <div class="library-detail-title">${this.sanitizeHtml(paper.title)}</div>
         <div class="library-detail-meta">
-          ${paper.authors ? `<div>${this.escapeHtml(paper.authors)}</div>` : ""}
-          ${paper.journal ? `<div>${this.escapeHtml(paper.journal)}${paper.year ? `, ${paper.year}` : ""}</div>` : ""}
-          ${paper.doi ? `<div>DOI: ${this.escapeHtml(paper.doi)}</div>` : ""}
+          ${paper.authors ? `<div>${escapeHtml(paper.authors)}</div>` : ""}
+          ${paper.journal ? `<div>${escapeHtml(paper.journal)}${paper.year ? `, ${escapeHtml(paper.year)}` : ""}</div>` : ""}
+          ${paper.doi ? `<div>DOI: ${escapeHtml(paper.doi)}</div>` : ""}
         </div>
       </div>
 
@@ -269,14 +256,14 @@ export class LibraryRenderers {
         <div class="library-detail-section">
           <div class="library-detail-label">Tags (comma-separated)</div>
           <input type="text" class="library-tags-input" id="library-tags-input"
-                 value="${this.tagsToArray(paper.tags).join(", ")}"
+                 value="${escapeHtml(this.tagsToArray(paper.tags).join(", "))}"
                  placeholder="e.g., machine-learning, important, follow-up">
         </div>
 
         <div class="library-detail-section">
           <div class="library-detail-label">Personal Notes</div>
           <textarea class="library-notes-textarea" id="library-notes-textarea"
-                    placeholder="Add your notes here...">${this.escapeHtml(paper.personal_notes || "")}</textarea>
+                    placeholder="Add your notes here...">${escapeHtml(paper.personal_notes || "")}</textarea>
         </div>
 
         <button class="library-save-btn" id="library-save-btn">

@@ -1,0 +1,89 @@
+/**
+ * @component File change feedback
+ * @description Marks what just changed in the Files pane: the tree entry and
+ *   the "Recent" feed entry flash for a few seconds; the AI's changes
+ *   (actor "agent") also carry an "AI" badge in the tree and a
+ *   「AI が更新」 marker in the feed, and light the feed header even when the
+ *   panel is collapsed. Operator, 2026-12-21. Driven by
+ *   workspace-files-tree/_ChangeHighlight.ts and repo-monitor/_RepoMonitorFeed.ts.
+ * @category Components
+ * @darkmode true
+ */
+
+@keyframes stx-file-change-flash {
+  0% {
+    background-color: var(--file-change-flash, rgba(212, 168, 122, 0.45));
+  }
+  100% {
+    background-color: var(--file-change-rest, rgba(212, 168, 122, 0.12));
+  }
+}
+
+@keyframes stx-file-change-flash-agent {
+  0% {
+    background-color: var(--file-change-agent-flash, rgba(143, 169, 204, 0.55));
+  }
+  100% {
+    background-color: var(--file-change-agent-rest, rgba(143, 169, 204, 0.18));
+  }
+}
+
+/* ---- Files tree --------------------------------------------------------- */
+
+.wft-item.wft-changed {
+  animation: stx-file-change-flash 1.2s ease-out 2 alternate;
+  background-color: var(--file-change-rest, rgba(212, 168, 122, 0.12));
+  border-radius: 4px;
+}
+
+.wft-item.wft-changed--agent {
+  animation-name: stx-file-change-flash-agent;
+  background-color: var(--file-change-agent-rest, rgba(143, 169, 204, 0.18));
+  box-shadow: inset 2px 0 0 var(--status-info, #8fa9cc);
+}
+
+.wft-change-badge {
+  flex-shrink: 0;
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 0.6rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-on-accent, #0d1117);
+  background: var(--status-info, #8fa9cc);
+}
+
+/* ---- Recent feed -------------------------------------------------------- */
+
+.repo-monitor-entry.rm-flash {
+  animation: stx-file-change-flash 1.2s ease-out 2 alternate;
+}
+
+.repo-monitor-entry.rm-by-agent.rm-flash {
+  animation-name: stx-file-change-flash-agent;
+}
+
+.repo-monitor-entry .rm-actor {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 0.6rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-on-accent, #0d1117);
+  background: var(--status-info, #8fa9cc);
+}
+
+.repo-monitor-header.rm-flash {
+  animation: stx-file-change-flash-agent 1.2s ease-out 3 alternate;
+  color: var(--text-primary, #c9d1d9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wft-item.wft-changed,
+  .repo-monitor-entry.rm-flash,
+  .repo-monitor-header.rm-flash {
+    animation: none;
+  }
+}

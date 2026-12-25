@@ -17,6 +17,9 @@ import "/static/shared/css/components/workspace-layout.css";
 import "/static/shared/css/components/workspace-chat.css";
 import "/static/workspace_app/css/workspace-shell.css";
 import "/static/shared/css/components/project-tree-ui.css";
+import "/static/shared/css/components/taken-names.css";
+import "/static/shared/css/components/files-in-and-out.css";
+import "/static/shared/css/components/start-over.css";
 import "/static/workspace_app/css/workspace-tabbar.css";
 import "/static/workspace_app/css/workspace-chat-pane.css";
 import "/static/workspace_app/css/workspace-chat-pane-mobile.css";
@@ -24,11 +27,20 @@ import "/static/workspace_app/css/workspace-chat-pane-mobile.css";
  * hub-chat-free-daily-message-allowance-20260917). Its own file because
  * workspace-chat-pane.css is already at 467/512 lines. */
 import "/static/shared/css/components/chat-allowance.css";
+import "/static/shared/css/components/page-capabilities.css";
 import "/static/shared/css/components/workspace-chat-embed.css";
+/* The AI line and its switcher (hub template chat/partials/assistant_status.html). */
+import "/static/shared/css/components/assistant-status.css";
+/* How much context the AI used (chat/partials/context_usage.html). */
+import "/static/shared/css/components/context-usage.css";
 import "/static/workspace_app/css/workspace-console-pane.css";
 import "/static/shared/css/components/ai-setup-hub.css";
 import "/static/shared/css/components/footer-collapse.css";
 import "/static/shared/css/components/repo-monitor.css";
+/* What just changed in the Files pane, and the AI's changes (operator 2026-12-21). */
+import "/static/shared/css/components/file-change-feedback.css";
 import "/static/shared/css/components/media-viewer.css";
 import "/static/shared/css/components/context-zoom-indicator.css";
 import "/static/shared/css/components/notification-center.css";
+/* The immersive contract: an app asks for the whole screen (data-stx-immersive). */
+import "/static/shared/css/components/host-immersive.css";

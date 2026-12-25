@@ -314,6 +314,12 @@
   margin-top: auto;
 }
 
+/* Stage · series · build: wraps as one unit, never mid-word. */
+.footer-version {
+  display: inline-block;
+  white-space: nowrap;
+}
+
 /* =========================
    Footer Dev Tools Bar
    ========================= */

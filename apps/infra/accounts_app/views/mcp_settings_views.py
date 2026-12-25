@@ -12,7 +12,10 @@ from django.utils.translation import gettext_noop as N_
 from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.integrations_app.web_search_key import has_key
+from apps.infra.project_app.services.failed_answer import UNREADABLE_REQUEST, told
 from apps.workspace.console_app.services.agents_config import DEFAULT_MCP_GROUPS
+from config.data_roots import owner_folder
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +82,11 @@ MCP_GROUP_INFO = {
         "icon": "fa-database",
         "desc": N_("Access research datasets"),
     },
-    "DEV": {"display": N_("Developer"), "icon": "fa-code", "desc": N_("Development tools")},
+    "DEV": {
+        "display": N_("Developer"),
+        "icon": "fa-code",
+        "desc": N_("Development tools"),
+    },
     "LINTER": {
         "display": N_("Code Quality"),
         "icon": "fa-check-circle",
@@ -112,6 +119,20 @@ MCP_CATEGORIES = [
 ]
 
 
+def tools_reader():
+    """scitex's FastMCP 2.x/3.x tool lister, wherever this scitex keeps it.
+
+    scitex 2.30 renamed its private ``scitex._mcp_tools`` package to
+    ``scitex._mcp``; the Hub runs both (dev's image can lag), and importing
+    only the old name made this page say "No module named scitex._mcp_tools".
+    """
+    try:
+        from scitex._mcp._compat import get_tools_sync
+    except ImportError:
+        from scitex._mcp_tools._compat import get_tools_sync
+    return get_tools_sync
+
+
 def _get_tool_info() -> tuple[dict, list]:
     """Get tool counts per group and tool names. Returns (counts, tool_names_by_group)."""
     try:
@@ -121,9 +142,7 @@ def _get_tool_info() -> tuple[dict, list]:
         if not FASTMCP_AVAILABLE or mcp_server is None:
             return {}, {}
 
-        # FastMCP 2.x/3.x compat
-        from scitex._mcp_tools._compat import get_tools_sync
-
+        get_tools_sync = tools_reader()
         tools = get_tools_sync(mcp_server)
         if not tools:
             return {}, {}
@@ -150,21 +169,22 @@ def _get_mcp_status() -> dict:
         if mcp_server is None:
             return {"status": "unavailable", "message": _("MCP server not initialized")}
 
-        # FastMCP 2.x/3.x compat
-        from scitex._mcp_tools._compat import get_tools_sync
-
+        get_tools_sync = tools_reader()
         tools = get_tools_sync(mcp_server)
         count = len(tools)
         return {
             "status": "healthy",
             "message": ngettext(
-                "%(count)d tool loaded", "%(count)d tools loaded", count
+                "%(count)d tool in the Console on this site",
+                "%(count)d tools in the Console on this site",
+                count,
             )
             % {"count": count},
             "count": count,
         }
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        logger.exception("_get_mcp_status failed")
+        return {"status": "error", "message": told(e)}
 
 
 def _build_categories_context(prefs: dict) -> list[dict]:
@@ -196,35 +216,85 @@ def _build_categories_context(prefs: dict) -> list[dict]:
     return categories
 
 
+@login_required
+@require_http_methods(["POST"])
+def web_search_key(request):
+    """Try and keep, or remove, the user's own web search key. It is never sent back."""
+    from apps.infra.integrations_app import web_search_key as keys
+
+    if request.POST.get("remove"):
+        keys.remove_key(request.user)
+        messages.success(request, _("Your web search key was removed."))
+        return redirect("accounts_app:mcp_tools")
+    given = request.POST.get("key", "").strip()
+    if not keys.is_key(given):
+        messages.error(request, _("This does not look like a key. Copy it again."))
+        return redirect("accounts_app:mcp_tools")
+    state = keys.try_key(given)
+    if state == "refused":
+        messages.error(
+            request,
+            _("Brave refused this key, so it was not saved. Copy it again."),
+        )
+        return redirect("accounts_app:mcp_tools")
+    keys.save_key(request.user, given)
+    if state == "works":
+        messages.success(
+            request,
+            _("Your web search key works and was saved. The AI can search now."),
+            extra_tags="sticky",  # other success messages are not shown
+        )
+    else:
+        messages.warning(
+            request,
+            _("Your key was saved, but Brave did not answer, so it is not tested."),
+        )
+    return redirect("accounts_app:mcp_tools")
+
+
+def project_folders(proj_dir):
+    """A person's projects on disk; a name with a dot in front is the Hub's own."""
+    return [
+        folder
+        for folder in proj_dir.iterdir()
+        if folder.is_dir()
+        and folder.name != "dotfiles"
+        and not folder.name.startswith(".")
+    ]
+
+
 def _regenerate_claude_config(user):
     """Regenerate .mcp.json and .agents/agents.json with updated MCP preferences."""
     from apps.workspace.console_app.services.agents_config import (
         ensure_agents_config,
         ensure_claude_config,
+        mcp_group_env,
     )
     from apps.workspace.console_app.views.terminal.config import USER_DATA_ROOT
 
     username = user.username
-    user_data_dir = USER_DATA_ROOT / username
+    user_data_dir = owner_folder(USER_DATA_ROOT, username)
     if not user_data_dir.exists():
         return False
 
     prefs = getattr(user.profile, "mcp_preferences", {}) or {}
-    mcp_env = {}
-    for group in DEFAULT_MCP_GROUPS:
-        if prefs.get(group, True):
-            mcp_env[f"SCITEX_MCP_USE_{group}"] = "1"
+    mcp_env = mcp_group_env(prefs)
 
     proj_dir = user_data_dir / "proj"
     regenerated = False
     if proj_dir.exists():
-        for project_dir in proj_dir.iterdir():
-            if project_dir.is_dir() and project_dir.name != "dotfiles":
-                ensure_agents_config(project_dir, mcp_env=mcp_env, force=True)
-                ensure_claude_config(
-                    user_data_dir, project_dir, mcp_env=mcp_env, force=True
-                )
-                regenerated = True
+        for project_dir in project_folders(proj_dir):
+            ensure_agents_config(
+                project_dir, mcp_env=mcp_env, force=True, username=username
+            )
+            ensure_claude_config(
+                user_data_dir,
+                project_dir,
+                mcp_env=mcp_env,
+                force=True,
+                username=username,
+            )
+            regenerated = True
     return regenerated
 
 
@@ -260,7 +330,11 @@ def mcp_settings(request):
     return render(
         request,
         "accounts_app/mcp_settings.html",
-        {"categories": categories, "mcp_status": mcp_status},
+        {
+            "categories": categories,
+            "mcp_status": mcp_status,
+            "has_web_search_key": has_key(request.user),
+        },
     )
 
 
@@ -277,7 +351,7 @@ def mcp_settings_api(request):
     try:
         data = json.loads(request.body)
     except (json.JSONDecodeError, ValueError):
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": UNREADABLE_REQUEST}, status=400)
 
     new_prefs = {}
     for name in DEFAULT_MCP_GROUPS:
@@ -318,7 +392,7 @@ def auto_response_prefs_api(request):
     try:
         data = json.loads(request.body)
     except (json.JSONDecodeError, ValueError):
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": UNREADABLE_REQUEST}, status=400)
 
     # Only accept known keys, coerce to string
     new_prefs = {}

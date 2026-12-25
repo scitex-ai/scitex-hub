@@ -6,9 +6,9 @@ Gitea API Client - Repository Operations
 This module provides repository-related operations for the Gitea REST API.
 """
 
-from typing import Dict, List
+from typing import Dict, List, Optional
 
-from .base import convert_git_url_to_https, path_segment
+from .base import GiteaAPIError, convert_git_url_to_https, path_segment
 
 
 class RepositoryOperationsMixin:
@@ -42,6 +42,7 @@ class RepositoryOperationsMixin:
         license: str = "",
         readme: str = "Default",
         owner: str = None,
+        timeout: Optional[float] = None,
     ) -> Dict:
         """
         Create a new repository
@@ -55,6 +56,7 @@ class RepositoryOperationsMixin:
             license: License template (e.g., 'MIT')
             readme: README template (e.g., 'Default')
             owner: Username to create repo for (requires admin token, defaults to authenticated user)
+            timeout: Seconds to wait; the client's usual limit when not given
 
         Returns:
             Created repository object
@@ -79,7 +81,8 @@ class RepositoryOperationsMixin:
         else:
             endpoint = "/user/repos"
 
-        response = self._request("POST", endpoint, json=data)
+        limit = {} if timeout is None else {"timeout": timeout}
+        response = self._request("POST", endpoint, json=data, **limit)
         return response.json()
 
     def get_repository(self, owner: str, repo: str) -> Dict:
@@ -94,19 +97,43 @@ class RepositoryOperationsMixin:
             Repository object
         """
         response = self._request("GET", f"/repos/{path_segment(owner)}/{path_segment(repo)}")
-        return response.json()
+        found = response.json()
+        # The server forwards the former name of a renamed repository. That one is
+        # not "the repository called so". It ignores capitals, so do we.
+        full_name = found.get("full_name")
+        if full_name and full_name.lower() != f"{owner}/{repo}".lower():
+            raise GiteaAPIError(f"{owner}/{repo} not found", status_code=404)
+        return found
 
-    def delete_repository(self, owner: str, repo: str) -> bool:
+    def has_work(self, owner: str, repo: Dict) -> bool:
+        """Whether a repository holds more than the first commit it is made with."""
+        if repo.get("empty"):
+            return False
+        commits = self._request(
+            "GET",
+            f"/repos/{path_segment(owner)}/{path_segment(repo['name'])}/commits",
+            params={"limit": 2},
+        ).json()
+        return len(commits) > 1
+
+    def delete_repository(
+        self, owner: str, repo: str, expected_id: Optional[int] = None
+    ) -> bool:
         """
         Delete a repository
 
         Args:
             owner: Repository owner username
             repo: Repository name
+            expected_id: The id the Hub has recorded. When the repository has
+                another one, it is another repository and stays.
 
         Returns:
             True if successful
         """
+        if expected_id is not None:
+            if self.get_repository(owner, repo).get("id") != expected_id:
+                raise GiteaAPIError(f"{owner}/{repo} is another repository now")
         self._request("DELETE", f"/repos/{path_segment(owner)}/{path_segment(repo)}")
         return True
 

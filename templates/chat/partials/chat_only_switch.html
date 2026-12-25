@@ -1,0 +1,23 @@
+{% load i18n assistant_pane %}
+{% comment %}
+"Can act" / "Conversation only": the account's own setting, in the pane's bar
+(chat-only-switch.ts; stored by PATCH /api/v1/hub/assistant-settings/me).
+{% endcomment %}
+{% assistant_chat_only request.user as chat_only %}
+{% trans "Conversation only" as label_on %}
+{% trans "Can act" as label_off %}
+{% trans "The AI only talks and does nothing for you. Press to let it act again. Applies from your next message, on all your devices." as hint_on %}
+{% trans "The AI can act for you. Press to let it only talk. Applies from your next message, on all your devices." as hint_off %}
+<button type="button"
+        class="stx-shell-ai-chat-only"
+        data-ai-chat-only
+        aria-label="{{ label_on }}"
+        aria-pressed="{{ chat_only|yesno:'true,false' }}"
+        title="{% if chat_only %}{{ hint_on }}{% else %}{{ hint_off }}{% endif %}"
+        data-label-on="{{ label_on }}"
+        data-label-off="{{ label_off }}"
+        data-label-unknown="{% trans 'Unknown' %}"
+        data-hint-on="{{ hint_on }}"
+        data-hint-off="{{ hint_off }}"
+        data-hint-unknown="{% trans 'The setting could not be read. Press to try again.' %}"
+        data-text-failed="{% trans 'The setting could not be saved. Try again.' %}">{% if chat_only %}{{ label_on }}{% else %}{{ label_off }}{% endif %}</button>

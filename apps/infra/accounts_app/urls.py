@@ -15,6 +15,7 @@ from .views import (
     keymap_api,
     mcp_settings,
     mcp_settings_api,
+    web_search_key,
     payment_step,
     privacy_settings,
     profile_edit,
@@ -48,6 +49,9 @@ urlpatterns = [
     path("settings/integrations/", git_integrations, name="git_integrations"),
     path("settings/ai-providers/", ai_providers, name="ai_providers"),
     path("settings/mcp-tools/", mcp_settings, name="mcp_tools"),
+    path(
+        "settings/mcp-tools/web-search-key/", web_search_key, name="web_search_key"
+    ),
     # SSH Keys
     path("settings/ssh-keys/", ssh_keys, name="ssh_keys"),
     # Remote Credentials

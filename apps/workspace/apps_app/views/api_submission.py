@@ -14,7 +14,13 @@ import logging
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext
 from django.views.decorators.http import require_http_methods
+
+from apps.infra.project_app.services.failed_answer import (
+    NO_PERMISSION,
+    UNREADABLE_REQUEST,
+)
 
 from ..models import AppsModule, ModuleSubmission
 
@@ -40,7 +46,7 @@ def api_submit_for_review(request, module_name):
 
     if ModuleSubmission.objects.filter(module=app_module, status="pending").exists():
         return JsonResponse(
-            {"success": False, "error": "A submission is already pending review."},
+            {"success": False, "error": gettext("This app is under review already.")},
             status=400,
         )
 
@@ -87,20 +93,24 @@ def api_review_submission(request, submission_id):
     - ``request_changes`` -> adds a review comment on the PR
     """
     if not request.user.is_staff:
-        return JsonResponse({"success": False, "error": "Staff only."}, status=403)
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     from django.utils import timezone
 
     submission = get_object_or_404(ModuleSubmission, id=submission_id)
     if submission.status not in ("pending", "changes_requested"):
         return JsonResponse(
-            {"success": False, "error": "Submission already reviewed."}, status=400
+            {
+                "success": False,
+                "error": gettext("This submission has been reviewed already."),
+            },
+            status=400,
         )
 
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON."}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
 
     action = data.get("action")
     note = data.get("note", "")

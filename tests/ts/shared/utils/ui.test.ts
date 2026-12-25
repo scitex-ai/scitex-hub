@@ -2,22 +2,62 @@
  * Tests for static/shared/ts/utils/ui.ts
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { showToast } from "@/utils/ui";
 
-// TODO: Update import path based on your tsconfig paths
-// import { } from '@/static/shared/ts/utils/ui';
+describe("showToast", () => {
+  beforeEach(() => {
+    document.body.innerHTML = `<header class="global-header"></header>`;
+  });
 
-describe('ui', () => {
-    beforeEach(() => {
-        // Setup before each test
-    });
+  afterEach(() => {
+    document.body.innerHTML = "";
+    vi.restoreAllMocks();
+  });
 
-    afterEach(() => {
-        // Cleanup after each test
-    });
+  it("keeps the classic top-right box for callers that pass no options", () => {
+    showToast("Saved", "success");
+    const toast = document.querySelector(".alert") as HTMLElement;
+    expect(toast.className).toContain("alert-success");
+    expect(toast.style.top).toBe("20px");
+    expect(toast.style.right).toBe("20px");
+    expect(toast.style.minWidth).toBe("300px");
+  });
 
-    it.todo('should be implemented');
+  it("places an anchored notice just below the header, in brand colours", () => {
+    const header = document.querySelector(".global-header") as HTMLElement;
+    vi.spyOn(header, "getBoundingClientRect").mockReturnValue({ bottom: 64 } as DOMRect);
+    showToast("First project created", "success", 0, { belowHeader: true });
+    const toast = document.querySelector(".stx-toast--below-header") as HTMLElement;
+    expect(toast.style.top).toBe("72px");
+    expect(toast.style.background).toContain("--stx-navy-900");
+    expect(toast.textContent).toBe("First project created");
+  });
+
+  it("never starts above the header bottom edge", () => {
+    const header = document.querySelector(".global-header") as HTMLElement;
+    vi.spyOn(header, "getBoundingClientRect").mockReturnValue({ bottom: 90 } as DOMRect);
+    showToast("x", "success", 0, { belowHeader: true });
+    const toast = document.querySelector(".stx-toast--below-header") as HTMLElement;
+    expect(parseFloat(toast.style.top)).toBeGreaterThanOrEqual(90);
+  });
+
+  it("falls back to a small inset when there is no header", () => {
+    document.body.innerHTML = "";
+    showToast("x", "success", 0, { belowHeader: true });
+    const toast = document.querySelector(".stx-toast--below-header") as HTMLElement;
+    expect(toast.style.top).toBe("16px");
+  });
+
+  it("removes the anchored notice after its duration", () => {
+    vi.useFakeTimers();
+    showToast("x", "success", 4000, { belowHeader: true });
+    vi.advanceTimersByTime(4001);
+    expect(document.querySelector(".stx-toast--below-header")).toBeNull();
+    vi.useRealTimers();
+  });
 });
+
 
 // =============================================================================
 // Source Code Reference (auto-generated, do not edit below this line)
@@ -198,42 +238,3 @@ describe('ui', () => {
 //  * Debounce function calls
 //  */
 // export function debounce<T extends (...args: any[]) => any>(
-//   func: T,
-//   wait: number,
-// ): (...args: Parameters<T>) => void {
-//   let timeout: NodeJS.Timeout | null = null;
-//
-//   return function executedFunction(...args: Parameters<T>) {
-//     const later = () => {
-//       timeout = null;
-//       func(...args);
-//     };
-//
-//     if (timeout) {
-//       clearTimeout(timeout);
-//     }
-//     timeout = setTimeout(later, wait);
-//   };
-// }
-//
-// /**
-//  * Throttle function calls
-//  */
-// export function throttle<T extends (...args: any[]) => any>(
-//   func: T,
-//   limit: number,
-// ): (...args: Parameters<T>) => void {
-//   let inThrottle: boolean = false;
-//
-//   return function executedFunction(...args: Parameters<T>) {
-//     if (!inThrottle) {
-//       func(...args);
-//       inThrottle = true;
-//       setTimeout(() => (inThrottle = false), limit);
-//     }
-//   };
-// }
-
-// =============================================================================
-// End of Source Code
-// =============================================================================

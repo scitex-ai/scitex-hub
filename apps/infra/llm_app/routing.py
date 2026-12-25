@@ -2,8 +2,8 @@
 
 from django.urls import path
 
-from .consumers import EvalJSConsumer
+from .consumers import PageStepsConsumer
 
 websocket_urlpatterns = [
-    path("ws/llm/eval-js/", EvalJSConsumer.as_asgi()),
+    path("ws/llm/page-steps/", PageStepsConsumer.as_asgi()),
 ]

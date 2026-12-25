@@ -7,12 +7,12 @@
     <link rel="stylesheet" href="{% static 'shared/css/components/hero.css' %}" />
 {% endblock %}
 {% block cloud_content %}
-    <!-- Simple Hero with Search -->
+    {# Simple Hero with Search #}
     <div class="hero-section hero-silverish-ai">
         <div class="container text-center">
             <h1 class="hero-title">SciTeX Scholar</h1>
             <p class="hero-subtitle">AI-Powered Scientific Literature Discovery</p>
-            <!-- Simple Search Box -->
+            {# Simple Search Box #}
             <div class="row justify-content-center">
                 <div class="col-lg-8">
                     <div class="search-box"
@@ -40,7 +40,7 @@
             </div>
         </div>
     </div>
-    <!-- Features Section -->
+    {# Features Section #}
     <div class="container py-4">
         <div class="row">
             <div class="col-lg-4 text-center mb-4">
@@ -69,7 +69,7 @@
             </div>
         </div>
     </div>
-    <!-- Call to Action -->
+    {# Call to Action #}
     <div style="background: var(--darkgray-100); padding: 3rem 0">
         <div class="container text-center">
             {% if user.is_authenticated %}

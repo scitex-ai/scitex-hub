@@ -16,6 +16,46 @@
   "partial_template": "my_projects_app/index_partial.html",
   "context_builder": "apps.workspace.my_projects_app.views.index.build_hub_context",
   "url": "/apps/my-projects/",
+  "actions": [
+    {
+      "id": "create-project",
+      "next": ["my_projects.upload-file", "writer.edit-sections"],
+      "title": "Create a project",
+      "description": "Start a project with its own files and history.",
+      "operation": "hub.projects.create"
+    },
+    {
+      "id": "list-projects",
+      "title": "See your projects",
+      "description": "List the projects you own or work on.",
+      "operation": "hub.projects.list"
+    },
+    {
+      "id": "browse-files",
+      "title": "Browse a project's files",
+      "description": "Look through the folders and files of a project.",
+      "operation": "hub.files.list"
+    },
+    {
+      "id": "upload-file",
+      "title": "Upload a file",
+      "description": "Add data or code to a project.",
+      "operation": "hub.uploads.create"
+    },
+    {
+      "id": "download-project",
+      "title": "Download a project",
+      "description": "Get all files of a project as one zip.",
+      "operation": "hub.projects.export"
+    },
+    {
+      "id": "change-visibility",
+      "title": "Make a project public or private",
+      "description": "Change who can see a project.",
+      "operation": "hub.projects.update"
+    }
+  ],
+  "page_namespaces": ["project_app"],
   "ai_hint": "User dashboard: profile, projects, and current project workspace.",
   "allowed_extensions": [],
   "hidden_patterns": ["__pycache__", "node_modules", ".git", ".venv"],

@@ -16,7 +16,7 @@ TEMPLATE = (
 )
 
 
-def test_all_eleven_carousel_pictures_reference_the_current_capture_manifest():
+def test_all_ten_carousel_pictures_reference_the_current_capture_manifest():
     source = TEMPLATE.read_text()
     start = source.index('<div class="landing-v2-carousel-track"')
     end = source.index('data-carousel-tabs', start)
@@ -27,7 +27,6 @@ def test_all_eleven_carousel_pictures_reference_the_current_capture_manifest():
     assert {c["app"] for c in captures} == {
         "hub",
         "sdk",
-        "agent-container",
         "cards",
         "storage",
         "agentic-journal",
@@ -39,8 +38,8 @@ def test_all_eleven_carousel_pictures_reference_the_current_capture_manifest():
     }
     declared = {row["file"] for capture in captures for row in capture["renditions"]}
     assert files == declared
-    assert len(files) == 33
-    assert region.count("<picture>") == 11
+    assert len(files) == 30
+    assert region.count("<picture>") == 10
     assert "-20261102-" in region
     for capture in captures:
         assert datetime.fromisoformat(capture["captured_at_utc"]).tzinfo is not None

@@ -88,25 +88,10 @@
   position: relative; /* For drop indicator positioning */
 }
 
-/* Placeholder (no tool selected) */
+/* Placeholder (no tool selected): the card grid in tools_app/css/tools-home.css */
 .tools-placeholder {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-  gap: 12px;
-}
-
-.tools-placeholder i {
-  font-size: 48px;
-  opacity: 0.3;
-}
-
-.tools-placeholder p {
-  font-size: 14px;
-  margin: 0;
+  overflow-y: auto;
 }
 
 /* Search bar in nav panel (bottom position, like file tree) */

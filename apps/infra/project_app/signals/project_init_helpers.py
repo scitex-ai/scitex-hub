@@ -12,7 +12,7 @@ import logging
 import subprocess
 from pathlib import Path
 
-from django.conf import settings
+from apps.infra.project_app.services import project_git
 
 logger = logging.getLogger(__name__)
 
@@ -89,15 +89,12 @@ def _initialize_scitex_structure(project, project_dir):
 
         from scitex.template import clone_scitex_minimal
 
-        # Get branch and tag from settings
-        template_branch = getattr(settings, "SCITEX_WRITER_TEMPLATE_BRANCH", None)
-        template_tag = getattr(settings, "SCITEX_WRITER_TEMPLATE_TAG", None)
+        from apps.infra.project_app.services.writer_template import writer_template
 
         success = clone_scitex_minimal(
             project_dir=str(project_dir),
             git_strategy="parent",  # Use project root's git repo
-            branch=template_branch,
-            tag=template_tag,
+            **writer_template(),
         )
 
         if success:
@@ -106,39 +103,30 @@ def _initialize_scitex_structure(project, project_dir):
             logger.error(f"clone_scitex_minimal returned False for {project.slug}")
 
         # Commit the new structure
-        subprocess.run(["git", "add", "-A"], cwd=project_dir, capture_output=True)
-        result = subprocess.run(
+        # Bounded: this runs inside the user's "Create project" request, and
+        # an unbounded git call is a page that never answers.
+        project_git.run(
+            ["git", "add", "-A"], cwd=project_dir, capture_output=True, timeout=60
+        )
+        result = project_git.run(
             ["git", "commit", "-m", "Initialize scitex writer structure"],
             cwd=project_dir,
             capture_output=True,
             text=True,
+            timeout=60,
         )
 
         if result.returncode == 0:
             logger.info("✓ Committed writer structure")
 
-            # Push to Gitea.
-            #
-            # The clone that created this repo deliberately recorded a
-            # CREDENTIAL-LESS ``origin`` (see project_initialization.py and
-            # sec-gitea-admin-token-plaintext-in-user-gitconfig): .git/config
-            # is bind-mounted read/write into the user's console, so a token
-            # there leaks the platform admin credential across tenants. The
-            # obligation that comes with that design -- stated in the clone's
-            # own comment, "Push/pull re-supply the token per-op the same
-            # way" -- was not honoured here, so this push carried NO
-            # credential at all and git fell back to prompting for a username
-            # it can never read.
-            from apps.infra.project_app.services.git_service import (
-                build_gitea_auth_env,
-            )
-
-            result = subprocess.run(
+            # Push to Gitea. ``project_git`` gives the credential to this call.
+            result = project_git.run(
                 ["git", "push", "origin", "main"],
                 cwd=project_dir,
                 capture_output=True,
                 text=True,
-                env=build_gitea_auth_env(),
+                timeout=60,
+                to={"origin": project_git.address_of(project)},
             )
 
             if result.returncode == 0:

@@ -170,5 +170,57 @@ export function initAutoTracking(): void {
   });
 }
 
+/**
+ * Funnel events fired by the browser (the rest are sent by the server).
+ *
+ * Any element carrying `data-funnel-event="<name>"` reports `<name>` when it
+ * is clicked, so a template only needs the attribute (e.g. a Buy-credit
+ * button: `data-funnel-event="credit_purchase_started"`). Coarse properties
+ * may ride along as `data-funnel-prop-<key>="<slug>"` — never personal data.
+ * The name list lives in apps/infra/accounts_app/funnel_events.py
+ * (CLIENT_EVENTS); a test checks every template attribute against it.
+ */
+const FUNNEL_NAME = /^[a-z][a-z0-9_]{0,39}$/;
+const FUNNEL_VALUE = /^[a-z0-9][a-z0-9_.-]{0,31}$/;
+const FUNNEL_PROP_PREFIX = "funnelProp";
+
+export function funnelEventFor(
+  target: EventTarget | null,
+): { name: string; data: Record<string, string> } | null {
+  if (!(target instanceof Element)) return null;
+  const el = target.closest<HTMLElement>("[data-funnel-event]");
+  if (!el) return null;
+  const name = el.dataset.funnelEvent || "";
+  if (!FUNNEL_NAME.test(name)) return null;
+  const data: Record<string, string> = {};
+  for (const [key, value] of Object.entries(el.dataset)) {
+    if (!key.startsWith(FUNNEL_PROP_PREFIX) || key === FUNNEL_PROP_PREFIX) {
+      continue;
+    }
+    const prop = key.slice(FUNNEL_PROP_PREFIX.length).toLowerCase();
+    if (value && FUNNEL_VALUE.test(value)) data[prop] = value;
+  }
+  return { name, data };
+}
+
+export function initFunnelTracking(): void {
+  if (typeof document === "undefined") return;
+  // Capture phase: runs before a submit button's form navigates away.
+  document.addEventListener(
+    "click",
+    (event) => {
+      const hit = funnelEventFor(event.target);
+      if (!hit || !isUmamiAvailable()) return;
+      try {
+        window.umami!.track(hit.name, hit.data);
+      } catch {
+        // Analytics must never break the click it observes.
+      }
+    },
+    true,
+  );
+}
+
 // Auto-initialize tracking when module is imported
 initAutoTracking();
+initFunnelTracking();

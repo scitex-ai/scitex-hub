@@ -1,0 +1,26 @@
+{% load i18n %}
+{# A question of a signed-out visitor (views/visitor_question.py). Works without JavaScript. #}
+<section id="ask" class="guided-demo-ask" aria-labelledby="ask-title">
+    <h2 id="ask-title">{% trans "Ask the AI" %}</h2>
+    {% if ask.answer %}
+        <p class="guided-demo-ask-question">{{ ask.question }}</p>
+        <div class="guided-demo-ask-answer" role="status">{{ ask.answer|linebreaks }}</div>
+    {% elif ask.problem %}
+        <p class="guided-demo-ask-problem" role="alert">{{ ask.problem }}</p>
+    {% endif %}
+    {% if ask.left %}
+        <form method="post" action="#ask">
+            {% csrf_token %}
+            <label for="ask-question">{% trans "What would you like to know about SciTeX?" %}</label>
+            <textarea id="ask-question" name="question" rows="2" maxlength="{{ ask.max_chars }}" required>{% if ask.problem %}{{ ask.question }}{% endif %}</textarea>
+            <button type="submit" class="guided-demo-cta-button">{% trans "Ask" %}</button>
+            <span class="guided-demo-ask-left">{% blocktrans count left=ask.left %}{{ left }} free question left today{% plural %}{{ left }} free questions left today{% endblocktrans %}</span>
+        </form>
+        <p class="guided-demo-ask-note">
+            {{ ask.note }} {% trans "Please enter no personal or confidential information. Answers may contain errors." %}
+        </p>
+    {% else %}
+        <p>{% trans "These were today's free questions. With a free account you have 10 a day, and you can use your own API key." %}</p>
+        <a href="{% url 'auth_app:signup' %}" class="guided-demo-cta-button">{% trans "Create a free account" %}</a>
+    {% endif %}
+</section>

@@ -5,6 +5,7 @@
  * Uses data attributes to prevent duplicate event listener attachment.
  */
 
+import { safeLinkUrl } from "@/utils/safe-url";
 import {
   getSelectedPapers,
   exportPapers,
@@ -263,7 +264,7 @@ export function setupToolbarHandlers(): void {
         return;
     }
     papers.forEach((paper, i) => {
-      if (paper.url && paper.url !== "#") {
+      if (safeLinkUrl(paper.url) && paper.url !== "#") {
         setTimeout(() => window.open(paper.url, "_blank"), i * 100);
       }
     });

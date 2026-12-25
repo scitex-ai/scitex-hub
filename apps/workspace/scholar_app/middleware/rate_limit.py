@@ -8,49 +8,33 @@ Provides sliding window rate limiting with Redis or in-memory fallback.
 """
 
 import logging
+import math
 import time
 from functools import wraps
 
 from django.conf import settings
 from django.core.cache import cache
 from django.http import JsonResponse
+from django.shortcuts import render
+from django.utils.translation import gettext as _
+
+from apps.client_ip import get_client_ip  # noqa: F401  (re-exported for callers)
 
 logger = logging.getLogger(__name__)
 
-# Default rate limits by tier
-RATE_LIMITS = {
-    "anonymous": {"requests": 30, "window": 60},  # 30/minute
-    "authenticated": {"requests": 100, "window": 60},  # 100/minute
-    "api_key_basic": {"requests": 500, "window": 60},  # 500/minute
-    "api_key_premium": {"requests": 2000, "window": 60},  # 2000/minute
-}
+# The values live in ONE place, config/settings/quotas.py ABUSE_LIMITS
+# (env-overridable). Default rate limits by tier: anonymous 30/min,
+# authenticated 100/min, API key 500 / 2000 per minute.
+from config.settings.quotas import ABUSE_LIMITS  # noqa: E402
 
-# Endpoint-specific limits (overrides tier limits)
-ENDPOINT_LIMITS = {
-    "api_search_unified": {"requests": 60, "window": 60},  # 60/minute
-    "api_search_crossref": {"requests": 30, "window": 60},  # CrossRef has strict limits
-    "api_search_semantic": {"requests": 20, "window": 60},  # Semantic Scholar limits
-    # CLI account-token mint (POST /api/me/token/) — password-gated +
-    # per-IP throttle. The view layers a SECOND per-username counter
-    # to defeat credential-stuffing across IP rotation (defense in
-    # depth per dev's 53b830f4 spec). Tight cap because every miss
-    # costs the attacker a real bcrypt round on the server.
-    "account_token_mint": {"requests": 5, "window": 60},
-    # GET /api/me/ ("who is this credential"). Cheap, read-only, but it is
-    # also a key-validity oracle, so it gets a bounded bucket rather than
-    # the tier default.
-    "api_me": {"requests": 120, "window": 60},
-    # Header command palette: one request per debounced keystroke.
-    "api_header_search": {"requests": 120, "window": 60},
-}
+RATE_LIMITS = ABUSE_LIMITS["tiers"]
 
-
-def get_client_ip(request):
-    """Extract client IP from request, handling proxies."""
-    x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
-    if x_forwarded_for:
-        return x_forwarded_for.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR", "unknown")
+# Endpoint-specific limits (override the tier limits). account_token_mint
+# (POST /api/me/token/) is password-gated and tight because every miss costs a
+# bcrypt round; the view layers a second per-username counter. api_me is a
+# key-validity oracle, so it gets a bounded bucket; api_header_search is one
+# request per debounced keystroke.
+ENDPOINT_LIMITS = ABUSE_LIMITS["endpoints"]
 
 
 def get_rate_limit_key(request, endpoint_name=None):
@@ -119,14 +103,32 @@ def check_rate_limit(request, endpoint_name=None):
 
     # Calculate remaining and reset time
     remaining = max(0, limit - len(window_data))
-    reset_time = int(window_start + window)
+    # A place is free again when the oldest request leaves the window.
+    reset_time = math.ceil(min(window_data, default=now) + window)
 
     return is_allowed, remaining, reset_time, limit
 
 
-def rate_limit(endpoint_name=None):
+def refused_to_a_visitor(request, seconds):
+    """The answer over the limit on a page people open: a page or, for the
+    page's own requests, JSON; both say when to try again."""
+    message = _(
+        "Too many requests came from your network in a short time. "
+        "Please try again in %(seconds)s seconds."
+    ) % {"seconds": seconds}
+    if "text/html" in request.headers.get("Accept", ""):
+        return render(request, "429.html", {"message": message}, status=429)
+    return JsonResponse(
+        {"success": False, "error": message, "retry_after": seconds}, status=429
+    )
+
+
+def rate_limit(endpoint_name=None, refused=None):
     """
     Decorator to apply rate limiting to a view.
+
+    ``refused(request, seconds)`` makes the answer to a request over the limit;
+    without it, that is the JSON error of the API.
 
     Usage:
         @rate_limit("api_search_unified")
@@ -142,19 +144,23 @@ def rate_limit(endpoint_name=None):
             )
 
             if not is_allowed:
-                response = JsonResponse(
-                    {
-                        "success": False,
-                        "error": "Rate limit exceeded",
-                        "detail": f"Too many requests. Limit: {limit}/minute",
-                        "retry_after": reset_time - int(time.time()),
-                    },
-                    status=429,
-                )
+                wait = max(1, reset_time - int(time.time()))
+                if refused is not None:
+                    response = refused(request, wait)
+                else:
+                    response = JsonResponse(
+                        {
+                            "success": False,
+                            "error": "Rate limit exceeded",
+                            "detail": f"Too many requests. Limit: {limit}/minute",
+                            "retry_after": wait,
+                        },
+                        status=429,
+                    )
                 response["X-RateLimit-Limit"] = str(limit)
                 response["X-RateLimit-Remaining"] = "0"
                 response["X-RateLimit-Reset"] = str(reset_time)
-                response["Retry-After"] = str(reset_time - int(time.time()))
+                response["Retry-After"] = str(wait)
                 return response
 
             # Execute the view

@@ -2,6 +2,7 @@
 // File View - IIFE wrapper for TypeScript
 // =============================================================================
 
+import { escapeHtml } from "@/utils/escape-html";
 import { getCsrfToken } from "../utils/csrf";
 
 // Local type declarations (Window interface is defined in global.d.ts)
@@ -50,13 +51,6 @@ interface BranchSwitchResponse {
   // =============================================================================
   // Helper Functions
   // =============================================================================
-
-  // Helper function to escape HTML
-  function escapeHtml(text: string): string {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
-  }
 
   // =============================================================================
   // Theme Management
@@ -130,7 +124,7 @@ interface BranchSwitchResponse {
           const language =
             codeElement?.className.replace("language-", "") || "";
           // Restore original code (escaped)
-          pre.innerHTML = `<code id="code-content" class="language-${language}">${escapeHtml(originalCodeContent)}</code>`;
+          pre.innerHTML = `<code id="code-content" class="language-${escapeHtml(language)}">${escapeHtml(originalCodeContent)}</code>`;
           const newCodeBlock = pre.querySelector<HTMLElement>("#code-content");
           if (newCodeBlock && window.hljs) {
             // Re-apply highlighting

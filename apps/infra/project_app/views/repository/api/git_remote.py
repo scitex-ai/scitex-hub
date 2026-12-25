@@ -12,14 +12,13 @@ from __future__ import annotations
 
 import logging
 
-from django.contrib.auth.models import User
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
-from ....models import Project
-from .git_utils import get_project_path, run_git_command
-from .permissions import check_project_write_access
+from ....services.failed_answer import failed_json
+from ....services.git_words import git_failed
+from .file_ops_utils import get_project_context
+from .git_utils import run_git_command
 
 logger = logging.getLogger(__name__)
 
@@ -28,19 +27,9 @@ logger = logging.getLogger(__name__)
 def api_git_push(request, username, slug):
     """Push commits to remote."""
     try:
-        user = get_object_or_404(User, username=username)
-        project = get_object_or_404(Project, slug=slug, owner=user)
-
-        if not check_project_write_access(request, project):
-            return JsonResponse(
-                {"success": False, "error": "Permission denied"}, status=403
-            )
-
-        project_path = get_project_path(project)
-        if not project_path or not project_path.exists():
-            return JsonResponse(
-                {"success": False, "error": "Project directory not found"}, status=404
-            )
+        project, project_path, error = get_project_context(request, username, slug)
+        if error:
+            return error
 
         success, stdout, stderr = run_git_command(
             project_path, ["push", "origin", "HEAD"], timeout=60
@@ -50,32 +39,25 @@ def api_git_push(request, username, slug):
             return JsonResponse({"success": True, "message": "Pushed to remote"})
         else:
             return JsonResponse(
-                {"success": False, "error": f"Push failed: {stderr.strip()}"},
+                {
+                    "success": False,
+                    "error": git_failed(stderr, project, what="push"),
+                },
                 status=500,
             )
 
-    except Exception as e:
-        logger.error(f"Error pushing: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+    except Exception:
+        logger.exception("Error pushing")
+        return failed_json()
 
 
 @require_http_methods(["POST"])
 def api_git_pull(request, username, slug):
     """Pull from remote."""
     try:
-        user = get_object_or_404(User, username=username)
-        project = get_object_or_404(Project, slug=slug, owner=user)
-
-        if not check_project_write_access(request, project):
-            return JsonResponse(
-                {"success": False, "error": "Permission denied"}, status=403
-            )
-
-        project_path = get_project_path(project)
-        if not project_path or not project_path.exists():
-            return JsonResponse(
-                {"success": False, "error": "Project directory not found"}, status=404
-            )
+        project, project_path, error = get_project_context(request, username, slug)
+        if error:
+            return error
 
         success, stdout, stderr = run_git_command(
             project_path, ["pull", "--ff-only"], timeout=60
@@ -85,13 +67,16 @@ def api_git_pull(request, username, slug):
             return JsonResponse({"success": True, "message": "Pulled from remote"})
         else:
             return JsonResponse(
-                {"success": False, "error": f"Pull failed: {stderr.strip()}"},
+                {
+                    "success": False,
+                    "error": git_failed(f"{stderr}\n{stdout}", project, what="pull"),
+                },
                 status=500,
             )
 
-    except Exception as e:
-        logger.error(f"Error pulling: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+    except Exception:
+        logger.exception("Error pulling")
+        return failed_json()
 
 
 # EOF

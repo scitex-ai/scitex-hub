@@ -59,7 +59,15 @@ _read_json = click.option(
 
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
-def sdk():
+@click.option(
+    "--url",
+    default=None,
+    help=(
+        "SciTeX Hub server URL (default: $SCITEX_API_URL, $SCITEX_HUB_URL, "
+        "config hub.url, or https://scitex.ai)"
+    ),
+)
+def sdk(url):
     """Platform SDK — DataStore, FileVault, JobQueue client.
 
     \b
@@ -67,8 +75,35 @@ def sdk():
         scitex-hub sdk data list my-app Experiment
         scitex-hub sdk files upload my-app local.csv exports/data.csv
         scitex-hub sdk jobs submit my-app export_csv --params '{"fmt":"xlsx"}'
+        scitex-hub sdk --url https://scitex.ai jobs list my-app
     """
-    pass
+    _configure_platform_client(url)
+
+
+def _configure_platform_client(url):
+    """Point the SDK's PlatformClient at the same server as every command.
+
+    The SDK reads ``SCITEX_API_URL`` (its default is the local
+    in-container address) and ``SCITEX_API_TOKEN``. From the CLI the server is
+    the Hub's (``hub_url``) and the credential the Hub client's own, unless
+    the SDK variables are set explicitly.
+    """
+    import os
+
+    from scitex_sdk.app.sdk._client import reset_client
+
+    from .._config._url import hub_url
+
+    os.environ["SCITEX_API_URL"] = (
+        url.rstrip("/") if url else os.environ.get("SCITEX_API_URL") or hub_url()
+    )
+    if not os.environ.get("SCITEX_API_TOKEN"):
+        from .._v1 import auth_headers
+
+        bearer = auth_headers().get("Authorization", "")
+        if bearer.startswith("Bearer "):
+            os.environ["SCITEX_API_TOKEN"] = bearer[len("Bearer ") :]
+    reset_client()
 
 
 # ── DataStore ──────────────────────────────────────────────────────────

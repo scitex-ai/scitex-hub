@@ -10,24 +10,24 @@ local import of ``USER_DATA_ROOT`` from views/terminal/config in
 test once PR #275 introduced it (caught by lead's pytest-matrix verify
 on 2026-06-13 → develop hotfix PR #276).
 
-Production behaviour mirrors views/terminal/config.py exactly: if
-``settings.USER_DATA_ROOT`` is set (via env var
-``SCITEX_HUB_USER_DATA_ROOT``), it wins; otherwise the canonical
-Docker-internal mount path ``/app/data/users`` is used. No silent
-fallback — the documented default is the same value the production
-container already pins.
+The value is ``config.data_roots.users_data_root``, the one source every
+reader shares: ``settings.USER_DATA_ROOT`` (env
+``SCITEX_HUB_USER_DATA_ROOT``) when set, else ``<BASE_DIR>/data/users``
+(``/app/data/users`` in the images, whose ``BASE_DIR`` is ``/app``).
 """
 
 from pathlib import Path
 
-from django.conf import settings
-
-#: Docker-internal data-dir mount baked into the production image.
-_BROKER_USER_DATA_ROOT_DEFAULT = Path("/app/data/users")
+from config.data_roots import users_data_root
 
 
 def broker_user_data_root() -> Path:
-    """Return the broker Docker-internal root of the user-data mount."""
-    return Path(
-        getattr(settings, "USER_DATA_ROOT", None) or _BROKER_USER_DATA_ROOT_DEFAULT
-    )
+    """Return this process's view of the users data root."""
+    return users_data_root()
+
+
+def alloc_script_dir() -> Path:
+    """Where the broker writes an allocation's start script for ``sbatch``
+    (which reads it here, in this process's view): ``.cache/alloc-scripts``
+    beside the users root, so it moves with the data folder."""
+    return users_data_root().parent / ".cache" / "alloc-scripts"

@@ -42,8 +42,7 @@ a `manifest.yaml` and frontend code.
 |---------|-----------|---------|
 | **DataStore** | `/platform/api/data/` | JSON-based CRUD with indexed virtual columns |
 | **FileVault** | `/platform/api/files/` | File upload/download scoped to app + project |
-| **JobQueue** | `/platform/api/jobs/` | Background task execution via Celery |
-| **ScitexBridge** | `/platform/api/scitex/` | Proxy to `scitex` Python package (io, stats, plt) |
+| **JobQueue** | `/platform/api/jobs/` | Background task execution via Celery (registered job names only) |
 | **ExternalAPI** | `/platform/api/external/` | Proxied HTTP calls to whitelisted external services |
 | **RealtimeHub** | `ws://` | WebSocket channels for live updates |
 | **FrontendKit** | — | Shared TS components (DataTable, Monaco, Viewer) |

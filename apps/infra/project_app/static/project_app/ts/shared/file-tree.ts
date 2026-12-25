@@ -6,6 +6,8 @@
  * Auto-initializes if #project-data element exists with data-project-owner/slug attributes
  */
 
+import { escapeHtml } from "@/utils/escape-html";
+
 // Declare window extensions for TypeScript
 declare global {
   interface Window {
@@ -326,7 +328,7 @@ export function buildTreeHTML(
     if (item.type === "directory") {
       // FOLDER ROW - entire div is clickable to expand/collapse (except the folder name)
       // No inline padding-left - CSS handles indentation via .file-tree-children nesting
-      html += `<div class="file-tree-item file-tree-item--folder ${isActive ? "active" : ""}" onclick="toggleFolder('${itemId}', event)">`;
+      html += `<div class="file-tree-item file-tree-item--folder ${isActive ? "active" : ""}" data-folder-id="${escapeHtml(itemId)}" onclick="toggleFolder(this.dataset.folderId, event)">`;
 
       // FOLDER ICON BUTTON - visual grouping of chevron and icon
       html += `<button type="button" class="folder-icon-button">`;
@@ -343,11 +345,11 @@ export function buildTreeHTML(
       html += `</button>`;
 
       // Folder NAME - link that navigates (stops propagation to prevent toggle)
-      html += `<a href="${itemPath}" class="file-tree-folder-link" onclick="event.stopPropagation()">${item.name}`;
+      html += `<a href="${escapeHtml(itemPath)}" class="file-tree-folder-link" onclick="event.stopPropagation()">${escapeHtml(item.name)}`;
 
       // Add symlink indicator if it's a symlink
       if (item.is_symlink && item.symlink_target) {
-        html += `<span style="color: var(--color-fg-muted); margin-left: 4px; font-size: 12px;"> → ${item.symlink_target}</span>`;
+        html += `<span style="color: var(--color-fg-muted); margin-left: 4px; font-size: 12px;"> → ${escapeHtml(item.symlink_target)}</span>`;
       }
 
       html += `</a>`;
@@ -356,7 +358,7 @@ export function buildTreeHTML(
 
       // Children container
       if (hasChildren) {
-        html += `<div id="${itemId}" class="file-tree-children ${shouldExpand ? "expanded" : ""}">`;
+        html += `<div id="${escapeHtml(itemId)}" class="file-tree-children ${shouldExpand ? "expanded" : ""}">`;
         html += buildTreeHTML(item.children || [], username, slug, level + 1);
         html += `</div>`;
       }
@@ -364,13 +366,13 @@ export function buildTreeHTML(
       // FILE - just a link
       // No inline padding-left - CSS handles indentation via .file-tree-children nesting
       html += `<div class="file-tree-item file-tree-item--file ${isActive ? "active" : ""}">`;
-      html += `<a href="/${username}/${slug}/blob/${item.path}" class="file-tree-file">`;
+      html += `<a href="/${escapeHtml(username)}/${escapeHtml(slug)}/blob/${escapeHtml(item.path)}" class="file-tree-file">`;
       html += `<span class="file-tree-spacer"></span>`;
-      html += `<span class="file-tree-icon">${icon}</span><span class="file-tree-file-name">${item.name}`;
+      html += `<span class="file-tree-icon">${icon}</span><span class="file-tree-file-name">${escapeHtml(item.name)}`;
 
       // Add symlink indicator for files if it's a symlink
       if (item.is_symlink && item.symlink_target) {
-        html += `<span style="color: var(--color-fg-muted); margin-left: 4px; font-size: 11px;"> → ${item.symlink_target}</span>`;
+        html += `<span style="color: var(--color-fg-muted); margin-left: 4px; font-size: 11px;"> → ${escapeHtml(item.symlink_target)}</span>`;
       }
 
       html += `</span>`;

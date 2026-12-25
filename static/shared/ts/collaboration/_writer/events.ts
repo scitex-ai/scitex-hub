@@ -6,6 +6,7 @@
  * @author SciTeX Development Team
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { Collaborator, RemoteCursor } from '../websocket-client';
 import { RemoteCursorManager } from './cursors';
 
@@ -134,8 +135,8 @@ export class CollaborationEventHandlers {
 
     presenceContainer.innerHTML = collaborators.map((c: Collaborator) => `
       <div class="collaborator-item">
-        <span class="collaborator-indicator" style="background-color: ${c.color}"></span>
-        <span class="collaborator-name">${c.username}</span>
+        <span class="collaborator-indicator" style="background-color: ${escapeHtml(c.color)}"></span>
+        <span class="collaborator-name">${escapeHtml(c.username)}</span>
       </div>
     `).join('');
   }

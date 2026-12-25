@@ -21,14 +21,14 @@ def get_queue_status() -> Dict:
     """
     # Job counts by state
     cmd = ["squeue", "-o", "%T", "--noheader"]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
     states = result.stdout.strip().split("\n") if result.stdout.strip() else []
 
     counts = Counter(states) if states and states[0] else Counter()
 
     # CPU allocation info
     cmd = ["sinfo", "-o", "%C", "--noheader"]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
     cpu_info = result.stdout.strip()  # Format: allocated/idle/other/total
 
     return {

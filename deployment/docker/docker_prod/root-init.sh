@@ -136,5 +136,17 @@ if command -v python >/dev/null 2>&1 && [ -f "/app/manage.py" ]; then
     cd /app && python manage.py sync_unix_users 2>&1 || echo "⚠️  WARNING: sync_unix_users failed (non-fatal)"
 fi
 
+# JupyterLab helper (docker-compose.jupyter.yml, review N4): the helper socket
+# is root:<hub_gid> 0660, so `scitex` joins that group before gosu drops
+# privileges (gosu applies the user's groups from /etc/group).
+if [ -n "${SCITEX_HUB_JUPYTER_HELPER_GID:-}" ]; then
+    case "$SCITEX_HUB_JUPYTER_HELPER_GID" in
+        *[!0-9]*) echo "ERROR: SCITEX_HUB_JUPYTER_HELPER_GID must be numeric" >&2; exit 2 ;;
+    esac
+    getent group "$SCITEX_HUB_JUPYTER_HELPER_GID" >/dev/null \
+        || groupadd -g "$SCITEX_HUB_JUPYTER_HELPER_GID" scitex-jupyter-helper
+    usermod -aG "$(getent group "$SCITEX_HUB_JUPYTER_HELPER_GID" | cut -d: -f1)" scitex
+fi
+
 # Now run the regular entrypoint as scitex user
 exec gosu scitex "$@"

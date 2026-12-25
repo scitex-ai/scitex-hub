@@ -20,7 +20,6 @@ from rest_framework import status
 from ...models import Notebook, CodeExecutionJob
 from ...services.jupyter import (
     NotebookManager,
-    NotebookExecutor,
     NotebookConverter,
     NotebookTemplates,
     NotebookValidator,

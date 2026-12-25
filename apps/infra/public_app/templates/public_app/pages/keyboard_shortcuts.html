@@ -307,13 +307,13 @@
                 </h1>
                 <p>{% trans "Master SciTeX with efficient keyboard navigation" %}</p>
             </div>
-            <!-- Search -->
+            {# Search #}
             <div class="shortcuts-search">
                 <i class="fas fa-search search-icon"></i>
                 <input type="text" id="searchInput" placeholder="{% trans 'Search shortcuts...' %}" />
                 <span class="search-hint">Ctrl+K</span>
             </div>
-            <!-- Tab Navigation -->
+            {# Tab Navigation #}
             <div class="shortcuts-tabs">
                 {% for ctx in contexts %}
                     <button class="shortcuts-tab {% if forloop.first %}active{% endif %}"
@@ -323,7 +323,7 @@
                     </button>
                 {% endfor %}
             </div>
-            <!-- Tab Contents -->
+            {# Tab Contents #}
             {% for ctx in contexts %}
                 <div class="shortcuts-tab-content {% if forloop.first %}active{% endif %}"
                      id="tab-{{ ctx.slug }}">
@@ -352,7 +352,7 @@
                     </div>
                 </div>
             {% endfor %}
-            <!-- No Results -->
+            {# No Results #}
             <div class="no-results" id="noResults">
                 <i class="fas fa-search"></i>
                 <p>{% trans "No shortcuts found matching your search." %}</p>

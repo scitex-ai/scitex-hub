@@ -105,6 +105,12 @@ logs/**
 backups/**
 ssh_keys/**
 
+# Gateway identities and in-progress private publications are runtime state.
+# Keep the public .scitex/dev defaults and packaged CLI vocabulary available.
+**/.scitex/hub/runtime/
+**/ssh_host_rsa_key
+**/.ssh-host-key-*
+
 # ============================================================================
 # Build-context bloat measured inside the RUNNING prod image (2026-07-30)
 # ============================================================================
@@ -115,6 +121,13 @@ ssh_keys/**
 # /app/.worktrees measured 437 MiB inside the running container, and
 # `docker inspect` showed NO bind mount there, so it is baked into the layer.
 .worktrees/
+
+# Local, untracked state (logs, rollbacks, security reports, grant material).
+# Containers only BIND-MOUNT GITIGNORED/logs at runtime; no image needs it.
+# Sending it also breaks the build: a root-owned 0700 directory under
+# GITIGNORED/logs/ made the dev build fail with "error from sender: open ...:
+# permission denied" (2026-12-03).
+GITIGNORED/
 
 # Nested copies of the anchored rules above.
 #

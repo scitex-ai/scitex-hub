@@ -1,0 +1,176 @@
+{% extends base_template|default:"global_base.html" %}
+
+{% load i18n static plan_facts %}
+
+{% block title %}{% trans "Golden path" %} — {% trans "SciTeX Documentation" %}{% endblock %}
+{% block content %}
+    {% include "docs_app/howto/_howto_styles.html" %}
+    {% get_cloud_plan as cloud_plan %}
+    {% url 'public_app:pricing' as pricing_url %}
+    {% url 'accounts_app:billing' as billing_url %}
+    {% url 'accounts_app:api_keys' as api_keys_url %}
+    <div class="container py-5" style="max-width: 900px">
+        <h1 class="mb-4">
+            <i class="fas fa-route me-2"></i>{% trans "Golden path: first paper to first API call" %}
+        </h1>
+        <p class="lead text-muted mb-4">
+            {% blocktrans trimmed %}
+                One recommended path, in ten steps. Each step names the page to open in the
+                browser and the API call an agent or script makes instead.
+            {% endblocktrans %}
+        </p>
+        <p data-golden-free-credit>
+            {% blocktrans trimmed with credit=cloud_plan.free.credit_text %}
+                A new account gets {{ credit }} of free credit each month. Prices are on the
+                <a href="{{ pricing_url }}">Pricing</a> page; programs read them from
+                <code>GET /api/v1/hub/prices</code> (no key needed).
+            {% endblocktrans %}
+        </p>
+        <section class="api-section">
+            <h2>{% trans "Steps" %}</h2>
+            <ol class="howto-steps golden-path-steps">
+                <li data-golden-step="signup">
+                    <strong>{% trans "Sign up" %}</strong>
+                    <p>
+                        {% url 'auth_app:signup' as signup_url %}
+                        {% blocktrans trimmed %}
+                            Open <a href="{{ signup_url }}">{{ signup_url }}</a>, choose a username, enter your
+                            email and a password, and agree to the Terms.
+                        {% endblocktrans %}
+                    </p>
+                </li>
+                <li data-golden-step="verify-email">
+                    <strong>{% trans "Verify your email" %}</strong>
+                    <p>
+                        {% url 'auth_app:verify_email' as verify_url %}
+                        {% url 'auth_app:api_verify_email' as api_verify_url %}
+                        {% url 'auth_app:signin' as signin_url %}
+                        {% blocktrans trimmed %}
+                            A 6-digit code is emailed to you; it is valid for 10 minutes. Enter it at
+                            <a href="{{ verify_url }}">{{ verify_url }}</a> (programs post it to
+                            <code>POST {{ api_verify_url }}</code>). Then sign in at
+                            <a href="{{ signin_url }}">{{ signin_url }}</a>.
+                        {% endblocktrans %}
+                    </p>
+                </li>
+                <li data-golden-step="first-project">
+                    <strong>{% trans "Create your first project" %}</strong>
+                    <p>
+                        {% url 'project_create' as new_url %}
+                        {% blocktrans trimmed %}
+                            Open <a href="{{ new_url }}">{{ new_url }}</a> and give the project a name.
+                            API: <code>POST /api/v1/hub/projects</code> with <code>{"name": "...", "visibility": "private"}</code>.
+                        {% endblocktrans %}
+                    </p>
+                </li>
+                <li data-golden-step="write-compile">
+                    <strong>{% trans "Write and compile (Writer)" %}</strong>
+                    <p>
+                        {% blocktrans trimmed %}
+                            Open <a href="/apps/writer/">/apps/writer/</a>, type a section, and click
+                            <strong>Compile Preview</strong> in the Details panel. API:
+                            <code>POST /api/v1/writer/compiles</code> returns a job; poll
+                            <code>GET /api/v1/writer/jobs/&lt;job_id&gt;</code>, then fetch the PDF with
+                            <code>GET /api/v1/writer/compiles/&lt;compile_id&gt;</code>.
+                        {% endblocktrans %}
+                        {% if cloud_plan.compile_fee_usd is not None %}
+                            {% blocktrans trimmed with fee=cloud_plan.compile_fee_text %}
+                                Each accepted API compile costs {{ fee }} of credit; failed or refused calls are free.
+                            {% endblocktrans %}
+                        {% endif %}
+                    </p>
+                </li>
+                <li data-golden-step="figure">
+                    <strong>{% trans "Make a figure (FigRecipe)" %}</strong>
+                    <p>
+                        {% blocktrans trimmed %}
+                            Open <a href="/apps/figrecipe/">/apps/figrecipe/</a> and build the figure.
+                            API: <code>POST /api/v1/figrecipe/figures/render</code> with a declarative spec
+                            returns the image.
+                        {% endblocktrans %}
+                    </p>
+                </li>
+                <li data-golden-step="clew-claim">
+                    <strong>{% trans "Register a claim (Clew)" %}</strong>
+                    <p>
+                        {% blocktrans trimmed %}
+                            Register a number or sentence of your paper as a claim, linked to the file and
+                            run that produced it, and cite it in the text with <code>\vclaim{claim_id}</code>.
+                            Open <a href="/apps/clew/">/apps/clew/</a> to see each claim traced back to
+                            its source.
+                        {% endblocktrans %}
+                    </p>
+                </li>
+                <li data-golden-step="live-paper">
+                    <strong>{% trans "Read it as a Live Paper" %}</strong>
+                    <p>
+                        {% blocktrans trimmed %}
+                            Open <code>/apps/live-paper/?project=&lt;owner&gt;/&lt;project&gt;</code>: the
+                            compiled paper, with the state of every registered claim. API:
+                            <code>GET /api/v1/live-paper/claims?project=&lt;owner&gt;/&lt;project&gt;</code>.
+                        {% endblocktrans %}
+                    </p>
+                </li>
+                <li data-golden-step="share">
+                    <strong>{% trans "Share" %}</strong>
+                    <p>
+                        {% blocktrans trimmed %}
+                            Open the project's <strong>Settings</strong>
+                            (<code>/&lt;owner&gt;/&lt;project&gt;/settings/</code>). Under
+                            <strong>Repository visibility</strong> choose <strong>Public</strong> so anyone can
+                            read it, or keep it Private and use <strong>Invite a guest</strong> to send one
+                            person a time-limited link.
+                        {% endblocktrans %}
+                    </p>
+                </li>
+                <li data-golden-step="api-key">
+                    <strong>{% trans "Create an API key" %}</strong>
+                    <p>
+                        {% blocktrans trimmed %}
+                            Open <a href="{{ api_keys_url }}">{{ api_keys_url }}</a> and create a key. It is
+                            shown once: copy it and keep it in the environment variable
+                            <code>SCITEX_API_KEY</code>. Every call sends it as
+                            <code>Authorization: Bearer</code> followed by the key.
+                        {% endblocktrans %}
+                    </p>
+                </li>
+                <li data-golden-step="first-api-call">
+                    <strong>{% trans "Make your first API call" %}</strong>
+                    <p>
+                        {% trans "Ask who you are, list your projects, and check your balance:" %}
+                    </p>
+                    <pre><code>BASE={{ request.scheme|default:"https" }}://{{ request.get_host|default:"localhost" }}
+curl -s "$BASE/api/v1/hub/users/me" -H "Authorization: Bearer $SCITEX_API_KEY"
+curl -s "$BASE/api/v1/hub/projects" -H "Authorization: Bearer $SCITEX_API_KEY"
+curl -s "$BASE/api/v1/hub/credits/me" -H "Authorization: Bearer $SCITEX_API_KEY"
+curl -s "$BASE/api/v1/hub/usage-totals?group_by=token" -H "Authorization: Bearer $SCITEX_API_KEY"</code></pre>
+                    <p>
+                        {% url 'public_app:api_catalog_json' as catalog_url %}
+                        {% blocktrans trimmed %}
+                            The last call shows what each key has spent this month. Every operation is
+                            listed in <a href="{{ catalog_url }}">{{ catalog_url }}</a>.
+                        {% endblocktrans %}
+                    </p>
+                </li>
+            </ol>
+        </section>
+        <section class="api-section">
+            <h2>{% trans "When a call is refused" %}</h2>
+            <ul>
+                <li>
+                    {% blocktrans trimmed %}
+                        <code>402 host.insufficient_credit</code>: your balance is too low. The answer's
+                        <code>link</code> points to the <a href="{{ billing_url }}">Billing</a> page, where
+                        credit is added.
+                    {% endblocktrans %}
+                </li>
+                <li>
+                    {% blocktrans trimmed %}
+                        <code>429 host.free_budget_exhausted</code>: free usage is used up for now. Wait the
+                        number of seconds in the <code>Retry-After</code> header, or add credit.
+                    {% endblocktrans %}
+                </li>
+            </ul>
+        </section>
+    </div>
+{% endblock %}

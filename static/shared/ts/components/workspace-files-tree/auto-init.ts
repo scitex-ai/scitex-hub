@@ -5,6 +5,7 @@
  * Modules can register custom handlers via window globals before DOMContentLoaded.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { ProjectSwitchedDetail } from "../../types/index";
 import type { TreeItem, WorkspaceMode } from "./types";
 import { WorkspaceFilesTree } from "./WorkspaceFilesTree";
@@ -15,13 +16,23 @@ import { initSortToggle } from "./_SortToggle";
 import {
   applyDeepLink,
   isReadOnlyMount,
+  readTreeMessages,
+  watchFileOpens,
   wireEmptyState,
+  wireHeaderActions,
 } from "./_ProjectTreeUI";
+import { wireProjectReset } from "./_ProjectReset";
+import { wireStartOver } from "./_StartOver";
 import {
-  initMonitorToggle,
   initRepoMonitor,
   RepoMonitorClient,
 } from "../repo-monitor/index";
+import {
+  FILES_CHANGED_EVENT,
+  type FilesChangedDetail,
+  type FsEvent,
+} from "../repo-monitor/types";
+import { highlightChanges } from "./_ChangeHighlight";
 
 declare global {
   interface Window {
@@ -35,22 +46,49 @@ declare global {
 }
 
 /**
- * Wire repo monitor fs_events to tree.refresh() with debounce.
+ * Wire repo monitor fs_events to tree.refresh() with debounce, then mark the
+ * changed entries (_ChangeHighlight.ts; the AI's get an "AI" badge).
  * This replaces polling — the tree updates only when files actually change.
+ * The recent-files listing sent on connect (`initial`) is not a change.
  */
 function wireRepoMonitorToTree(
   client: RepoMonitorClient,
   tree: WorkspaceFilesTree,
+  containerId: string,
 ): void {
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+  let pending: FsEvent[] = [];
   const DEBOUNCE_MS = 500;
 
-  client.onEvent(() => {
+  client.onEvent((event) => {
+    if (event.initial) return;
+    pending.push(event);
     if (debounceTimer) clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
-      tree.refresh().catch(console.error);
+      const changes = pending;
+      pending = [];
+      document.dispatchEvent(
+        new CustomEvent<FilesChangedDetail>(FILES_CHANGED_EVENT, {
+          detail: { changes },
+        }),
+      );
+      tree
+        .refresh()
+        .then(() => {
+          const container = document.getElementById(containerId);
+          if (container) highlightChanges(container, changes, agentLabel());
+        })
+        .catch(console.error);
     }, DEBOUNCE_MS);
   });
+}
+
+/** The translated "Updated by AI" (template: #ws-repo-monitor). */
+function agentLabel(): string {
+  return (
+    document.getElementById("ws-repo-monitor")?.dataset.msgAgentChanged ||
+    "Updated by AI"
+  );
 }
 
 /**
@@ -59,6 +97,7 @@ function wireRepoMonitorToTree(
  */
 function initRepoMonitorForTree(
   tree: WorkspaceFilesTree,
+  containerId: string,
   username: string,
   slug: string,
 ): RepoMonitorClient | null {
@@ -68,7 +107,7 @@ function initRepoMonitorForTree(
 
   const client = initRepoMonitor({ projectId, username, slug });
   if (client) {
-    wireRepoMonitorToTree(client, tree);
+    wireRepoMonitorToTree(client, tree, containerId);
   }
   return client;
 }
@@ -115,7 +154,7 @@ export async function autoInitWorkspaceTree(): Promise<WorkspaceFilesTree | null
   }
 
   // Wire repo monitor → tree refresh (replaces polling)
-  initRepoMonitorForTree(tree, username, slug);
+  initRepoMonitorForTree(tree, containerId, username, slug);
 
   return tree;
 }
@@ -138,14 +177,18 @@ export async function autoInitWorktreePanes(): Promise<void> {
     const slug = pane.dataset.projectSlug;
     const username = pane.dataset.username;
 
-    // Initialize repository monitor toggle (always — collapse/expand + localStorage)
-    initMonitorToggle();
+    // Pane header: New file / New folder, and Reset to initial state.
+    const header = pane.closest(".ws-worktree-pane") ?? document;
+    wireHeaderActions(header, () => window.workspaceFilesTree);
+    wireProjectReset(header);
+    wireStartOver(header);
 
     let currentMonitorClient: RepoMonitorClient | null = null;
 
     // Initialize tree if project is already selected
     if (slug && username) {
       const onFileSelect = window.scitexOnFileSelect || (() => {});
+      const readerOpenedAFile = watchFileOpens();
 
       const readOnly = isReadOnlyMount(pane);
       const tree = new WorkspaceFilesTree({
@@ -156,6 +199,7 @@ export async function autoInitWorktreePanes(): Promise<void> {
         showFolderActions: !readOnly,
         showGitStatus: true,
         readOnly,
+        messages: readTreeMessages(pane),
         onFileSelect,
       });
 
@@ -165,7 +209,7 @@ export async function autoInitWorktreePanes(): Promise<void> {
         ownerUsername: username,
         projectSlug: slug,
       });
-      void applyDeepLink(pane, tree);
+      void applyDeepLink(pane, tree, readerOpenedAFile);
 
       initHiddenFilesToggle(tree);
       initGitStatusToggle(tree);
@@ -181,7 +225,12 @@ export async function autoInitWorktreePanes(): Promise<void> {
       }
 
       // Wire repo monitor → tree refresh (replaces polling)
-      currentMonitorClient = initRepoMonitorForTree(tree, username, slug);
+      currentMonitorClient = initRepoMonitorForTree(
+        tree,
+        pane.id,
+        username,
+        slug,
+      );
     } else {
       // No project at page load — show empty state (replaced on project switch)
       pane.innerHTML = `<div class="ws-worktree-empty">
@@ -216,7 +265,7 @@ export async function autoInitWorktreePanes(): Promise<void> {
       for (const sel of titleSelectors) {
         const titleEl = worktreePane?.querySelector(sel) as HTMLElement;
         if (titleEl) {
-          titleEl.innerHTML = `<i class="fas fa-folder-open"></i> ${newOwnerUsername}/${newProjectSlug}`;
+          titleEl.innerHTML = `<i class="fas fa-folder-open"></i> ${escapeHtml(newOwnerUsername)}/${escapeHtml(newProjectSlug)}`;
         }
       }
       // Also update collapsed title
@@ -250,6 +299,7 @@ export async function autoInitWorktreePanes(): Promise<void> {
         projectSlug: newProjectSlug,
         showFolderActions: true,
         showGitStatus: true,
+        messages: readTreeMessages(pane),
         onFileSelect: window.scitexOnFileSelect || (() => {}),
       });
 
@@ -266,6 +316,7 @@ export async function autoInitWorktreePanes(): Promise<void> {
       }
       currentMonitorClient = initRepoMonitorForTree(
         newTree,
+        pane.id,
         newOwnerUsername,
         newProjectSlug,
       );
@@ -276,8 +327,6 @@ export async function autoInitWorktreePanes(): Promise<void> {
 // Auto-run on DOMContentLoaded
 if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", () => {
-    // Monitor toggle works even without a tree — always init
-    initMonitorToggle();
     // Primary init: module-owned trees via #workspace-project-config (hub, scholar, clew)
     autoInitWorkspaceTree();
     // Secondary init: shared worktree pane in three-column layout via [data-workspace-tree]

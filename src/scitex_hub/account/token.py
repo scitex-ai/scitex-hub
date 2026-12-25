@@ -16,7 +16,7 @@ than silently anonymising the call.
 
 from __future__ import annotations
 
-from typing import Iterable, Sequence
+from typing import Sequence
 
 from ._auth import resolve_bearer, resolve_server
 

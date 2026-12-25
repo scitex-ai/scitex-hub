@@ -85,7 +85,6 @@ public_app/
 ├── apps.py                    # App configuration
 ├── urls.py                    # URL routing
 ├── views.py                   # All view functions (monolithic)
-├── forms.py                   # Django forms for user input
 │
 ├── templates/cloud_app/       # HTML templates
 │   ├── landing.html           # Main landing page

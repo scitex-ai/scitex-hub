@@ -1,0 +1,41 @@
+{% load i18n vite %}
+<details class="settings-details" id="notifications" open>
+    <summary class="settings-summary">
+        <i class="fas fa-bell"></i> {% trans "Notifications on this device" %}
+    </summary>
+    <div class="form-section sign-in-security" data-push-section data-push-key="{{ server_key }}" data-push-devices="{{ fingerprints }}">
+        {% if not push_ready %}
+            <p>{% trans "Notifications are not set up on this site." %}</p>
+        {% else %}
+            <p class="form-help">{% trans "SciTeX can tell you on this device when something waits for you." %}</p>
+            <p data-push-state="home-screen" hidden>{% trans "On an iPhone or iPad, first add SciTeX to the Home Screen: tap Share, then “Add to Home Screen”. Open SciTeX from there and come back to this page." %}</p>
+            <p data-push-state="unsupported" hidden>{% trans "This browser cannot show notifications." %}</p>
+            <p data-push-state="blocked" hidden>{% trans "Notifications from SciTeX are blocked on this device. Allow them in its settings, then reload this page." %}</p>
+            <p data-push-state="on" hidden><strong>{% trans "On for this device." %}</strong></p>
+            <div data-push-state="off" hidden>
+                <button type="button" class="btn-save" data-push-allow>{% trans "Allow notifications" %}</button>
+            </div>
+            <p role="status" data-push-message="sent" hidden>{% trans "A test notification is on its way." %}</p>
+            <p role="alert" data-push-message="failed" hidden>{% trans "That did not work. Please try again." %}</p>
+            {% if devices %}
+                <h3>{% trans "Your devices" %}</h3>
+                <ul class="passkey-list">
+                    {% for device in devices %}
+                        <li data-push-device="{{ device.public_id }}" data-push-fingerprint="{{ device.fingerprint }}">
+                            <span class="passkey-list-text">
+                                <strong>{% firstof device.label _("Device") %}</strong>
+                                <small>
+                                    <span data-push-this hidden>{% trans "this device" %} ·</span>
+                                    {% blocktrans with date=device.created_at|date:"DATE_FORMAT" %}Added {{ date }}{% endblocktrans %}{% if device.last_success_at %} · {% blocktrans with date=device.last_success_at|date:"DATE_FORMAT" %}last notified {{ date }}{% endblocktrans %}{% endif %}
+                                </small>
+                            </span>
+                            <button type="button" class="btn-cancel" data-push-test>{% trans "Send a test" %}</button>
+                            <button type="button" class="btn-cancel" data-push-remove>{% trans "Remove" %}</button>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% vite_script 'push_app/settings' %}
+        {% endif %}
+    </div>
+</details>

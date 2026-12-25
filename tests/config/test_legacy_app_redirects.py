@@ -15,7 +15,10 @@ cannot silently drop out of the list again.
 """
 
 import pytest
+from django.contrib.auth.models import User
 from django.test import Client
+
+from config.urls_legacy_redirects import MOVED
 
 
 @pytest.mark.django_db
@@ -48,3 +51,36 @@ class TestLegacyAppPrefixRedirects:
         assert fig.status_code == writer.status_code == 301
         assert fig.headers["Location"] == "/apps/figrecipe/"
         assert writer.headers["Location"] == "/apps/writer/"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("old, new", MOVED.items())
+def test_a_moved_address_leads_to_the_page_and_keeps_the_question(old, new):
+    # Arrange
+    http = Client()
+    # Act
+    response = http.get(f"/{old}?next=/new/")
+    # Assert
+    assert (response.status_code, response["Location"]) == (301, f"{new}?next=/new/")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("new", sorted(set(MOVED.values())))
+def test_the_page_a_moved_address_leads_to_opens(new):
+    # Arrange
+    http = Client()
+    # Act
+    response = http.get(new, follow=True)
+    # Assert
+    assert response.status_code == 200
+
+
+@pytest.mark.django_db
+def test_the_settings_menu_calls_the_billing_page_as_the_page_does():
+    # Arrange
+    http = Client()
+    http.force_login(User.objects.create_user("reads-the-menu"))
+    # Act
+    page = http.get("/accounts/settings/billing/").content.decode()
+    # Assert
+    assert "Payment method</" not in page

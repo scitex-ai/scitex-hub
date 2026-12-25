@@ -7,8 +7,8 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import Project, ProjectInvitation
 
@@ -19,28 +19,15 @@ logger = logging.getLogger(__name__)
 def project_collaborate(request, username, slug):
     """Project collaboration management - redirects to settings with collaborators tab"""
     # Redirect to main settings page with collaborators section
+    get_object_or_404(Project, slug=slug, owner__username=username)
     return redirect(f"/{username}/{slug}/settings/#collaborators")
 
 
 @login_required
 def project_members(request, username, slug):
-    """Project members management"""
-    user = get_object_or_404(User, username=username)
-    project = get_object_or_404(Project, slug=slug, owner=user)
-
-    # Only project owner can manage members
-    if project.owner != request.user:
-        messages.error(
-            request,
-            "You don't have permission to manage members for this project.",
-        )
-        return redirect("project_app:detail", username=username, slug=slug)
-
-    context = {
-        "project": project,
-        "members": project.memberships.all(),
-    }
-    return render(request, "project_app/project_members.html", context)
+    """The members stand in the settings (this page had no template)."""
+    get_object_or_404(Project, slug=slug, owner__username=username)
+    return redirect(f"/{username}/{slug}/settings/#collaborators")
 
 
 def _invite_response(callable_, kwargs: dict, status: int | None = None):
@@ -48,9 +35,11 @@ def _invite_response(callable_, kwargs: dict, status: int | None = None):
 
     no-store:    the page names a project for one person; do not cache it.
     noindex:     an invitation URL must never be indexed or followed.
-    no-referrer: the token is in the URL, and the shell loads third-party assets
+    same-origin: the token is in the URL, and the shell loads third-party assets
                  (fonts, icon CDN), so without this the token rides along in the
                  Referer header to origins that have no business seeing it.
+                 Not ``no-referrer``: that makes the browser send ``Origin:
+                 null`` on the accept POST, which Django's CSRF check refuses.
     """
     if "request" in kwargs:
         response = callable_(**kwargs)
@@ -58,7 +47,7 @@ def _invite_response(callable_, kwargs: dict, status: int | None = None):
         response = callable_(kwargs["redirect_to"], status=status or 303)
     response["Cache-Control"] = "no-store"
     response["X-Robots-Tag"] = "noindex, nofollow"
-    response["Referrer-Policy"] = "no-referrer"
+    response["Referrer-Policy"] = "same-origin"
     return response
 
 
@@ -97,18 +86,27 @@ def accept_invitation(request, token):
 
     if request.method == "POST":
         if not is_recipient:
-            messages.error(request, "This invitation is not for you")
+            messages.error(request, _("This invitation is not for you"))
             return _invite_response(redirect, {"redirect_to": "/"})
         if invitation.is_expired():
-            messages.error(request, "This invitation has expired")
+            messages.error(request, _("This invitation has expired"))
             return _invite_response(redirect, {"redirect_to": "/"})
-        if invitation.accept():
+        from apps.infra.spend_app.services import gate
+
+        try:
+            accepted = invitation.accept()
+        except gate.Refused as exc:
+            messages.error(request, exc.message)
+            return _invite_response(redirect, {"redirect_to": "/"})
+        if accepted:
             messages.success(
-                request, f"You're now a collaborator on {invitation.project.name}!"
+                request,
+                _("You're now a collaborator on %(project)s!")
+                % {"project": invitation.project.name},
             )
             target = f"/{invitation.project.owner.username}/{invitation.project.slug}/"
             return _invite_response(redirect, {"redirect_to": target})
-        messages.error(request, "Invitation has already been responded to")
+        messages.error(request, _("Invitation has already been responded to"))
         return _invite_response(redirect, {"redirect_to": "/"})
 
     state = _invitation_state(invitation, is_recipient)
@@ -143,7 +141,7 @@ def decline_invitation(request, token):
     invitation = get_object_or_404(ProjectInvitation, token=token)
 
     if invitation.invited_user_id != request.user.id:
-        messages.error(request, "This invitation is not for you")
+        messages.error(request, _("This invitation is not for you"))
         return _invite_response(redirect, {"redirect_to": "/"})
 
     if request.method != "POST":
@@ -152,9 +150,13 @@ def decline_invitation(request, token):
         )
 
     if invitation.decline():
-        messages.success(request, f"Invitation to {invitation.project.name} declined")
+        messages.success(
+            request,
+            _("Invitation to %(project)s declined")
+            % {"project": invitation.project.name},
+        )
     else:
-        messages.error(request, "Invitation has already been responded to")
+        messages.error(request, _("Invitation has already been responded to"))
 
     return _invite_response(redirect, {"redirect_to": "/"})
 

@@ -1,6 +1,6 @@
 {% extends 'global_base.html' %}
 
-{% load static i18n %}
+{% load static i18n plan_facts %}
 
 {% block title %}{% trans "API Keys - Settings - SciTeX Hub" %}{% endblock %}
 {% block extra_css %}
@@ -10,11 +10,11 @@
 {% block content %}
     <div class="settings-page">
         <div class="settings-layout">
-            <!-- Left Navigation -->
+            {# Left Navigation #}
             <aside class="settings-nav">
                 {% include 'accounts_app/partials/settings_nav.html' with active='api_keys' %}
             </aside>
-            <!-- Main Content -->
+            {# Main Content #}
             <main class="settings-content">
                 <div class="settings-header">
                     <h1 class="settings-title">{% trans "API Keys" %}</h1>
@@ -22,11 +22,11 @@
                         {% blocktrans trimmed %}
                             API keys for programmatic access to SciTeX Hub.
                             Use them to call the REST API or connect external MCP clients (Claude Desktop, etc.)
-                            to <strong>https://scitex.ai/mcp</strong> for AI-powered scientific tools.
+                            to <strong>{{ mcp_url }}</strong> for AI-powered scientific tools.
                         {% endblocktrans %}
                     </p>
                 </div>
-                <!-- MCP Connection Info -->
+                {# MCP Connection Info #}
                 <details class="settings-details">
                     <summary class="settings-summary">
                         <i class="fas fa-plug"></i> {% trans "Connect an MCP client (Claude Desktop / Claude Code)" %}
@@ -37,19 +37,19 @@
   "mcpServers": {
     "scitex": {
       "type": "streamable-http",
-      "url": "https://scitex.ai/mcp",
+      "url": "{{ mcp_url }}",
       "headers": { "Authorization": "Bearer YOUR_API_KEY" }
     }
   }
 }</pre>
                         <p style="margin-top:0.5rem;font-size:0.875rem;opacity:0.8">
                             {% blocktrans trimmed %}
-                                Replace <code>YOUR_API_KEY</code> with a key generated below (use <em>Full Access</em> or the <em>MCP tools</em> scope).
+                                Replace <code>YOUR_API_KEY</code> with a key generated below. Any key works; its permissions decide which tools appear.
                             {% endblocktrans %}
                         </p>
                     </div>
                 </details>
-                <!-- New Key Alert (shown once after creation) -->
+                {# New Key Alert (shown once after creation) #}
                 {% if new_api_key %}
                     <div class="alert-banner alert-banner-success mb-6">
                         <div class="warning-banner-container">
@@ -69,7 +69,7 @@
                         </div>
                     </div>
                 {% endif %}
-                <!-- Create New Key Form -->
+                {# Create New Key Form #}
                 <details class="api-keys-details">
                     <summary class="api-keys-summary">
                         <i class="fas fa-plus"></i> {% trans "Add new API key" %}
@@ -89,36 +89,46 @@
                                 <small>{% trans "A descriptive name to help you remember what this key is for." %}</small>
                             </div>
                             <div class="form-group">
-                                <label>{% trans "Permissions (Scopes)" %}</label>
-                                <div class="checkbox-group">
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="*" checked />
-                                        <span>{% trans "Full Access (All permissions)" %}</span>
+                                {# One source: the page's choices ARE the server's allowlist (services/api_key_scope_choices.py). #}
+                                <fieldset class="access-choices">
+                                    <legend>{% trans "What may the program do with this key?" %}</legend>
+                                    {% for choice in access_choices %}
+                                        <label class="access-choice">
+                                            <input type="radio" name="access" value="{{ choice.id }}"{% if choice.checked %} checked{% endif %} />
+                                            <span><strong>{{ choice.label }}</strong> {{ choice.detail }}</span>
+                                        </label>
+                                    {% endfor %}
+                                    <label class="access-choice">
+                                        <input type="radio" name="access" value="single" />
+                                        <span><strong>{% trans "Single permissions" %}</strong> {% trans "Choose them one by one." %}</span>
                                     </label>
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="mcp" />
-                                        <span>{% trans "MCP tools (connect Claude Desktop / Claude Code)" %}</span>
-                                    </label>
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="project:read" />
-                                        <span>{% trans "Read Projects" %}</span>
-                                    </label>
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="project:write" />
-                                        <span>{% trans "Write Projects" %}</span>
-                                    </label>
-                                    <label>
-                                        <input type="checkbox" name="scopes" value="scholar:read" />
-                                        <span>{% trans "Read Scholar Data" %}</span>
-                                    </label>
-                                </div>
-                                <small>{% trans "Select which parts of your account this key can access." %}</small>
+                                    {# Shown while "Single permissions" is chosen (api_keys.css). #}
+                                    <div class="single-permissions">
+                                        {% for group in scope_groups %}
+                                            <fieldset class="scope-group">
+                                                <legend class="scope-group-title">{{ group.title }}</legend>
+                                                <div class="checkbox-group">
+                                                    {% for choice in group.choices %}
+                                                        <label {% if choice.detail %}title="{{ choice.detail }}"{% endif %}>
+                                                            <input type="checkbox" name="scopes" value="{{ choice.scope }}" />
+                                                            <span>{{ choice.label }}</span>
+                                                            <code class="scope-id">{{ choice.scope }}</code>
+                                                            {% if choice.note %}<small>{{ choice.note }}</small>{% endif %}
+                                                        </label>
+                                                    {% endfor %}
+                                                </div>
+                                            </fieldset>
+                                        {% endfor %}
+                                    </div>
+                                </fieldset>
+                                {% calls_use_credit as calls_cost %}{% if calls_cost %}<small>{{ calls_cost }}</small>{% endif %}
+                                <small>{% trans "The access of a key cannot be changed later: make a new key and delete the old one." %}</small>
                             </div>
                             <button type="submit" class="btn btn-primary">{% trans "Generate API key" %}</button>
                         </form>
                     </div>
                 </details>
-                <!-- Existing Keys List -->
+                {# Existing Keys List #}
                 <details class="settings-details">
                     <summary class="settings-summary">
                         <i class="fas fa-code"></i> {% trans "Active API keys" %}
@@ -141,7 +151,9 @@
                                 </div>
                                 <div class="key-scopes">
                                     <strong>{% trans "Scopes:" %}</strong>
-                                    {% if '*' in key.scopes %}
+                                    {% if key.access_label %}
+                                        {{ key.access_label }}
+                                    {% elif '*' in key.scopes %}
                                         {% trans "Full Access" %}
                                     {% else %}
                                         {{ key.scopes|join:", " }}
@@ -149,11 +161,11 @@
                                 </div>
                                 <div class="key-metadata">
                                     <p>
-                                        <strong>{% trans "Created:" %}</strong> {{ key.created_at|date:"Y-m-d H:i" }}
+                                        <strong>{% trans "Created:" %}</strong> {% include "accounts_app/partials/local_time.html" with at=key.created_at %}
                                     </p>
                                     {% if key.last_used_at %}
                                         <p>
-                                            <strong>{% trans "Last used:" %}</strong> {{ key.last_used_at|date:"Y-m-d H:i" }}
+                                            <strong>{% trans "Last used:" %}</strong> {% include "accounts_app/partials/local_time.html" with at=key.last_used_at %}
                                         </p>
                                     {% else %}
                                         <p>
@@ -162,7 +174,7 @@
                                     {% endif %}
                                     {% if key.expires_at %}
                                         <p>
-                                            <strong>{% trans "Expires:" %}</strong> {{ key.expires_at|date:"Y-m-d H:i" }}
+                                            <strong>{% trans "Expires:" %}</strong> {% include "accounts_app/partials/local_time.html" with at=key.expires_at %}
                                         </p>
                                     {% endif %}
                                 </div>
@@ -198,11 +210,13 @@
                 </details>
                 <p class="api-docs-link">
                     {% url 'public_app:api_docs' as api_docs_url %}
-                    {% blocktrans trimmed %}See <a href="{{ api_docs_url }}">Web API docs</a> for usage examples.{% endblocktrans %}
+                    <a href="{{ api_docs_url }}#getting-started" class="btn btn-outline-primary btn-sm"><i class="fas fa-book" aria-hidden="true"></i> {% trans "Getting Started: your first API call" %}</a>
+                    <span>{% trans "Create a key, check it with one curl, then search papers or connect an agent over MCP." %}</span>
                 </p>
             </main>
         </div>
     </div>
+    <script src="{% static 'public_app/js/local-time.js' %}" defer></script>
     {% trans "Copied!" as copied_label %}{% trans "Failed to copy:" as copy_failed_label %}
     <script>
 function copyNewAPIKey(event) {

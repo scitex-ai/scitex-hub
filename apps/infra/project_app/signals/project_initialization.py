@@ -16,13 +16,29 @@ from django.conf import settings
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
+from apps.infra.accounts_app.services.public_address import public_address
+from apps.infra.project_app.services import project_git
+
 from ..models import Project
 from .project_init_helpers import _initialize_scitex_structure
 
 logger = logging.getLogger(__name__)
 
 
-def _clone_gitea_repo_to_data_dir(project):
+def _is_clone_of(project, project_dir: Path) -> bool:
+    """Whether the repository in *project_dir* is the project's own."""
+    origin = project_git.run(
+        ["git", "remote", "get-url", "origin"],
+        cwd=project_dir,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    ).stdout.strip()
+    own = project_git.address_of(project).removeprefix(project_git.server())
+    return origin.removesuffix(".git").lower().endswith(own.removesuffix(".git").lower())
+
+
+def _clone_gitea_repo_to_data_dir(project, *, scaffold: bool = True) -> bool:
     """
     Clone Gitea repository to Django's data directory.
 
@@ -46,20 +62,34 @@ def _clone_gitea_repo_to_data_dir(project):
                 / project.owner.username
                 / "proj"
             )
+        if not project.is_org_owned:
+            from apps.infra.accounts_app.services.home_guard import (
+                home_refusal_reason,
+            )
+
+            reason = home_refusal_reason(project.owner.username)
+            if reason:
+                logger.warning(
+                    "Not cloning %s into %s: %s", project.slug, base_dir, reason
+                )
+                return False
         base_dir.mkdir(parents=True, exist_ok=True)
 
         project_dir = base_dir / project.slug
 
-        # Skip if directory already exists and is a git repo
-        if project_dir.exists() and (project_dir / ".git").exists():
+        from apps.infra.project_app.services.project_git.bring import (
+            cannot_be_opened,
+            clone_own,
+        )
+
+        # Skip if directory already exists and is a git repo that works
+        if (project_dir / ".git").exists() and not cannot_be_opened(project_dir):
             logger.info(f"Project directory already exists as git repo: {project_dir}")
-            return
+            return _is_clone_of(project, project_dir)
 
-        # Remove directory if exists but not a git repo
-        if project_dir.exists():
-            import shutil
-
-            shutil.rmtree(project_dir)
+        # A folder without a repository is not rubbish: many projects are only
+        # files. They stay, and the history is added to them.
+        had_files = project_dir.is_dir() and any(project_dir.iterdir())
 
         # Clone from Gitea using HTTP. The token is supplied per-op (not
         # embedded in origin); see the clone call below.
@@ -76,43 +106,22 @@ def _clone_gitea_repo_to_data_dir(project):
         # subprocess failure — surfaced during operator-12834 publish demo.
         # ``settings.GITEA_URL`` is the URL Django ALREADY uses to talk to
         # Gitea (see GiteaClient), so it's the right source of truth.
-        clone_url = (
-            f"{settings.GITEA_URL.rstrip('/')}"
-            f"/{project.owner.username}/{project.slug}.git"
-        )
+        clone_url = project_git.address_of(project)
 
-        # Authenticate the clone WITHOUT persisting the admin token.
-        #
-        # SECURITY (sec-gitea-admin-token-plaintext-in-user-gitconfig): the
-        # token is handed to this single ``git`` process through the
-        # ENVIRONMENT (``GIT_CONFIG_*`` -> a URL-scoped
-        # ``http.<gitea>.extraHeader``), never in the clone URL and never on
-        # argv. ``git clone`` therefore records the credential-less
-        # ``clone_url`` as origin, so the platform admin token never lands in
-        # ``.git/config`` — that file is bind-mounted read/write into the
-        # user's Apptainer console at /workspace, where a token would leak
-        # cross-tenant. Push/pull re-supply the token per-op the same way
-        # (see git_service.build_gitea_auth_env).
-        from apps.infra.project_app.services.git_service import (
-            build_gitea_auth_env,
-        )
-
+        # The credential goes to this one ``git`` process in its environment,
+        # never into the address: ``.git/config`` is mounted into the user's
+        # console, and a token there could be read by others (see
+        # ``services.project_git``).
         logger.info(f"Cloning Gitea repo to: {project_dir}")
         logger.info(f"  From: {clone_url}")  # credential-less URL
 
-        result = subprocess.run(
-            ["git", "clone", clone_url, str(project_dir)],
-            capture_output=True,
-            text=True,
-            timeout=60,
-            env=build_gitea_auth_env(),
-        )
+        cloned, why = clone_own(project, project_dir, timeout=60)
 
-        if result.returncode == 0:
+        if cloned:
             logger.info(f"✓ Gitea repo cloned to: {project_dir}")
 
             # Set git config for this repo
-            subprocess.run(
+            project_git.run(
                 [
                     "git",
                     "config",
@@ -122,14 +131,14 @@ def _clone_gitea_repo_to_data_dir(project):
                 cwd=project_dir,
                 capture_output=True,
             )
-            subprocess.run(
-                ["git", "config", "user.email", project.owner.email],
+            project_git.run(
+                ["git", "config", "user.email", public_address(project.owner)],
                 cwd=project_dir,
                 capture_output=True,
             )
 
             # Belt-and-braces: assert origin carries NO embedded credential.
-            # Push/pull authenticate per-op via build_gitea_auth_env(), so the
+            # Push/pull authenticate per-op via services.project_git, so the
             # token must never appear in this repo's .git/config (which is
             # bind-mounted into the user's sandbox).
             #
@@ -169,24 +178,44 @@ def _clone_gitea_repo_to_data_dir(project):
             # Update project model with clone path
             project.git_clone_path = str(project_dir)
             project.directory_created = True
-            project.save(update_fields=["git_clone_path", "directory_created"])
+            if getattr(project, "pk", 0) is not None:  # a restore saves it later
+                project.save(update_fields=["git_clone_path", "directory_created"])
+
+            # Which shared image this project was made with. A template
+            # creation records it after its scaffold lands: the scaffold
+            # refuses a clone that already holds files.
+            if not getattr(project, "_template_scaffold_pending", False):
+                from apps.infra.project_app.services.agent_environment import (
+                    try_record_environment,
+                )
+
+                try_record_environment(project_dir)
 
             # Setup Python virtual environment with scitex (DISABLED - use shared scitex)
             # _setup_project_venv(project, project_dir)
 
             # Initialize scitex structure (writer + scholar + integration)
-            # Skip for app projects — they don't need writer/scholar
-            if not project.is_app:
+            # Skip for app projects — they don't need writer/scholar — and for
+            # a template creation, whose template step owns this clone. Skip for a
+            # folder that had files: this step commits and pushes all it finds.
+            if (
+                scaffold
+                and not project.is_app
+                and not had_files
+                and not getattr(project, "_template_scaffold_pending", False)
+            ):
                 _initialize_scitex_structure(project, project_dir)
+            return True
 
         else:
-            logger.error(f"Failed to clone repo: {result.stderr}")
+            logger.error(f"Failed to clone repo: {why}")
 
     except subprocess.TimeoutExpired:
         logger.error(f"Git clone timeout for {project.slug}")
     except Exception as e:
         logger.error(f"Failed to clone Gitea repo for {project.slug}: {e}")
         logger.exception("Full traceback:")
+    return False
 
 
 @receiver(post_save, sender=Project)
@@ -198,7 +227,11 @@ def on_project_created_init_bibliography(sender, instance, created, **kwargs):
     management, but does NOT parse or merge files (that's opt-in).
     """
     # Only run for newly created projects with git clone path
-    if not created or not instance.git_clone_path:
+    if (
+        not created
+        or not instance.git_clone_path
+        or getattr(instance, "_template_scaffold_pending", False)
+    ):
         return
 
     try:

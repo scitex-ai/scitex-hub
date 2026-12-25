@@ -1,0 +1,43 @@
+{% extends "global_base.html" %}
+{% load i18n static %}
+
+{% block title %}{% trans "Feedback" %}{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'workspace_app/css/feedback.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="workspace-feedback">
+        <h1>{% trans "Feedback" %}</h1>
+        <p>{% trans "Report a problem or suggest an improvement. Your feedback is visible to you and the SciTeX team." %}</p>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_div }}
+            <button class="btn btn-primary" type="submit">{% trans "Send feedback" %}</button>
+        </form>
+
+        <section aria-labelledby="feedback-history">
+            <h2 id="feedback-history">{% trans "Your feedback" %}</h2>
+            {% for entry in feedback_page %}
+                <article>
+                    <h3>{{ entry.get_kind_display }}</h3>
+                    <time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:"DATETIME_FORMAT" }}</time>
+                    <p>{{ entry.message }}</p>
+                </article>
+            {% empty %}
+                <p>{% trans "You haven’t sent any feedback yet." %}</p>
+            {% endfor %}
+            {% if feedback_page.has_other_pages %}
+                <nav aria-label="{% trans 'Feedback history pages' %}">
+                    {% if feedback_page.has_previous %}
+                        <a href="?page={{ feedback_page.previous_page_number }}">{% trans "Newer" %}</a>
+                    {% endif %}
+                    {% if feedback_page.has_next %}
+                        <a href="?page={{ feedback_page.next_page_number }}">{% trans "Older" %}</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

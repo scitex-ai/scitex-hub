@@ -10,6 +10,7 @@ import requests
 from django.http import JsonResponse
 from django.utils import timezone
 
+from apps.infra.public_app.services.build_info import running_commit
 from apps.infra.public_app.services.credential_health import run_credential_preflight
 
 from ..compute_resources import check_container_runtime_status, check_slurm_status
@@ -38,8 +39,14 @@ def healthz(request):
     """
     Lightweight health check endpoint for frontend status indicator.
 
-    Only checks critical services (DB + Redis) for fast response (<1s).
+    Only checks critical services (DB + Redis) for fast response (<1s), and
+    whether this process knows the confidential places of the installed apps
+    (kept after the first look; without them no material goes to an AI).
+
+    "commit" is the full git sha this process loaded at startup ("" when
+    unknown); scripts/deploy/check-deploy-lag.sh compares it with develop.
     """
+    commit = running_commit()["commit"]
     try:
         status_data = {}
         check_database(status_data)
@@ -48,13 +55,33 @@ def healthz(request):
         db_healthy = status_data.get("database", {}).get("health_class") == "healthy"
         redis_healthy = status_data.get("redis", {}).get("health_class") == "healthy"
 
-        if db_healthy and redis_healthy:
-            return JsonResponse({"status": "healthy", "color": "#22c55e"})
+        from apps.infra.project_app.services.grades import places_known
+
+        known = places_known()
+        places = "known" if known else "unknown"
+        if db_healthy and redis_healthy and known:
+            return JsonResponse(
+                {
+                    "status": "healthy",
+                    "color": "#22c55e",
+                    "commit": commit,
+                    "app_places": places,
+                }
+            )
         else:
-            return JsonResponse({"status": "error", "color": "#ef4444"})
+            return JsonResponse(
+                {
+                    "status": "error",
+                    "color": "#ef4444",
+                    "commit": commit,
+                    "app_places": places,
+                }
+            )
     except Exception:
         logger.exception("Error in healthz")
-        return JsonResponse({"status": "error", "color": "#ef4444"}, status=500)
+        return JsonResponse(
+            {"status": "error", "color": "#ef4444", "commit": commit}, status=500
+        )
 
 
 def server_health_status_api(request):
@@ -150,7 +177,6 @@ def _determine_overall_health(status_data: dict) -> tuple[str, str]:
     if status_data.get("user_data_permissions", {}).get("health_class") == "unhealthy":
         has_warnings = True
 
-
     if status_data.get("credential_health", {}).get("overall") == "unhealthy":
         has_errors = True
 
@@ -211,7 +237,8 @@ def _build_services_dict(status_data: dict) -> dict:
         "user_data_permissions": user_data_perms.get("health_class", "unknown"),
         "credential_health": status_data.get("credential_health", {}).get(
             "overall", "unknown"
-        ),    }
+        ),
+    }
 
 
 def _check_vite_dev_server(status_data: dict) -> None:

@@ -1,0 +1,98 @@
+{
+  "generated_at": "2026-12-20T13:17:38.411697+00:00",
+  "seed": 42,
+  "first_calls": [
+    {
+      "operation": "stats.tests.run",
+      "size": 200,
+      "handler_ms": 895.771371,
+      "cpu_ms": 888.793674,
+      "json_ms": 0.156683,
+      "request_bytes": 8265,
+      "response_bytes": 7271
+    },
+    {
+      "operation": "figrecipe.figures.render",
+      "size": 200,
+      "handler_ms": 151.51122,
+      "cpu_ms": 142.584573,
+      "json_ms": 0.218864,
+      "request_bytes": 5091,
+      "response_bytes": 109150
+    }
+  ],
+  "summary": [
+    {
+      "operation": "stats.tests.run",
+      "size": 20,
+      "n": 9,
+      "median": {
+        "handler_ms": 6.203021,
+        "cpu_ms": 6.201204,
+        "json_ms": 0.084801,
+        "request_bytes": 843,
+        "response_bytes": 7239
+      }
+    },
+    {
+      "operation": "stats.tests.run",
+      "size": 200,
+      "n": 9,
+      "median": {
+        "handler_ms": 6.179311,
+        "cpu_ms": 6.177403,
+        "json_ms": 0.149582,
+        "request_bytes": 8282,
+        "response_bytes": 7381
+      }
+    },
+    {
+      "operation": "stats.tests.run",
+      "size": 2000,
+      "n": 9,
+      "median": {
+        "handler_ms": 6.73448,
+        "cpu_ms": 6.732354,
+        "json_ms": 0.801194,
+        "request_bytes": 82553,
+        "response_bytes": 7390
+      }
+    },
+    {
+      "operation": "figrecipe.figures.render",
+      "size": 20,
+      "n": 9,
+      "median": {
+        "handler_ms": 59.696027,
+        "cpu_ms": 59.692555,
+        "json_ms": 0.100063,
+        "request_bytes": 546,
+        "response_bytes": 54994
+      }
+    },
+    {
+      "operation": "figrecipe.figures.render",
+      "size": 200,
+      "n": 9,
+      "median": {
+        "handler_ms": 65.107625,
+        "cpu_ms": 65.104038,
+        "json_ms": 0.215214,
+        "request_bytes": 5079,
+        "response_bytes": 105978
+      }
+    },
+    {
+      "operation": "figrecipe.figures.render",
+      "size": 2000,
+      "n": 9,
+      "median": {
+        "handler_ms": 80.104651,
+        "cpu_ms": 80.100947,
+        "json_ms": 0.54763,
+        "request_bytes": 52199,
+        "response_bytes": 62946
+      }
+    }
+  ]
+}

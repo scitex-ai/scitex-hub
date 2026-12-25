@@ -10,13 +10,20 @@ This module contains API endpoints for SciTeX-related operations.
 """
 
 from __future__ import annotations
+
 import logging
 
-from django.shortcuts import get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
+
+from apps.infra.project_app.services.failed_answer import (
+    NO_PERMISSION,
+    did_not_work,
+    told,
+)
 
 from ....models import Project
 
@@ -46,14 +53,9 @@ def api_initialize_scitex_structure(request, username, slug):
     user = get_object_or_404(User, username=username)
     project = get_object_or_404(Project, slug=slug, owner=user)
 
-    # Check permissions (owner or collaborator only)
-    if not (
-        request.user == project.owner
-        or project.collaborators.filter(id=request.user.id).exists()
-    ):
-        return JsonResponse(
-            {"success": False, "error": "Permission denied"}, status=403
-        )
+    # It writes files, so it asks for the right to edit.
+    if not project.can_edit(request.user):
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     try:
         # Use ProjectServiceManager for unified local/remote handling
@@ -71,7 +73,7 @@ def api_initialize_scitex_structure(request, username, slug):
             return JsonResponse(
                 {
                     "success": False,
-                    "error": error or "Failed to initialize SciTeX structure",
+                    "error": did_not_work(),
                 },
                 status=500,
             )
@@ -95,7 +97,7 @@ def api_initialize_scitex_structure(request, username, slug):
             f"Error initializing SciTeX structure for {username}/{slug}: {e}",
             exc_info=True,
         )
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 # EOF

@@ -19,48 +19,9 @@ import { RepoMonitorFeed } from "./_RepoMonitorFeed";
 import { RepoMonitorFilter } from "./_RepoMonitorFilter";
 import type { MonitorConfig } from "./types";
 
-const STORAGE_KEY = "repo-monitor-collapsed";
-let toggleInitialized = false;
-
-/**
- * Initialize the monitor header toggle (collapse/expand + localStorage).
- * Always safe to call — works even without a project context.
- * Idempotent: multiple calls are harmless.
- */
-export function initMonitorToggle(): void {
-  if (toggleInitialized) return;
-
-  const monitorArea = document.getElementById("ws-repo-monitor");
-  const headerEl = document.getElementById("repo-monitor-header");
-  if (!monitorArea || !headerEl) return;
-
-  toggleInitialized = true;
-
-  // Restore persisted state
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved === "false") {
-    monitorArea.classList.remove("collapsed");
-  }
-
-  // Header click toggles collapse (toolbar buttons handled independently)
-  headerEl.addEventListener("click", (e) => {
-    if ((e.target as HTMLElement).closest(".repo-monitor-toolbar")) return;
-    monitorArea.classList.toggle("collapsed");
-    const isCollapsed = monitorArea.classList.contains("collapsed");
-    localStorage.setItem(STORAGE_KEY, String(isCollapsed));
-
-    // Notify resizer and client if they exist
-    window.dispatchEvent(
-      new CustomEvent("repo-monitor:toggle", {
-        detail: { collapsed: isCollapsed },
-      }),
-    );
-  });
-}
-
 /**
  * Initialize the full repo monitor (WebSocket client, feed, filter, resizer).
- * Requires a project context — call initMonitorToggle() first.
+ * Requires a project context.
  */
 export function initRepoMonitor(
   config: MonitorConfig,
@@ -83,15 +44,6 @@ export function initRepoMonitor(
   // Wire events
   client.onEvent((event) => feed.addEvent(event));
   filter.onFilterChange((filters) => client.reconfigure(filters));
-
-  // Listen for toggle events from initMonitorToggle
-  window.addEventListener("repo-monitor:toggle", ((e: CustomEvent) => {
-    if (e.detail.collapsed) {
-      client.pause();
-    } else {
-      client.resume();
-    }
-  }) as EventListener);
 
   // Connect and initialize
   client.connect();

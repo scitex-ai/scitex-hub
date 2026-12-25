@@ -74,16 +74,20 @@ class Command(BaseCommand):
                 self.stdout.write(f"  Found {len(gitea_repos)} Gitea repositories")
 
                 # Get all Django projects for this user
-                django_projects = set(
-                    Project.objects.filter(owner=user).values_list("slug", flat=True)
-                )
+                django_projects, known_ids = set(), set()
+                for slug, name, known in Project.objects.filter(
+                    owner=user
+                ).values_list("slug", "gitea_repo_name", "gitea_repo_id"):
+                    django_projects.add((name or slug).lower())
+                    known_ids.add(known)
 
                 # Find orphaned repos
                 for repo in gitea_repos:
                     repo_name = repo["name"]
                     repo_id = repo["id"]
 
-                    if repo_name not in django_projects:
+                    used = repo_name.lower() in django_projects or repo_id in known_ids
+                    if not used:
                         # Orphaned repository found!
                         total_orphaned += 1
                         self.stdout.write(
@@ -94,7 +98,9 @@ class Command(BaseCommand):
 
                         if delete_mode:
                             try:
-                                client.delete_repository(user.username, repo_name)
+                                client.delete_repository(
+                                    user.username, repo_name, expected_id=repo_id
+                                )
                                 total_deleted += 1
                                 self.stdout.write(
                                     self.style.SUCCESS(f"     ✓ DELETED from Gitea")

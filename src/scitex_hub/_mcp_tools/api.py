@@ -3,110 +3,33 @@
 # File: src/scitex_hub/_mcp_tools/api.py
 """Django API tools for FastMCP server."""
 
-import hashlib
-import hmac
 import json
 import os
 import time
 from pathlib import Path
 from typing import Optional
 
-# ── On-site auth (HMAC) ────────────────────────────────────────────────
-# Canonical, single-source signing AND verification primitives, used by
-# BOTH the MCP client (this module, the sender — see
-# ``_build_auth_headers``) and the Django ``OnSiteAuthMiddleware``
-# (the verifier, ``apps/infra/project_app/middleware_onsite_auth.py``,
-# which calls ``verify_onsite`` from here). Keeping signer and verifier
-# in one module is what makes them unable to drift.
-#
-# This replaces the previous plaintext-username-plus-internal-IP model,
-# in which any request could forge ``X-SciTeX-OnSite: <username>`` and be
-# authenticated as that user. That IP check was not a boundary at all:
-# the middleware derived the "client IP" from
-# ``X-Forwarded-For.split(",")[0]`` — the leftmost element, which is
-# exactly the part the CLIENT writes (nginx *appends* the real peer via
-# ``$proxy_add_x_forwarded_for``), so a public request carrying
-# ``X-Forwarded-For: 127.0.0.1`` passed it. Possession of the shared
-# secret is now the only trust signal.
-ONSITE_USER_HEADER = "X-SciTeX-OnSite"
-ONSITE_SIG_HEADER = "X-SciTeX-OnSite-Sig"
-ONSITE_TS_HEADER = "X-SciTeX-OnSite-Ts"
-
-# Env var carrying the shared secret on both sides (injected into the
-# agent container by ``get_on_site_env``; read into Django settings as
-# ``ONSITE_AUTH_SECRET``).
-ONSITE_SECRET_ENV = "SCITEX_HUB_ONSITE_SECRET"
-
-# Replay window, seconds. A captured signature is useless outside it.
-ONSITE_MAX_SKEW_SECONDS = 300
-
-
-def onsite_message(username: str, timestamp: str) -> str:
-    """Canonical signing payload for an on-site request."""
-    return f"{username}:{timestamp}"
-
-
-def sign_onsite(username: str, timestamp: str, secret: str) -> str:
-    """HMAC-SHA256 hex digest binding an on-site request to (username, ts).
-
-    ``timestamp`` is signed as the exact string transmitted on the wire so
-    the verifier can recompute it without any normalization ambiguity.
-    """
-    return hmac.new(
-        secret.encode("utf-8"),
-        onsite_message(username, timestamp).encode("utf-8"),
-        hashlib.sha256,
-    ).hexdigest()
-
-
-def wsgi_meta_key(header: str) -> str:
-    """``X-SciTeX-OnSite-Sig`` -> ``HTTP_X_SCITEX_ONSITE_SIG``.
-
-    Derived from the header constants so the verifier can never read a
-    different header than the signer writes.
-    """
-    return "HTTP_" + header.upper().replace("-", "_")
-
-
-def verify_onsite(
-    meta,
-    secret: str,
-    now: Optional[float] = None,
-    max_skew: int = ONSITE_MAX_SKEW_SECONDS,
-) -> Optional[str]:
-    """Verify on-site auth headers; return the username, or ``None``.
-
-    ``meta`` is a WSGI/Django ``request.META``-style mapping. Returns the
-    authenticated username ONLY when the request carries a fresh,
-    correctly signed triple. Every failure path returns ``None`` — the
-    caller must treat that as "not authenticated" (fail closed).
-
-    Fails closed when ``secret`` is empty: without a shared secret there
-    is nothing to verify, so no request may be trusted.
-    """
-    if not secret:
-        return None
-
-    username = meta.get(wsgi_meta_key(ONSITE_USER_HEADER))
-    signature = meta.get(wsgi_meta_key(ONSITE_SIG_HEADER))
-    timestamp = meta.get(wsgi_meta_key(ONSITE_TS_HEADER))
-    if not username or not signature or not timestamp:
-        return None
-
-    try:
-        issued_at = float(timestamp)
-    except (TypeError, ValueError):
-        return None
-
-    reference = time.time() if now is None else now
-    if abs(reference - issued_at) > max_skew:
-        return None
-
-    expected = sign_onsite(username, timestamp, secret)
-    if not hmac.compare_digest(expected, signature):
-        return None
-
-    return username
+from ._onsite_auth import (  # noqa: F401 - re-exported public API
+    ONSITE_AUDIENCE,
+    ONSITE_EPOCH_HEADER,
+    ONSITE_KEY_ENV,
+    ONSITE_KEY_EPOCH_ENV,
+    ONSITE_KEY_MAX_AGE_DAYS,
+    ONSITE_KEY_PERIOD_SECONDS,
+    ONSITE_MAX_SKEW_SECONDS,
+    ONSITE_SECRET_ENV,
+    ONSITE_SIG_HEADER,
+    ONSITE_TS_HEADER,
+    ONSITE_USER_HEADER,
+    current_key_epoch,
+    derive_onsite_key,
+    issue_onsite_credentials,
+    onsite_headers,
+    onsite_message,
+    sign_onsite,
+    verify_onsite,
+    wsgi_meta_key,
+)
 
 
 def _json(data: dict) -> str:
@@ -151,52 +74,39 @@ def _resolve_user_token() -> Optional[str]:
     return None
 
 
-def get_on_site_env(
-    username: str = "", site_url: str = "", secret: str = ""
-) -> dict[str, str]:
-    """Build env vars for on-site MCP auth (injected into .mcp.json).
+def get_on_site_env(username: str = "", site_url: str = "") -> dict[str, str]:
+    """Build the NON-SECRET env vars for on-site MCP (written to .mcp.json).
 
     Args:
         username: The container user's Django username.
         site_url: Django server URL. Falls back to SCITEX_HUB_SITE_URL env
                   var, then to http://web:8000 (Docker internal).
-        secret: Shared on-site HMAC secret. Falls back to the server's own
-                ``SCITEX_HUB_ONSITE_SECRET`` env var. This is the
-                key-distribution half of the signed-header scheme: without
-                it the agent cannot sign, and the middleware rejects it.
+
+    No credential is ever included: these values end up in files inside
+    the user's project. The per-user signing key reaches the agent through
+    the terminal session's environment (``issue_onsite_credentials``).
     """
     url = site_url or os.environ.get("SCITEX_HUB_SITE_URL", "http://web:8000")
     env = {"SCITEX_HUB_IS_ON_SITE": "1", "SCITEX_HUB_URL": url}
     if username:
         env["SCITEX_HUB_USERNAME"] = username
-    shared = secret or os.environ.get(ONSITE_SECRET_ENV, "")
-    if shared:
-        env[ONSITE_SECRET_ENV] = shared
     return env
 
 
 def _get_config() -> dict:
     """Get API configuration from environment."""
+    from .._config._url import HUB_URL_ENV, hub_url
+
     is_on_site = os.environ.get("SCITEX_HUB_IS_ON_SITE") == "1"
     return {
         "api_key": os.environ.get("SCITEX_HUB_API_KEY"),
-        "base_url": os.environ.get(
-            "SCITEX_HUB_URL",
-            "http://web:8000" if is_on_site else "https://scitex.ai",
+        "base_url": (
+            os.environ.get(HUB_URL_ENV, "http://web:8000") if is_on_site else hub_url()
         ),
         "is_on_site": is_on_site,
         "username": os.environ.get("SCITEX_HUB_USERNAME", ""),
-        "onsite_secret": os.environ.get(ONSITE_SECRET_ENV, ""),
-    }
-
-
-def onsite_headers(username: str, secret: str, now: Optional[float] = None) -> dict:
-    """Signed on-site auth headers for one outbound request."""
-    timestamp = str(int(time.time() if now is None else now))
-    return {
-        ONSITE_USER_HEADER: username,
-        ONSITE_TS_HEADER: timestamp,
-        ONSITE_SIG_HEADER: sign_onsite(username, timestamp, secret),
+        "onsite_key": os.environ.get(ONSITE_KEY_ENV, ""),
+        "onsite_key_epoch": os.environ.get(ONSITE_KEY_EPOCH_ENV, ""),
     }
 
 
@@ -208,10 +118,9 @@ def _build_auth_headers(config: dict, auth_required: bool) -> dict[str, str]:
     asserts the chosen ``Authorization`` value, not the network call.
 
     Auth precedence (card #5):
-      1. On-site HMAC-signed headers (dev/cluster path). Requires the
-         shared secret — an unsigned on-site header is no longer an
-         authenticator, so a missing secret raises instead of silently
-         sending a forgeable plaintext username.
+      1. On-site HMAC-signed headers (dev/cluster path), signed with the
+         session's PER-USER derived key. Without that key no on-site header
+         is sent at all (an unsigned one is not an authenticator).
       2. User PAT — SCITEX_HUB_TOKEN env, then ~/.scitex/cloud/runtime/token.json.
       3. Back-compat: server-side TOOL_TOKEN exposed as SCITEX_HUB_API_KEY.
     If none of the above resolve, raise — never send anonymous when
@@ -221,16 +130,13 @@ def _build_auth_headers(config: dict, auth_required: bool) -> dict[str, str]:
     if not auth_required:
         return headers
     if config["is_on_site"] and config["username"]:
-        secret = config.get("onsite_secret") or ""
-        if not secret:
-            raise RuntimeError(
-                f"on-site auth requires {ONSITE_SECRET_ENV}; the plaintext "
-                f"{ONSITE_USER_HEADER} header is no longer accepted by the "
-                "server (it was forgeable). Set the same secret on the Django "
-                "side (ONSITE_AUTH_SECRET) and in this container."
-            )
-        headers.update(onsite_headers(config["username"], secret))
-        return headers
+        key = config.get("onsite_key") or ""
+        epoch = config.get("onsite_key_epoch") or ""
+        if key and epoch.isdigit():
+            headers.update(onsite_headers(config["username"], key, int(epoch)))
+            return headers
+        # No per-user on-site key in this session: fall through to the
+        # user's own token rather than sending a forgeable plaintext header.
     user_token = _resolve_user_token()
     if user_token:
         headers["Authorization"] = f"Bearer {user_token}"
@@ -243,6 +149,20 @@ def _build_auth_headers(config: dict, auth_required: bool) -> dict[str, str]:
         "run `scitex-hub account token create`, or set "
         "SCITEX_HUB_API_KEY (back-compat TOOL_TOKEN)."
     )
+
+
+def credential_headers(config: dict) -> dict[str, str]:
+    """The credential headers of :func:`_build_auth_headers`, or ``{}``.
+
+    For callers that send the request without a credential and let the
+    server's 401 problem explain what to do (the v1 client, ``_v1.py``).
+    """
+    try:
+        headers = _build_auth_headers(config, auth_required=True)
+    except RuntimeError:
+        return {}
+    headers.pop("X-Requested-With", None)
+    return headers
 
 
 def _make_request(
@@ -297,6 +217,18 @@ def _make_request(
         return {"success": False, "error": str(e)}
 
 
+def writer_endpoint(action: str, project_id: str) -> str:
+    """The Writer editor API path for ``action`` on project ``owner/slug``.
+
+    The Writer app is mounted at /apps/writer/ (generic plugin mount); its API
+    resolves the project and, for compiles, the project's own claim store.
+    The old /writer/api/<action>/ paths fell through to the project browser.
+    """
+    from urllib.parse import quote
+
+    return f"/apps/writer/api/{action}?project={quote(project_id, safe='/')}"
+
+
 def register_api_tools(mcp) -> None:
     """Register Django API tools with FastMCP server."""
 
@@ -343,22 +275,18 @@ def register_api_tools(mcp) -> None:
         project_id: str,
         document_type: str = "manuscript",
     ) -> str:
-        """Use when the user asks to compile a LaTeX manuscript, build a PDF, or render a writer project on SciTeX Hub; replaces raw HTTP calls to the SciTeX Hub /writer/api/compile/ REST endpoint. Document types: manuscript, supplementary, revision."""
+        """Use when the user asks to compile a LaTeX manuscript, build a PDF, or render a writer project on SciTeX Hub; replaces raw HTTP calls to the SciTeX Hub Writer editor compile endpoint (POST /apps/writer/api/compile?project=owner/slug), which renders the project's claims from its own claim store. ``project_id`` is "owner/slug". Starts the compile and returns {"status": "started"}; poll GET /apps/writer/api/compile/status?project=owner/slug. Document types: manuscript, supplementary, revision."""
         result = _make_request(
             "POST",
-            "/writer/api/compile/",
-            data={"project_id": project_id, "document_type": document_type},
+            writer_endpoint("compile", project_id),
+            data={"doc_type": document_type},
         )
         return _json(result)
 
     @mcp.tool()
     async def api_writer_list_sections(project_id: str) -> str:
-        """Use when the user asks to list manuscript sections, inspect writer project structure, or see chapter layout on SciTeX Hub; replaces raw HTTP calls to the SciTeX Hub /writer/api/sections/ REST endpoint."""
-        result = _make_request(
-            "GET",
-            "/writer/api/sections/",
-            data={"project_id": project_id},
-        )
+        """Use when the user asks to list manuscript sections, inspect writer project structure, or see chapter layout on SciTeX Hub; replaces raw HTTP calls to the SciTeX Hub Writer editor sections endpoint (GET /apps/writer/api/sections?project=owner/slug). ``project_id`` is "owner/slug"."""
+        result = _make_request("GET", writer_endpoint("sections", project_id))
         return _json(result)
 
     @mcp.tool()
@@ -394,7 +322,6 @@ def register_api_tools(mcp) -> None:
     ) -> str:
         """Use when the user asks to enrich a .bib file, fill in missing DOIs/abstracts/impact-factors, or run BibTeX enrichment via SciTeX Hub; replaces raw HTTP calls to the SciTeX Hub /scholar/bibtex/upload/ REST endpoint plus job polling."""
         import io
-        import time
 
         # Upload file
         files = {"bibtex_file": ("input.bib", io.StringIO(bibtex_content))}

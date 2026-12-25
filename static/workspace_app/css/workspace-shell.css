@@ -328,11 +328,3 @@
     display: none !important;
   }
 }
-
-/* ── Prevent body margin-left from global AI panel rules ──── */
-body.scitex-ai-present #main-content {
-  margin-left: 0 !important;
-}
-body.scitex-ai-open #main-content {
-  margin-left: 0 !important;
-}

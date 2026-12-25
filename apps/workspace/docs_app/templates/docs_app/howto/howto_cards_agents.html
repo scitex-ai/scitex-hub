@@ -49,8 +49,9 @@
                 </li>
                 <li>
                     {% url 'pane-chat' as chat_url %}
+                    {% url 'docs_app:index' as docs_url %}
                     {% blocktrans trimmed %}
-                        To talk to an AI assistant today, use <a href="{{ chat_url }}">Chat</a>. To connect your own AI agent, such as Claude Code, read the MCP Tools pages in this documentation.
+                        To talk to an AI assistant today, use <a href="{{ chat_url }}">Chat</a>. To connect your own AI agent, such as Claude Code, to this site, read <a href="{{ docs_url }}#web-api">Web API and MCP</a>.
                     {% endblocktrans %}
                 </li>
             </ol>

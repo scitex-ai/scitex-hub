@@ -1,0 +1,73 @@
+{% load i18n plan_facts %}
+{% comment %}
+   An organisation's Billing section (organizations_app.billing): its service
+   account's plan, monthly cap, credit and this month's usage, from the same
+   building blocks as Settings > Billing. Administrators only.
+{% endcomment %}
+<div data-org-billing="{{ organization.slug }}">
+    <div class="settings-header">
+        <h1 class="settings-title">{% trans "Billing" %}</h1>
+        <p class="settings-subtitle">
+            {% blocktrans trimmed with org=organization.name %}{{ org }}'s plan pays for the runs of its projects in its SciTeX Workspace; the members who start them are never charged. Only administrators of {{ org }} see this page.{% endblocktrans %}
+        </p>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert-banner alert-banner-{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% else %}info{% endif %} mb-3" data-billing-message>
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if not account %}
+        <div class="settings-card" data-billing-section="no-account">
+            <p data-org-billing-account="none">{% blocktrans trimmed with org=organization.name %}{{ org }} has not run anything yet. Its account is created with the first run of one of its projects; until then there is no credit or usage to show.{% endblocktrans %}</p>
+        </div>
+    {% else %}
+        {% if runs_refused_why %}
+            <div class="alert-banner alert-banner-danger mb-3" data-org-billing-refused>
+                {% blocktrans trimmed with org=organization.name why=runs_refused_why %}New runs of {{ org }}'s projects are refused: {{ why }}{% endblocktrans %}
+            </div>
+        {% endif %}
+
+        <div class="settings-card" data-billing-section="plan">
+            <h2>{% trans "Plan" %}</h2>
+            <p data-org-billing-plan="{{ status.terms.pricing_id }}"><strong>{{ status.terms.label }}</strong></p>
+            {% if status.terms.max_cap_usd %}
+                <p data-org-billing-cap="{{ status.cap_usd|floatformat:2 }}" data-org-billing-spend="{{ status.spend_usd|floatformat:2 }}">
+                    {% blocktrans trimmed with cap=status.cap_usd|usd spend=status.spend_usd|usd %}Monthly spend cap: {{ cap }}. Used this month: {{ spend }}{% endblocktrans %} ({{ status.percent }}%)
+                </p>
+            {% else %}
+                <p data-org-billing-cap="none">{% trans "Nothing is charged on the free plan beyond its credit, so it has no spend cap." %}</p>
+            {% endif %}
+        </div>
+
+        {% include "spend_app/partials/credit_balance_card.html" %}
+    {% endif %}
+
+    {% include "spend_app/partials/add_credit_card.html" with buy_url=buy_url %}
+
+    {% if account %}
+        <div class="settings-card" data-billing-section="usage">
+            <h2>{% blocktrans with period=status.snapshot.period %}This month ({{ period }}){% endblocktrans %}</h2>
+            <table class="credits-table" data-org-billing-lines>
+                <thead>
+                    <tr><th>{% trans "Resource" %}</th><th>{% trans "Quantity" %}</th><th class="num">{% trans "Amount" %}</th><th>{% trans "Source" %}</th></tr>
+                </thead>
+                <tbody>
+                    {% for line in lines %}
+                        <tr data-usage-line="{{ line.resource }}">
+                            <td>{{ line.label }}</td>
+                            <td>{{ line.quantity|floatformat:2 }} {{ line.unit }}</td>
+                            <td class="num">{{ line.amount_usd|usd }}</td>
+                            <td>{{ line.source }}{% if line.estimate %} ({% trans "estimate" %}){% endif %}<div class="credits-note">{{ line.note }}</div></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% include "spend_app/partials/credit_history_card.html" %}
+    {% endif %}
+</div>

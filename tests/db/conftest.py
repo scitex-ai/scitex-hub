@@ -47,6 +47,6 @@ def project(db, user):
 
     return Project.objects.create(
         owner=user,
-        name="Test Project",
+        name="test-project",
         slug="test-project",
     )

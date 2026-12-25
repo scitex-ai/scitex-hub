@@ -74,11 +74,9 @@ def get_user_scitex_dir(user, session_key: Optional[str] = None) -> Path:
         user_scitex_dir = Path(user_data_root) / ".scitex"
     else:
         # Shared process - use explicit user directory
-        user_data_root_setting = getattr(settings, "USER_DATA_ROOT", None)
-        if user_data_root_setting:
-            base_path = Path(user_data_root_setting)
-        else:
-            base_path = Path(base_dir) / "data" / "users"
+        from config.data_roots import users_data_root
+
+        base_path = users_data_root()
 
         if user and user.is_authenticated:
             user_scitex_dir = base_path / user.username / ".scitex"

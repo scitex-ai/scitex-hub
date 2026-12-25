@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext, pgettext_lazy
 
 from apps.infra.project_app.models import Project, ProjectMembership
+from apps.infra.project_app.models.repository.project import active_membership_q
 
 RESULTS_PER_GROUP = 5
 MAX_QUERY_LENGTH = 100
@@ -50,7 +51,10 @@ def search_apps(request, query: str) -> list[dict]:
         if not tile["is_launchable"]:
             continue
         shown_label = pgettext("app name", tile["label"])
-        if _matches(query, tile["label"], shown_label, tile["name"]):
+        # The description names what an app is for ("claims", "provenance"),
+        # which is what a researcher types when the app's name says otherwise.
+        description = tile.get("description", "")
+        if _matches(query, tile["label"], shown_label, tile["name"], description):
             results.append(_result(shown_label, tile["launch_url"], tile["icon_fa"]))
         if len(results) == RESULTS_PER_GROUP:
             break
@@ -73,7 +77,9 @@ def _project_result(project: Project) -> dict:
 
 
 def _member_project_ids(user):
-    return ProjectMembership.objects.filter(user=user).values("project_id")
+    return ProjectMembership.objects.filter(active_membership_q(), user=user).values(
+        "project_id"
+    )
 
 
 def search_my_projects(user, query: str) -> list[dict]:
@@ -82,15 +88,21 @@ def search_my_projects(user, query: str) -> list[dict]:
     projects = _projects_matching(query).filter(
         Q(owner=user) | Q(id__in=_member_project_ids(user))
     )
-    return [_project_result(p) for p in projects.order_by("-updated_at")[:RESULTS_PER_GROUP]]
+    return [
+        _project_result(p) for p in projects.order_by("-updated_at")[:RESULTS_PER_GROUP]
+    ]
 
 
 def search_public_projects(user, query: str) -> list[dict]:
     projects = _projects_matching(query).filter(visibility="public")
     if user.is_authenticated:
         # Already listed under "My projects".
-        projects = projects.exclude(owner=user).exclude(id__in=_member_project_ids(user))
-    return [_project_result(p) for p in projects.order_by("-updated_at")[:RESULTS_PER_GROUP]]
+        projects = projects.exclude(owner=user).exclude(
+            id__in=_member_project_ids(user)
+        )
+    return [
+        _project_result(p) for p in projects.order_by("-updated_at")[:RESULTS_PER_GROUP]
+    ]
 
 
 def search_docs(query: str) -> list[dict]:
@@ -100,7 +112,9 @@ def search_docs(query: str) -> list[dict]:
     results = []
     for page in DOCS_PAGES:
         if _matches(query, page["label"], _english(page["label"]), page["slug"]):
-            results.append(_result(page["label"], f"{docs_url}#{page['slug']}", page["icon"]))
+            results.append(
+                _result(page["label"], f"{docs_url}#{page['slug']}", page["icon"])
+            )
         if len(results) == RESULTS_PER_GROUP:
             break
     return results
@@ -125,8 +139,16 @@ def grouped_search_results(request, query: str) -> list[dict]:
     user = request.user
     groups = (
         ("apps", _("Apps"), search_apps(request, query)),
-        ("my_projects", pgettext_lazy("app name", "My Projects"), search_my_projects(user, query)),
-        ("public_projects", pgettext_lazy("app name", "Public Projects"), search_public_projects(user, query)),
+        (
+            "my_projects",
+            pgettext_lazy("app name", "My Projects"),
+            search_my_projects(user, query),
+        ),
+        (
+            "public_projects",
+            pgettext_lazy("app name", "Public Projects"),
+            search_public_projects(user, query),
+        ),
         ("docs", _("Docs"), search_docs(query)),
         ("settings", _("Settings"), search_settings(user, query)),
     )

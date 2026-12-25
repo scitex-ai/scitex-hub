@@ -1,0 +1,25 @@
+{% extends "global_base.html" %}
+{% load i18n %}
+{% block title %}
+    {% trans "This page no longer exists" %} - SciTeX
+{% endblock %}
+{% block content %}
+    <div style="max-width: 600px;
+                margin: 60px auto;
+                padding: 0 16px;
+                text-align: center">
+        <h1 style="font-size: 24px;
+                   font-weight: 500;
+                   margin-bottom: 16px;
+                   color: var(--text-primary)">{% trans "This page no longer exists" %}</h1>
+        <p style="font-size: 16px;
+                  color: var(--text-secondary);
+                  margin-bottom: 32px">
+            {% trans "Work with files, the terminal and jobs of your project in the console." %}
+        </p>
+        <div style="display: flex; gap: 12px; justify-content: center">
+            <a href="{% url 'console_app:index' %}" class="btn btn-primary">{% trans "Open the console" %}</a>
+            <a href="/" class="btn btn-outline-secondary">{% trans "Go Home" %}</a>
+        </div>
+    </div>
+{% endblock %}

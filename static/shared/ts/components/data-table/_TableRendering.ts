@@ -18,6 +18,7 @@
  * - TableColumnTruncation.ts - smart column width adjustment
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { Dataset, DataRow, TABLE_CONSTANTS } from "./types";
 import {
   setupVirtualScrolling as doSetupVirtualScrolling,
@@ -203,7 +204,7 @@ export class TableRendering {
     currentData.columns.forEach((col, colIndex) => {
       const isIndexCol = this.firstColIsIndex && colIndex === 0;
       const colName = isIndexCol ? "None" : col;
-      html += `<th data-col="${colIndex}" tabindex="0" title="${colName}"><span class="col-header-text">${colName}</span><div class="column-resize-handle" data-col="${colIndex}"></div></th>`;
+      html += `<th data-col="${colIndex}" tabindex="0" title="${escapeHtml(colName)}"><span class="col-header-text">${escapeHtml(colName)}</span><div class="column-resize-handle" data-col="${colIndex}"></div></th>`;
     });
     html += "</tr></thead>";
 
@@ -218,8 +219,8 @@ export class TableRendering {
         const value = row[col] ?? "";
         const isIndexCol = this.firstColIsIndex && colIndex === 0;
         const cellClass = isIndexCol ? "index-col" : "data-cell";
-        const escapedValue = String(value).replace(/"/g, "&quot;");
-        html += `<td data-row="${rowIndex}" data-col="${colIndex}" tabindex="0" class="${cellClass}" title="${escapedValue}"><span class="cell-text">${value}</span></td>`;
+        const escapedValue = escapeHtml(value);
+        html += `<td data-row="${rowIndex}" data-col="${colIndex}" tabindex="0" class="${cellClass}" title="${escapedValue}"><span class="cell-text">${escapedValue}</span></td>`;
       });
       html += "</tr>";
     }
@@ -286,7 +287,7 @@ export class TableRendering {
     // Headers - styled via .data-table thead / .mini-table thead in CSS
     html += "<thead><tr>";
     data.columns.forEach((col) => {
-      html += `<th class="preview-th" title="${col}">${col}</th>`;
+      html += `<th class="preview-th" title="${escapeHtml(col)}">${escapeHtml(col)}</th>`;
     });
     html += "</tr></thead>";
 
@@ -297,9 +298,8 @@ export class TableRendering {
       html += `<tr class="${rowClass}">`;
       data.columns.forEach((col) => {
         const value = row[col];
-        const displayValue =
-          typeof value === "number" ? value.toFixed(4) : value;
-        html += `<td class="preview-td">${displayValue}</td>`;
+        const displayValue = value;
+        html += `<td class="preview-td">${escapeHtml(displayValue)}</td>`;
       });
       html += "</tr>";
     });

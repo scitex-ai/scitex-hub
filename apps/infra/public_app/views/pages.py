@@ -110,53 +110,13 @@ def recruit(request):
     return render(request, "public_app/pages/recruit.html")
 
 
-def _notify_service_inquiry(inquiry):
-    """Best-effort email of a services inquiry — ONLY if an address is set.
-
-    Never falls back to recruit@ (the hiring inbox). The inquiry is already
-    persisted (ServiceInquiry) before this runs, so if no address is
-    configured, or if sending fails, nothing is lost — the DB (admin) is the
-    source of truth. A send failure is LOGGED loudly, never swallowed.
-    """
-    from django.conf import settings
-
-    to_addr = (getattr(settings, "SERVICES_INQUIRY_EMAIL", "") or "").strip()
-    if not to_addr:
-        return
-    from django.core.mail import send_mail
-
-    subject = f"[SciTeX services] お問い合わせ: {inquiry.name}"
-    body = (
-        f"お名前: {inquiry.name}\n"
-        f"ご所属: {inquiry.affiliation or '-'}\n"
-        f"ご予算感: {inquiry.budget or '-'}\n"
-        f"受付日時: {inquiry.created_at:%Y-%m-%d %H:%M}\n\n"
-        f"ご相談内容:\n{inquiry.request}\n"
-    )
-    try:
-        send_mail(
-            subject,
-            body,
-            settings.DEFAULT_FROM_EMAIL,
-            [to_addr],
-            fail_silently=False,
-        )
-    except Exception:  # noqa: BLE001 — email is best-effort; DB is the record
-        logger.warning(
-            "ServiceInquiry %s stored but email to %s failed",
-            inquiry.pk,
-            to_addr,
-            exc_info=True,
-        )
-
-
 def services(request):
     """Services page (日本語) — services list + price bands + inquiry form.
 
     Cash-runway entry point: makes "what can I hire them for" visible and
     gives an inquiry path. Deliberately NOT a billing system — inquiries are
-    persisted (ServiceInquiry) and, only when settings.SERVICES_INQUIRY_EMAIL
-    is set, emailed (never to recruit@). The BYOK / 前受金 model stays a
+    persisted (ServiceInquiry) and the operator is notified through
+    scitex-notification (never recruit@; scitex-hub#1235). The BYOK / 前受金 model stays a
     design memo until demand is visible (資金決済法 exposure otherwise).
     """
     submitted = False
@@ -183,12 +143,22 @@ def services(request):
                 request=form["request"],
                 budget=form["budget"][:120],
             )
-            _notify_service_inquiry(inquiry)
-            submitted = True
-            form = {"name": "", "affiliation": "", "request": "", "budget": ""}
+            from ..services.inquiry_notification import (
+                dispatch_inquiry_notification,
+            )
+            from ..services.inquiry_screening import held_back
+
+            held = held_back(inquiry, request.POST, source="services")
+            if held:
+                errors["send"] = held
+            else:
+                dispatch_inquiry_notification(inquiry, source="services")
+                submitted = True
+                form = {"name": "", "affiliation": "", "request": "", "budget": ""}
 
     from ..pricing import load_pricing, published_price_rows
     from ..pricing_pages import pricing_page_context
+    from ..services.inquiry_screening import form_context
 
     return render(
         request,
@@ -197,6 +167,7 @@ def services(request):
             "submitted": submitted,
             "errors": errors,
             "form": form,
+            **form_context(),
             # Prices come from data/pricing.json — the single source of truth
             # (SSOT Provisional v1.0, USD). /pricing/ calls the same
             # pricing_page_context(), so the two pages cannot drift apart. Do
@@ -282,13 +253,6 @@ def publications(request):
 
     publications_qs = Publication.objects.filter(is_active=True)
 
-    # Build stats
-    stats = {
-        "publication_count": publications_qs.count(),
-        "institutions": "3+",
-        "countries": 2,
-    }
-
     # Convert to template-friendly format
     papers = [
         {
@@ -306,7 +270,6 @@ def publications(request):
         request,
         "public_app/pages/publications.html",
         {
-            "stats": stats,
             "papers": papers,
         },
     )
@@ -356,10 +319,10 @@ def pricing(request):
 
     The rendered public state stays the truthful announced-but-not-billing
     framing: ``pricing.json`` ``_subscription_status.state`` keeps this page,
-    ``BILLING_PLANS`` (empty) and the 特商法 disclosure saying the SAME thing.
+    and the 特商法 disclosure saying the SAME thing. Prices are always USD: the
+    legacy BILLING_PLANS list (a yen plan price) is not rendered here any more
+    (operator 2026-12-05).
     """
-    from django.conf import settings
-
     from ..pricing import load_pricing
     from ..pricing_pages import pricing_page_context
 
@@ -369,10 +332,8 @@ def pricing(request):
         request,
         "public_app/pages/pricing.html",
         {
-            "billing_plans": settings.BILLING_PLANS,
-            "stripe_configured": bool(settings.STRIPE_SECRET_KEY),
             # Not cosmetic: pricing.json's _subscription_status is the key that
-            # keeps this page, BILLING_PLANS (empty) and the 特商法 disclosure
+            # keeps this page and the 特商法 disclosure
             # saying the SAME thing.
             "subscription_state": pricing_data["_subscription_status"]["state"],
             # Plans, included resources, rate card and policies from the SSOT —

@@ -24,6 +24,7 @@ Hub inline user profile — returned by /hub/api/user-profile/?username=X
                     <input type="file" id="hub-avatar-input" accept="image/*" hidden />
                 {% endif %}
             </label>
+            {% if is_own_projects %}<p id="hub-avatar-message" role="alert"></p>{% endif %}
             <h2>{{ profile_user.get_full_name|default:profile_user.username }}</h2>
             <p class="text-muted" style="margin:0.25rem 0 1rem">@{{ profile_user.username }}</p>
             {% if profile_user.profile.bio %}
@@ -201,6 +202,8 @@ Hub inline user profile — returned by /hub/api/user-profile/?username=X
 
         const avatarEl = document.getElementById('hub-user-avatar');
         avatarEl.style.opacity = '0.5';
+        const messageEl = document.getElementById('hub-avatar-message');
+        messageEl.textContent = '';
 
         const formData = new FormData();
         formData.append('avatar', file);
@@ -225,7 +228,7 @@ Hub inline user profile — returned by /hub/api/user-profile/?username=X
                 }
             } else {
                 avatarEl.style.opacity = '1';
-                console.error('Avatar upload failed:', data.error);
+                messageEl.textContent = data.error;
             }
         } catch (err) {
             avatarEl.style.opacity = '1';

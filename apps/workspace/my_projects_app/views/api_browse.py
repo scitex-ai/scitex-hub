@@ -15,6 +15,17 @@ from django.template.loader import render_to_string
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.platform_app.services.paths import resolve_within
+from apps.infra.project_app.services.failed_answer import (
+    FILE_NOT_FOUND,
+    NO_FILE_CHOSEN,
+    NO_PROJECT_SELECTED,
+    NOT_FOUND,
+    PATH_NOT_ALLOWED,
+)
+from apps.infra.project_app.services.filesystem.permissions import (
+    in_vcs_metadata,
+)
+from apps.infra.project_app.services.hidden_files import closed_to, hides_from
 from apps.infra.project_app.services.project_filesystem import (
     get_project_filesystem_manager,
 )
@@ -38,7 +49,7 @@ def api_browse(request):
     current_project = get_current_project(request, user=request.user)
     if not current_project:
         return JsonResponse(
-            {"success": False, "error": "No project selected"}, status=400
+            {"success": False, "error": NO_PROJECT_SELECTED}, status=400
         )
 
     rel_path = request.GET.get("path", "").strip("/")
@@ -51,22 +62,24 @@ def api_browse(request):
     # your project exist?" for any traversal fragment.
     browse_path = resolve_within(project_root, rel_path)
     if browse_path is None:
-        return JsonResponse({"success": False, "error": "Invalid path"}, status=403)
+        return JsonResponse({"success": False, "error": PATH_NOT_ALLOWED}, status=403)
 
     # is_dir() is already False for a missing path, so the old
     # `not exists() or not is_dir()` pair collapses to this.
-    if not browse_path.is_dir():
-        return JsonResponse({"success": False, "error": "Path not found"}, status=404)
+    if (
+        in_vcs_metadata(project_root, rel_path)
+        or closed_to(request.user, current_project, rel_path)
+        or not browse_path.is_dir()
+    ):
+        return JsonResponse({"success": False, "error": NOT_FOUND}, status=404)
 
-    files, dirs = get_directory_contents(browse_path)
+    files, dirs = get_directory_contents(
+        project_root,
+        folder=rel_path,
+        hidden=not hides_from(request.user, current_project),
+    )
 
-    # Fix paths to be relative to project root (not to browse_path)
-    for d in dirs:
-        d["path"] = f"{rel_path}/{d['name']}" if rel_path else d["name"]
-    for f in files:
-        f["path"] = f"{rel_path}/{f['name']}" if rel_path else f["name"]
-
-    _, readme_html = get_readme_content(browse_path)
+    _, readme_html = get_readme_content(browse_path, current_project, request.user)
 
     # Build breadcrumb parts
     breadcrumbs = []
@@ -107,14 +120,12 @@ def api_file_view(request):
     current_project = get_current_project(request, user=request.user)
     if not current_project:
         return JsonResponse(
-            {"success": False, "error": "No project selected"}, status=400
+            {"success": False, "error": NO_PROJECT_SELECTED}, status=400
         )
 
     rel_path = request.GET.get("path", "").strip("/")
     if not rel_path:
-        return JsonResponse(
-            {"success": False, "error": "No file path specified"}, status=400
-        )
+        return JsonResponse({"success": False, "error": NO_FILE_CHOSEN}, status=400)
 
     manager = get_project_filesystem_manager(current_project.owner)
     project_root = manager.get_project_root_path(current_project)
@@ -124,10 +135,10 @@ def api_file_view(request):
     # "exists and is a directory" for paths outside the project.
     full_path = resolve_within(project_root, rel_path)
     if full_path is None:
-        return JsonResponse({"success": False, "error": "Invalid path"}, status=403)
+        return JsonResponse({"success": False, "error": PATH_NOT_ALLOWED}, status=403)
 
-    if not full_path.is_file():
-        return JsonResponse({"success": False, "error": "File not found"}, status=404)
+    if in_vcs_metadata(project_root, rel_path) or not full_path.is_file():
+        return JsonResponse({"success": False, "error": FILE_NOT_FOUND}, status=404)
 
     file_name = full_path.name
     file_ext = full_path.suffix.lower()
@@ -206,11 +217,10 @@ def _read_file_for_hub(full_path, file_ext, file_name, file_size):
         language = detect_language(file_ext, file_name)
 
         if file_ext == ".md":
-            import markdown
+            from apps.user_content import render_user_markdown
 
-            html = markdown.markdown(
-                content,
-                extensions=["fenced_code", "tables", "nl2br", "codehilite"],
+            html = render_user_markdown(
+                content, extensions=["fenced_code", "tables", "codehilite"]
             )
             return "markdown", content, html, language
 

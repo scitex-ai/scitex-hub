@@ -80,6 +80,7 @@ fi
 # ============================================
 wait_for_database
 run_migrations
+run_tenant_store_migrations
 # collectstatic ONLY in the web container. The celery services reuse this
 # entrypoint but run AS ROOT (compose overrides the entrypoint without
 # root-init.sh/gosu) and celery_worker mounts the shared static_volume —

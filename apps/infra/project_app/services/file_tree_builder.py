@@ -10,13 +10,58 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
+from ..services import grades
 from ..services.git_status import get_git_status
-from .filesystem.permissions import VCS_METADATA_COMPONENTS, resolve_repository_path
+from .filesystem.permissions import (
+    VCS_METADATA_COMPONENTS,
+    is_vcs_metadata,
+    resolve_repository_path,
+)
+from .hidden_files import hides_from, published
 
 logger = logging.getLogger(__name__)
 
+#: Dot-entries a file listing still shows; every other name starting with "."
+#: is hidden (per-user tool configuration such as ``.mcp.json``).
+LISTED_DOT_NAMES = frozenset(
+    {
+        ".gitignore",
+        ".gitkeep",
+        # Writer + Scholar workspaces of a SciTeX project live here.
+        ".scitex",
+    }
+)
+#: Tool and environment directories a file listing never shows.
+SKIPPED_NAMES = frozenset({"__pycache__", "node_modules", ".venv", "venv"})
 
-def build_project_file_tree(project) -> Optional[dict]:
+
+def is_listed_name(name: str) -> bool:
+    """Whether a directory entry named ``name`` appears in a file listing.
+
+    The one listing rule, shared by the workspace file tree and the
+    ``hub/files`` API. VCS metadata is never listed; whether a folder ``CVS``
+    is that, only its files tell (``resolve_repository_path``).
+    """
+    if name.casefold() in VCS_METADATA_COMPONENTS:
+        return False
+    if name.startswith(".") and name not in LISTED_DOT_NAMES:
+        return False
+    return name not in SKIPPED_NAMES
+
+
+def build_project_file_tree(project, reader=None) -> Optional[dict]:
+    """The file tree as *reader* may see it (:func:`_whole_tree`).
+
+    Without a reader it is the whole one. Somebody who is no member of the project
+    gets no hidden names (:mod:`.hidden_files`).
+    """
+    found = _whole_tree(project, reader)
+    if found is None or reader is None or not hides_from(reader, project):
+        return found
+    return {**found, "treeData": published(found["treeData"])}
+
+
+def _whole_tree(project, reader) -> Optional[dict]:
     """Build file tree JSON for a project.
 
     Returns dict with {"success": True, "treeData": [...], "gitSummary": {...}}
@@ -43,6 +88,15 @@ def build_project_file_tree(project) -> Optional[dict]:
 
     if not project_path or not project_path.exists():
         return None
+
+    # Material grades: read once for the listing (a broken file grades all
+    # confidential, so the tree shows what the AI gate will do).
+    # They say which AI may receive a file, so only those who work in the
+    # project see them: beside a public file, a visitor reads a lock as "closed".
+    grade_rules = grades.rules_of(project_path)
+    shows_grades = reader is None or project.can_edit(reader) or (
+        reader.is_authenticated and project.has_member(reader)
+    )
 
     git_statuses_raw = get_git_status(project_path)
     git_statuses = {k.rstrip("/"): v for k, v in git_statuses_raw.items()}
@@ -90,16 +144,7 @@ def build_project_file_tree(project) -> Optional[dict]:
             for item in sorted(
                 safe_items, key=lambda x: (not x.is_dir(), x.name.lower())
             ):
-                if item.name.casefold() in VCS_METADATA_COMPONENTS:
-                    continue
-                if item.name.startswith(".") and item.name not in [
-                    ".gitignore",
-                    ".gitkeep",
-                    # Writer + Scholar workspaces of a SciTeX project live here.
-                    ".scitex",
-                ]:
-                    continue
-                if item.name in ["__pycache__", "node_modules", ".venv", "venv"]:
+                if not is_listed_name(item.name):
                     continue
 
                 rel_path = item.relative_to(project_path)
@@ -138,6 +183,10 @@ def build_project_file_tree(project) -> Optional[dict]:
                     "mtime": mtime,
                     "is_symlink": is_symlink,
                 }
+                if shows_grades:
+                    item_data["grade"] = grades.grade_under(
+                        grade_rules, rel_path.as_posix(), folder=item.is_dir()
+                    )
                 if symlink_target:
                     item_data["symlink_target"] = symlink_target
 
@@ -252,7 +301,7 @@ def _build_remote_file_tree(project) -> Optional[dict]:
                 for item in sorted(
                     path.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower())
                 ):
-                    if item.name.casefold() in VCS_METADATA_COMPONENTS:
+                    if is_vcs_metadata(item):
                         continue
                     if item.name.startswith("."):
                         continue

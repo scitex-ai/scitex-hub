@@ -1,6 +1,6 @@
-<!-- Collaboration View (matches History panel structure) -->
+{# Collaboration View (matches History panel structure) #}
 <div id="collaboration-view" class="right-panel-view" hidden>
-    <!-- Collaboration Panel Header (hidden template - content copied to shared header) -->
+    {# Collaboration Panel Header (hidden template - content copied to shared header) #}
     <div class="panel-header panel-header-template collab-panel-header"
          id="collaboration-panel-header"
          style="display: none">
@@ -8,16 +8,16 @@
             {% include "writer_app/index_partials/panel_view_switcher.html" with active_view="collaboration" %}
         </div>
         <div class="header-right">
-            <!-- Enable/Disable Button -->
+            {# Enable/Disable Button #}
             <button id="collab-enable-btn" class="btn btn-sm collab-connect-btn">
                 <i class="fas fa-plug me-1"></i>Enable Real-time Sync
             </button>
         </div>
     </div>
-    <!-- Collaboration Content - Three collapsible cards -->
+    {# Collaboration Content - Three collapsible cards #}
     <div class="collaboration-panel-container">
         <div class="collab-cards" id="collab-cards-content">
-            <!-- Card 1: Collaborators -->
+            {# Card 1: Collaborators #}
             <div class="details-section" data-section="collab-collaborators">
                 <div class="details-section__header">
                     <h6 class="details-section__title">
@@ -47,7 +47,7 @@
                     </div>
                 </div>
             </div>
-            <!-- Card 2: Chat -->
+            {# Card 2: Chat #}
             <div class="details-section" data-section="collab-chat">
                 <div class="details-section__header">
                     <h6 class="details-section__title">
@@ -70,7 +70,7 @@
                     </div>
                 </div>
             </div>
-            <!-- Card 3: Activity -->
+            {# Card 3: Activity #}
             <div class="details-section" data-section="collab-activity">
                 <div class="details-section__header">
                     <h6 class="details-section__title">

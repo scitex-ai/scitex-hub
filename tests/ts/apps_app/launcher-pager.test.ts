@@ -405,6 +405,28 @@ describe("LauncherPager", () => {
     expect(scrolledTo).toBe(390); // build() pins clientWidth at 390
   });
 
+  it("lands a page turn on its page when a relayout rebuilds mid-flight", () => {
+    // Dev Home, 2026-12-03: a relayout (fonts, load, a late banner) rebuilt
+    // the pages while a smooth turn to #1 was still travelling. The old code
+    // restored the in-flight PIXEL offset, which no rebuilt page snaps to, so
+    // the grid froze between pages: Favorites with a clipped strip of the
+    // next page's bands at the right edge.
+    // Arrange
+    const { grid, pager } = build(20);
+    styleGap(grid);
+    pager.apply();
+    // A smooth turn only starts travelling; "auto" lands at once.
+    grid.scrollTo = ((opts: ScrollToOptions) => {
+      if (opts.behavior === "auto") grid.scrollLeft = opts.left ?? 0;
+    }) as typeof grid.scrollTo;
+    pager.goTo(1);
+    grid.scrollLeft = 33; // mid-flight
+    // Act
+    pager.rebalance();
+    // Assert
+    expect(grid.scrollLeft).toBe(390); // page 1's boundary (clientWidth 390)
+  });
+
   it("re-chunks after a drop so an over-full page pushes tiles right", () => {
     const { grid, pager } = build(20);
     styleGap(grid);

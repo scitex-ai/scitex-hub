@@ -1,0 +1,10 @@
+{% load i18n repository_tags %}
+{# Asked of the installed Writer: services/paper_import.py. #}
+{% paper_files as paper %}
+{% include "project_app/projects/create_partials/word_files.html" %}
+{% if paper.zip %}
+    {% trans "It takes over a LaTeX paper from a ZIP file, one from Overleaf for example." %}
+{% else %}
+    {% trans "LaTeX files and a ZIP cannot be read in yet either." %}
+{% endif %}
+{% trans "Pictures (PNG, JPEG, TIFF) and a .bib file can be taken over in Writer." %}

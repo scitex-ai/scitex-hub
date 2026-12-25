@@ -10,7 +10,13 @@ import logging
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
+from django.utils.translation import gettext
 
+from apps.infra.project_app.services.failed_answer import (
+    NO_PERMISSION,
+    PROJECT_NOT_FOUND,
+    told,
+)
 from apps.workspace.apps_app.models import (
     CATEGORY_CHOICES,
     AppsModule,
@@ -46,14 +52,10 @@ def api_app_validate(request, username, slug):
     """
     project = _get_project_or_404(username, slug)
     if project is None:
-        return JsonResponse(
-            {"success": False, "error": "Project not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": PROJECT_NOT_FOUND}, status=404)
 
     if not check_project_write_access(request, project):
-        return JsonResponse(
-            {"success": False, "error": "Permission denied"}, status=403
-        )
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     errors = validate_app(project)
     return JsonResponse(
@@ -73,18 +75,17 @@ def api_app_submit(request, username, slug):
     """
     project = _get_project_or_404(username, slug)
     if project is None:
-        return JsonResponse(
-            {"success": False, "error": "Project not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": PROJECT_NOT_FOUND}, status=404)
 
     if not check_project_write_access(request, project):
-        return JsonResponse(
-            {"success": False, "error": "Permission denied"}, status=403
-        )
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     if project.app_status in ("submitted", "under_review"):
         return JsonResponse(
-            {"success": False, "error": "Project is already under review"},
+            {
+                "success": False,
+                "error": gettext("This project is under review already."),
+            },
             status=400,
         )
 
@@ -101,19 +102,35 @@ def api_app_submit(request, username, slug):
 
     if spdx_license not in VALID_LICENSES:
         return JsonResponse(
-            {"success": False, "error": f"Invalid license: {spdx_license}"},
+            {"success": False, "error": gettext("Choose a licence from the list.")},
             status=400,
         )
     if category and category not in VALID_CATEGORIES:
         return JsonResponse(
-            {"success": False, "error": f"Invalid category: {category}"},
+            {"success": False, "error": gettext("Choose a category from the list.")},
             status=400,
         )
     if visibility not in VALID_VISIBILITIES:
         return JsonResponse(
-            {"success": False, "error": f"Invalid visibility: {visibility}"},
+            {
+                "success": False,
+                "error": gettext("Choose who can see the app from the list."),
+            },
             status=400,
         )
+
+    from apps.workspace.apps_app.services.entries import NotAvailable, entry_for
+
+    entry = AppsModule.objects.filter(project=project).first()
+    module_name = (
+        entry.module_name
+        if entry is not None
+        else f"user_{project.owner.username}_{project.slug}".replace("-", "_")
+    )
+    try:
+        app_module = entry_for(project, module_name)
+    except NotAvailable as refused:
+        return JsonResponse({"success": False, "error": str(refused)}, status=409)
 
     # Run validation
     errors = validate_app(project)
@@ -153,40 +170,17 @@ def api_app_submit(request, username, slug):
     )
 
     display = project_manifest_display_fields(project)
-    module_name = f"user_{project.owner.username}_{project.slug}".replace("-", "_")
-    app_module, _created = AppsModule.objects.get_or_create(
-        module_name=module_name,
-        defaults={
-            "author": project.owner,
-            "short_description": short_description,
-            "category": category or "other",
-            "repository_url": project.gitea_repo_url or "",
-            "project": project,
-            "visibility": visibility,
-            **display,
-        },
-    )
-    if not _created:
-        app_module.short_description = short_description
-        app_module.category = category or app_module.category
-        app_module.project = project
-        app_module.visibility = visibility
-        # Same keep-when-blank pattern as category above: a manifest that
-        # declares nothing does not wipe a previously-populated column
-        # (e.g. a resubmit routed through the Gitea fallback with no
-        # local clone to read the manifest from).
-        app_module.label = display["label"] or app_module.label
-        app_module.icon = display["icon"] or app_module.icon
-        app_module.save(
-            update_fields=[
-                "short_description",
-                "category",
-                "project",
-                "visibility",
-                "label",
-                "icon",
-            ]
-        )
+    app_module.short_description = short_description
+    app_module.category = category or app_module.category or "other"
+    app_module.repository_url = project.gitea_repo_url or ""
+    app_module.visibility = visibility
+    # Same keep-when-blank pattern as category above: a manifest that
+    # declares nothing does not wipe a previously-populated column
+    # (e.g. a resubmit routed through the Gitea fallback with no
+    # local clone to read the manifest from).
+    app_module.label = display["label"] or app_module.label
+    app_module.icon = display["icon"] or app_module.icon
+    app_module.save()
 
     # Open cross-repo PR: user/<app> -> scitex-apps/<app>
     from apps.workspace.apps_app.views.api_registry import (
@@ -255,9 +249,7 @@ def api_app_status(request, username, slug):
     """
     project = _get_project_or_404(username, slug)
     if project is None:
-        return JsonResponse(
-            {"success": False, "error": "Project not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": PROJECT_NOT_FOUND}, status=404)
 
     data = {
         "success": True,
@@ -283,14 +275,10 @@ def api_app_scaffold(request, username, slug):
     """
     project = _get_project_or_404(username, slug)
     if project is None:
-        return JsonResponse(
-            {"success": False, "error": "Project not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": PROJECT_NOT_FOUND}, status=404)
 
     if not check_project_write_access(request, project):
-        return JsonResponse(
-            {"success": False, "error": "Permission denied"}, status=403
-        )
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     try:
         from apps.infra.project_app.services.app_template import (
@@ -307,9 +295,7 @@ def api_app_scaffold(request, username, slug):
         )
     except Exception as e:
         logger.exception("App scaffold failed for %s/%s", username, slug)
-        return JsonResponse(
-            {"success": False, "error": f"Scaffold failed: {e}"}, status=500
-        )
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 # EOF

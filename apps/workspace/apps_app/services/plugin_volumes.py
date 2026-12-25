@@ -18,6 +18,8 @@ from pathlib import Path
 
 from django.utils.translation import gettext_lazy as _
 
+from config.data_roots import users_data_root
+
 
 def _user_home_name(value):
     from django.core.exceptions import PermissionDenied
@@ -51,7 +53,6 @@ def _checked_user_home(base: Path, home: Path, username: str) -> Path:
 
 def user_home(request) -> Path | None:
     """Trusted persistent user home for leaf plugins; no browser path input."""
-    from django.conf import settings
 
     user = getattr(request, "user", None)
     if user is None or not user.is_authenticated:
@@ -62,7 +63,7 @@ def user_home(request) -> Path | None:
     )
 
     return _checked_user_home(
-        Path(settings.BASE_DIR) / "data" / "users", get_user_data_root(user), username
+        users_data_root(), get_user_data_root(user), username
     )
 
 
@@ -87,10 +88,7 @@ def user_volumes(request) -> list[dict]:
     ]
 
     from apps.workspace.console_app.models import ComputeIdentity
-    from apps.workspace.console_app.services.compute_user import (
-        COMPUTE_NODES,
-        compute_home,
-    )
+    from apps.workspace.console_app.services.compute_user import compute_home
 
     identity = ComputeIdentity.objects.filter(user=user).first()
     if identity is not None:
@@ -98,10 +96,12 @@ def user_volumes(request) -> list[dict]:
             {
                 "key": "compute-home",
                 "label": _("Compute home"),
-                "path": str(compute_home(identity.username)),
-                "machine": ", ".join(COMPUTE_NODES),
+                "path": str(compute_home(identity.uid)),
+                # Named by tier, never by device or node: whatever a leaf
+                # shows from here is user-facing.
+                "machine": _("SciTeX compute"),
                 "tier": "cool",
-                "connection": _("NAS share mounted at /storage/cool on every compute node"),
+                "connection": _("Cool-tier storage, available on every compute node"),
             }
         )
     return volumes

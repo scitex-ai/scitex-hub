@@ -35,7 +35,7 @@ function confirmSync(projectSlug: string): PendingAction {
       createEl("p", {
         text: t(
           "dialog.sync.detail",
-          "This will re-clone the repository from Gitea if the local directory is missing.",
+          "This fetches the history from the Git server when the project has none here, or one that the Hub cannot open. Your files stay as they are.",
         ),
       }),
     );

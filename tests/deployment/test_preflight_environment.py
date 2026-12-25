@@ -255,9 +255,13 @@ def _wrapper_fixture(root):
     import shutil
     folder = root / "scripts/deploy"
     folder.mkdir(parents=True)
-    for name in ["compose.sh", "compose_env.sh"]:
+    # compose.sh derives SCITEX_HUB_DEPENDENCY_RESOLUTION through this helper
+    # from the committed nonce; copy both, so the wrapper runs as released.
+    for name in ["compose.sh", "compose_env.sh", "resolve_dependency_resolution.sh"]:
         shutil.copy2(DEPLOY / name, folder / name)
     (root / "deployment/docker/docker_prod").mkdir(parents=True)
+    nonce = "deployment/docker/dependency-resolution.nonce"
+    shutil.copy2(DEPLOY.parents[1] / nonce, root / nonce)
     gate = folder / "preflight_sibling_floors.sh"
     gate.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "' + str(root / "gate-args") + '"\n')
     gate.chmod(0o755)

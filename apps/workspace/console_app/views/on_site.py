@@ -6,19 +6,27 @@ import base64
 import json
 import logging
 from datetime import datetime
-from pathlib import Path
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET, require_POST
+from django.utils.translation import gettext
 
-from apps.workspace.console_app.models import CaptureRequest
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    NOT_FOUND,
+    NO_PERMISSION,
+    PROJECT_NOT_FOUND,
+)
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import placing_files
+from apps.workspace.console_app.models import CaptureRequest
+from apps.security import safe_log_field
+from config.data_roots import owner_folder, users_data_root
 
 logger = logging.getLogger(__name__)
-USER_DATA_ROOT = Path("/app/data/users")
 
 
 @login_required
@@ -35,29 +43,32 @@ def api_capture_request(request):
     message = body.get("message", "")
 
     if not project_id:
-        return JsonResponse({"error": "project_id required"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     try:
         # Accept both numeric ID and slug string
         if str(project_id).isdigit():
-            project = Project.objects.get(id=int(project_id))
+            project = Project.objects.for_user(request.user).get(
+                id=int(project_id)
+            )
         else:
             project = Project.objects.get(slug=project_id, owner=request.user)
     except Project.DoesNotExist:
-        return JsonResponse({"error": "Project not found"}, status=404)
+        return JsonResponse({"error": PROJECT_NOT_FOUND}, status=404)
 
-    # Check access
-    if (
-        project.owner != request.user
-        and not project.collaborators.filter(id=request.user.id).exists()
-    ):
-        return JsonResponse({"error": "Access denied"}, status=403)
+    # A public project can be opened by everybody; this is for its members.
+    if project.owner != request.user and not project.has_member(request.user):
+        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     # Check permission
     perm = _get_capture_permission(request.user, project)
     if perm == "deny":
         return JsonResponse(
-            {"error": "Capture denied by user", "permission": "denied"}, status=403
+            {
+                "error": gettext("The person did not allow the picture."),
+                "permission": "denied",
+            },
+            status=403,
         )
 
     # Create capture request
@@ -103,7 +114,7 @@ def api_capture_status(request, request_id):
             user=request.user,
         )
     except CaptureRequest.DoesNotExist:
-        return JsonResponse({"error": "Not found"}, status=404)
+        return JsonResponse({"error": NOT_FOUND}, status=404)
 
     return JsonResponse(
         {
@@ -128,7 +139,7 @@ def api_capture_upload(request):
     img_format = body.get("format", "png")
 
     if not request_id or not image_data:
-        return JsonResponse({"error": "request_id and data required"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     try:
         capture_req = CaptureRequest.objects.get(
@@ -137,34 +148,41 @@ def api_capture_upload(request):
             status="pending",
         )
     except CaptureRequest.DoesNotExist:
-        return JsonResponse(
-            {"error": "Request not found or already completed"}, status=404
-        )
+        return JsonResponse({"error": NOT_FOUND}, status=404)
 
     # Save screenshot
     project = capture_req.project
     username = project.owner.username
-    project_dir = USER_DATA_ROOT / username / "proj" / project.slug
-    downloads_dir = project_dir / "scitex" / "downloads"
-    downloads_dir.mkdir(parents=True, exist_ok=True)
+    project_dir = owner_folder(users_data_root(), username) / "proj" / project.slug
+    project_dir.mkdir(parents=True, exist_ok=True)
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     filename = f"{timestamp}_capture.{img_format}"
-    filepath = downloads_dir / filename
 
-    # Decode and save
+    # Decode and save. Two captures within one second are both kept.
     raw = base64.b64decode(image_data)
-    filepath.write_bytes(raw)
+    try:
+        placed = placing_files.place(
+            project_dir,
+            [(f"scitex/downloads/{filename}", [raw])],
+            placing_files.KEEP_BOTH,
+        )
+    except placing_files.REFUSALS as stopped:
+        return stopped.as_json()
 
     # Update request
-    rel_path = f"scitex/downloads/{filename}"
+    rel_path = placed[0].path
     capture_req.status = "complete"
     capture_req.filepath = rel_path
     if not capture_req.description:
         capture_req.description = f"Page capture at {timestamp}"
     capture_req.save()
 
-    logger.info("Capture saved: %s -> %s", request_id, filepath)
+    logger.info(
+        "Capture saved: %s -> %s",
+        safe_log_field(request_id),
+        safe_log_field(rel_path),
+    )
     return JsonResponse({"success": True, "filepath": rel_path})
 
 

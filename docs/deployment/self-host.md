@@ -44,7 +44,7 @@ External dependencies you must provide: a Postgres password, a Django
 `config/settings/settings_auth.py:85-96`), and DNS/TLS if exposing publicly
 (handled by Cloudflare tunnel in the reference deployment).
 
-## 3. Data directories (all on your host — nothing leaves it)
+## 3. Data directories (all on your host — stored data never leaves it; for AI features see §5 item 6)
 
 | Data | Container path | Host side | Evidence |
 |------|---------------|-----------|----------|
@@ -56,8 +56,7 @@ External dependencies you must provide: a Postgres password, a Django
 
 For confidential projects: keep all five on encrypted host storage, do not
 attach `cloudflared`, and run your own backups per
-`docs/runbooks/backup-restore.md` — the reference deployment has no
-scheduled backup to inherit.
+`docs/runbooks/backup-restore.md`.
 
 ## 4. Bring-up
 
@@ -84,6 +83,40 @@ The prod image bakes the repo tree in (`Dockerfile.prod`, verified by
 rebuilding, not by editing files inside the container. User data lives in
 the volumes/bind-mounts above, so rebuilds do not touch it.
 
+## Workspace image versions
+
+A project runs on the image version it was created with. **Without the
+settings below, a project pinned to any version but the shared link's current
+one cannot start a terminal, a tool or a full compile**: it fails with "A SciTeX
+Workspace starts on <current> only; this project needs <version>". So set them
+before the shared link moves to a second version.
+
+Keep every version (`<version>.sif`) in one folder on the host that the compute
+nodes see too, with the shared link in it, relative
+(`current-sandbox -> <version>.sif`). For a host folder
+`/opt/scitex/singularity` that both the Hub's host and the nodes have at that
+path, in the Hub's environment file:
+
+```bash
+# as the compute nodes see them
+SCITEX_HUB_SLURM_CONTAINER_PATH=/opt/scitex/singularity/current-sandbox
+SCITEX_HUB_SLURM_IMAGE_VERSIONS_DIR=/opt/scitex/singularity
+# as the Hub's containers see them (these are the defaults of the mount below)
+SCITEX_HUB_SINGULARITY_IMAGE_PATH=/app/singularity/current-sandbox
+SCITEX_HUB_IMAGE_VERSIONS_DIR=/app/singularity
+```
+
+and the same folder mounted in `django` and the celery worker. The compose files
+mount the checkout's `deployment/singularity` there; replace that line, or the
+Hub sees no versions and records none for new projects:
+
+```yaml
+- /opt/scitex/singularity:/app/singularity:ro
+```
+
+Then recreate those containers (the terminal broker runs in `django`). Check:
+a project's Settings, Environment lists the versions by ID.
+
 ## 5. Confidential-project checklist
 
 1. `cloudflared` service removed or never started; no inbound exposure beyond your network.
@@ -91,12 +124,13 @@ the volumes/bind-mounts above, so rebuilds do not touch it.
 3. `SCITEX_SLURM_USER_DATA_ROOT` points at your encrypted volume.
 4. Backup runbook (`docs/runbooks/backup-restore.md`) scheduled on your host.
 5. Gitea (`gitea_data`) included in that backup — project git history lives there, not in Postgres alone.
+6. External AI features unconfigured, or pointed at a model you operate (`local_llm`). Storage stays on your host (§3), but chat, writer AI and agent features send the content they process to whichever model provider is configured — through the operator's keys (`SCITEX_FUNDED_CHAT_*`, `SCITEX_HUB_CAMPAIGN_*`, `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`) or a user's own connected key. That provider's terms of use and privacy policy then govern that content, not this deployment. Leave those keys unset unless the data owner has agreed.
 
 ## 6. Limits to know before you commit
 
 - Single-host design: Postgres, Redis, Gitea, and Django all run as
   containers on one machine. There is no multi-node or HA story in this repo.
-- No automated backup — see the gap statement in `docs/runbooks/backup-restore.md` §5.
+- Backups do not schedule themselves: `docs/runbooks/backup-restore.md`.
 - Docker-socket mount in the **prod** django service (`/var/run/docker.sock`,
   `docker-compose.prod.yml`) is required for current workspace features but
   widens blast radius; staging already removed it. Harden or accept explicitly.

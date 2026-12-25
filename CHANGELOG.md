@@ -11,6 +11,875 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `deployment/docker/docker-compose.yml` has no database password of its own. Without
+  `SCITEX_HUB_POSTGRES_PASSWORD` in the settings file nothing starts, and Compose says what to set.
+- Production refuses to start with a password or key from an example or a default
+  (`config/settings/_known_passwords.py`, hashes only).
+- The documentation and the sample configuration use example names and addresses. Notes on single
+  servers live with their operators. `docs/DEV_VS_NAS.md` is `docs/DEV_VS_PRODUCTION.md` now, and the
+  SLURM cluster files are examples (`*.example`).
+- `make stop-all` stops a staging instance too. It reported it as stopped without looking.
+
+### Added
+
+- `SCITEX_HUB_CONSOLE_ENABLED` decides whether a server offers terminals and SciTeX Workspaces. It is off unless
+  a server's settings turn it on, whatever images or schedulers are there; the development settings turn it on. A
+  self-hosted server with terminals must set it to `true` for the web process and the terminal broker.
+- `SCITEX_HUB_REMOTE_TERMINALS_ENABLED` does the same for terminals on people's own computers over ssh: off unless
+  set to `true`. That ssh now has no escape character and no forwarding, whatever its version allows.
+- A terminal or Workspace starts only under the person's own compute account on a server that several people use.
+- The page of a person's app is shown in a frame of its own, as data: `{{ name }}` becomes the value the app's
+  program returned, template tags are not run. The program runs in its author's workspace, for its author
+  only. A published app shows the page of its approved commit. Belongs together with the `scitex-sdk` version
+  whose starter writes such a page: with an older one a new app shows a sentence instead of its page.
+- Skills to read and to take along (`/docs/skills/`): the packages, the pages of the chosen package, and the
+  text of the chosen page beside them, also for pages inside folders. A whole skill or all skills come as
+  one file, every page also as plain text (`.md` in place of the last slash). No account is needed. Only
+  packages named in the setting `PUBLIC_SKILL_PACKAGES` are shown.
+- For people and AI agents who meet SciTeX for the first time: a page "Start here", every page of the
+  documentation as text (`/docs/index.md`, `/docs/<name>.md`), and `/llms.txt` says first what SciTeX is
+  and what to read. The head of every page names `/llms.txt`, and the sitemap lists the documentation.
+- When the month's computing time is used up, the message says since when, until which day and what still
+  works, in the reader's language and by plan: a person on the free plan was told to raise a cap that the free
+  plan does not have. A program gets the day as `starts_again` and need not ask again before it.
+- At that point files inside the included storage can still be saved: only new sessions and runs wait. Text
+  that somebody was writing could not be saved before.
+- Administrators of a site, and the accounts named in `SCITEX_HUB_SPEND_NEVER_STOPPED_ACCOUNTS`, are counted
+  but never stopped by its monthly limits. Their Spend controls page says so.
+- On the free plan the warnings come at 50 and 80 % of the free computing time, not only when it is used up.
+- When somebody else's plan stops a run, the hint names what lifts it on that plan, and when.
+- A service or a job whose end was never recorded no longer counts on until the end of the month.
+- The chat says where a question goes for every listed AI that runs outside the Hub, not only for free
+  messages, and a free message says that an outside company answers it. The label beside an AI is about
+  files now ("may get public files only"): the bare "[public]" read as if the chat were public.
+- The status page says how many days were measured and how much of that time the site could be reached,
+  and no longer claims that no incidents were reported: nobody kept such a list.
+- A large AI in the chat gets a few tools, the same in every message, and `find_tools` for the others: it
+  says what it wants to do and reads the 3 to 8 tools that fit, then runs one with `use_tool`. It was sent 57 to
+  96 descriptions before, another choice for every message, so nothing of a request could be cached.
+  Permissions, confirmations and the log are those of the real tool. An AI with a small limit keeps its four
+  steps. `SCITEX_HUB_ASSISTANT_FIND_TOOLS=false` brings the old choice back.
+- The same for AI assistants over MCP, at `/api/v1/mcp/few`: a few tools, `find_tools`, `use_reading_tool`
+  (it refuses a tool that changes something) and `use_tool`. `/api/v1/mcp` lists every tool as before.
+- An assistant that signs in with OAuth gets the short list of tools too, at `/api/v1/mcp/few/auth`.
+- The chat keeps how much of each request the AI provider read from its prompt cache, where the provider
+  says so; `hub.assistant-months.get` sums it (`cached_tokens` of `cache_known_for_tokens`).
+- Every operation says what it is about, what it needs and makes (claim, file, run, script, figure ...: the
+  words of Clew's graph), whom a change reaches, whether it can be undone and what it costs: in
+  `catalog.json`, `/llms.txt` and the API reference. The search reads the same facts.
+- The landing page can open as one story, in one of two orders. `SCITEX_HUB_LANDING_STORY=why-first`:
+  why a number needs its data, how Clew leads back to them (the labyrinth), a real screen of the
+  example paper, the tools as one cloth, where it runs, and how to start. `labyrinth` opens with the
+  labyrinth. Off by default. Prices, legal texts and the footer stay as they are.
+- The page of an organisation lists the organisation's projects and those of its members that the viewer
+  can open. The page of starred projects and the numbers of projects beside people's names follow the same
+  rule (`Project.objects.for_user`), and so does starring.
+  `SCITEX_HUB_LANDING_FILM_JA` and `SCITEX_HUB_LANDING_FILM_EN` name a short film for the first order.
+- An app is told what the person is in the project (view, comment, edit, manage or owner) and whether
+  the account is a guest. An app can show guests less than members, for example no drafts. Who may
+  write is decided as before.
+- A first piece of research works with the free AI in the chat, asked in a person's own words: compare the
+  groups of a table (with the figure), write the results into the paper, make the PDF, ask where a number
+  comes from. The Hub calculates (scitex-stats, FigRecipe) in a recorded run and writes the answer from the
+  result, so every number is a calculated one. The paragraph in the paper is made of registered numbers
+  only, and one sentence takes it out again. This works with the free messages (one message per request,
+  whatever happens inside) and with a listed AI that has a small limit. A clear order needs no AI, so nothing
+  is sent to one, and it works while the AI service is busy.
+- The results paragraph is Japanese for a person who writes Japanese, and 「段落を英語にして」 or
+  「日本語に直して」 rewrites it. 「rt_ms は反応時間（ミリ秒）にして」 or 「control は通常睡眠」 changes the name
+  shown in the paragraph, the figure and later answers. The data file and the registered numbers stay.
+  Both work in one message with another order, and without an AI.
+- Title and authors of the paper are set by one sentence (「タイトルは…。著者は…（所属）」), and as long as
+  they are the sample, the answer after a PDF says so. Only words the person wrote are used.
+- The origin of a number is said in the person's words first (which table, group and rows), with a link to
+  its place in the paper and the time on his clock; the paths stand below.
+- The conversation goes along when the assistant opens a page of a project. Before, it was empty there. A
+  file added a second time with the paper clip keeps its name.
+- A comparison always says which rows it did not use and why, and which rows have a remark, in the
+  answer, in the results file and in the paragraph. The results are also saved as a table for Excel,
+  and Japanese names are readable in the results file. Means get one more digit when a reader who
+  subtracts them would not get the difference that stands there.
+- A question about a result (which rows, which test and why, is it significant) is answered from the
+  result, without calculating again. Digits in the name of a sample, a date or 「5 % 水準」 are no longer
+  taken for a number to trace, and 「図は PNG か PDF で」 no longer opens the paper.
+- 「戻して」 brings the results paragraph back after it was removed or changed, and the answer to a removal
+  says so. When a sentence changed nothing, or a wish could not be met, the answer says that instead of
+  "I wrote this paragraph".
+- Every number of that paragraph is linked with its source in the PDF and in Live Paper. Before, the
+  digits were typed, and Live Paper found none of them. A paragraph written before is linked once it is
+  written again.
+- An AI without tools for the page is no longer told to call one, and an answer refused for that or for
+  the provider's limit is asked for once more by itself. A page without a project means the last one used.
+- A file added with the paper clip becomes a file of the project (`data/`). Without an open project the
+  only or last one is used, or a private one is made. Numbers typed or pasted into the message are read as
+  a table.
+- The person's own files do not go to an AI that may not receive them, and neither do the results: the
+  person reads the answer, the AI is told only that it was shown.
+- The role "Manage" does what its name says: whoever has it opens the project settings, invites and
+  removes people, changes roles, publishes, hides and deletes the project, with the same checks and
+  confirmations as the owner. Never the owner's place: the owner, and others who manage, are changed
+  only by the owner. Guests cannot manage. Renaming, copying, the link to GitHub, compute and
+  everything of the owner's account stay with the owner. Members who had this role before get these
+  rights.
+- The owner gets a mail when somebody else publishes, hides or deletes the project, and each such act
+  is recorded with who did it.
+- Members can be removed, and can leave, in the project settings. An open invitation can be cancelled
+  there; the button did nothing before. Deleting there asks for the typed name on the server too.
+- An AI connected over MCP reads a small text file: `hub.files.get` answers its text (up to 64 KiB)
+  in `content`, or says in `content_note` why there is none. Addresses of files, uploads and exports
+  are complete now, with the site's name.
+- The form for an API key offers three ready choices, read only, assistant and everything. The single
+  permissions are one more choice, with names that say what they are.
+  The words for the assistant say nothing about money: such a key may calculate, which uses credit.
+- The other language is one press away in the header of every page, signed in or not.
+- An API that no app of this site ships can be kept to an audience by the name of its package
+  (`manage.py app_audience grant <package>`).
+- An API call or MCP tool that fails says whose fault it was (`fault`: `server` or `caller`). When it
+  was ours, nothing is charged and `message` is a sentence to pass on. `charged` says for every error,
+  and for every finished compute job, whether it cost something, and `charged_usd` how much. A PDF
+  compile over its time and one over its size have a code each. A waiting
+  time is given only where it is known. An exception answers this way too, never as an HTML page.
+- Nothing is charged or counted for what a fault of ours ended: a call that ends in a 5xx, a compute
+  job whose node or record was lost, a notebook that never started, and a PDF compile whose worker
+  stopped (its price is given back, for callers who do not ask again too).
+- A paused or expired API key is told apart from a wrong one (`api.key_paused`, `api.key_expired`).
+- `/llms.txt` and the API guide say how to withdraw a key and how to make an empty project.
+- Files and whole folders are added where the file list is: "Add files" and "Add a folder" above the
+  list and in its right-click menu, by dropping them on the list, in the "Add file" menu of the
+  repository view and on the "Upload files" page. Names that are taken are asked about, as before.
+- Text files are edited and saved in the file viewer by whoever may change the project. A file that
+  changed meanwhile is not saved over, and unsaved changes are not dropped without a question. Files
+  that are no text say that they can be downloaded or replaced, and offer both.
+- "Download ZIP" of a public project needs no account (`SCITEX_HUB_QUOTA_PUBLIC_ARCHIVE_GB`, 1 by
+  default). A large project says its size first, and where there is no ZIP the page says why.
+- The new-project page says that an existing paper can be brought in. `/new/bring/` leads there, in
+  one place, and the project's first page offers it, too.
+- The public example paper compares two groups with a statistical test: made-up seedlings under two
+  lamps, Welch's t test, the difference with its confidence interval, and a figure. A reader can
+  follow the p-value from the text to the table and to the script that made the table up.
+  `/demo/` now says that the highlighted numbers are registered, not that every number is.
+  Run `manage.py create_showcase_project` once to bring the project up to date.
+- A role between viewing and editing: comment. It may open issues, comment on issues, pull requests
+  and the Live Paper, and write in a review. It changes no files, runs no apps and gets no AI. It is
+  offered in the project settings, for members and for guests. Viewing alone no longer includes
+  writing comments. Members (and open invitations to members) with reading rights become comment
+  members, so nobody who could comment loses it. Public projects take comments from everybody
+  signed in, as before.
+- The owner of a project changes the role of a member or a guest in the project settings: view,
+  comment, edit or manage (guests: up to edit). It is saved at once, and the page says what each role
+  may do. Until now the menu next to a member changed nothing. A guest's end date stays as it is.
+- Pasting files into a project and setting up its SciTeX folders ask for the right to edit.
+- Somebody invited to a project with reading rights can open the pages of an app there, not only its
+  files: looking only, in that project, for as long as the invitation lasts. An app has to declare it
+  (`"look_only": true` in its manifest) and the deployment to name it (`SCITEX_HUB_LOOK_ONLY_APPS`,
+  empty by default).
+- The AI works in a project from the right to edit on. For somebody who may only view it, the chat
+  says so and offers no steps there; until now it could read the project's files for them.
+- Signed-out visitors can ask the AI on `/demo/`: 3 questions a day for one address and 200 for
+  all of them, out of the money and caps of the free messages. The address itself is not stored.
+  Off by default (`SCITEX_VISITOR_QUESTIONS_ENABLED`).
+- A deployment can offer its own model to named users while everybody else keeps asking with their
+  own key (`SCITEX_HUB_ASSISTANT_OWN_KEYS_ELSE`).
+- Production can reach our own model on another host through one ssh forward that only the Hub's
+  containers see (compose profile `model-path`).
+- The public Live Paper and `/demo/` have limits of their own: 300 and 60 requests a
+  minute for one address (`SCITEX_HUB_RATE_PUBLIC_LIVE_PAPER_REQUESTS`,
+  `SCITEX_HUB_RATE_PUBLIC_GUIDED_DEMO_REQUESTS`) instead of 30, which three visitors
+  behind one address used up. Over the limit the page says when to try again;
+  `Retry-After` is the real wait now, no longer 0.
+- `manage.py create_showcase_project` makes the public example paper that `/demo/`
+  shows, under the deployment's own account (`scitex/example-paper`, the new default of
+  `SCITEX_HUB_SHOWCASE_PROJECT`). Its files ship with the Hub; nothing is computed.
+- Uploads do not replace a file without asking. The page asks once for all files:
+  Replace, Keep both or Cancel. The API answers 409 with the names and takes
+  `on_conflict` (`refuse`, `replace`, `keep_both`). `/api/v1/hub/uploads` and
+  FileVault take it too; there `replace` stays the default. The file API changes
+  nothing inside `.git`.
+- "Start over, keep my sources" in a project's file pane: takes away what the apps
+  made and keeps everything else. The dialog names what goes and what stays;
+  published things go only when ticked. It can be brought back for 30 days and does
+  not count as storage meanwhile. Off by default
+  (`SCITEX_HUB_PROJECT_START_OVER_ENABLED`).
+- Errors in plain words, in English and Japanese: when a commit, push, pull or
+  another action fails, the page says what to do. Paths and addresses of the
+  server, the text of an exception and what Git wrote go to the log only.
+- Japanese everywhere: the texts that stayed English on Japanese pages (project
+  settings, file pages, invitations, workspace, tools, API pages, chat pane and
+  the messages after saving a setting) are translated, and a test stops a new text without
+  Japanese. Legal and price texts wait for approval.
+- Passkeys (fingerprint, face or screen lock): add, name and remove them in the
+  settings, sign in without a user name and password, and use them as the
+  second step after a password.
+- Keys (API tokens, private keys) do not get into public projects: a save, a commit
+  or making a project public is stopped and says where the key stands. In a private
+  project it is saved and the owner gets one mail.
+- The same for `git push`: Gitea can ask the Hub about every push before it accepts
+  it. One switch for development and production, `SCITEX_HUB_PUSH_CHECK_ENABLED`
+  (off by default; `deployment/docker/common/docs/GITEA_SETUP.md`).
+- Virus scan of project files with your own ClamAV server: new and changed files, a
+  portion every ten minutes. A file with a finding opens only for the project's
+  members, and the owner gets one mail. Off by default
+  (`SCITEX_HUB_FILE_SCAN_ENABLED`, `SCITEX_SECURITY_CLAMD`).
+- ClamAV as an optional service of the development and production compose files
+  (`COMPOSE_PROFILES=clamav`; `deployment/docker/common/docs/FILE_SCAN_SETUP.md`).
+- The virus scan reads every project again with new signatures once in 30 days
+  (`SCITEX_HUB_FILE_SCAN_AGAIN_DAYS`). The project page tells its members how many
+  files were too large for it, and the mail about a finding tells the owner of a
+  public project that the Git server still gives the file out, and what to do.
+- AI chat: "Can act" / "Conversation only" in the pane's bar. It is the setting of
+  AI Providers, stored in the account, so it holds on every device; also at
+  `/api/v1/hub/assistant-settings/me`.
+- AI chat: images can be pasted into every message box, and are shrunk in the browser
+  to fit the request. The pane says why when an image cannot be attached or sent.
+- Notifications on a device (Web Push, no store account): allow, test and
+  remove them in the settings. First use: an administrator is told that a
+  request waits on the keeper's approval page (off by default).
+
+### Changed
+
+- `/status/` and `/server-status/` lead to the status page that stands outside the Hub, in the reader's
+  language. They measured something else and gave another figure for the same days. Administrators keep
+  `/server-status/`. Another deployment names its own page with `SCITEX_HUB_STATUS_PAGE_URL`; without one
+  it keeps the pages of the Hub.
+- The first login in the terminal downloads nothing any more. It installed Node.js, Claude Code, Codex,
+  Gemini and `agents` into the person's home. In a home made earlier the step is switched off, and nothing
+  that was installed is removed. Whoever wants such a program installs it (documentation: Agents). A Hub
+  can keep the old way with `SCITEX_HUB_TERMINAL_INSTALLS_AI_PROGRAMS=true`.
+- With an API key, who can see a project and which AI may receive a file are changed only by a key with full
+  rights ("Everything"), or on the site. Other keys are told so. The same holds for submitting an app over
+  `/api/apps/submit/` (a `publish` key still may). A key without the permission for keys revokes only itself.
+  Scripts that publish a project, create a public one or set grades with a narrower key get 403
+  `hub.full_rights_needed`: give them a key with full rights, or do this step on the site.
+- The assistant in the chat asks before it creates a public project and before it changes a file's grade.
+- A new paper is made from the template in the installed scitex-writer (2.60.0 or newer), so creating a
+  "Minimal" project asks nothing of GitHub and always matches the engine. The Hub no longer keeps a copy of
+  that template: `SCITEX_WRITER_TEMPLATE_MIRROR*` and `refresh_writer_template_mirror` are gone.
+  `SCITEX_WRITER_TEMPLATE_BRANCH` has no default any more. Remove `SCITEX_WRITER_TEMPLATE_BRANCH=main` from
+  an existing environment file: a branch named there is still cloned from GitHub for every new paper.
+- The copy of the "Full" project template has settings of its own (`SCITEX_HUB_TEMPLATE_CACHE_DIR`,
+  `_ENABLED`, `_REFRESH_SECONDS`, `_MAX_AGE_SECONDS`) and `manage.py refresh_template_cache`.
+- AI chat with a model of our own: an answer that was only thinking is asked for once more, and the
+  pane says so. If nothing comes again, the sentence no longer blames the length of the question.
+- An answer of an assistant model of our own may be 16384 tokens long instead of 8192:
+  of 624 answers to hard questions, 597 instead of 560 were right.
+- The account pages have the usual menu at the top right; signing out is inside it, no longer
+  a button at the top.
+- A project made by the assistant or the API (`hub.projects.create`) is the same as one
+  made on the page: folders, example files, repository. `template` (`minimal`, `research`,
+  `blank`) and `samples` choose otherwise; `blank` is what the API made before. The answer
+  names the address of the project in an app (`app_url_template`).
+- The assistant knows the user's date, time and time zone.
+- Pages no longer send the developers' HTML comments to visitors; the notes stay in
+  the templates as Django comments.
+- When the AI or a program in the workspace wants to press a button or fill in a field
+  on a page, the page asks you first and names the button, or the field and the text.
+  Fields for passwords, codes, payments and typed confirmations are left to you.
+- Page steps open pages of the Hub only. `eval_js` (Python, `scitex-hub context eval`,
+  the MCP tool `onsite_eval_js` and its address) is removed.
+- **Self-hosted Hubs with their own plugin apps:** an installed package no longer
+  appears as an app by itself. Add its `scitex.apps` name to
+  `SCITEX_HUB_OFFERED_APPS` (comma-separated). The log names every app held back.
+- The page that approves the keeper's requests has the look of the account pages and
+  says which account is signed in and which code it asks for.
+- AI chat beside an app: the text takes the whole width with the buttons below it, and
+  the open conversation is a tab with its name and a delete button.
+- AI chat: deleting a conversation asks first. While an answer is running, a new chat,
+  a delete and a change of conversation do nothing.
+
+### Fixed
+
+- The filter field of the documentation is in the reader's language. The
+  line numbers beside code on the skills pages have no table lines around them.
+- The AI Setup page (`/ai-setup/skills/`, no account needed) listed the skills of every installed package. It
+  shows what `/docs/skills/` shows now: only packages named in `PUBLIC_SKILL_PACKAGES`, without the hidden
+  texts. A package that is new on the server stays unseen on both pages until it is named there.
+- The page shown while the server restarts notices that it is back: it asked an address that does not
+  exist. Its status link works during an outage, too.
+- `/api/public-status/` says "no answer" or "slow or incomplete" for a check that failed; the details are in
+  the server's log.
+- The status readings say "not visible from here" for Docker where the Hub may not see it, not "down".
+- An app's entry in the store belongs to its author and its project, whichever way the app is submitted.
+  A name that is not available is said in one sentence.
+- The paper on a project's page: the time of its PDF is the reader's own and was that of UTC, the PDF looks
+  like a link, and a phone shows that line too.
+- The terminal reads the person's own `~/proj/dotfiles` again (`bashrc`, `vimrc`, `gitconfig` ...). In a
+  home made since 22 December it read none of them.
+- The welcome of the terminal no longer tells to start AI programs that are not installed.
+- A visitor gets "not found" for every address of a hidden file, also with `tree/` in it.
+- A notebook, a terminal or a short program of a project starts only with the project folder that was
+  checked for it. The host helper (`deployment/host-setup/jupyter-helper`) must be installed again on the
+  machine for this; its settings stay as they are.
+- Pages of a skill that lie in a folder answered "not found", although the list of skills linked to them.
+- The file list of a folder is Japanese for a Japanese reader, also "No commit message".
+- Opening any page of a project you work in (a mailed link to a file, a folder, the issues, the Live Paper)
+  makes it the current project, so the next page is about the same one. It was the project chosen earlier. A
+  second open tab, a frame, a download or a page that loads itself again changes nothing, and a public project
+  you only visit does not become the current one.
+- The chat's own page names the project a question is about, as the chat panel does, and works with it. Without
+  a project in the address it worked with none.
+- A person who opens an app with a project that is not available gets the site's page, also when the browser
+  uses the site's service worker: it was a line of JSON.
+- The test report of the example paper says that the interval is that of the difference of the means. It stood
+  after Cohen's d, as if it were that of d. The analysis ran again with scitex-stats 1.4.2, all numbers are the same.
+- The list of changed files names the first file in full. Its first letter was cut off.
+- Committing without a message, or without staged files, says what is missing. It ended in an error.
+- Files and folders whose name starts with a dot are for the members of a project, guests included, in every
+  place: the file list, folder pages, the ZIP, comparisons, commits and histories. A visitor of a public
+  project saw names in some of them that led nowhere. One line says that there are such files.
+- A guest who may edit changes no hidden files, however it is done (saving, uploading, renaming, moving,
+  copying, deleting, discarding), except the text, the references and the figures of the paper.
+- The address of a file without `blob/`, as a link in a README has it, leads to the file. It ended in an
+  error page.
+- A project's page shows its paper at the top: the title, the last PDF of the whole with its date, said to
+  be older than the text when it is, and "Open the manuscript". The members of the project see it, guests
+  too, but a guest account without the way into Writer, which it does not open.
+- A guest with the role "Edit" can save in the file editor; the button was refused. The role says what such
+  a guest can change, and the sharing page says who is a collaborator and who is a guest.
+- With a spending cap of $0, calls stopped at once on a plan billed by use, although the month's credit was
+  not used up. They run while credit is left; then the answer names the cap. `charged_usd` counts what a call
+  takes from the credit and, up to the cap, on top of it.
+- The terminal starts again for a person whose `bashrc` holds a character that is not UTF-8.
+- The monthly spending cap limits only what comes on top of the credit. On a plan billed by use, a cap of
+  $0 stopped every call at once, although the month's credit was not used up. Calls now run while credit is
+  left and then stop with a sentence that names the cap. A call that began with the last of the credit runs
+  to its end; what it costs beyond credit and cap is not charged, and `charged_usd` no longer counts it.
+- A tool group switched off on the MCP Tools page is off in the terminal's Claude Code too. It was left
+  out of the configuration, which means on. The switch for plotting covers FigRecipe's tools.
+- `cap_reached` is true only when the spending cap stops calls, no longer for every free account. New
+  sentences about what calls cost and what the cap limits wait behind `SCITEX_HUB_MONEY_TEXTS_V2_ENABLED`
+  (off); until then every page says what it said before.
+- The API and MCP answer programs in the language of `Accept-Language`, in English without it. On a
+  Japanese deployment plan names and descriptions came in Japanese to everybody.
+- An MCP call without the id it needs names the missing argument instead of "not found". A mistyped key
+  over MCP is told where keys are made.
+- `hub.capabilities.get` says why it gives less text than was asked for, and leaves out only the topic that
+  may not be shown. Lines are cut at a word.
+- A search for papers of certain years answers no paper known to be of another year, whichever
+  database found it.
+- The answer about a claim holds no web address of a machine inside the service.
+- What a `file_id` is, the second step of an upload (`PUT` the bytes) and which grade counts for a file in
+  a folder are said where they are needed. The API guide has a statistics example that runs, and a BibTeX
+  example that comes back with its abstract.
+- Japanese: a claim of a paper is 「主張」 everywhere. Two places called it 「クレーム」, a complaint.
+- A new project in an account that holds as many as it may: the form keeps what was typed, says in the
+  reader's language what to do, and links to the list of projects.
+- An app opened in a project that is still being made goes on as soon as the project is ready. The waiting
+  page had the whole page of the app made only to ask, and waited for ever for an answer that did not come.
+  After 20 seconds it says what is going on.
+- The file list of a project names the last change of folders, of files with a Japanese name and of
+  everything inside a folder. They said "No commit message". A file in no commit is said to be so, the date
+  is in the reader's language, and a project without a history has no empty columns.
+- A name in backticks in a README is shown as it is written: `analyze_sample_out` lost its underscores.
+- A public project offers a visitor no tab that leads to the sign-in page: "Review" is for people with an
+  account, "Settings" for those who manage the project. The marks that say which AI may receive a file are
+  for the people who work in the project; to a visitor they looked like locks.
+- Where files are chosen, the page says what becomes of a manuscript: Word files, LaTeX files and a ZIP
+  cannot be read in yet, their text can be pasted into Writer, and a button leads there. The same is said
+  beside a Word file that is there already. As soon as the installed Writer takes such files over
+  (`scitex_writer.migration.PAPER_SUFFIXES`), the import is offered instead.
+- A project's page has a button "Write a paper", also after files were added.
+- The Hub asks for scitex-stats 1.4.2, and production names that version exactly instead of taking the newest of
+  the day. Versions up to 1.3.0 gave some wrong p-values and stars: Tukey and Games-Howell after an ANOVA, the
+  two-way ANOVA with groups of different size, the repeated-measures ANOVA with three or more conditions, and
+  the normality test an AI can call.
+- The chat said "PDF · done" when no PDF had been made. Now it counts as failed, with the first real
+  error in one line. Opening a file whose text the AI may not get is no longer shown as done.
+- The chat no longer says that a number was "confirmed" when no step read or calculated anything.
+- When the AI service stops in the middle, the steps that ran stay on the screen, with what was made.
+- People invited to a project see the papers an app made there: Live Paper opens them by folder and
+  project, for guests too. The project menu names a guest's project, and the AI pane suggests steps
+  only to who may run them.
+- Signing up: the page for the code says to which address the mail went and from which sender, to
+  look into the spam folder, and offers in one place to send it again, to correct the address (the
+  rest of the sign-up stays), to go on with Google instead, and from the second code on to write to
+  us with the reason filled in. When our mail server refuses mail, the page says so.
+- One press sends one mail. A second press of the form or of "Send again" within a minute sent a
+  second one, and its code made the first one useless. A code that still works is now sent again
+  instead of being replaced, so every mail holds the right one (`SCITEX_HUB_RATE_SIGNUP_RESEND_WAIT`).
+- The sign-up form refuses a domain that receives no mail (`SCITEX_HUB_SIGNUP_MAIL_DOMAIN_CHECK`,
+  one DNS question of 2 seconds at most, and no refusal when DNS does not answer) and asks about near misses of the large
+  providers: "Did you mean ...?". A user name that is taken is said on the form.
+- Somebody who began to sign up by e-mail and then comes with Google and the same address, which
+  Google has verified, is signed in to that one account. The password of the unfinished sign-up is
+  dropped, since nobody had proven the address.
+- No mail is sent to an address that cannot exist (`example.com`, `.invalid`, `.local` and the like):
+  every mail goes through one backend of the Hub, which hands the others to
+  `SCITEX_HUB_EMAIL_BACKEND`. It also writes the `Message-ID` with the sender's domain.
+- The mail with a code is short, has the code in the subject, one link and a clean text part.
+- The fields and buttons of the sign-up, sign-in, password and code pages stand in one line.
+- Changing the address of an account: "Send again" sends the code. It did nothing.
+- The buttons of a question in a dialog work: Replace, Keep both and Cancel for a name that is taken,
+  and the display settings of the start page. Pressing them did nothing.
+- The file list says what became of an upload, a rename or a delete. The message was sent nowhere.
+- The dock no longer covers the end of a page on a wide screen: a page that scrolls has room after its
+  last line, and FigRecipe ends above the dock.
+- What a visitor without an account met on the public pages:
+  - The history page of a file printed template code. Tags broken over two lines are joined in 19
+    templates, and a test reads all of them as Django does.
+  - A project without a Git history says so. History and Blame are offered only where there is one, and
+    a Git command no longer answers about the Hub's own repository. Blame works for every project with
+    a history, not only for some.
+  - The Clone panel was a white block with an empty address below the first page. The address comes with
+    the project now; a project without a repository says that there is nothing to clone.
+  - Import / Export held eight entries that did nothing. Download ZIP stands in their place. Links to
+    pages of branches and tags that never existed are gone, and "Add file" is for who may edit.
+  - The last part of a file's path no longer leads to "None".
+  - The provenance picture says why it is red, the demo shows the hash its data were recorded under,
+    About and Open source no longer say that results are reproduced, Publications shows no numbers
+    nobody can check, and Docs and API stand in the menu of the first page.
+- Opening an app that needs a project without having one leads to the page for the first project,
+  which says so in one line and opens that app afterwards. Until now Writer and FigRecipe answered
+  an error and Clew and Live Paper stayed empty. With projects but none chosen, the list of
+  projects comes first. A `?project=` that is not available is a 404 page for a person and JSON
+  for a program. The app's manifest decides whether it needs a project.
+- The API documents, the key form and the MCP tools list what the caller can use. Compute jobs are
+  offered only where the deployment runs them, and an API kept to an audience is listed for that
+  audience only and answers nobody else over MCP either, as over REST.
+- The answers of a claim check name places inside the project only.
+- The API guide and `/llms.txt` no longer ask every POST for an `Idempotency-Key`: only a call that
+  changes something needs one.
+- The documentation and the search no longer offer pages that have moved. One page, "Web API and
+  MCP: connect your own AI", holds the steps with this site's own MCP address, and old links open it.
+- The MCP settings say that their switches are for the Console and lead an outside AI to the API keys.
+- The API key page shows its times in the reader's own time zone, and says when a key was deleted,
+  paused or activated.
+- The documentation of the hosted MCP server names the address that takes a user's API key
+  (`/api/v1/mcp`, on the deployment the page is read on). It named `/mcp`, which is for operators
+  only and refused every user's key. The Python example runs as written.
+- The notice with a new API key can be read in light mode.
+- A signed-in person whom an app refuses meets a page inside the site that says the app is not open
+  for this account yet and leads back to Home, instead of a bare 403.
+- Every page and call of an organisation's project opens under the organisation's address
+  (`/<organisation>/<project>/`), the one that lists and links give: the settings, pull requests,
+  commits and the editing of files answered "not found" there. Apps and the API take the same
+  address in `?project=`, and an old name of a renamed project leads on from there, too. When two
+  members use one name in an organisation, the older project has the address.
+- Old addresses and the ones people type lead to the page: `/accounts/login/`, `/accounts/signup/`
+  and `/login/`, `/signup/`, `/register/` to signing in and up, `/help/` to the documentation,
+  `/support/` to the contact page. They answered "not found".
+- The first page of the documentation begins with a researcher's way through the Hub; what is for
+  programs, agents and developers comes after it.
+- The settings menu calls the billing page "Billing", as the page itself does.
+- The list of projects and the page of a project say whether it is private or public (a lock or a
+  globe beside the name).
+- Markdown files of a project read like on any other page: lines that were only wrapped in the
+  source are one paragraph, list item or quote again. Each line stood as a paragraph of its own.
+- The documentation about SSH says what the SSH login does: a registered key opens a shell. It
+  described passwords, `ssh-copy-id`, file copies and editor connections, which are refused, and an
+  address that means the reader's own computer. The "Code" menu of a project shows a member their
+  own name to sign in with, not the owner's.
+- The Hub says when the code the assistant writes is not checked: at the start (log, `manage.py check`)
+  when the packages' lint rules do not load together, and in the log when a Workspace cannot run it.
+- The charts of the AI usage page wait for their turn to draw: matplotlib keeps its settings once per
+  process, and two people's figures could have mixed.
+- Who is at work in a manuscript is shown between the members of the project, also when it is public.
+- The production image holds exactly the versions of our packages that a release was tested with; an
+  upgrade step could lift them. FigRecipe 0.56.4 and scitex-sdk 0.5.36.
+- Somebody who may only read a project no longer writes a file into it by looking at its Clew
+  records. A project that no run has touched yet is set up by somebody who may edit it.
+- AI chat: a step that breaks off with an internal error tells the AI the kind of error and that
+  part of the work may be done, so it says so instead of just repeating the step.
+- "New file" in the console with a name that is taken leaves the file that is there as it is and says
+  so. It saved an empty text under that name.
+- The contact and services forms tell people from programs that fill in every form: a field nobody
+  sees and a signed note of when the page was opened. No puzzle, and nobody else is asked. What looks
+  automated is kept and marked in the admin list, without a mail; the text stays in the form. The mail
+  about an inquiry no longer carries the address of the admin pages.
+- Live Paper opens the papers that apps registered, the newest first, for readers of the project
+  who may open the app that made them. Public pages and guests still get only a placed paper.
+- The AI that opens a small text file gets its text, after the file's grade is checked, instead of a
+  signed address it cannot follow.
+- The AI knows with the next question which files and settings its earlier steps in the project
+  worked with, so "the bars of that figure in red" is drawn from the same table. Names only, out of
+  the Hub's own record, and only for an AI whose clearance allows it.
+- The note at the chat input (answers may contain errors; where a free message goes) can be read:
+  the welcome view has it too, and the dock keeps off the whole input block.
+- A question to our own model that meets a change of its engine (502 or 503) waits for it within
+  `wait_through_gap_seconds`; an answer cut by the change is asked for once more. Same model only.
+- A free message the provider refuses for too many requests costs nothing: the question is given
+  back and no money is booked. The message says so plainly and leads to the own key.
+- The model names offered with an own key work: `litellm>=1.115.0`, older ones do not know them.
+- After the last free AI message of a day the pane and the chat page lead to the own API key and say
+  in how many hours there are new ones. No plan is offered there: none includes messages.
+- The AI setup page offers current models of each provider.
+- A project somebody may not see is answered like one that does not exist, by every page and API of
+  a project (one rule, `LikeNoneMiddleware`; one test asks every address).
+- Every access check counts a time-limited membership until it ends (`Project.has_member`).
+- Answers without a `Cache-Control` of their own are `private, no-cache`, from Django and from the
+  production nginx.
+- Beside a project's own pages (files, issues, reviews), the assistant works in that project
+  and no longer in the one used last.
+- Lists and checks all count a time-limited membership of a project until it expires, and no
+  longer (one shared rule, `member_of_q`).
+- Adding an authenticator app on an iPhone can be finished: the page says what to press in the
+  Passwords app, the password is not asked again when it takes more than five minutes, and
+  a code that has just changed still counts.
+- A review ticket is resolved or reopened by whoever opened it, or by the project's owner
+  signed in themselves; the paper's authors reply and mark it addressed. The ordinary
+  issue page and its calls follow the same rule, and only the reviewer edits the text of
+  a finding. Needs scitex-agentic-journal 0.5.0.
+- Sixteen texts of Scholar and Writer that were in English on Japanese pages are in Japanese.
+- An assistant model of our own can have a limit for its thinking (`"thinking_tokens"` of its
+  entry), so that the thinking never uses up the whole answer.
+- The review page of a project opens with all tickets, is in Japanese on Japanese pages, and
+  a ticket shows who marked it addressed, resolved it or opened it again, and when.
+- An issue's page shows its history: who closed or reopened it, changed its title, label,
+  milestone or assignee, and when. It is in Japanese on Japanese pages.
+- The issue pages and calls answer 404 to everybody without access to the project, and
+  an issue's author can edit it only while they have access.
+- Saving a label or a milestone no longer ends on an error page.
+- Two issues created at the same moment get two numbers; one of them failed.
+- The buttons that promise a paper that verifies itself do so only when the deployment
+  has one to show; otherwise they lead to the demo videos and say so.
+- A public example paper compares its source files with their recorded hashes for
+  signed-out readers too.
+- The steps beside the example paper on `/demo/` are in Japanese on the Japanese site.
+- The MCP tool `project_switch` sends its page step in the right form.
+- File names, titles and messages are shown as text on every page. Addresses that come
+  from a terminal, the chat or a file open when they are web addresses or pages of
+  this site; other kinds are shown as text.
+- Discarding a change, an app's files and a project's environment record stay inside
+  the project's folder.
+- An authenticator app on the same phone can be set up with one tap; the setup key
+  can be copied and stays the same when the page loads again. Fields for
+  6 digits show six boxes.
+- A new project's manuscript has its main file again: the server's git could not
+  finish a partial clone, so folders arrived and the files beside them not.
+- The assistant's steps have plain names instead of tool names, it calls the button
+  that waits for a yes by its text, and a guest's invitation is in Japanese too.
+- A half-written message in the chat survives a reload of the page, and the page
+  of a project being set up no longer reloads every three seconds.
+- A project's header no longer says "0 Branches, 0 Tags" where it does not know
+  the numbers.
+- The Git server no longer refuses visitors and clones while crawlers walk every
+  file of every old commit: old versions of files need sign-in, the current code
+  stays open.
+- AI chat: a reply that gives values as read from a material, when nothing was read,
+  is no longer shown as an answer. The AI is asked once to read the material; if the
+  values still stand nowhere, the pane says that they were not read from it.
+- AI chat with one's own AI key, and the free chat: the same check. The reply is
+  replaced at once, without a second request to the AI; with one's own key, single
+  numbers without a source are named under it.
+- AI chat: a rough number somewhere in the instructions ("1") no longer passes as the
+  source of an exact one (1.35), and values read from an attached image are left alone.
+- The Hub's containers switch off the usage reports that onnxruntime sends to
+  Microsoft by default (`ORT_DISABLE_TELEMETRY=1`).
+- Development containers clean up finished processes (`init: true`).
+- The AI finds a file it asks for by name: listing the path of one file returns that
+  file instead of "not found".
+- The file tree's menu and the ends of the AI's steps are in the page's language.
+- The loading screen is light on a light page.
+- After an update, a page no longer shows an old style sheet or script from the
+  browser's cache.
+- Review tickets and their replies show formatted text (headings, quotes, lists)
+  instead of the Markdown marks, through the sanitising renderer of user content.
+- Bind the mounted Scholar library to Hub's persistent per-user directory for
+  both reads and imports. Reuse the existing library service's path policy
+  without initializing storage during listing; retain login gating and reject
+  unsafe owner path components before resolving a directory.
+- On a phone the AI chat is closed on every page until you open it, and its button
+  stands beside the dock's instead of over the text. What you chose on a wide screen
+  stays as it was.
+- Review tickets are listed in the order they were opened, their lists show bullets and
+  numbers, and the date of the review reads the same in every language.
+- Project pages on a phone: no empty space between the project's name, the buttons and
+  the tabs.
+- `/search/` answers again, for everybody: it asked for fields that no longer exist. It
+  shows only people whose profile is public. In the header's search, Enter opens the
+  highlighted result.
+- The documentation overview links only to package pages and skills that are there, and
+  no longer shows notes meant for developers.
+- `/apps/clew/` leads a visitor to the sign-in page like the other apps.
+- The guide videos no longer show their captions twice.
+- `/security/` shows no "last verified" date, which was set by hand, and its cards are in
+  Japanese on the Japanese page.
+- `/releases/` shows the versions installed on the server and marks the notes up to
+  February 2026 as an archive. Numbers without a source are gone.
+- The contact page uses the same address as every other page. The About page shows its
+  philosophy once. The demo page links to the repository of the Writer.
+- Old addresses of the console no longer end in a server error: `editor/` leads to the
+  console, `pricing/` to the prices. A test opens every address of the Hub that needs no
+  argument, signed in and signed out, and accepts no server error.
+- `/api-keys/` leads to the API keys in the account settings. The address of a sign-in
+  provider that is not set up answers 404.
+
+### Removed
+
+- Unused modules of the console, the public pages and the app platform that nothing
+  imported. A test keeps `apps` and `config` free of undefined names (ruff F821).
+- The console's old pages for jobs, notebooks, environments, workflows, analysis,
+  visualizations, templates and features. Their addresses say that the page no longer
+  exists and lead to the console.
+
+## [0.22.0b1] - 2026-12-17
+
+First beta-numbered release (production release 14). The production image runs
+Python 3.12 with Django 6.0.11 and pins scitex-writer 2.53.1, scitex-hpc
+0.10.2, scitex-template 0.7.13 and scitex-session 0.8.1. The entries below,
+down to 0.22.0a8, ship in this release.
+
+### Added
+
+- Writer compiles Japanese manuscripts in both Hub images.
+  `deployment/docker/writer-compile-tools.apt` adds `latex-cjk-common` and
+  `latex-cjk-japanese-wadalab` (pdfLaTeX + CJKutf8), `fonts-noto-cjk`
+  (XeLaTeX with the Noto CJK JP fonts Writer's article layouts name), and
+  `texlive-lang-cjk`, `texlive-lang-chinese` and `fonts-ipaexfont` (XeLaTeX +
+  xeCJK). The dev and prod smoke tests compile a Japanese document each way,
+  so an image that cannot do it fails the build.
+
+- Clew claims through the API (scitex-clew 0.62.0): `clew.claims.list`,
+  `clew.claims.get`, `clew.claims.create` and `clew.claims.validate` (Clew's
+  verify, with each claim's outcome, exit code and evidence state), at
+  `/api/v1/clew/claims` and as MCP tools `clew_claims_*`. Added to the
+  operation allowlist; the Hub imports nothing from Clew.
+
+### Fixed
+
+- Clearing the cache no longer signs every user out. Sessions lived only in
+  the default Redis cache, and Django's `cache.clear()` empties the whole
+  Redis database, so one `cache.clear()` in a script signed everyone out (it
+  happened on dev). Sessions now persist in the database
+  (`SESSION_ENGINE = cached_db`); Redis only speeds up reads, under its own
+  `sessions` cache alias on Redis database 3 (override with
+  `SCITEX_HUB_REDIS_SESSIONS_URL`). Without Redis the hub keeps the plain
+  database engine. Expired session rows are deleted daily at 03:00 JST by
+  the `clear-expired-sessions` beat task (`manage.py clearsessions`). A test
+  now fails when application code calls `clear()` on the default cache.
+
+  **Deploy note:** the switch signs every user out once, because existing
+  sessions exist only in the old cache and are not read by the new engine.
+  Announce it with the release. No migration is needed (`django_session`
+  already exists; `django.contrib.sessions` was always installed).
+
+- A new project's starter analysis no longer stalls on a busy server. Every
+  `@stx.session` run synced the whole machine's disks when it started
+  (scitex-session before 0.8.1), so the starter run could pass its 180 s
+  limit and the project opened without its sample figure and claims. The Hub
+  now requires scitex-session 0.8.1.
+- A stopped workspace stays stopped. Opening any Hub page after the idle
+  stop, Stop or "Delete workspace" restarted the (billed) workspace: the Hub
+  shell reconnects its terminal on every page, and a terminal that connected
+  started the environment. A terminal now only attaches to a running
+  workspace; on a stopped one it says so and offers Start (project terminal:
+  a Start button; AI panel console: press Enter). Only the user's Start, the
+  stopped terminal's Start, Restart after a session ended, or an SSH login
+  start it. A session that ended by itself (time limit, node failure) is no
+  longer restarted automatically; the terminal offers Restart.
+- Settings > API keys offers every admitted operation's scope, grouped by
+  package, so a key can get exactly the access a tool needs (e.g.
+  `hub:spend-caps:write`, `clew:claims:write`) instead of full access. The
+  checkboxes and the server's allowlist are one list derived from the
+  admitted-operation catalogue (the source of `/llms.txt`): the page offered
+  `scholar:bibtex-entries:write` while the server refused it as unknown. The
+  operator-only `mcp` grant is offered to, and accepted from, staff only; a
+  crafted POST of it by any other account is refused.
+- Every API operation that takes a project accepts each identifier
+  `hub.projects.create` returns: `id` (`owner~slug`), `uid` (`prj_<hex>`) and
+  `handle` (`owner/slug`). Before, `?project=` on hub files, uploads,
+  artifact openers and live-paper operations accepted only the handle. One
+  parser (`project_scope.project_lookup`) serves them all; access is
+  unchanged. `DELETE /api/v1/hub/projects/{id}` takes any of the three as
+  `confirm`. An unknown project, or another user's private one, is 404
+  `api.unknown_project` (RFC 9457) naming the parameter and the accepted
+  forms, instead of `api.not_found` "not found".
+
+### Added
+
+- The Hub opts in each leaf API operation it serves:
+  `SCITEX_API_ENABLED_OPERATIONS` (config/settings/settings_api_tier.py)
+  lists the exact operation ids (datasets, figrecipe, Live Paper, Scholar
+  search and BibTeX enrichment, the SDK skills index, statistics, Writer
+  compile). Default deny (scitex-sdk >= 0.5.24): an operation a leaf
+  declares but the list does not name is a 404 on `/api/v1/`, is not a
+  hosted MCP tool and is not in the catalogue, so a new leaf release never
+  widens the public API by itself. A deployment may add ids with
+  `SCITEX_HUB_API_ENABLED_OPERATIONS` (comma-separated). The Hub's own
+  `hub.*` operations are not affected.
+
+- Tenant Clew stores follow Clew schema upgrades at deploy time.
+  `manage.py migrate_tenant_stores` adds newly declared fields to every
+  tenant store as the store owner (scitex-dev `migrate_stores`, now
+  required at >= 0.72.0). Every dev and prod entrypoint runs it after
+  `manage.py migrate` and before serving; a store it cannot migrate stops
+  the boot. Before this, Clew 0.55's `claims_rows.source_references` broke
+  the Writer compile on existing projects until the column was added by
+  hand.
+
+- Project copy: the owner of a project can give an account (or themselves,
+  as `<name>-copy`) a private copy from Settings → Copy to…. The copy has
+  every branch and tag, every working-tree file (uncommitted edits,
+  `data/`, Live Paper bundles) and no collaborators; the source is only
+  read. The target's project and storage quotas are checked against the
+  full size first; symlinks leaving the project and nested repository data
+  are left out and listed. Progress shows on a status page; each copy is
+  recorded (`ProjectCopy`).
+
+- Dock favorites: the dock is a 4-column grid, and apps a user pins
+  (Add to Favorites in an app's menu on Home) fill a second row above the
+  dock apps, up to four, saved per user on the server. A long-press or
+  right-click on a favorite in the dock unpins it.
+- Account switching from the header menu between accounts a person has
+  linked on the new Linked accounts page (`/auth/accounts/`). Linking needs
+  both accounts' passwords (and a second factor when an account has one); a
+  password change ends the link; switching is a CSRF-protected POST that
+  rotates the session and is written to an audit log
+  (`AccountSwitchEvent`); staff and superuser accounts are never entered
+  without their password.
+
+### Changed
+
+- The dock holds four apps per row (was five).
+
+- Review tickets (Agentic Journal) now run on `scitex-agentic-journal`'s
+  `open_review` domain (>=0.4.0): ticket types, statuses, who may open,
+  reply, address and resolve, claim checks, agent/human attribution and
+  submissions are decided there. The hub keeps the screens, the API and the
+  storage on its issue tables (`HubReviewStore`); endpoints and answers are
+  unchanged. The hub checks open-review contract 1.0 at startup and refuses
+  to start against a leaf that does not offer it.
+
+### Security
+
+- Staff and superuser accounts must use TOTP two-factor authentication
+  (`allauth.mfa`: TOTP and recovery codes). A staff session with no device is
+  sent to enrolment before it can reach any other page. Once enrolled, the
+  hub's sign-in page asks for the code before the session is logged in. The
+  Django admin refuses (403) any staff session that has not completed MFA in
+  that session. 2FA stays optional for other accounts, and once they enable it
+  sign-in asks for the code. Deploy: install the `django-allauth[mfa]` extra
+  and run `migrate` (allauth's `mfa_authenticator` table). See
+  [docs/security/staff-two-factor.md](docs/security/staff-two-factor.md).
+
+### Fixed
+
+- The `scitex-hub` client talks to the v1 API. `project list/get/create/
+  update/delete` (CLI, Python API and local MCP tools) call
+  `/api/v1/hub/projects` with the API key as a Bearer token, an
+  `Idempotency-Key` on writes and cursor pagination; they used
+  `/api/v1/projects/`, which answers 404. A refusal prints the server's
+  problem (`HTTP 401 api.unauthenticated: ...`). `account whoami` reads
+  `/api/v1/hub/users/me` and shows the email. Projects created through the
+  API can be app projects (`is_app`, `app_category`). A test holds every
+  operation the client calls against the server's descriptor.
+- One default server for every command: `https://scitex.ai`, overridable by
+  `--url`/`--server`, `SCITEX_HUB_URL` or the config key `hub.url`.
+  `workspace`, `app list/submit` and `sdk` defaulted to `localhost:8000` or
+  `127.0.0.1:8000`, and the config example to `scitex-hub.com`.
+
+- A new "SciTeX Minimal" project's sample claim traces back to its data.
+  The starter is now scitex-template's starter pipeline: `data/sample.csv`,
+  its config and `scripts/analyze_sample.py`, one `@stx.session` run that
+  draws the figure, saves a summary and registers the abstract's two numbers
+  as claims. At creation the Hub runs it once, as a normal Python run in the
+  project bound to the project's own Clew store (minimal environment: the
+  store DSN and scope, no Hub settings). In the Live Paper the numbers
+  (`\vclaim`) are then "Supported by evidence", with the graph
+  data/sample.csv -> run -> results/sample_summary.json. Without a project
+  store nothing runs and the abstract keeps plain numbers. The static
+  figure and abstract payloads are gone; the figure comes from the run.
+
+- The Recommended "SciTeX Minimal" template creates the project again
+  (#1273). Gitea's post_save clone seeded the generic Writer structure into
+  the new project's path, and the template step then refused that path as
+  "already exists"; only the research template was exempt. Every template
+  creation now flags the clone as the template's, the scaffold is written into
+  it and published to the repository, like the research template.
+- A failed creation leaves nothing behind (#1274): the row, its Gitea
+  repository and the working tree are removed on every failure path
+  (unexpected exceptions included), and `/new/` comes back with the name,
+  description, visibility and tab the user chose and the reason. A folder at
+  the target path that no project owns is moved aside to
+  `data/users/<owner>/.project-leftovers/` before creating, and the name check
+  reports it (`"leftover": true`) instead of calling the name simply free.
+- `/new/` shows a progress panel with elapsed seconds while the creation runs,
+  says so when it runs long, and blocks a second submit; the git calls in the
+  creation path are time-bounded.
+- New CI workflow `project-create-every-template` creates a project from every
+  tab `/new/` offers against a throwaway Gitea
+  (`scripts/testing/start_test_gitea.sh`) and the released template packages,
+  on every PR and nightly, so a template cannot silently break again.
+
+### Changed
+
+- Outgoing mail follows the per-purpose routing policy of 2026-11-27
+  (docs/ops/mail-routing.md). Django error mail (`ADMINS`/`MANAGERS`) and the
+  site-down, recovery and flood alarms go to `dev@scitex.ai` instead of the
+  operator's personal inbox; override with `SCITEX_HUB_ADMINS`,
+  `SCITEX_HUB_MANAGERS` and `SCITEX_HUB_HEALTH_NOTIFICATION_RECIPIENT`.
+  `SERVER_EMAIL` and `DEFAULT_FROM_EMAIL` are explicit settings
+  (`no-reply@scitex.ai`; `SCITEX_HUB_SERVER_EMAIL`,
+  `SCITEX_HUB_DEFAULT_FROM_EMAIL`) rather than the SMTP login.
+- The same error subject is mailed at most once per hour across all workers:
+  the repeat window moved from per-process memory to the shared cache, ids in
+  the message are folded, and the window defaults to 3600 s
+  (`SCITEX_HUB_ADMIN_MAIL_REPEAT_WINDOW_SECONDS`).
+
+### Added
+
+- Spend controls at Settings > Spend controls (`apps/infra/spend_app`). Each account has a
+  monthly usage cap in USD (default and maximum per plan from the price catalog's
+  `spend_cap`), alerts at 50/80/100 % in-app and by email, and a hard stop at 100 %:
+  new terminals, services and jobs are refused with a link to raise the cap, running
+  work gets a grace window and is then stopped, and storage turns read-only (never
+  deleted). Failed Stripe payments get a grace period with reminders, then the account
+  is restricted (read-only, no new compute). Cancelling within 30 days bills actual
+  usage only (Stripe test mode). Interactive terminals auto-stop after 30 idle
+  minutes. Usage is read through a `UsageSource` interface that the usage ledger
+  (#1232) will implement; until then every figure is labelled provisional.
+  `spend_cap` is an enforcement-only catalog attribute: `pricing.py` validates its
+  shape (`default_usd` <= `max_usd`, USD per billing cycle) and never prints it on
+  /pricing/, /services/ or /tokushoho/. `public_app/pricing.py` is split into
+  `pricing_format` / `pricing_attributes` / `pricing_metered` / `pricing_comparison`
+  / `pricing_fx`, re-exported unchanged.
+- The SLURM, storage and project quotas in `config/settings/quotas.py` (with
+  per-user `UserQuota` overrides) are now enforced at job submission, uploads and
+  project creation.
+
+- Dataset app at `/apps/dataset/` (#1226): scitex-dataset[server] >= 0.15.0 is
+  mounted through the generic `scitex.apps` plugin mount (no hub-side views).
+  Project members list datasets with size and SHA-256, maintainers upload or
+  register a path/URL, non-members get 404; provenance (which scripts read a
+  dataset) comes from installed providers via the leaf's versioned contract.
+
+### Fixed
+
+- The site dock renders collapsed to its grip pill by default, so it no longer sits open
+  over the middle of every page. A tap on the pill opens it, and that choice is remembered
+  per device.
+
+- Apply the selected research scaffold to new Full projects after the Gitea
+  clone, retain its Git identity, and publish the populated project. Refuse
+  existing research contents and report template failures instead of silently
+  creating an empty project.
+
+- Record issue events with the model's `user` field. Creating, editing,
+  closing, reopening, assigning, labelling and milestoning an issue passed
+  `actor=` to `IssueEvent` and answered HTTP 500 after the change was saved.
+  Reopen now passes the acting user to `Issue.reopen`, and close/reopen no
+  longer record a second event on top of the one the model method records.
+
+## [0.22.0a8] - 2026-11-12
+
+### Changed
+
+- Adopt the qualified public Config 0.3.8, Dev 0.62.26, SDK 0.3.24,
+  Cards 0.56.23 and FigRecipe 0.44.7 releases across the runtime and
+  development profiles. FigRecipe includes the source-bound frontend and
+  rendered-token CSRF handling needed with HttpOnly cookies.
+
+### Fixed
+
+- Keep the gateway SSH host identity in persistent private state across
+  container starts. Refuse unsafe paths and preserve existing key ownership
+  and permissions instead of replacing identity during startup.
+- Upload browser console diagnostics only when Django advertises the
+  DEBUG-only upload endpoint. Retain local console history without issuing
+  requests to an unavailable production endpoint.
+
+
 ## [0.22.0a7] - 2026-11-09
 
 ### Changed

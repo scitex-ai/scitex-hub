@@ -1,5 +1,6 @@
 from django.contrib import admin
 from .models import (
+    FileFinding,
     Project,
     ProjectMembership,
     ProjectPermission,
@@ -160,3 +161,62 @@ class PullRequestEventAdmin(admin.ModelAdmin):
     list_filter = ('event_type', 'created_at')
     readonly_fields = ('created_at',)
 """
+
+
+from .models import GuestAccessEvent, GuestInvite  # noqa: E402
+
+
+@admin.register(GuestInvite)
+class GuestInviteAdmin(admin.ModelAdmin):
+    list_display = ("project", "email", "role", "status", "accepted_by", "created_at", "access_expires_at")
+    list_filter = ("status", "role")
+    search_fields = ("email", "project__name", "accepted_by__username")
+    # The token is stored only as a digest; nothing here can reveal or reset it.
+    readonly_fields = ("token_hash",)
+
+
+@admin.register(GuestAccessEvent)
+class GuestAccessEventAdmin(admin.ModelAdmin):
+    """The guest audit trail: read-only."""
+
+    list_display = ("created_at", "action", "user", "project", "method", "path", "status_code")
+    list_filter = ("action",)
+    search_fields = ("user__username", "path")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(FileFinding)
+class FileFindingAdmin(admin.ModelAdmin):
+    list_display = ("project", "shown_path", "name", "found_at", "told_at")
+    search_fields = ("project__slug", "project__owner__username", "name")
+    readonly_fields = (
+        "project",
+        "shown_path",
+        "name",
+        "found_at",
+        "told_at",
+        "mail_tried_at",
+    )
+    fieldsets = (
+        (
+            None,
+            {
+                "description": (
+                    "A false alarm? Delete this finding: others can open the file "
+                    "again, and it is not scanned again until it changes."
+                ),
+                "fields": readonly_fields,
+            },
+        ),
+    )
+
+    def has_add_permission(self, request):
+        return False

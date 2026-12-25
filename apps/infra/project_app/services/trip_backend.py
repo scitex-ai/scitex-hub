@@ -11,6 +11,7 @@ import stat as stat_module
 import paramiko
 
 from ..models import TripProjectConfig
+from ..ssh_connect import connect_ssh
 
 logger = logging.getLogger(__name__)
 
@@ -25,15 +26,7 @@ class TripFileBackend:
 
     def _connect(self) -> tuple[paramiko.SSHClient, paramiko.SFTPClient]:
         """Open SSH + SFTP connection."""
-        client = paramiko.SSHClient()
-        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-        client.connect(
-            hostname=self.credential.ssh_host,
-            port=self.credential.ssh_port,
-            username=self.credential.ssh_username,
-            key_filename=self.credential.private_key_path,
-            timeout=15,
-        )
+        client = connect_ssh(self.credential, timeout=15)
         sftp = client.open_sftp()
         return client, sftp
 
@@ -88,9 +81,7 @@ class TripFileBackend:
             items = []
             for attr in sftp.listdir_attr(full):
                 name = attr.filename
-                from .filesystem.permissions import VCS_METADATA_COMPONENTS
-
-                if name.casefold() in VCS_METADATA_COMPONENTS:
+                if self._is_vcs_metadata(sftp, full, attr):
                     continue
                 if name.startswith(".") and name not in [
                     ".git",
@@ -221,6 +212,20 @@ class TripFileBackend:
             sftp.close()
             client.close()
 
+    @staticmethod
+    def _is_vcs_metadata(sftp, folder: str, attr) -> bool:
+        """``filesystem.permissions.is_vcs_metadata`` for an entry over SFTP."""
+        import posixpath
+
+        from .filesystem.permissions import VCS_METADATA_COMPONENTS
+
+        name = attr.filename
+        if name.casefold() in VCS_METADATA_COMPONENTS:
+            return True
+        if name != "CVS" or not stat_module.S_ISDIR(attr.st_mode):
+            return False
+        return {"Entries", "Root"} <= set(sftp.listdir(posixpath.join(folder, name)))
+
     def _build_tree_recursive(
         self, sftp, full_path, rel_path, max_depth, depth
     ) -> list[dict]:
@@ -229,9 +234,7 @@ class TripFileBackend:
         try:
             for attr in sftp.listdir_attr(full_path):
                 name = attr.filename
-                from .filesystem.permissions import VCS_METADATA_COMPONENTS
-
-                if name.casefold() in VCS_METADATA_COMPONENTS:
+                if self._is_vcs_metadata(sftp, full_path, attr):
                     continue
                 if name.startswith(".") and name not in [
                     ".git",

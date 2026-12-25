@@ -98,7 +98,7 @@ BAD_TOKENS = [
 GOOD_USERS = ["ywatanabe", "ec2-user", "root", "user.name", "u_1"]
 GOOD_HOSTS = [
     "spartan.hpc.unimelb.edu.au",
-    "192.168.11.21",
+    "192.0.2.21",
     "my-server",
     "example.com",
 ]
@@ -181,6 +181,19 @@ def _add_request(ssh_username, ssh_host):
     return request
 
 
+#: The key the computers of these tests are known by.
+HOST_KEY = (
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILvJkiONQqS3yiH2zq3/kARNhj4HYGGaEniWM08eaZPr"
+)
+
+
+@pytest.fixture(autouse=True)
+def hosts_of_the_operator(settings):
+    """These tests are about the text of an argument, not about where it leads."""
+    settings.SCITEX_HUB_SSH_INTERNAL_HOSTS = ["example.com", "h"]
+    settings.SCITEX_HUB_SSH_PORTS = [22, 2222]
+
+
 @pytest.fixture
 def secret_env():
     """Put Django/DB secrets in the real environment, then restore them."""
@@ -202,6 +215,7 @@ def probe_credential(tmp_path):
     return types.SimpleNamespace(
         ssh_port=2222,
         private_key_path=str(key_file),
+        host_key=HOST_KEY,
         ssh_username=EXPLOIT_USER,
         ssh_host="example.com",
     )
@@ -219,6 +233,7 @@ def legit_credential(tmp_path):
     return types.SimpleNamespace(
         ssh_port=2222,
         private_key_path=str(key_file),
+        host_key=HOST_KEY,
         ssh_username="ywatanabe",
         ssh_host="example.com",
     )
@@ -233,7 +248,9 @@ def _poisoned_remote_project(tmp_path, project_type="remote"):
     """
     key_file = tmp_path / "id_test"
     key_file.write_text("PRIVATE")
-    credential = types.SimpleNamespace(private_key_path=str(key_file))
+    credential = types.SimpleNamespace(
+        private_key_path=str(key_file), host_key=HOST_KEY
+    )
     config = types.SimpleNamespace(
         ssh_port=2222,
         ssh_username=EXPLOIT_USER,
@@ -457,7 +474,11 @@ def test_remote_target_rejects_exploit_user():
 def test_probe_argv_keeps_terminator_for_legit_destination():
     # Arrange
     argv = ssh_probe_argv(
-        ssh_port=22, ssh_key="/k", ssh_user="ywatanabe", ssh_host="example.com"
+        ssh_port=22,
+        ssh_key="/k",
+        ssh_user="ywatanabe",
+        ssh_host="example.com",
+        host_key=HOST_KEY,
     )
     # Act
     ok = _terminator_ok(argv, "ywatanabe", "example.com")
@@ -472,6 +493,7 @@ def test_login_argv_keeps_terminator_for_legit_destination():
         ssh_key="/k",
         ssh_user="ywatanabe",
         ssh_host="example.com",
+        host_key=HOST_KEY,
         remote_command="exec bash -l",
     )
     # Act
@@ -500,7 +522,10 @@ def test_connection_sink_never_launches_on_exploit(probe_credential):
 def test_ssh_copy_id_sink_never_launches_on_exploit():
     # Arrange
     credential = types.SimpleNamespace(
-        ssh_port=2222, ssh_username=EXPLOIT_USER, ssh_host="example.com"
+        ssh_port=2222,
+        ssh_username=EXPLOIT_USER,
+        ssh_host="example.com",
+        host_key=HOST_KEY,
     )
     runner = RecordingRunner()
     # Act
@@ -741,7 +766,10 @@ def test_connection_sink_env_excludes_secrets(secret_env, legit_credential):
 def test_ssh_copy_id_sink_env_excludes_secrets(secret_env):
     # Arrange
     credential = types.SimpleNamespace(
-        ssh_port=2222, ssh_username="ywatanabe", ssh_host="example.com"
+        ssh_port=2222,
+        ssh_username="ywatanabe",
+        ssh_host="example.com",
+        host_key=HOST_KEY,
     )
     runner = RecordingRunner()
     # Act

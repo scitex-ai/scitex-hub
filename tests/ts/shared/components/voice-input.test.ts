@@ -30,6 +30,7 @@ class FakeRecognition implements RecognitionLike {
   lang = "";
   interimResults = false;
   continuous = false;
+  processLocally = false;
   onresult = null;
   onerror = null;
   onend = null;
@@ -41,7 +42,7 @@ class FakeRecognition implements RecognitionLike {
 }
 
 describe("chat voice input", () => {
-  it("tells the user to use keyboard dictation when recognition is unsupported", () => {
+  it("reports when on-device recognition is unavailable", () => {
     // Arrange
     const { env, toasts } = makeEnv({ lang: "ja-JP" });
     // Act
@@ -52,7 +53,7 @@ describe("chat voice input", () => {
     );
     // Assert
     expect(toasts).toEqual([
-      "このブラウザでは音声入力が使えません。キーボードの音声入力（🎤）をご利用ください",
+      "このブラウザでは端末内の音声入力を利用できません。",
     ]);
   });
 
@@ -66,6 +67,25 @@ describe("chat voice input", () => {
       env,
     ) as FakeRecognition;
     // Assert
-    expect([rec.started, rec.lang]).toEqual([true, "ja-JP"]);
+    expect([rec.started, rec.lang, rec.processLocally]).toEqual([true, "ja-JP", true]);
   });
+});
+
+
+it("never starts a browser recognizer that cannot require local processing", () => {
+  let started = false;
+  class LegacyRecognition implements RecognitionLike {
+    lang = "";
+    continuous = false;
+    interimResults = false;
+    onend = null;
+    onerror = null;
+    onresult = null;
+    start(): void { started = true; }
+    stop(): void {}
+  }
+  const { env, toasts } = makeEnv({ Recognition: LegacyRecognition });
+  expect(toggleVoiceInput(document.createElement("textarea"), document.createElement("button"), env)).toBeNull();
+  expect(started).toBe(false);
+  expect(toasts).toHaveLength(1);
 });

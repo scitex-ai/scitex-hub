@@ -3,48 +3,103 @@
 """
 Apptainer sandbox runner.
 
-Primary path: reuse the user's existing SLURM allocation via ``srun --overlap``.
-This is simpler, safer, and faster — no new container startup, proper resource
-accounting, and runs inside the user's already-active Apptainer instance.
-
-Fallback path: local ``apptainer exec`` when no allocation is active.
+A project's SciTeX tools and Writer's compile run in exactly one place
+(``user_workspace.run_for_project``): the SciTeX Workspace of the project's
+owner, by ``srun --overlap`` into its allocation's running instance
+(:func:`run_in_user_allocation`, which requires the job). Operator
+2026-12-22 (uid 3403): no fallbacks; there is no Hub-server run for them.
 """
 
 from __future__ import annotations
 
 import logging
+import os
+import signal
 import subprocess
+import threading
 import time
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Union
+
+from apps.workspace.console_app.services.job_temp import pycache_exec_flags
+from apps.workspace.console_app.services.user_process_env import user_process_env
 
 logger = logging.getLogger(__name__)
 
-
-def _get_container_path() -> str:
-    from apps.workspace.console_app.views.terminal.config import BASE_CONTAINER_PATH
-
-    return BASE_CONTAINER_PATH
+#: A command, or a function of the project's root inside the container that
+#: returns one (for a command that names a path in the project).
+InnerCmd = Union[List[str], Callable[[str], List[str]]]
 
 
-def get_container_for_user(username: str) -> str:
-    """Return the Apptainer container path for a user.
+def container_project_root(username: str, project_dir: Path) -> str:
+    """Where the project is inside the Workspace of *username*.
 
-    Resolution order (first non-empty wins):
-    1. User's ``UserProfile.apptainer_container_path``
-    2. Shared default from ``BASE_CONTAINER_PATH``
+    The allocation's instance mounts the owner's home (a person's
+    ``data/users/<user>``, an organisation's ``data/organizations/<org>``)
+    at ``/home/<username>``, so the project folder ``<slug>`` is
+    ``/home/<username>/proj/<slug>``
+    (``scitex_container.apptainer.build_exec_args``;
+    ``workspace_owner.require_in_home`` checked the folder is there).
     """
+    return f"/home/{username}/proj/{Path(project_dir).name}"
+
+
+def resolve_inner_cmd(username: str, inner_cmd: InnerCmd, project_dir: Path) -> List[str]:
+    """*inner_cmd* as run: a callable gets the project's root in the Workspace."""
+    if callable(inner_cmd):
+        return list(inner_cmd(container_project_root(username, project_dir)))
+    return inner_cmd
+
+
+def user_container_override(username: str) -> str:
+    """The user's own ``UserProfile.apptainer_container_path``, or ``""``."""
     try:
         from django.contrib.auth import get_user_model
 
         User = get_user_model()
         user = User.objects.select_related("profile").get(username=username)
-        path = getattr(user.profile, "apptainer_container_path", "")
-        if path:
-            return path
+        return str(getattr(user.profile, "apptainer_container_path", "") or "")
     except Exception:
-        pass
-    return _get_container_path()
+        return ""
+
+
+#: The ``WorkloadSession.tags`` key holding the image an allocation started on.
+ALLOCATION_IMAGE_TAG = "scitex.image"
+
+
+def current_allocation_image() -> str:
+    """The shared image as the Hub sees it, resolved, so a later move of the
+    link (``current-sandbox``) does not change what is recorded.
+
+    What an allocation records when it was not told its image
+    (``Allocation.image_path``, from ``workspace_image.admit``).
+    """
+    from apps.infra.project_app.services.agent_environment import shared_image
+
+    return str(shared_image())
+
+
+def recorded_allocation_image(job_id: str) -> Optional[str]:
+    """The image recorded when the allocation of *job_id* started, or ``None``.
+
+    ``None`` for a job without a row or without the record (started before
+    the record was kept, or outside the Hub): ``user_workspace`` then
+    refuses to run there, never guessing from where ``current-sandbox``
+    points now.
+    """
+    from apps.workspace.console_app.models import WorkloadSession
+
+    row = (
+        WorkloadSession.objects.filter(
+            workload=WorkloadSession.WORKLOAD_TERMINAL,
+            scheduler=WorkloadSession.SCHEDULER_SLURM,
+            scheduler_job_id=str(job_id),
+        )
+        .order_by("-started_at")
+        .first()
+    )
+    image = (row.tags or {}).get(ALLOCATION_IMAGE_TAG) if row is not None else None
+    return str(image) if image else None
 
 
 def _instance_name(username: str) -> str:
@@ -65,33 +120,58 @@ def _run_streaming_cmd(
     try:
         proc = subprocess.Popen(
             cmd,
+            # Non-interactive: srun would otherwise forward the server's
+            # stdin to the job and a reader could wait on it forever.
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
             bufsize=1,
             cwd=str(cwd),
+            env=user_process_env(),
+            # Its own process group, so the deadline kills the children too:
+            # apptainer and srun run the command in child processes that hold
+            # stdout open after the parent dies.
+            start_new_session=True,
         )
 
-        for raw_line in proc.stdout:
-            line = raw_line.rstrip()
-            stdout_lines.append(line)
-            if log_callback:
-                log_callback(line)
-            if time.time() - start > timeout:
-                proc.kill()
-                proc.wait()
-                msg = f"Timed out after {timeout}s"
-                if log_callback:
-                    log_callback(f"[ERROR] {msg}")
-                return {
-                    "stdout": "\n".join(stdout_lines),
-                    "stderr": msg,
-                    "returncode": -1,
-                    "execution_time": time.time() - start,
-                    "success": False,
-                }
+        # The deadline must not depend on output: a process that prints
+        # nothing (or stops printing) would otherwise block the read loop
+        # forever. The timer kills it, which closes stdout and ends the loop.
+        timed_out = threading.Event()
 
-        proc.wait()
+        def _kill_on_deadline() -> None:
+            timed_out.set()
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+
+        timer = threading.Timer(timeout, _kill_on_deadline)
+        timer.daemon = True
+        timer.start()
+        try:
+            for raw_line in proc.stdout:
+                line = raw_line.rstrip()
+                stdout_lines.append(line)
+                if log_callback:
+                    log_callback(line)
+            proc.wait()
+        finally:
+            timer.cancel()
+
+        if timed_out.is_set():
+            msg = f"Timed out after {timeout}s"
+            if log_callback:
+                log_callback(f"[ERROR] {msg}")
+            return {
+                "stdout": "\n".join(stdout_lines),
+                "stderr": msg,
+                "returncode": -1,
+                "execution_time": time.time() - start,
+                "success": False,
+            }
+
         return {
             "stdout": "\n".join(stdout_lines),
             "stderr": "",
@@ -126,116 +206,103 @@ def _run_streaming_cmd(
 
 def run_in_user_allocation(
     username: str,
-    inner_cmd: List[str],
+    inner_cmd: InnerCmd,
     project_dir: Path,
     timeout: int = 300,
     log_callback: Optional[Callable[[str], None]] = None,
+    *,
+    job_id: str,
+    container_path: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """
-    Run ``inner_cmd`` in the user's SLURM allocation (preferred path).
-
-    If the user has an active terminal session (sbatch job), attaches to it
-    via ``srun --overlap`` — no new container startup, proper resource limits.
-
-    Falls back to local ``apptainer exec`` if no allocation is active.
+    """Run ``inner_cmd`` in the SciTeX Workspace of *username*, nowhere else.
 
     Args:
-        username: Django username (used to find SLURM job and instance).
-        inner_cmd: Command to run inside the container.
-        project_dir: Host path of the project directory (for fallback bind).
+        username: The Workspace's account (names its instance): the
+            project's owner, or an organisation's service account.
+        inner_cmd: Command to run inside the container, or a function of
+            the project's root there (:func:`container_project_root`).
+        project_dir: Host path of the project directory.
         timeout: Hard timeout in seconds.
         log_callback: Called with each output line as it arrives.
+        job_id: The Workspace's SLURM job, from
+            ``user_workspace.ensure_workspace`` (which checked that its
+            instance runs the project's image): ``srun --overlap`` into it.
+            Required: without one nothing runs (``ValueError``).
+        container_path: The project's image (checked against the
+            Workspace's by ``ensure_workspace``; not used to run).
     """
-    from apps.workspace.console_app.services.terminal_broker.allocation import (
-        Allocation,
-    )
+    from .workspace_activity import tool_run
 
-    job_ids = Allocation.find_existing_jobs(username)
+    cmd = allocation_cmd(username, inner_cmd, project_dir, job_id)
+    with tool_run(job_id, timeout=timeout):  # activity for its idle stop
+        return _run_streaming_cmd(cmd, project_dir, timeout, log_callback)
 
-    if job_ids:
-        job_id = job_ids[0]
-        instance = _instance_name(username)
-        logger.info(
-            "[apptainer_runner] reusing allocation job=%s instance=%s for %s",
-            job_id,
-            instance,
-            username,
+
+def allocation_cmd(
+    username: str, inner_cmd: InnerCmd, project_dir: Path, job_id: str
+) -> List[str]:
+    """The command :func:`run_in_user_allocation` runs: ``srun --overlap``
+    into job *job_id*'s instance. A callable *inner_cmd* is given the
+    project's root in that container (:func:`resolve_inner_cmd`). Raises
+    ``ValueError`` without a job: there is no other place to run.
+    """
+    if not job_id:
+        raise ValueError(
+            "No SciTeX Workspace job: a project's tools run only in its "
+            "owner's Workspace (user_workspace.run_for_project)."
         )
-        cmd = [
+    inner_cmd = resolve_inner_cmd(username, inner_cmd, project_dir)
+    instance = _instance_name(username)
+    logger.info(
+        "[apptainer_runner] reusing allocation job=%s instance=%s for %s",
+        job_id,
+        instance,
+        username,
+    )
+    return as_job_owner(
+        username,
+        [
             "srun",
             "--overlap",
             f"--jobid={job_id}",
             "apptainer",
-            "instance",
             "exec",
-            instance,
+            *pycache_exec_flags(),
+            f"instance://{instance}",
             *inner_cmd,
-        ]
-    else:
-        logger.info(
-            "[apptainer_runner] no active allocation for %s — using local apptainer exec",
-            username,
-        )
-        cmd = build_apptainer_exec_cmd(
-            inner_cmd,
-            project_dir,
-            container_path=get_container_for_user(username),
-        )
-
-    return _run_streaming_cmd(cmd, project_dir, timeout, log_callback)
+        ],
+    )
 
 
-def build_apptainer_exec_cmd(
-    inner_cmd: List[str],
-    project_dir: Path,
-    extra_binds: Optional[List[str]] = None,
-    env_vars: Optional[Dict[str, str]] = None,
-    container_path: Optional[str] = None,
+def as_job_owner(
+    username: str, cmd: List[str], *, as_root: Optional[bool] = None
 ) -> List[str]:
-    """Build a local ``apptainer exec`` command (fallback when no SLURM allocation).
+    """*cmd* (an ``srun --overlap`` into *username*'s job) as the job's owner.
 
-    Args:
-        container_path: Override the container to use. Defaults to shared container.
+    SLURM refuses a step that root creates in another user's job ("Unable to
+    create step ... Access/permission denied"), and apptainer instances are
+    per uid. A root Hub drops to the user's compute account first, exactly as
+    the terminal broker does (``terminal_broker._alloc_identity`` and
+    ``compute_user.as_compute_user``); a non-root Hub submitted the job as
+    itself, so the command is unchanged. *as_root* overrides the check of the
+    Hub's own uid.
     """
-    container = container_path or _get_container_path()
-    # Existing callers select configured SIF files or sandbox directories on
-    # the execution host. This validates native argument syntax, not image
-    # provenance or site admission; remote image URIs are outside that contract.
-    if (
-        not isinstance(container, str)
-        or not Path(container).is_absolute()
-        or any(ord(character) < 32 or ord(character) == 127 for character in container)
-    ):
-        raise ValueError("Container image must be an absolute native path")
-    cmd = [
-        "apptainer",
-        "exec",
-        "--contain",
-        "--cleanenv",
-        "--no-home",
-        "--bind",
-        f"{project_dir}:/workspace:rw",
-    ]
-    for bind in extra_binds or []:
-        cmd.extend(["--bind", bind])
-    for key, val in (env_vars or {}).items():
-        cmd.extend(["--env", f"{key}={val}"])
-    cmd.extend(["--", container])
-    cmd.extend(inner_cmd)
-    return cmd
+    from apps.workspace.console_app.services.compute_user import (
+        as_compute_user,
+        broker_is_root,
+        compute_home,
+    )
 
+    if not (broker_is_root() if as_root is None else as_root):
+        return list(cmd)
+    from apps.workspace.console_app.services.compute_identity import (
+        compute_identity_for_username,
+    )
 
-def run_in_apptainer(
-    inner_cmd: List[str],
-    project_dir: Path,
-    timeout: int = 300,
-    log_callback: Optional[Callable[[str], None]] = None,
-    extra_binds: Optional[List[str]] = None,
-    env_vars: Optional[Dict[str, str]] = None,
-) -> Dict[str, Any]:
-    """Local apptainer exec (used by dev_app_runner when no username available)."""
-    cmd = build_apptainer_exec_cmd(inner_cmd, project_dir, extra_binds, env_vars)
-    return _run_streaming_cmd(cmd, project_dir, timeout, log_callback)
+    identity = compute_identity_for_username(username)
+    return as_compute_user(
+        cmd, identity.uid, identity.gid, compute_home(identity.uid)
+    )
 
 
 # EOF

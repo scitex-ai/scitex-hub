@@ -1,11 +1,11 @@
 {% load static i18n %}
 
-<!-- Hidden file input for BibTeX import (referenced by JS) -->
+{# Hidden file input for BibTeX import (referenced by JS) #}
 <input type="file" id="bibtex-file-input" accept=".bib" hidden />
-<!-- Unified toolbar: search, then collection + sort selects -->
+{# Unified toolbar: search, then collection + sort selects #}
 <div class="library-toolbar">
     <div class="library-collection-filter">
-        <!-- The user's collections are appended by _library-manager.ts -->
+        {# The user's collections are appended by _library-manager.ts #}
         <select class="library-filter-select"
                 id="library-collection-select"
                 aria-label="{% trans 'Collection' %}"
@@ -24,7 +24,7 @@
         </button>
     </div>
     <div class="library-filter-controls">
-        <!-- Short labels so the selected option fits the phone toolbar. -->
+        {# Short labels so the selected option fits the phone toolbar. #}
         <select class="library-filter-select"
                 id="library-sort-select"
                 aria-label="{% trans 'Sort papers' %}"
@@ -40,7 +40,7 @@
         </select>
     </div>
 </div>
-<!-- Paper List -->
+{# Paper List #}
 <div class="library-papers-container">
     <div class="library-papers-list"
          id="library-papers-list"
@@ -48,21 +48,21 @@
          data-empty-description="{% trans 'Start by importing papers from BibTeX or adding them manually' %}"
          data-empty-filtered-title="{% trans 'No matching papers' %}"
          data-empty-filtered-description="{% trans 'Try adjusting your search or filters' %}">
-        <!-- Loading spinner -->
+        {# Loading spinner #}
         <div class="library-loading" id="library-loading">
             <i class="fas fa-spinner fa-spin"></i>
             <div class="library-loading-text">Loading papers...</div>
         </div>
-        <!-- Empty state -->
+        {# Empty state #}
         <div class="library-empty-state" id="library-empty-state" hidden>
             <i class="fas fa-books"></i>
             <div class="library-empty-title">{% trans "No papers in your library yet" %}</div>
             <div class="library-empty-description">{% trans "Start by importing papers from BibTeX or adding them manually" %}</div>
         </div>
-        <!-- Paper cards loaded via JS -->
+        {# Paper cards loaded via JS #}
     </div>
 </div>
-<!-- Paper Card Template (for JS cloning) -->
+{# Paper Card Template (for JS cloning) #}
 <template id="library-paper-card-template">
     <div class="library-paper-card" data-paper-id="">
         <div class="library-paper-header">

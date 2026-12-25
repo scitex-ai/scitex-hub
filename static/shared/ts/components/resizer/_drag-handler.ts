@@ -70,7 +70,9 @@ function handlePointerMove(r: BaseResizer, e: PointerEvent): void {
     applyPropagation(r, e);
     return;
   }
-  if (r.isPrimaryCollapsed()) return;
+  // At frame level the rest of this drag belongs to the next panel. Inside an
+  // app there is no next panel: the same drag may open this one again.
+  if (r.isPrimaryCollapsed() && !r.getIsInApp()) return;
 
   const delta = r.getMousePosPublic(e) - r.getStartPos();
   applyResize(r, delta, e);
@@ -166,6 +168,9 @@ function applyResize(r: BaseResizer, delta: number, e: PointerEvent): void {
         `[Resizer:drag] ${key} mode=onlySecondCan delta=${delta.toFixed(0)} newSecondSize=${newSize.toFixed(0)} threshold=${threshold}`,
       );
     if (newSize < threshold) {
+      // Closed already: the first pixels of pulling it open. Closing it again
+      // ended the drag here, so a closed panel could never be pulled open.
+      if (second.classList.contains("collapsed")) return;
       console.log(
         `[Resizer:drag] ${key} COLLAPSE second (newSize=${newSize.toFixed(0)} < threshold=${threshold})`,
       );
@@ -191,6 +196,9 @@ function applyResize(r: BaseResizer, delta: number, e: PointerEvent): void {
         `[Resizer:drag] ${key} mode=onlyFirstCan delta=${delta.toFixed(0)} newFirstSize=${newSize.toFixed(0)} threshold=${threshold}`,
       );
     if (newSize < threshold) {
+      // Closed already: the first pixels of pulling it open. Closing it again
+      // ended the drag here, so a closed panel could never be pulled open.
+      if (first.classList.contains("collapsed")) return;
       console.log(
         `[Resizer:drag] ${key} COLLAPSE first (newSize=${newSize.toFixed(0)} < threshold=${threshold})`,
       );

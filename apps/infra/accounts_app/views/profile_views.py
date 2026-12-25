@@ -1,43 +1,26 @@
 """Profile management views."""
 
-import os
-from pathlib import Path
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext
 
 from apps.infra.accounts_app.models import UserProfile
+from apps.infra.project_app.models.repository.project import member_of_q
+from apps.user_pictures import NotAPicture, profile_picture, why_not
 
 
 def calculate_storage_usage(user):
-    """Calculate storage usage for user's local projects."""
-    from apps.infra.project_app.models import Project
+    """The bytes the storage quota counts for ``user`` (one measurement:
+    ``spend_app.services.storage_scan``), so the profile shows what is enforced."""
+    from apps.infra.spend_app.services.storage_scan import user_storage_bytes
 
-    total_storage_bytes = 0
     try:
-        # Project's FK to the user is `owner` (there is no `user` field); the
-        # old `user=user` filter raised FieldError, which the except below
-        # swallowed, so storage always read 0 B.
-        for project in Project.objects.filter(owner=user, project_type="local"):
-            project_path = (
-                Path(project.git_clone_path)
-                if hasattr(project, "git_clone_path") and project.git_clone_path
-                else None
-            )
-            if project_path and project_path.exists():
-                for root, dirs, files in os.walk(project_path):
-                    for file in files:
-                        try:
-                            file_path = os.path.join(root, file)
-                            if os.path.exists(file_path):
-                                total_storage_bytes += os.path.getsize(file_path)
-                        except (OSError, FileNotFoundError):
-                            pass
-    except Exception:
-        pass
-
-    return total_storage_bytes
+        return user_storage_bytes(user)
+    except OSError:
+        return 0
 
 
 def human_readable_size(bytes_size):
@@ -51,8 +34,8 @@ def human_readable_size(bytes_size):
 
 def gather_resource_statistics(user):
     """Gather comprehensive resource allocation statistics."""
-    from apps.workspace.console_app.models import ProjectService
     from apps.infra.project_app.models import Project, RemoteCredential
+    from apps.workspace.console_app.models import ProjectService
 
     # Project statistics
     total_projects = Project.objects.filter(owner=user).count()
@@ -84,7 +67,7 @@ def gather_resource_statistics(user):
     storage_used = human_readable_size(total_storage_bytes)
 
     # Collaborations
-    total_collaborations = Project.objects.filter(collaborators=user).count()
+    total_collaborations = Project.objects.filter(member_of_q(user)).distinct().count()
 
     return {
         "total_projects": total_projects,
@@ -131,7 +114,13 @@ def profile_edit(request):
 
         if action == "change_email":
             if handle_change_email(request):
-                return redirect("/auth/verify-email/?type=email_change")
+                # The code page reads the address from the query; without it the
+                # page sent the reader to signup instead of the code boxes.
+                pending = request.session["pending_email_change"]["new_email"]
+                return redirect(
+                    "/auth/verify-email/?"
+                    + urlencode({"type": "email_change", "email": pending})
+                )
         elif action == "change_password":
             handle_change_password(request)
         else:
@@ -150,16 +139,23 @@ def profile_edit(request):
             profile.twitter = request.POST.get("twitter", "").strip()
 
             if "avatar" in request.FILES:
-                profile.avatar = request.FILES["avatar"]
+                try:
+                    profile.avatar = profile_picture(request.FILES["avatar"])
+                except NotAPicture as exc:
+                    messages.error(request, why_not(exc))
 
             profile.save()
-            messages.success(request, "Profile updated successfully!")
+            messages.success(request, gettext("Profile updated successfully!"))
 
         return redirect("accounts_app:profile_edit")
+
+    from apps.infra.auth_app.email_status import has_verified_email
 
     context = {
         "profile": profile,
         "user": request.user,
+        # Unproven address: the email section offers to send a code to it.
+        "email_unverified": not has_verified_email(request.user),
     }
     return render(request, "accounts_app/profile_edit.html", context)
 
@@ -183,7 +179,7 @@ def privacy_settings(request):
         profile.save(update_fields=["analytics_opt_out", "show_email"])
         from django.contrib import messages
 
-        messages.success(request, "Privacy settings updated.")
+        messages.success(request, gettext("Privacy settings updated."))
         from django.shortcuts import redirect
 
         return redirect("accounts_app:privacy_settings")

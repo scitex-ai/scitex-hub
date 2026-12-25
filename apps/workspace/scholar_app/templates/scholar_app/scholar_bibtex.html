@@ -12,11 +12,11 @@
 {% block pane_header_actions %}{% endblock %}
 {% block search_content %}
     {% include "scholar_app/bibtex_partials/enrich.html" %}
-    <!-- AI2 Prompt Modal -->
+    {# AI2 Prompt Modal #}
     {% if current_project %}
         {% include "writer_app/compilation_view_partials/ai2_modal.html" %}
     {% endif %}
-    <!-- Configuration for JavaScript (read by scholar-config.ts) -->
+    {# Configuration for JavaScript (read by scholar-config.ts) #}
     <div id="scholar-global-config"
          class="hidden"
          data-url-bibtex-upload="{% url 'scholar_app:bibtex_upload' %}"
@@ -32,10 +32,10 @@
 {% endblock %}
 {% block extra_js %}
     {{ block.super }}
-    <!-- Common Scripts -->
+    {# Common Scripts #}
     {% vite_script 'scholar_app/common/project-selector' %}
-    <!-- BibTeX scripts are loaded from bibtex_partials/enrich.html -->
-    <!-- AI2 Prompt Integration -->
+    {# BibTeX scripts are loaded from bibtex_partials/enrich.html #}
+    {# AI2 Prompt Integration #}
     {% if current_project %}
         {% vite_script 'scholar_app/bibtex/scholar-ai2-integration' %}
     {% endif %}

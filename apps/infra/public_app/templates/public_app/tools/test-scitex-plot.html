@@ -201,7 +201,7 @@
             </div>
         {% endif %}
         <div class="tool-panels">
-            <!-- Left Panel: JSON Spec -->
+            {# Left Panel: JSON Spec #}
             <div class="panel">
                 <div class="panel-header">
                     <span>JSON Specification</span>
@@ -243,7 +243,7 @@
 }</textarea>
                 </div>
             </div>
-            <!-- Right Panel: Result -->
+            {# Right Panel: Result #}
             <div class="panel">
                 <div class="panel-header">Result</div>
                 <div class="panel-content">
@@ -504,7 +504,8 @@ async function renderPlot() {
     statusDiv.innerHTML = '<div class="status-message success-message">Plot rendered successfully</div>';
 
   } catch (error) {
-    statusDiv.innerHTML = `<div class="status-message error-message">Error: ${error.message}</div>`;
+    statusDiv.innerHTML = '<div class="status-message error-message"></div>';
+    statusDiv.firstChild.textContent = `Error: ${error.message}`;
     resultContainer.innerHTML = `<p style="color: var(--status-error); font-size: 12px;">Failed to render plot</p>`;
   }
 }

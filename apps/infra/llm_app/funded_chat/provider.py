@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import json
 from decimal import Decimal, InvalidOperation
+from typing import Callable
+
+from apps.infra.llm_app.assistant.reply_end import cut_off, log_cut_off
 
 from .config import FundedChatConfig, FundedChatConfigurationError, quantize_money
 from .service import ProviderResult
@@ -96,10 +99,35 @@ def _actual_money(value) -> Decimal:
         raise ProviderAccountingError("provider accounting is invalid") from exc
 
 
+def response_cost(config: FundedChatConfig, response) -> Decimal:
+    """Price a response as the configured provider and model.
+
+    A provider that hosts another vendor's model echoes the vendor's model name
+    ("openai/gpt-oss-20b"); priced by that name alone, the response is looked up
+    under the vendor and has no price. The request was sent to the configured
+    provider, so that is whose price applies.
+    """
+
+    from apps.infra.llm_app.litellm_import import import_litellm
+
+    litellm = import_litellm()
+
+    return _actual_money(
+        litellm.completion_cost(
+            completion_response=response,
+            model=config.litellm_model,
+            custom_llm_provider=config.provider,
+        )
+    )
+
+
 def litellm_provider_call(
     config: FundedChatConfig,
     request_body: bytes,
     _dispatch_key: str = "",
+    *,
+    api_base: str,
+    on_cut_off: Callable[[], None] | None = None,
 ) -> ProviderResult:
     """Call the allowlisted model once with bounded work and no fallbacks.
 
@@ -108,10 +136,13 @@ def litellm_provider_call(
     completions, so it is deliberately never forwarded to LiteLLM or the wire.
     Validation and token counting happen before dispatch. Once ``completion`` is
     invoked, failures are intentionally not rewritten as pre-dispatch failures;
-    the service will preserve the reservation for reconciliation.
+    the service will preserve the reservation for reconciliation. ``on_cut_off``
+    is told when the answer ended at the output limit.
     """
 
-    import litellm
+    from apps.infra.llm_app.litellm_import import import_litellm
+
+    litellm = import_litellm()
 
     messages = _validated_messages(config, request_body)
     try:
@@ -140,13 +171,14 @@ def litellm_provider_call(
     response = litellm.completion(
         model=config.litellm_model,
         api_key=config.api_key,
+        api_base=api_base,
         messages=messages,
         max_tokens=config.max_tokens,
         num_retries=0,
         timeout=config.timeout_seconds,
     )
     try:
-        cost = _actual_money(litellm.completion_cost(completion_response=response))
+        cost = response_cost(config, response)
         usage = getattr(response, "usage", None)
         prompt_used = int(getattr(usage, "prompt_tokens", 0) or 0)
         completion_used = int(getattr(usage, "completion_tokens", 0) or 0)
@@ -162,6 +194,11 @@ def litellm_provider_call(
             "provider response accounting is invalid"
         ) from exc
 
+    if cut_off(getattr(response.choices[0], "finish_reason", None)):
+        visible = bool(text.strip())
+        log_cut_off(config.litellm_model, config.max_tokens, visible=visible)
+        if on_cut_off is not None:
+            on_cut_off()
     return ProviderResult(
         text=text,
         prompt_tokens=prompt_used,

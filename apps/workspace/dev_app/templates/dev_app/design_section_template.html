@@ -5,8 +5,7 @@
     Design System
 {% endblock %}
 {% block meta_description %}
-    {{ section_description
-    }}
+    {{ section_description }}
 {% endblock %}
 {% block extra_css %}
     {% load static %}
@@ -15,7 +14,7 @@
     <link rel="stylesheet" href="{% static 'shared/css/components/minimal-hero.css' %}" />
     <link rel="stylesheet" href="{% static 'shared/css/components/code-blocks.css' %}" />
     <link rel="stylesheet" href="{% static 'shared/css/components/theme-cards.css' %}" />
-    <!-- Design System CSS Modules (refactored from monolithic design.css) -->
+    {# Design System CSS Modules (refactored from monolithic design.css) #}
     <link rel="stylesheet" href="{% static 'dev_app/styles/design/00-design.css' %}" />
     <link rel="stylesheet"
           href="{% static 'dev_app/styles/design/01-component-library.css' %}" />
@@ -51,7 +50,7 @@
           href="{% static 'dev_app/styles/design/18-component-buttons.css' %}" />
     <link rel="stylesheet"
           href="{% static 'dev_app/styles/design/19-scitex-icon-generator.css' %}" />
-    <!-- Highlight.js themes for live preview -->
+    {# Highlight.js themes for live preview #}
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css"
           data-code-theme="tokyo-night-dark"
@@ -132,9 +131,9 @@
 {% block extra_js %}
     {% load static vite %}
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlightjs-line-numbers.js/2.8.0/highlightjs-line-numbers.min.js"></script>
-    <!-- Custom Language Definitions for Highlight.js -->
+    <script src="{% static 'vendor/markdown/highlight-11.9.0.min.js' %}"></script>
+    <script src="{% static 'vendor/markdown/highlightjs-line-numbers-2.8.0.min.js' %}"></script>
+    {# Custom Language Definitions for Highlight.js #}
     {% vite_script 'shared/utils/highlight-js-bibtex' %}
     <script>
   document.addEventListener("DOMContentLoaded", function () {

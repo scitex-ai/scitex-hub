@@ -18,8 +18,17 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.http import JsonResponse
 
+from apps.infra.project_app.services.failed_answer import (
+    FOLDER_NOT_FOUND,
+    NO_PERMISSION,
+    PATH_NOT_ALLOWED,
+    PROJECT_FOLDER_NOT_FOUND,
+)
 from ...models import Project
-from ...services.filesystem.permissions import validate_path_in_project
+from ...services.filesystem.permissions import (
+    in_vcs_metadata,
+    validate_path_in_project,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -41,11 +50,11 @@ def api_concatenate_directory(request, username, slug, directory_path=""):
     # Check access
     has_access = (
         project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists()
+        or project.has_member(request.user)
     )
 
     if not has_access:
-        return JsonResponse({"success": False, "error": "Permission denied"})
+        return JsonResponse({"success": False, "error": NO_PERMISSION})
 
     # Get directory path
     from apps.infra.project_app.services.project_filesystem import (
@@ -56,7 +65,7 @@ def api_concatenate_directory(request, username, slug, directory_path=""):
     project_path = manager.get_project_root_path(project)
 
     if not project_path or not project_path.exists():
-        return JsonResponse({"success": False, "error": "Project directory not found"})
+        return JsonResponse({"success": False, "error": PROJECT_FOLDER_NOT_FOUND})
 
     dir_path = project_path / directory_path
 
@@ -68,13 +77,16 @@ def api_concatenate_directory(request, username, slug, directory_path=""):
         # prefix escape is a mass-exfiltration primitive.
         if not validate_path_in_project(project_path, dir_path):
             logger.warning("Rejected out-of-project directory: %s", dir_path)
-            return JsonResponse({"success": False, "error": "Invalid path"})
+            return JsonResponse({"success": False, "error": PATH_NOT_ALLOWED})
     except (ValueError, OSError, RuntimeError) as e:
         logger.warning(f"Path resolution failed: {e}")
-        return JsonResponse({"success": False, "error": "Invalid path"})
+        return JsonResponse({"success": False, "error": PATH_NOT_ALLOWED})
+
+    if in_vcs_metadata(project_path, directory_path):
+        return JsonResponse({"success": False, "error": FOLDER_NOT_FOUND}, status=404)
 
     if not dir_path.exists() or not dir_path.is_dir():
-        return JsonResponse({"success": False, "error": "Directory not found"})
+        return JsonResponse({"success": False, "error": FOLDER_NOT_FOUND})
 
     # Whitelist extensions
     WHITELIST_EXTS = {
@@ -104,6 +116,8 @@ def api_concatenate_directory(request, username, slug, directory_path=""):
     # Recursively get all files
     for file_path in sorted(dir_path.rglob("*")):
         if not file_path.is_file():
+            continue
+        if in_vcs_metadata(dir_path, file_path.relative_to(dir_path)):
             continue
         if file_path.name.startswith(".") and file_path.name not in [
             ".gitignore",

@@ -1,4 +1,4 @@
-<!-- Profile Header -->
+{# Profile Header #}
 <div class="profile-header">
     <div>
         {% if profile.avatar %}
@@ -45,14 +45,14 @@
                 </div>
             {% endif %}
         </div>
-        <!-- Stats -->
+        {# Stats #}
         <div class="stats-row">
             <div class="stat-item">
                 <div class="stat-value">{{ total_projects }}</div>
                 <div class="stat-label">Projects</div>
             </div>
         </div>
-        <!-- Social Links -->
+        {# Social Links #}
         {% if profile.get_social_links %}
             <div class="profile-links">
                 {% for name, url in profile.get_social_links %}

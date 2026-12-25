@@ -3,6 +3,7 @@
  * Handles section loading, switching, and UI updates
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { WriterEditor, setLoadingContent } from "../../modules/index";
 import {
   showToast,
@@ -293,7 +294,7 @@ export function loadCompiledPDF(sectionId: string): void {
                 <div class="pdf-preview-container">
                     <div class="pdf-preview-viewer" id="pdf-viewer-pane">
                         <iframe
-                            src="${cacheBustUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitW&zoom=page-width"
+                            src="${escapeHtml(cacheBustUrl)}#toolbar=0&navpanes=0&scrollbar=1&view=FitW&zoom=page-width"
                             type="application/pdf"
                             width="100%"
                             height="100%"

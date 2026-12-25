@@ -9,6 +9,9 @@ server-side processing.
 Re-exports from specialized submodules:
 - api_utils: Helper functions for file handling
 - api_docx: DOCX to LaTeX conversion
+
+Statistics and plotting moved to API contract v1 (/api/v1/stats/,
+/api/v1/figrecipe/figures/render), served by scitex-sdk from the leaves.
 """
 
 import json
@@ -20,24 +23,13 @@ import tempfile
 from pathlib import Path
 
 from django.http import JsonResponse
+from django.utils.translation import gettext
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.project_app.services.failed_answer import NO_FILE_CHOSEN, told
+
 from .api_docx import docx2tex_convert
-from .api_plot import plot_endpoint  # noqa: F401
-from .api_stats import (
-    stats_calculate,
-    stats_describe,
-    stats_plot,  # noqa: F401
-    stats_recommend,
-)
-from .api_stats_advanced import (
-    stats_correct,
-    stats_effect_size,
-    stats_flowchart,  # noqa: F401
-    stats_posthoc,
-    stats_power,
-)
 from .api_utils import (
     detect_bundle_type,
     get_bundle_dimensions_from_png,
@@ -53,16 +45,6 @@ __all__ = [
     "mcp_tools_api",
     "read_image_metadata",
     "docx2tex_convert",
-    "plot_endpoint",
-    "stats_calculate",
-    "stats_correct",
-    "stats_describe",
-    "stats_effect_size",
-    "stats_flowchart",
-    "stats_plot",
-    "stats_posthoc",
-    "stats_power",
-    "stats_recommend",
 ]
 
 
@@ -80,7 +62,7 @@ def mcp_tools_api(request):
         return JsonResponse(data)
     except Exception as exc:
         logger.exception("Failed to list MCP tools")
-        return JsonResponse({"error": str(exc)}, status=500)
+        return JsonResponse({"error": told(exc)}, status=500)
 
 
 @csrf_exempt
@@ -97,7 +79,7 @@ def read_image_metadata(request):
     try:
         if "image" not in request.FILES:
             return JsonResponse(
-                {"error": "No file provided", "has_metadata": False}, status=400
+                {"error": NO_FILE_CHOSEN, "has_metadata": False}, status=400
             )
 
         uploaded_file = request.FILES["image"]
@@ -132,7 +114,7 @@ def read_image_metadata(request):
         logger.error(f"Failed to import scitex.io: {e}")
         return JsonResponse(
             {
-                "error": "Metadata extraction not available (scitex.io not installed)",
+                "error": gettext("Files cannot be read here at the moment."),
                 "has_metadata": False,
             },
             status=500,
@@ -141,7 +123,7 @@ def read_image_metadata(request):
     except Exception as e:
         logger.error(f"Error reading file metadata: {e}")
         return JsonResponse(
-            {"error": f"Failed to read metadata: {str(e)}", "has_metadata": False},
+            {"error": told(e), "has_metadata": False},
             status=500,
         )
 

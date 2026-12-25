@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import os
 
+from config.data_roots import users_data_root
+
 __FILE__ = "./apps/public_app/views/status/health_checks.py"
 __DIR__ = os.path.dirname(__FILE__)
 # ----------------------------------------
@@ -28,6 +30,9 @@ from django.core.cache import cache
 from django.db import connection
 
 logger = logging.getLogger("scitex")
+
+
+DOCKER_SOCKET = "/var/run/docker.sock"
 
 
 def check_docker_containers(status_data):
@@ -76,18 +81,27 @@ def check_docker_containers(status_data):
             )
     except Exception as e:
         logger.warning(f"Could not check Docker containers: {e}")
-        status_data["services"].append(
-            {
-                "name": "Docker",
-                "status": "unavailable",
-                "display_status": "unavailable",
-                "health_status": None,
-                "health_class": "down",
-                "is_running": False,
-                "is_healthy": False,
-                "error": str(e),
-            }
-        )
+        status_data["services"].append(docker_out_of_reach(str(e)))
+
+
+def docker_out_of_reach(error: str, socket_path: str = DOCKER_SOCKET) -> dict:
+    """The row for Docker when it gave no answer.
+
+    The web container gets no Docker socket on purpose (docker_prod compose): then
+    nothing is known about the containers, which is not "down".
+    """
+    blind = not os.environ.get("DOCKER_HOST") and not os.path.exists(socket_path)
+    status = "not visible from here" if blind else "unavailable"
+    return {
+        "name": "Docker",
+        "status": status,
+        "display_status": status,
+        "health_status": None,
+        "health_class": "unknown" if blind else "down",
+        "is_running": False,
+        "is_healthy": False,
+        "error": error,
+    }
 
 
 def _check_ssh_banner(host: str, port: int, timeout: float = 2.0) -> tuple[bool, str]:
@@ -549,7 +563,7 @@ def check_user_data_permissions(status_data):
         - broken_dirs: list of directories with permission issues
         - message: human-readable status
     """
-    user_data_path = Path("/app/data/users")
+    user_data_path = users_data_root()
     broken_dirs = []
 
     try:

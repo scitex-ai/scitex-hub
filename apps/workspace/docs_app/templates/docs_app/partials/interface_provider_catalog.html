@@ -1,0 +1,25 @@
+{% load i18n %}
+<section id="installed-providers" class="api-section" data-interface-catalog>
+    <h2>{% trans "Installed packages" %}</h2>
+    <p>{% trans "The packages installed on this server, with links to their documentation." %}</p>
+    {% if interface_catalog.selected_skills.entries %}
+        <h3>{% trans "Skills" %}</h3>
+        <ul>{% for guide in interface_catalog.selected_skills.entries %}
+            <li><a href="{{ guide.url }}"><code>{{ guide.namespace }}/{{ guide.name }}</code></a>{% if guide.summary %} — {{ guide.summary }}{% endif %}</li>
+        {% endfor %}</ul>
+    {% endif %}
+    {% for package in interface_catalog.packages %}
+        <article class="api-section" data-provider-package="{{ package.distribution }}">
+            <h3>{% if package.api_docs_url %}<a href="{{ package.api_docs_url }}">{{ package.distribution }}</a>{% else %}{{ package.distribution }}{% endif %}{% if package.version %} <small>{{ package.version }}</small>{% endif %}</h3>
+            <p>{{ package.summary }}</p>
+            {% for doc in package.docs %}{% if doc.url %}<p><a href="{{ doc.url }}">{% trans "Open package documentation" %}</a></p>{% endif %}{% endfor %}
+            <p>{% trans "List its skills where the package is installed:" %}</p>
+            <pre><code class="language-bash">{{ package.skills_command }}</code></pre>
+            {% for api in package.web_apis %}{% if api.operations %}
+                <h4>{% trans "Web API operations" %}</h4>
+                <ul>{% for operation in api.operations %}<li><code>{{ operation.method }} {{ operation.path }}</code> — <code>{{ operation.operation_id }}</code></li>{% endfor %}</ul>
+            {% endif %}{% endfor %}
+        </article>
+    {% empty %}<p>{% trans "No package to show here." %}</p>{% endfor %}
+    <p><a href="/docs/web-api/catalog.json{% if interface_catalog.selected_package %}?package={{ interface_catalog.selected_package|urlencode }}{% endif %}">{% trans "Read this list as JSON" %}</a></p>
+</section>

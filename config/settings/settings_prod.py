@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import os
+from urllib.parse import urlparse
 
 __FILE__ = "./config/settings/settings_prod.py"
 __DIR__ = os.path.dirname(__FILE__)
@@ -26,6 +27,7 @@ from config._env import (
     require_env_with_legacy_alias as _require_env_alias,
 )
 
+from ._known_passwords import is_known
 from ._logging_merge import merge_logging
 from .settings_shared import *
 
@@ -60,21 +62,23 @@ def _require_production_credential(name):
     """Require a chosen value without ever including that value in errors."""
     value = _require_env_alias(name)
     placeholders = {item.casefold() for item in _PRODUCTION_CREDENTIAL_PLACEHOLDERS}
-    if value.strip().casefold() in placeholders:
+    if value.strip().casefold() in placeholders or is_known(value):
         raise ImproperlyConfigured(f"{name} contains a shipped placeholder")
     return value
 
 
-# Allow DEBUG override via environment variable for troubleshooting
-# WARNING: Set DEBUG=False in production after debugging!
-DEBUG = os.getenv("DEBUG", "False").lower() in ("true", "1", "yes")
+# Never on in production. It used to read a generic DEBUG env var, so any
+# stray DEBUG=1 in a shared env file would have exposed tracebacks and
+# settings to the public; troubleshoot from logs instead.
+DEBUG = False
 
-# ---------------------------------------
-# SciTeX Settings
-# ---------------------------------------
-# Use 'main' branch for writer template in production
-SCITEX_WRITER_TEMPLATE_BRANCH = os.getenv("SCITEX_WRITER_TEMPLATE_BRANCH", "main")
-SCITEX_WRITER_TEMPLATE_TAG = os.getenv("SCITEX_WRITER_TEMPLATE_TAG", None)
+# Developer endpoints (/dev/) are never mounted in production. Refuse to start
+# rather than silently ignore an environment that asks for them.
+if DEV_TOOLS_ENABLED:
+    raise ImproperlyConfigured(
+        "SCITEX_HUB_DEV_TOOLS_ENABLED must not be set in production settings"
+    )
+DEV_TOOLS_ENABLED = False
 
 # Fail-loud if SECRET_KEY is unset under BOTH canonical and legacy aliases.
 # Honors SCITEX_CLOUD_DJANGO_SECRET_KEY (ADR-0001 legacy) with a
@@ -86,6 +90,15 @@ ALLOWED_HOSTS = _getenv_alias("SCITEX_HUB_ALLOWED_HOSTS", "127.0.0.1,localhost")
 )
 # Allow internal Docker container-to-container OAuth2 requests
 ALLOWED_HOSTS += ["scitex-hub-prod-django-1"]
+# The A2A protocol surface (apps/infra/a2a_app) is served on a2a.<site domain>:
+# nginx_prod.conf routes that subdomain to this Django. Derived from the site
+# URL so no host .env has to repeat it -- prod's env listed only the apex, and
+# every request to https://a2a.scitex.ai/ was a 400 DisallowedHost
+# (2026-11-27). A deployment without SCITEX_HUB_SITE_URL gets no A2A host.
+_SITE_HOST = urlparse(_getenv_alias("SCITEX_HUB_SITE_URL", "")).hostname or ""
+if _SITE_HOST and _SITE_HOST not in ("localhost", "127.0.0.1"):
+    A2A_HOST = f"a2a.{_SITE_HOST.removeprefix('www.')}"
+    ALLOWED_HOSTS.append(A2A_HOST)
 
 SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
@@ -94,10 +107,14 @@ SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_PRELOAD = True
 SECURE_REDIRECT_EXEMPT = []
 
-# SSL handled by Cloudflare Tunnel
-SECURE_SSL_REDIRECT = (
-    _getenv_alias("SCITEX_HUB_ENABLE_SSL_REDIRECT", "false").lower() == "true"
-)
+# TLS ends at Cloudflare; the tunnel reaches nginx/Django over plain HTTP.
+# Django's SECURE_SSL_REDIRECT stays OFF on purpose: it would redirect every
+# request not proven https, including internal callers (http://django:8000
+# from gitea webhooks, health checks, container-to-container OAuth). The
+# visitor-facing redirect is EdgeHttpsRedirectMiddleware (edge scheme "http"
+# only) plus the same rule in nginx_prod.conf. See settings_security_headers.
+SECURE_SSL_REDIRECT = False
+EDGE_HTTPS_REDIRECT = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 X_FRAME_OPTIONS = "SAMEORIGIN"  # Allow same-site iframes (needed for PDF viewer)
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
@@ -137,9 +154,13 @@ _DB_PASSWORD_PLACEHOLDERS = _PRODUCTION_CREDENTIAL_PLACEHOLDERS
 
 DB_PASSWORD = _getenv_alias("SCITEX_HUB_DB_PASSWORD")
 
-if DB_PASSWORD and DB_PASSWORD.strip().casefold() not in {
-    item.casefold() for item in _DB_PASSWORD_PLACEHOLDERS
-}:
+_DB_PASSWORD_IS_CHOSEN = (
+    DB_PASSWORD
+    and not is_known(DB_PASSWORD)
+    and DB_PASSWORD.strip().casefold()
+    not in {item.casefold() for item in _DB_PASSWORD_PLACEHOLDERS}
+)
+if _DB_PASSWORD_IS_CHOSEN:
     # Remote PostgreSQL via PgBouncer (for production deployment)
     DATABASES = {
         "default": {
@@ -186,9 +207,12 @@ else:
     # password. Startup is the only place this can be reported honestly, so
     # it is reported here.
     POSTGRES_PASSWORD = _getenv_alias("SCITEX_HUB_POSTGRES_PASSWORD")
-    if not POSTGRES_PASSWORD or POSTGRES_PASSWORD.strip().casefold() in {
-        item.casefold() for item in _DB_PASSWORD_PLACEHOLDERS
-    }:
+    if (
+        not POSTGRES_PASSWORD
+        or is_known(POSTGRES_PASSWORD)
+        or POSTGRES_PASSWORD.strip().casefold()
+        in {item.casefold() for item in _DB_PASSWORD_PLACEHOLDERS}
+    ):
         raise ImproperlyConfigured(
             "The production database password is not configured, so there is "
             "no database to connect to.\n"
@@ -200,8 +224,8 @@ else:
             "  SCITEX_HUB_DB_PASSWORD        -- with SCITEX_HUB_DB_NAME and "
             "SCITEX_HUB_DB_USER\n"
             "\n"
-            "Both are currently unset or still hold one of the shipped "
-            f"placeholders {sorted(_DB_PASSWORD_PLACEHOLDERS)!r}, which are "
+            "Both are currently unset, or hold a default password or one of the shipped "
+            f"placeholders {sorted(_DB_PASSWORD_PLACEHOLDERS)!r}. These are "
             "rejected exactly as if unset -- a placeholder that authenticates "
             "is a credential nobody chose.\n"
             "\n"
@@ -227,7 +251,8 @@ else:
         }
     }
 
-# ADMINS / MANAGERS moved to settings_shared on 2026-08-15 so that every
+# ADMINS / MANAGERS moved to settings_shared (now settings_email, which it
+# star-imports) on 2026-08-15 so that every
 # non-dev environment inherits the same recipients. Defining them only here
 # left staging with the empty default, i.e. an error-mail handler wired to
 # nobody.
@@ -322,39 +347,38 @@ LOGGING = merge_logging(
         "loggers": {
             # Loggers redefined for production. Every logger NOT named here --
             # scitex.errors and the four app loggers among them -- keeps the
-            # base's handlers, mail_admins included.
+            # base's handlers, error_store included.
             "django": {
-                "handlers": ["django_file"],
+                "handlers": ["django_file", "error_store"],
                 "level": "INFO",
                 "propagate": False,
             },
-            # mail_admins is re-listed because redefining a logger replaces its
+            # error_store is re-listed because redefining a logger replaces its
             # handler list. Dropping it here is the exact defect this file had:
             # a 500 reached error.log and nobody else.
             "django.request": {
-                "handlers": ["file_error", "mail_admins"],
+                "handlers": ["file_error", "error_store"],
                 "level": "ERROR",
                 "propagate": False,
             },
             "django.security": {
-                "handlers": ["file_security", "mail_admins"],
+                "handlers": ["file_security", "error_store"],
                 "level": "INFO",
                 "propagate": False,
             },
             "scitex": {
-                "handlers": ["file_app", "file_error"],
+                "handlers": ["file_app", "file_error", "error_store"],
                 "level": "INFO",
                 "propagate": False,
             },
         },
-        # Root logger catches everything else. Deliberately NOT on the operator
-        # rail: root is the catch-all for loggers nobody enumerated, so its
-        # message set is unbounded and mostly third-party. Mailing an unbounded
-        # message set is how an operator learns to mute the channel, which is
-        # the same outcome as sending nothing. hub's own failure paths are the
-        # enumerated loggers above.
+        # Root logger catches everything else. On the operator rail since the
+        # rail became the grouped error store (2026-12-04): an unbounded message
+        # set now costs one counter per group and only NEW groups mail (capped
+        # per hour), so the old reason to keep root off it -- a mailbox the
+        # operator learns to mute -- no longer applies.
         "root": {
-            "handlers": ["file_error"],
+            "handlers": ["file_error", "error_store"],
             "level": "ERROR",
         },
     },

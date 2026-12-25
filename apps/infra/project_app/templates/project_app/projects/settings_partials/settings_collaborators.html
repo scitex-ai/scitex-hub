@@ -1,11 +1,12 @@
 {% load i18n %}
-<!-- Collaborators Section -->
+{# Collaborators Section #}
 <div class="settings-section" id="collaborators">
     <div class="settings-section-header">
-        <h2 class="settings-title">Manage access</h2>
-        <p class="settings-description">Control who has access to this repository</p>
+        <h2 class="settings-title">{% trans "Manage access" %}</h2>
+        <p class="settings-description">{% trans "Control who has access to this repository" %}</p>
+        {% include 'project_app/projects/settings_partials/_who_is_who.html' %}
     </div>
-    <!-- Pending Invitations -->
+    {# Pending Invitations #}
     {% if project.invitations.all %}
         {% comment %}The three steps the recipient actually goes through. Card
            hub-project-collaboration-invite-links-20260917 / SSOT §9: the same
@@ -14,7 +15,7 @@
         <div class="invite-steps" data-invite-steps="true">
             <h6 style="color: var(--color-fg-muted);
                        font-size: 12px;
-                       margin-bottom: 8px">HOW AN INVITE WORKS</h6>
+                       margin-bottom: 8px">{% trans "HOW AN INVITE WORKS" %}</h6>
             <ol class="invite-steps-list">
                 <li>{% trans "They sign in, or create and verify their own SciTeX account." %}</li>
                 <li>{% trans "They review the project and the role you offered." %}</li>
@@ -24,7 +25,7 @@
         <div style="margin-bottom: 16px">
             <h6 style="color: var(--color-fg-muted);
                        font-size: 12px;
-                       margin-bottom: 8px">PENDING INVITATIONS</h6>
+                       margin-bottom: 8px">{% trans "PENDING INVITATIONS" %}</h6>
             {% for invitation in project.invitations.all %}
                 {% if invitation.status == 'pending' %}
                     <div style="display: flex;
@@ -49,17 +50,18 @@
                             <div>
                                 <div style="font-weight: 600; color: var(--color-fg-default)">{{ invitation.invited_user.username }}</div>
                                 <div style="font-size: 12px; color: var(--color-fg-muted)">
-                                    Pending • {{ invitation.role|title }} • {{ invitation.permission_level|title }}
-                                    {% if invitation.expires_at %}• expires {{ invitation.expires_at }}{% endif %}
+                                    {% trans "Pending" context "invitation" %} • {{ invitation.get_role_display }} • {{ invitation.get_permission_level_display }}
+                                    {% if invitation.expires_at %}• {% trans "expires" %} {{ invitation.expires_at }}{% endif %}
                                 </div>
                             </div>
                         </div>
                         <button type="submit"
-                                name="action"
-                                value="cancel_invitation"
+                                name="cancel_invitation"
+                                value="{{ invitation.pk }}"
+                                aria-label="{% blocktrans with who=invitation.invited_user.username %}Cancel the invitation of {{ who }}{% endblocktrans %}"
                                 class="btn btn-sm btn-danger"
                                 style="padding: 4px 12px;
-                                       font-size: 12px">Cancel</button>
+                                       font-size: 12px">{% trans "Cancel" %}</button>
                     </div>
                     {% comment %}The owner can hand the link over directly (Slack, email of their
                        own) instead of relying on our mail. It is the same opaque
@@ -106,62 +108,37 @@
     document.querySelectorAll("[data-copy-invite-link]").forEach(wire);
 })();
 </script>
-<!-- Current Collaborators -->
-{% if project.memberships.count > 0 %}
+{# Current Collaborators: a guest with an invite stands under Guests #}
+{% include 'project_app/projects/settings_partials/_roles.html' with roles=member_roles %}
+{% if members %}
     <div style="margin-bottom: 16px">
         <h6 style="color: var(--color-fg-muted);
                    font-size: 12px;
-                   margin-bottom: 8px">COLLABORATORS ({{ project.memberships.count }})</h6>
-        {% for membership in project.memberships.all %}
-            <div style="display: flex;
-                        justify-content: space-between;
-                        align-items: center;
-                        padding: 12px;
-                        border: 1px solid var(--color-border-default);
-                        border-radius: 6px;
-                        margin-bottom: 8px">
-                <div style="display: flex; align-items: center; gap: 12px">
-                    <div style="width: 32px;
-                                height: 32px;
-                                border-radius: 50%;
-                                background: var(--scitex-color-04);
-                                color: white;
-                                display: flex;
-                                align-items: center;
-                                justify-content: center;
-                                font-weight: 600">{{ membership.user.username|slice:":1"|upper }}</div>
-                    <div>
-                        <div style="font-weight: 600; color: var(--color-fg-default)">{{ membership.user.username }}</div>
-                        <div style="font-size: 12px; color: var(--color-fg-muted)">{{ membership.role|title }}</div>
-                    </div>
+                   margin-bottom: 8px">{% trans "COLLABORATORS" %} ({{ members|length }})</h6>
+        {% for member in members %}
+            <div class="member-row" data-member-row="{{ member.user.username }}">
+                <div class="member-row__who">
+                    <div class="member-row__initial" aria-hidden="true">{{ member.user.username|slice:":1"|upper }}</div>
+                    <div class="member-row__name">{{ member.user.username }}</div>
                 </div>
-                <select name="role_{{ membership.id }}"
-                        style="padding: 4px 8px;
-                               border: 1px solid var(--color-border-default);
-                               border-radius: 6px;
-                               background: var(--color-canvas-default);
-                               color: var(--color-fg-default)">
-                    <option value="viewer" {% if membership.role == "viewer" %}selected{% endif %}>Read</option>
-                    <option value="collaborator" {% if membership.role == "collaborator" %}selected{% endif %}>Write</option>
-                    <option value="admin" {% if membership.role == "admin" %}selected{% endif %}>Admin</option>
-                </select>
+                {% include 'project_app/projects/settings_partials/_member_role.html' with removable=True %}
             </div>
         {% endfor %}
     </div>
 {% endif %}
-<!-- Add Collaborator Form -->
+{# Add Collaborator Form #}
 <div style="margin-top: 16px;
             padding: 16px;
             border: 1px solid var(--color-border-default);
             border-radius: 6px;
             background: var(--color-canvas-subtle)">
-    <h6 style="margin-bottom: 12px; color: var(--color-fg-default)">Add collaborator</h6>
-    <div style="display: flex; gap: 8px; margin-bottom: 8px">
-        <div style="flex: 1; position: relative">
+    <h6 style="margin-bottom: 12px; color: var(--color-fg-default)">{% trans "Add collaborator" %}</h6>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px">
+        <div style="flex: 1 1 200px; position: relative">
             <input type="text"
                    name="collaborator_username"
                    id="collaboratorUsername"
-                   placeholder="Search by username (e.g., test-user)"
+                   placeholder="{% trans 'Search by username (e.g., user-a)' %}"
                    required
                    autocomplete="off"
                    style="width: 100%;
@@ -171,7 +148,7 @@
                           background: var(--color-canvas-default);
                           color: var(--color-fg-default);
                           font-size: 14px" />
-            <!-- Autocomplete dropdown -->
+            {# Autocomplete dropdown #}
             <div id="collaborator-autocomplete"
                  style="display: none;
                         position: absolute;
@@ -186,7 +163,7 @@
                         max-height: 200px;
                         overflow-y: auto;
                         z-index: 1000">
-                <!-- Suggestions appear here -->
+                {# Suggestions appear here #}
             </div>
         </div>
         <select name="collaborator_role"
@@ -196,9 +173,9 @@
                        border-radius: 6px;
                        background: var(--color-canvas-default);
                        color: var(--color-fg-default)">
-            <option value="viewer">Read</option>
-            <option value="collaborator" selected>Write</option>
-            <option value="admin">Admin</option>
+            {% for role in member_roles %}
+                <option value="{{ role.value }}"{% if role.value == "collaborator" %} selected{% endif %}>{{ role.name }}</option>
+            {% endfor %}
         </select>
         <button type="submit"
                 name="action"
@@ -220,14 +197,14 @@
                         margin-right: 4px">
                 <path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0zm.5 4.75a.75.75 0 0 0-1.5 0v2.5h-2.5a.75.75 0 0 0 0 1.5h2.5v2.5a.75.75 0 0 0 1.5 0v-2.5h2.5a.75.75 0 0 0 0-1.5h-2.5v-2.5z" />
             </svg>
-            <span id="addBtnText">Add collaborator</span>
+            <span id="addBtnText">{% trans "Add collaborator" %}</span>
         </button>
     </div>
     <p style="font-size: 12px; color: var(--color-fg-muted); margin: 0">
-        Type to search for users. Examples: test-user, ywatanabe
+        {% trans "Type to search for users. Examples: user-a, user-b" %}
     </p>
 </div>
 {% load static vite %}
-<!-- Autocomplete Script (TypeScript-compiled) -->
+{# Autocomplete Script (TypeScript-compiled) #}
 {% vite_script 'project_app/projects/settings_collaborators' %}
 </div>

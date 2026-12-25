@@ -1,0 +1,38 @@
+# The invented seedlings, the test that compares them, and the numbers the
+# manuscript cites from it.
+
+# scripts/make_seedlings.py draws the heights from these normal distributions.
+# The two means differ on purpose: a difference is built into the data.
+SEED: 20261225
+N_PER_GROUP: 20
+GROUPS:
+  - {LAMP: A, MEAN_MM: 50, SD_MM: 8}
+  - {LAMP: B, MEAN_MM: 56, SD_MM: 8}
+
+# Welch's t test: every seedling stands under one lamp (two independent
+# groups), the heights are drawn from normal distributions, and the test does
+# not need the two groups to spread equally.
+TEST:
+  NAME: ttest_ind
+  EQUAL_VAR: false
+
+FIGURE:
+  AXES_WIDTH_MM: 40
+  AXES_HEIGHT_MM: 40
+  SPREAD: 0.4 # the points of a group lie side by side over this width
+  Y_LABEL: "Seedling height (mm)"
+  EFFECT_NAME: "B - A"
+
+# As in STARTER.yaml: \vclaim{<ID>} shows the value at POINTER of
+# results/seedling_comparison.json, rounded to DIGITS decimals.
+CLAIMS:
+  - {ID: seedling_n_a, POINTER: /n_a, DIGITS: 0, CONTEXT: "Seedlings under lamp A"}
+  - {ID: seedling_n_b, POINTER: /n_b, DIGITS: 0, CONTEXT: "Seedlings under lamp B"}
+  - {ID: seedling_difference, POINTER: /difference_mm, DIGITS: 1, CONTEXT: "Mean height under lamp B minus lamp A (mm)"}
+  - {ID: seedling_ci_percent, POINTER: /ci_percent, DIGITS: 0, CONTEXT: "Level of the confidence interval (%)"}
+  - {ID: seedling_ci_low, POINTER: /difference_ci_low_mm, DIGITS: 1, CONTEXT: "Lower end of the interval of the difference (mm)"}
+  - {ID: seedling_ci_high, POINTER: /difference_ci_high_mm, DIGITS: 1, CONTEXT: "Upper end of the interval of the difference (mm)"}
+  - {ID: seedling_d, POINTER: /cohens_d, DIGITS: 2, CONTEXT: "The difference in standard deviations (Cohen's d)"}
+  - {ID: seedling_t, POINTER: /t, DIGITS: 2, CONTEXT: "Statistic of Welch's t test, lamp B against lamp A"}
+  - {ID: seedling_df, POINTER: /df, DIGITS: 1, CONTEXT: "Degrees of freedom of Welch's t test"}
+  - {ID: seedling_p, POINTER: /p, DIGITS: 3, CONTEXT: "Two-sided p-value of Welch's t test, lamp B against lamp A"}

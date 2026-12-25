@@ -39,7 +39,7 @@
 
 /* Header cells */
 .data-table th {
-    background: var(--vis-bg-secondary, #f5f5f5);
+    background: var(--vis-bg-secondary, var(--workspace-bg-secondary, #f5f5f5));
     font-weight: 600;
     position: sticky;
     top: 0;
@@ -48,7 +48,7 @@
 
 /* Data cells hover */
 .data-table td:hover {
-    background: var(--vis-bg-hover, rgba(0, 0, 0, 0.04));
+    background: var(--vis-bg-hover, var(--workspace-bg-tertiary, rgba(0, 0, 0, 0.04)));
 }
 
 /* Row hover */
@@ -74,13 +74,13 @@
     cursor: default;
     user-select: none;
     /* Not sticky - scrolls with table content */
-    background: var(--vis-bg-secondary, #f5f5f5);
+    background: var(--vis-bg-secondary, var(--workspace-bg-secondary, #f5f5f5));
     min-width: 50px;
     max-width: 50px;
 }
 
 .data-table .row-number:hover {
-    background: var(--vis-bg-hover, rgba(0, 0, 0, 0.08)) !important;
+    background: var(--vis-bg-hover, var(--workspace-bg-tertiary, rgba(0, 0, 0, 0.08))) !important;
 }
 
 .data-table th[data-col] {

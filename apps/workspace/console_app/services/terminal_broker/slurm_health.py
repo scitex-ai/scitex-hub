@@ -16,6 +16,11 @@ import time
 
 logger = logging.getLogger(__name__)
 
+# How long one SLURM command (sinfo, squeue, scancel, scontrol) may take. On a
+# busy machine an answer can take many seconds; giving up early told the user
+# "SLURM not responding" although it was about to answer.
+SLURM_COMMAND_TIMEOUT = 20  # seconds
+
 # Job name prefix for terminal allocations
 JOB_NAME_PREFIX = "scitex-hub-terminal"
 
@@ -39,6 +44,7 @@ def instance_name_for(username: str) -> str:
     instance the broker attaches shells to.
     """
     return f"scitex-{username}"
+
 
 # Healthy SLURM node states
 _HEALTHY_STATES = frozenset(("idle", "mixed", "allocated", "alloc"))
@@ -181,29 +187,11 @@ class NodeHealthDaemon:
             subprocess.run(
                 ["scancel", "--state=COMPLETING"],
                 capture_output=True,
-                timeout=5,
+                timeout=SLURM_COMMAND_TIMEOUT,
             )
 
-            # 2. Cancel all stale terminal jobs
-            try:
-                result = subprocess.run(
-                    ["squeue", "--noheader", "--format=%i %j"],
-                    capture_output=True,
-                    text=True,
-                    timeout=5,
-                )
-                for line in result.stdout.strip().split("\n"):
-                    if not line.strip():
-                        continue
-                    parts = line.split(None, 1)
-                    if len(parts) >= 2 and (
-                        parts[1].startswith(JOB_NAME_PREFIX) or parts[1] == "true"
-                    ):
-                        subprocess.run(
-                            ["scancel", parts[0]], capture_output=True, timeout=5
-                        )
-            except Exception:
-                pass
+            # Live terminal jobs are NOT cancelled here: a node completing
+            # someone's cancelled job is no reason to end everyone's session.
 
             # 3. Wait 2s for SLURM to process cancellations
             time.sleep(2)
@@ -212,7 +200,7 @@ class NodeHealthDaemon:
             subprocess.run(
                 ["scontrol", "update", f"NodeName={node_name}", "State=resume"],
                 capture_output=True,
-                timeout=5,
+                timeout=SLURM_COMMAND_TIMEOUT,
             )
 
             # 5. Poll until healthy or timeout
@@ -225,7 +213,7 @@ class NodeHealthDaemon:
                         ["sinfo", "-h", "-N", "-o", "%T", f"--nodes={node_name}"],
                         capture_output=True,
                         text=True,
-                        timeout=5,
+                        timeout=SLURM_COMMAND_TIMEOUT,
                     )
                     state = result.stdout.strip().lower()
                     if state in _HEALTHY_STATES:
@@ -305,29 +293,54 @@ def _direct_node_check() -> tuple[bool, str]:
     return False, f"SLURM node {node_name} in unexpected state: {raw_state}"
 
 
-def _get_node_state() -> tuple[str | None, str]:
+def _target_args() -> list[str]:
+    """sinfo filters for the nodes interactive allocations are pinned to
+    (the configured partition and node list), empty when unconfigured."""
+    try:
+        from apps.workspace.console_app.views.terminal.config import (
+            SLURM_NODELIST,
+            SLURM_PARTITION,
+        )
+    except Exception:  # outside Django (stdlib callers): whole cluster
+        return []
+    args = []
+    if str(SLURM_PARTITION or "").strip():
+        args.append(f"--partition={str(SLURM_PARTITION).strip()}")
+    if str(SLURM_NODELIST or "").strip():
+        args.append(f"--nodes={str(SLURM_NODELIST).strip()}")
+    return args
+
+
+def _get_node_state(target_args: list[str] | None = None) -> tuple[str | None, str]:
     """Query sinfo for node name and state.
 
     Returns (node_name, state_string) or (None, error_message).
     """
     try:
         result = subprocess.run(
-            ["sinfo", "-h", "-o", "%N %T"],
+            ["sinfo", "-h", "-N", "-o", "%N %T", *(_target_args() if target_args is None else target_args)],
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=SLURM_COMMAND_TIMEOUT,
         )
         if result.returncode != 0:
             return None, f"sinfo failed: {result.stderr.strip()}"
 
+        nodes = []
         for line in result.stdout.strip().split("\n"):
-            if not line.strip():
-                continue
             parts = line.split()
             if len(parts) >= 2:
-                return parts[0], parts[1].lower()
-
-        return None, "No SLURM nodes available"
+                nodes.append((parts[0], parts[1].lower().rstrip("*~#!%$@^-+")))
+        if not nodes:
+            return None, "No SLURM nodes available"
+        # Only the nodes this hub's allocations run on count, and one usable
+        # node is enough: another user's job completing on a different node
+        # must not stop every start.
+        for rank in (_HEALTHY_STATES, _RECOVERABLE_STATES):
+            for name, state in nodes:
+                if state in rank:
+                    return name, state
+        return nodes[0]
 
     except subprocess.TimeoutExpired:
         return None, "SLURM not responding (sinfo timeout)"
@@ -346,7 +359,7 @@ def recover_node_state():
         subprocess.run(
             ["scancel", "--state=COMPLETING"],
             capture_output=True,
-            timeout=5,
+            timeout=SLURM_COMMAND_TIMEOUT,
         )
     except Exception:
         pass
@@ -356,7 +369,7 @@ def recover_node_state():
             ["sinfo", "-h", "-o", "%N %T"],
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=SLURM_COMMAND_TIMEOUT,
         )
         for line in result.stdout.strip().split("\n"):
             if not line.strip():
@@ -373,7 +386,7 @@ def recover_node_state():
                             "State=resume",
                         ],
                         capture_output=True,
-                        timeout=5,
+                        timeout=SLURM_COMMAND_TIMEOUT,
                     )
     except Exception as e:
         logger.error(f"Node state recovery failed: {e}")
@@ -389,7 +402,7 @@ def cleanup_stale_jobs() -> int:
             ["squeue", "--noheader", "--format=%i %j %T"],
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=SLURM_COMMAND_TIMEOUT,
         )
         cancelled = 0
         for line in result.stdout.strip().split("\n"):
@@ -407,8 +420,13 @@ def cleanup_stale_jobs() -> int:
                 or state == "COMPLETING"
             )
             if should_cancel:
+                if jname.startswith(f"{JOB_NAME_PREFIX}-"):
+                    # A start right after this boot waits for it, never attaches.
+                    from . import _retiring
+
+                    _retiring.retire(jname[len(JOB_NAME_PREFIX) + 1 :], jid)
                 try:
-                    subprocess.run(["scancel", jid], capture_output=True, timeout=5)
+                    subprocess.run(["scancel", jid], capture_output=True, timeout=SLURM_COMMAND_TIMEOUT)
                     cancelled += 1
                     logger.info(f"Cleaned up SLURM job {jid} ({jname}, {state})")
                 except Exception:
@@ -428,10 +446,10 @@ def find_existing_jobs(username: str) -> list[str]:
     job_name_for_user = terminal_job_name(username)
     try:
         result = subprocess.run(
-            ["squeue", "--noheader", "--format=%i %j"],
+            ["squeue", "--noheader", "--format=%i %j", f"--name={job_name_for_user}"],
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=15,
         )
         job_ids = []
         for line in result.stdout.strip().split("\n"):

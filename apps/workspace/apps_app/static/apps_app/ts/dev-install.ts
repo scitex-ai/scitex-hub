@@ -8,6 +8,7 @@
  * so the user sees the app tab without a page reload.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { buildModuleIconHtml } from "@utils/module-icon";
 
 function getCsrf(): string {
@@ -40,7 +41,7 @@ function injectSidebarNavItem(
   const iconHtml = buildModuleIconHtml({ icon, isPrivate: true });
   link.innerHTML =
     iconHtml +
-    `<span class="selector-nav-label ws-apps-nav-label">${label}</span>`;
+    `<span class="selector-nav-label ws-apps-nav-label">${escapeHtml(label)}</span>`;
 
   nav.appendChild(link);
 
@@ -93,7 +94,7 @@ function handleDevInstall(btn: HTMLButtonElement): void {
         location.reload();
       } else {
         btn.innerHTML =
-          '<i class="fas fa-times"></i> ' + (data.error || "Failed");
+          '<i class="fas fa-times"></i> ' + (escapeHtml(data.error || "Failed"));
         btn.disabled = false;
       }
     })

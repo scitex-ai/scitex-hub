@@ -1,5 +1,6 @@
+{% load i18n %}
 {% load static %}
-<!-- Warning Box Partial -->
+{# Warning Box Partial #}
 <div class="warning-box">
     <span class="warning-icon">
         <img src="{% static 'project_app/icons/warning.svg' %}"
@@ -7,6 +8,5 @@
              style="width: 24px;
                     height: 24px" />
     </span>
-    <strong>Warning:</strong> This action cannot be undone. Deleting this project
-    will permanently remove all associated files, data, and configurations.
+    <strong>{% trans "Warning:" %}</strong> {% trans "This action cannot be undone. Deleting this project will permanently remove all associated files, data, and configurations." %}
 </div>

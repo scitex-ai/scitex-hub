@@ -1,0 +1,16 @@
+{
+    "test": "Welch's t-test (independent)",
+    "alternative": "two-sided",
+    "n_a": 20,
+    "n_b": 20,
+    "mean_a_mm": 47.92999999999999,
+    "mean_b_mm": 54.81,
+    "difference_mm": 6.88000000000001,
+    "ci_percent": 95,
+    "difference_ci_low_mm": 1.1047327741499195,
+    "difference_ci_high_mm": 12.6552672258501,
+    "cohens_d": 0.7626674527829215,
+    "t": 2.4117662480729543,
+    "df": 37.9367411110696,
+    "p": 0.020822228593063777
+}

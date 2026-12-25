@@ -5,42 +5,45 @@
  */
 
 import type { ContextMenuItem, GitCounts } from "./ContextMenuHandler";
+import { gradeLevels, levelIcon, levelTitle } from "../../../utils/grade-levels";
+import { word } from "../../../utils/page-words";
+import { GRADE_ACTION_PREFIX } from "../_FileGrade";
 
-/** Helper: append " (N)" suffix when multiple items are selected */
-function multi(label: string, count: number): string {
-  return count > 1 ? `${label} (${count})` : label;
+/** Helper: append " (N)" suffix from *from* items on (default: more than one) */
+function multi(label: string, count: number, from = 2): string {
+  return count >= from ? `${label} (${count})` : label;
 }
 
 /** Git submenu items for a file/folder context */
 export function buildGitFileSubmenu(n: number): ContextMenuItem[] {
   return [
     {
-      label: multi("Stage", n),
+      label: multi(word("Stage"), n),
       icon: "fa-plus",
       action: "git-stage",
       cssClass: "context-git-stage",
     },
     {
-      label: multi("Unstage", n),
+      label: multi(word("Unstage"), n),
       icon: "fa-minus",
       action: "git-unstage",
       cssClass: "context-git-unstage",
     },
     {
-      label: multi("Discard", n),
+      label: multi(word("Discard"), n),
       icon: "fa-undo",
       action: "git-discard",
       cssClass: "context-git-discard",
     },
     { label: "", action: "", separator: true },
     {
-      label: "History",
+      label: word("History"),
       icon: "fa-history",
       action: "git-history",
       cssClass: "context-git-history",
     },
     {
-      label: "Diff",
+      label: word("Diff"),
       icon: "fa-code-compare",
       action: "git-diff",
       cssClass: "context-git-diff",
@@ -48,46 +51,74 @@ export function buildGitFileSubmenu(n: number): ContextMenuItem[] {
   ];
 }
 
+/** Grade submenu: which AI may receive the file or folder (hub.files.grade). */
+export function buildGradeSubmenu(n: number): ContextMenuItem[] {
+  return gradeLevels().map(({ id }) => ({
+    label: multi(levelTitle(id), n),
+    icon: levelIcon(id),
+    action: GRADE_ACTION_PREFIX + id,
+    cssClass: `context-grade context-grade-${id}`,
+  }));
+}
+
 /** Git submenu items for root (empty space) context */
 export function buildGitRootSubmenu(gc: GitCounts): ContextMenuItem[] {
   return [
     {
-      label: gc.unstaged ? `Stage All (${gc.unstaged})` : "Stage All",
+      label: multi(word("Stage All"), gc.unstaged, 1),
       icon: "fa-plus",
       action: "git-stage-all",
       cssClass: "context-git-stage",
     },
     {
-      label: gc.staged ? `Unstage All (${gc.staged})` : "Unstage All",
+      label: multi(word("Unstage All"), gc.staged, 1),
       icon: "fa-minus",
       action: "git-unstage-all",
       cssClass: "context-git-unstage",
     },
     { label: "", action: "", separator: true },
     {
-      label: gc.staged ? `Commit (${gc.staged})...` : "Commit...",
+      label: `${multi(word("Commit"), gc.staged, 1)}...`,
       icon: "fa-check",
       action: "git-commit",
       cssClass: "context-git-stage",
     },
     {
-      label: gc.staged ? `Commit & Push (${gc.staged})...` : "Commit & Push...",
+      label: `${multi(word("Commit & Push"), gc.staged, 1)}...`,
       icon: "fa-upload",
       action: "git-commit-push",
       cssClass: "context-git-history",
     },
     { label: "", action: "", separator: true },
     {
-      label: "Push",
+      label: word("Push"),
       icon: "fa-cloud-arrow-up",
       action: "git-push",
       cssClass: "context-git-history",
     },
     {
-      label: "Pull",
+      label: word("Pull"),
       icon: "fa-cloud-arrow-down",
       action: "git-pull",
       cssClass: "context-git-history",
+    },
+  ];
+}
+
+/** Bring files in from the person's own computer. */
+function buildAddItems(): ContextMenuItem[] {
+  return [
+    {
+      label: word("Add files"),
+      icon: "fa-upload",
+      action: "add-files",
+      cssClass: "context-add-files",
+    },
+    {
+      label: word("Add a folder"),
+      icon: "fa-folder-open",
+      action: "add-folder",
+      cssClass: "context-add-folder",
     },
   ];
 }
@@ -100,21 +131,23 @@ export function buildRootMenuItems(
   gc: GitCounts,
 ): ContextMenuItem[] {
   return [
+    ...buildAddItems(),
+    { label: "", action: "", separator: true },
     {
-      label: "New File",
+      label: word("New File"),
       icon: "fa-file",
       action: "new-file",
       cssClass: "context-new-file",
     },
     {
-      label: "New Folder",
+      label: word("New Folder"),
       icon: "fa-folder",
       action: "new-folder",
       cssClass: "context-new-folder",
     },
     { label: "", action: "", separator: true },
     {
-      label: "Paste",
+      label: word("Paste"),
       icon: "fa-paste",
       action: "paste",
       shortcut: "Ctrl+V",
@@ -122,14 +155,14 @@ export function buildRootMenuItems(
     },
     { label: "", action: "", separator: true },
     {
-      label: "Undo",
+      label: word("Undo"),
       icon: "fa-undo",
       action: "undo",
       shortcut: "Ctrl+Z",
       disabled: !canUndo,
     },
     {
-      label: "Redo",
+      label: word("Redo"),
       icon: "fa-redo",
       action: "redo",
       shortcut: "Ctrl+Y",
@@ -145,12 +178,12 @@ export function buildRootMenuItems(
     },
     { label: "", action: "", separator: true },
     {
-      label: "Filter",
+      label: word("Filter"),
       icon: "fa-search",
       action: "filter",
       shortcut: "Ctrl+K",
     },
-    { label: "Refresh", icon: "fa-refresh", action: "refresh" },
+    { label: word("Refresh"), icon: "fa-refresh", action: "refresh" },
   ];
 }
 
@@ -173,7 +206,7 @@ export function buildFileMenuItems(
     const ext = currentPath.substring(currentPath.lastIndexOf("."));
     if (RUNNABLE_EXTS.includes(ext)) {
       items.push({
-        label: "Run",
+        label: word("Run"),
         icon: "fa-play",
         action: "run-file",
         cssClass: "context-run-file",
@@ -185,19 +218,19 @@ export function buildFileMenuItems(
   // Clipboard
   items.push(
     {
-      label: multi("Cut", n),
+      label: multi(word("Cut"), n),
       icon: "fa-cut",
       action: "cut",
       shortcut: "Ctrl+X",
     },
     {
-      label: multi("Copy", n),
+      label: multi(word("Copy"), n),
       icon: "fa-copy",
       action: "copy",
       shortcut: "Ctrl+C",
     },
     {
-      label: "Paste",
+      label: word("Paste"),
       icon: "fa-paste",
       action: "paste",
       shortcut: "Ctrl+V",
@@ -209,7 +242,7 @@ export function buildFileMenuItems(
   // Rename / Delete
   if (n <= 1) {
     items.push({
-      label: "Rename",
+      label: word("Rename"),
       icon: "fa-pen",
       action: "rename",
       shortcut: "F2",
@@ -217,7 +250,7 @@ export function buildFileMenuItems(
     });
   }
   items.push({
-    label: multi("Delete", n),
+    label: multi(word("Delete"), n),
     icon: "fa-trash",
     action: "delete",
     shortcut: "Del",
@@ -227,9 +260,9 @@ export function buildFileMenuItems(
 
   // Download / Symlink
   items.push(
-    { label: multi("Download", n), icon: "fa-download", action: "download" },
+    { label: multi(word("Download"), n), icon: "fa-download", action: "download" },
     {
-      label: multi("Create Symlink", n),
+      label: multi(word("Create Symlink"), n),
       icon: "fa-link",
       action: "create-symlink",
     },
@@ -242,7 +275,7 @@ export function buildFileMenuItems(
     (currentPath.endsWith(".figz") || currentPath.endsWith(".pltz"))
   ) {
     items.push({
-      label: "Extract Bundle",
+      label: word("Extract Bundle"),
       icon: "fa-folder-open",
       action: "extract-bundle",
       cssClass: "context-extract-bundle",
@@ -257,16 +290,17 @@ export function buildFileMenuItems(
     cssClass: "context-section-divider",
   });
 
-  // New file/folder
+  // Add from the computer, new file/folder
   items.push(
+    ...buildAddItems(),
     {
-      label: "New File",
+      label: word("New File"),
       icon: "fa-file",
       action: "new-file",
       cssClass: "context-new-file",
     },
     {
-      label: "New Folder",
+      label: word("New Folder"),
       icon: "fa-folder",
       action: "new-folder",
       cssClass: "context-new-folder",
@@ -283,6 +317,18 @@ export function buildFileMenuItems(
     children: buildGitFileSubmenu(n),
   });
 
+  // Material grade (a page that states no levels offers none)
+  const grades = buildGradeSubmenu(n);
+  if (grades.length) {
+    items.push({
+      label: word("Grade"),
+      icon: "fa-shield-alt", // the Hub loads Font Awesome 6.0.0, where shield-halved renders nothing
+      action: "",
+      cssClass: "context-grade-submenu",
+      children: grades,
+    });
+  }
+
   // Tools
   items.push({
     label: "Clew",
@@ -295,14 +341,14 @@ export function buildFileMenuItems(
   // Utility
   items.push(
     {
-      label: "Undo",
+      label: word("Undo"),
       icon: "fa-undo",
       action: "undo",
       shortcut: "Ctrl+Z",
       disabled: !canUndo,
     },
     {
-      label: "Redo",
+      label: word("Redo"),
       icon: "fa-redo",
       action: "redo",
       shortcut: "Ctrl+Y",
@@ -311,7 +357,7 @@ export function buildFileMenuItems(
   );
   items.push({ label: "", action: "", separator: true });
   items.push({
-    label: "Filter",
+    label: word("Filter"),
     icon: "fa-search",
     action: "filter",
     shortcut: "Ctrl+K",

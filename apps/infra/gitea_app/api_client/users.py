@@ -6,7 +6,7 @@ Gitea API Client - User Operations
 This module provides user-related operations for the Gitea REST API.
 """
 
-from typing import Dict
+from typing import Dict, List
 
 from .base import path_segment
 
@@ -78,18 +78,40 @@ class UserOperationsMixin:
         except GiteaAPIError:
             return False
 
-    def delete_user(self, username: str) -> bool:
+    def delete_user(self, username: str, purge: bool = True) -> bool:
         """
         Delete a Gitea user (requires admin token).
 
+        Gitea refuses to delete a user who still owns repositories unless
+        ``purge`` is set; with it, the user's repositories, keys and
+        memberships go too. Account deletion needs purge, otherwise every
+        user with a project kept their Gitea account and repos.
+
         Args:
             username: Username to delete
+            purge: Also remove the user's repositories and memberships
 
         Returns:
             True if successful
         """
-        self._request("DELETE", f"/admin/users/{path_segment(username)}")
+        params = {"purge": "true"} if purge else None
+        self._request("DELETE", f"/admin/users/{path_segment(username)}", params=params)
         return True
+
+    def list_users_admin(self, page_size: int = 50) -> List[Dict]:
+        """Every Gitea user account, all pages (requires admin token)."""
+        users: List[Dict] = []
+        page = 1
+        while True:
+            batch = self._request(
+                "GET", "/admin/users", params={"page": page, "limit": page_size}
+            ).json()
+            if not batch:
+                return users
+            users.extend(batch)
+            if len(batch) < page_size:
+                return users
+            page += 1
 
 
 # EOF

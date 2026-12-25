@@ -1,0 +1,7 @@
+{% load i18n %}
+{# Who can see the project, beside its name in the project list. #}
+{% if project.visibility == "public" %}
+    <span class="ws-project-row__badge" role="img" title="{% trans 'Public' %}" aria-label="{% trans 'Public' %}" data-project-visibility="public"><i class="fas fa-globe" aria-hidden="true"></i></span>
+{% else %}
+    <span class="ws-project-row__badge" role="img" title="{% trans 'Private' %}" aria-label="{% trans 'Private' %}" data-project-visibility="private"><i class="fas fa-lock" aria-hidden="true"></i></span>
+{% endif %}

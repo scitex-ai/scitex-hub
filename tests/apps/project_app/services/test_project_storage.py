@@ -63,6 +63,12 @@ class _StorageShape(Protocol):
     def can_write(self, project_id: str, request: Any) -> bool:
         ...
 
+    def project_role(self, project_id: str, request: Any) -> str:
+        ...
+
+    def is_guest(self, request: Any) -> bool:
+        ...
+
 
 def _request(user=None, path="/apps/stats/"):
     request = RequestFactory().get(path)
@@ -444,6 +450,95 @@ class ProjectStorageAccessTest(TestCase):
 
         assert (
             self._storage().can_write("st-owner/shared-write", self._request(admin)) is True
+        )
+
+    # -- what an app shows -----------------------------------------------
+
+    def _member(self, level, name="st-member", **membership):
+        # Arrange
+        user = User.objects.create_user(username=name, password=PASSWORD)
+        ProjectMembership.objects.create(
+            project=self.alpha, user=user, permission_level=level, **membership
+        )
+        return user
+
+    def _guest(self, level):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        user = self._member(
+            level, name="st-guest", expires_at=timezone.now() + timedelta(days=1)
+        )
+        user.profile.account_type = user.profile.ACCOUNT_GUEST
+        user.profile.save()
+        return user
+
+    def _role(self, user):
+        return self._storage().project_role("st-owner/alpha", self._request(user))
+
+    def test_the_role_of_each_member_is_the_one_the_project_gives(self):
+        # Arrange
+        levels = ("read", "comment", "write", "admin")
+        members = [self._member(level, name=f"st-{level}") for level in levels]
+        # Act
+        roles = [self._role(user) for user in members]
+        # Assert
+        assert roles == ["view", "comment", "edit", "manage"]
+
+    def test_the_owner_is_owner(self):
+        # Arrange
+        owner = self.owner
+        # Act
+        role = self._role(owner)
+        # Assert
+        assert role == "owner"
+
+    def test_somebody_outside_the_project_has_the_least_role(self):
+        # Arrange
+        stranger = self.unrelated
+        # Act
+        role = self._role(stranger)
+        # Assert
+        assert role == "view"
+
+    def test_a_guest_never_manages(self):
+        # Arrange
+        guest = self._guest("admin")
+        # Act
+        role = self._role(guest)
+        # Assert
+        assert role == "edit"
+
+    def test_a_guest_account_is_a_guest(self):
+        # Arrange
+        guest = self._guest("read")
+        # Act
+        answer = self._storage().is_guest(self._request(guest))
+        # Assert
+        assert answer is True
+
+    def test_a_member_with_an_own_account_is_no_guest(self):
+        # Arrange
+        reader = self.reader
+        # Act
+        answer = self._storage().is_guest(self._request(reader))
+        # Assert
+        assert answer is False
+
+    def test_an_app_gets_both_through_the_sdk(self):
+        # Arrange
+        from scitex_sdk.host import project_access
+
+        self._make("st-owner", "alpha")
+        request = self._request(self._guest("comment"), "?project=st-owner/alpha")
+        # Act
+        access = project_access(request, remember=False)
+        # Assert
+        assert (access.role, access.is_guest, access.can_write) == (
+            "comment",
+            True,
+            False,
         )
 
     # -- everyone else ---------------------------------------------------

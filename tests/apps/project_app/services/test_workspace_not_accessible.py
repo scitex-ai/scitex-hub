@@ -96,10 +96,12 @@ class TestUnreadableWorkspaceIsNamed:
         # Assert
         assert expected in message
 
-    def test_message_points_at_the_function_that_sets_the_ownership(self, raised):
-        """Name the cause, so the reader does not have to hunt for it."""
+    def test_message_points_at_the_function_that_states_the_ownership_rule(
+        self, raised
+    ):
+        """Name the rule, so the reader does not have to hunt for it."""
         # Arrange
-        expected = "enforce_data_dir_ownership"
+        expected = "ensure_user_data_dir"
         # Act
         message = str(raised)
         # Assert

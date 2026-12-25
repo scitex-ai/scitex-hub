@@ -1,7 +1,7 @@
-<!-- PR Sidebar -->
+{# PR Sidebar #}
 <div class="card">
     <div class="card-body">
-        <!-- Reviewers -->
+        {# Reviewers #}
         <div class="mb-3">
             <h6 class="text-muted mb-2">Reviewers</h6>
             {% if pr.reviewers.all %}
@@ -17,7 +17,7 @@
             {% endif %}
         </div>
         <hr />
-        <!-- Assignees -->
+        {# Assignees #}
         <div class="mb-3">
             <h6 class="text-muted mb-2">Assignees</h6>
             {% if pr.assignees.all %}
@@ -33,7 +33,7 @@
             {% endif %}
         </div>
         <hr />
-        <!-- Labels -->
+        {# Labels #}
         <div class="mb-3">
             <h6 class="text-muted mb-2">Labels</h6>
             {% if pr.labels %}
@@ -47,7 +47,7 @@
             {% endif %}
         </div>
         <hr />
-        <!-- Stats -->
+        {# Stats #}
         <div class="mb-3">
             <h6 class="text-muted mb-2">Statistics</h6>
             <ul class="list-unstyled small">
@@ -64,12 +64,12 @@
         </div>
     </div>
 </div>
-<!-- Merge Status -->
+{# Merge Status #}
 {% if pr.is_open %}
     <div class="card mt-3">
         <div class="card-body">
             <h6 class="mb-3">Merge Status</h6>
-            <!-- Approval status -->
+            {# Approval status #}
             <div class="approval-status">
                 {% if approval_status.is_approved %}
                     <i class="bi bi-check-circle-fill text-success"></i>
@@ -82,7 +82,7 @@
                     </span>
                 {% endif %}
             </div>
-            <!-- Conflicts -->
+            {# Conflicts #}
             {% if pr.has_conflicts %}
                 <div class="alert alert-danger small mb-2">
                     <i class="bi bi-exclamation-triangle"></i>
@@ -94,7 +94,7 @@
                     This branch has no conflicts with the base branch
                 </div>
             {% endif %}
-            <!-- Merge button -->
+            {# Merge button #}
             {% if can_merge %}
                 <button type="button"
                         class="btn btn-success w-100"

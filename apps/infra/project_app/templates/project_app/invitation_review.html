@@ -36,7 +36,7 @@
             <dt>{% trans "Project" %}</dt><dd data-invite-fact="project">{{ project_name }}</dd>
             <dt>{% trans "Invited by" %}</dt><dd data-invite-fact="inviter">{{ inviter_name }}</dd>
             <dt>{% trans "Role" %}</dt><dd data-invite-fact="role">{{ role }}</dd>
-            <dt>{% trans "Access" %}</dt><dd data-invite-fact="access">{{ permission_level }}</dd>
+            <dt>{% trans "Access" context "permission" %}</dt><dd data-invite-fact="access">{{ permission_level }}</dd>
             <dt>{% trans "Expires" %}</dt><dd data-invite-fact="expires">{{ expires_at }}</dd>
         </dl>
         <p class="invite-review-note">

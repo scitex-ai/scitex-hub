@@ -2,11 +2,14 @@
 # -*- coding: utf-8 -*-
 """Generate the live data for the public /security/ trust page.
 
-Counts the security-regression tests under ``tests/security/`` and stamps the
-current git short SHA plus a UTC ISO-8601 timestamp, then writes
+Counts the security-regression tests under ``tests/security/`` and writes
 ``apps/infra/public_app/data/security_status.json``. The public ``/security/``
-view reads that JSON so the page can render an honest, live
-"N automated security regression tests · last verified ..." metric.
+view reads that JSON and shows "N+ automated security regression tests".
+
+Somebody runs this by hand, so the file carries no date and no commit: the page
+showed them as "last verified" five months after the last run. "N+" stays true
+without a new run, because ``tests/security`` refuses a number larger than the
+suite.
 
 SAFETY: this script only ever emits POSITIVE, implemented facts (a count and a
 curated list of hardened areas). It never records open gaps, so the generated
@@ -19,16 +22,11 @@ control, so it must not inflate the advertised security-regression number.
 Usage::
 
     python scripts/security/gen_security_status.py
-
-CI should re-run this on every ``develop`` push so the timestamp/commit stay
-fresh (not wired here — see the PR body).
 """
 from __future__ import annotations
 
 import json
 import re
-import subprocess
-from datetime import datetime, timezone
 from pathlib import Path
 
 # scripts/security/gen_security_status.py -> repo root is two parents up.
@@ -98,8 +96,8 @@ CATEGORIES = [
     {
         "name": "Automated regression gates",
         "description": (
-            "Automated security tests run on every commit to keep these "
-            "protections from regressing."
+            "Automated security tests run before a change is merged, so "
+            "that these protections stay in place."
         ),
     },
 ]
@@ -127,25 +125,12 @@ def count_security_tests(
     return test_count, len(files)
 
 
-def _git_short_sha() -> str:
-    """Current git short SHA. Raises loudly if git is unavailable (no fallback)."""
-    result = subprocess.run(
-        ["git", "-C", str(REPO_ROOT), "rev-parse", "--short", "HEAD"],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return result.stdout.strip()
-
-
 def generate() -> dict:
     """Build the status payload and write it to ``OUTPUT_PATH``. Returns it."""
     test_count, test_files = count_security_tests(TESTS_DIR)
     payload = {
         "test_count": test_count,
         "test_files": test_files,
-        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "commit": _git_short_sha(),
         "categories": CATEGORIES,
     }
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)

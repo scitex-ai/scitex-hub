@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "checked_at": "2026-11-02T21:37:37+00:00",
+  "checked_at": "2026-12-20T10:31:32+00:00",
   "repositories": {
     "scitex-python": {
       "available": true,
-      "stars": 86,
-      "forks": 20,
+      "stars": 88,
+      "forks": 18,
       "description": "A Python toolkit — AI for Science",
       "source": "https://api.github.com/repos/scitex-ai/scitex-python"
     },
@@ -22,13 +22,6 @@
       "forks": 0,
       "description": "An SDK for standalone research apps and SciTeX Hub plugins",
       "source": "https://api.github.com/repos/scitex-ai/scitex-sdk"
-    },
-    "scitex-dev": {
-      "available": true,
-      "stars": 0,
-      "forks": 0,
-      "description": "Development tools and shared quality checks for SciTeX packages",
-      "source": "https://api.github.com/repos/scitex-ai/scitex-dev"
     },
     "scitex-agent-container": {
       "available": true,
@@ -53,7 +46,7 @@
     },
     "scitex-scholar": {
       "available": true,
-      "stars": 6,
+      "stars": 7,
       "forks": 1,
       "description": "Scientific literature search and project reference management",
       "source": "https://api.github.com/repos/scitex-ai/scitex-scholar"
@@ -68,14 +61,14 @@
     "figrecipe": {
       "available": true,
       "stars": 1,
-      "forks": 2,
+      "forks": 1,
       "description": "Scientific figures represented as reproducible recipes of data and styles",
       "source": "https://api.github.com/repos/scitex-ai/figrecipe"
     },
     "scitex-writer": {
       "available": true,
       "stars": 4,
-      "forks": 3,
+      "forks": 2,
       "description": "LaTeX manuscript editing, section previews, and PDF compilation",
       "source": "https://api.github.com/repos/scitex-ai/scitex-writer"
     },
@@ -95,7 +88,7 @@
     },
     "scitex-clew": {
       "available": true,
-      "stars": 2,
+      "stars": 3,
       "forks": 0,
       "description": "Research provenance connecting source data, input–executable–output triplets, and claims. Record Forward. Verify Backward.",
       "source": "https://api.github.com/repos/scitex-ai/scitex-clew"
@@ -103,13 +96,20 @@
     "scitex-io": {
       "available": true,
       "stars": 0,
-      "forks": 4,
+      "forks": 3,
       "description": "A unified Python input/output interface for reproducible scientific research",
       "source": "https://api.github.com/repos/scitex-ai/scitex-io"
     },
+    "scitex-dev": {
+      "available": true,
+      "stars": 0,
+      "forks": 0,
+      "description": "Development tools and shared quality checks for SciTeX packages",
+      "source": "https://api.github.com/repos/scitex-ai/scitex-dev"
+    },
     "openalex-local": {
       "available": true,
-      "stars": 4,
+      "stars": 5,
       "forks": 1,
       "description": "Local OpenAlex database with 284M+ works, abstracts, and semantic search",
       "source": "https://api.github.com/repos/scitex-ai/openalex-local"

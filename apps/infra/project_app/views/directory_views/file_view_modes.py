@@ -17,8 +17,19 @@ from datetime import datetime
 from pathlib import Path
 
 from django.contrib import messages
-from django.http import HttpResponse
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext as _
+
+from apps.infra.project_app.services import project_git
+from apps.infra.project_app.services.editable_text import (
+    NotEditable,
+    read_editable,
+    save_edited,
+)
+from apps.infra.project_app.services.failed_answer import told
+from apps.infra.project_app.services.keys_in_changes import KeysInChange
+from apps.infra.project_app.services.project_history import has_history
+from apps.user_content import user_file_response
 
 from .file_view_utils import build_breadcrumbs
 
@@ -55,11 +66,12 @@ def handle_raw_mode(full_file_path, file_name, file_ext, mode):
     }
     content_type = _MIME_MAP.get(file_ext, "text/plain; charset=utf-8")
 
-    with open(full_file_path, "rb") as f:
-        response = HttpResponse(f.read(), content_type=content_type)
-        disposition = "attachment" if mode == "download" else "inline"
-        response["Content-Disposition"] = f'{disposition}; filename="{file_name}"'
-        return response
+    return user_file_response(
+        open(full_file_path, "rb"),
+        file_name,
+        content_type=content_type,
+        download=mode == "download",
+    )
 
 
 def handle_blame_mode(
@@ -69,18 +81,13 @@ def handle_blame_mode(
     file_name = Path(file_path).name
     blame_lines = []
 
-    # Get git clone path for running git commands
-    git_clone_path = None
-    if hasattr(project, "git_clone_path") and project.git_clone_path:
-        git_clone_path = Path(project.git_clone_path)
-        if not git_clone_path.exists() or not (git_clone_path / ".git").exists():
-            git_clone_path = None
-
-    if not git_clone_path:
-        messages.error(
+    if not has_history(project_path):
+        messages.info(
             request,
-            "Git repository not available for blame. "
-            "Please ensure the project is cloned from Gitea.",
+            _(
+                "This project has no Git history, so nobody can say who changed "
+                "which line."
+            ),
         )
         return redirect(
             "project_app:file_view",
@@ -90,9 +97,9 @@ def handle_blame_mode(
         )
 
     try:
-        blame_result = subprocess.run(
-            ["git", "blame", "--porcelain", file_path],
-            cwd=git_clone_path,
+        blame_result = project_git.run(
+            ["git", "blame", "--porcelain", "--", file_path],
+            cwd=project_path,
             capture_output=True,
             text=True,
             timeout=10,
@@ -103,7 +110,7 @@ def handle_blame_mode(
         else:
             messages.warning(
                 request,
-                "Unable to get blame information. File may not be tracked in git.",
+                _("Unable to get blame information. File may not be tracked in git."),
             )
             return redirect(
                 "project_app:file_view",
@@ -113,7 +120,7 @@ def handle_blame_mode(
             )
 
     except subprocess.TimeoutExpired:
-        messages.error(request, "Git blame timed out. File may be too large.")
+        messages.error(request, _("Git blame timed out. File may be too large."))
         return redirect(
             "project_app:file_view",
             username=username,
@@ -122,7 +129,7 @@ def handle_blame_mode(
         )
     except Exception as e:
         logger.error(f"Error running git blame: {e}")
-        messages.error(request, f"Error getting blame information: {e}")
+        messages.error(request, told(e))
         return redirect(
             "project_app:file_view",
             username=username,
@@ -220,29 +227,40 @@ def handle_edit_mode(
 ):
     """Handle edit mode - show editor and save changes."""
     if not (project.owner == request.user):
-        messages.error(request, "Only project owner can edit files.")
+        messages.error(request, _("Only project owner can edit files."))
         return redirect("project_app:detail", username=username, slug=slug)
 
+    typed = None
     if request.method == "POST":
         new_content = request.POST.get("content", "")
         try:
-            with open(full_file_path, "w", encoding="utf-8") as f:
-                f.write(new_content)
-            messages.success(request, f"File '{file_name}' saved successfully!")
+            save_edited(full_file_path, new_content)
+            messages.success(
+                request, _("File '%(name)s' saved successfully!") % {"name": file_name}
+            )
             return redirect(
                 "project_app:file_view",
                 username=username,
                 slug=slug,
                 file_path=file_path,
             )
+        except KeysInChange as stopped:
+            messages.error(request, stopped.words())
+            typed = new_content  # stays in the form, to be corrected there
         except Exception as e:
-            messages.error(request, f"Error saving file: {e}")
+            logger.exception("handle_edit_mode failed")
+            messages.error(request, told(e))
 
     try:
-        with open(full_file_path, "r", encoding="utf-8", errors="ignore") as f:
-            file_content = f.read()
+        file_content = read_editable(full_file_path) if typed is None else typed
+    except NotEditable as e:
+        messages.error(request, str(e))
+        return redirect(
+            "project_app:file_view", username=username, slug=slug, file_path=file_path
+        )
     except Exception as e:
-        messages.error(request, f"Error reading file: {e}")
+        logger.exception("handle_edit_mode failed")
+        messages.error(request, told(e))
         return redirect("project_app:detail", username=username, slug=slug)
 
     breadcrumbs = build_breadcrumbs(project, username, slug, file_path)

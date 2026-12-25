@@ -55,8 +55,11 @@ def remember_current_project(request, project):
     """Persist a project choice to BOTH stores so every reader agrees."""
     from .project_scope import project_key
 
-    request.session["current_project_key"] = project_key(project)
-    request.session["current_project_slug"] = project.slug
+    key = project_key(project)
+    if request.session.get("current_project_key") != key:
+        request.session["current_project_key"] = key
+    if request.session.get("current_project_slug") != project.slug:
+        request.session["current_project_slug"] = project.slug
     profile = getattr(request.user, "profile", None)
     if profile is not None and profile.last_active_repository_id != project.id:
         profile.last_active_repository = project
@@ -201,12 +204,12 @@ def get_or_create_default_project(user, is_guest=False):
 
     # Create default project (without writer directory - created on-demand)
     if is_guest:
-        project_name = "Guest Demo Project"
+        project_name = "guest-demo-project"
         description = (
             "Temporary demo project for guest user. Sign up to keep your work!"
         )
     else:
-        project_name = f"{user.username}'s Project"
+        project_name = "my-project"
         description = f"Default project for {user.username}"
 
     # Generate unique slug (per-owner uniqueness)

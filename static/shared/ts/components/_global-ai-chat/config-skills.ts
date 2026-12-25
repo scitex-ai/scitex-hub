@@ -2,6 +2,7 @@
  * Config Skills — renders App Skills cards in the Agent Sources popover.
  * Extracted from config-mode.ts to keep files under 512 lines.
  */
+import { escapeHtml } from "@/utils/escape-html";
 
 export interface SkillInfo {
   display_name: string;
@@ -41,13 +42,13 @@ export function renderSkills(
       : "";
     const caps = (s.capabilities?.length ?? 0) + (s.tool_prefixes?.length ?? 0);
     const pages = s.page_patterns?.join(", ") ?? "";
-    html += `<div class="ai-config-module ai-config-skill" data-skill="${name}">`;
+    html += `<div class="ai-config-module ai-config-skill" data-skill="${escapeHtml(name)}">`;
     html += `<div class="ai-config-card ${cls}">`;
     html += `<i class="fas fa-chevron-right ai-config-module-chevron"></i>`;
     html += `<i class="fas fa-book ai-config-card-icon"></i>`;
     html += `<div class="ai-config-card-info">`;
-    html += `<div class="ai-config-card-name">${s.display_name}${tag}</div>`;
-    if (pages) html += `<div class="ai-config-card-desc">${pages}</div>`;
+    html += `<div class="ai-config-card-name">${escapeHtml(s.display_name)}${tag}</div>`;
+    if (pages) html += `<div class="ai-config-card-desc">${escapeHtml(pages)}</div>`;
     html += `</div>`;
     if (caps) html += `<span class="ai-config-card-badge">${caps}</span>`;
     html += `<label class="ai-config-toggle" onclick="event.stopPropagation()">`;
@@ -66,11 +67,11 @@ function renderSkillDetails(s: SkillInfo): string {
   if (s.capabilities?.length)
     for (const c of s.capabilities)
       items.push(
-        `<div class="ai-config-tool-card"><div class="ai-config-tool-desc"><code>${c}</code></div></div>`,
+        `<div class="ai-config-tool-card"><div class="ai-config-tool-desc"><code>${escapeHtml(c)}</code></div></div>`,
       );
   if (s.tool_prefixes?.length)
     items.push(
-      `<div class="ai-config-tool-card"><div class="ai-config-tool-desc">Prefixes: <code>${s.tool_prefixes.join(", ")}</code></div></div>`,
+      `<div class="ai-config-tool-card"><div class="ai-config-tool-desc">Prefixes: <code>${escapeHtml(s.tool_prefixes.join(", "))}</code></div></div>`,
     );
   if (items.length === 0) return "";
   return `<div class="ai-config-tool-cards">${items.join("")}</div>`;

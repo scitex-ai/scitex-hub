@@ -1,0 +1,21 @@
+# What the starter pipeline plots and which numbers the manuscript cites.
+
+FIGURE:
+  AXES_WIDTH_MM: 40
+  AXES_HEIGHT_MM: 28
+  X_LABEL: "Dose (mg)"
+  Y_LABEL: "Response (a.u.)"
+  TITLE: "Dose response"
+
+# Each claim is a number the abstract shows through \vclaim{<ID>}: its value
+# is read back from the summary file at POINTER, rounded to DIGITS decimals
+# (the precision the text shows).
+CLAIMS:
+  - ID: sample_response_min
+    POINTER: /response_min
+    DIGITS: 1
+    CONTEXT: "Lowest response across the eight doses (data/sample.csv)"
+  - ID: sample_response_max
+    POINTER: /response_max
+    DIGITS: 1
+    CONTEXT: "Highest response across the eight doses (data/sample.csv)"

@@ -3,6 +3,8 @@
  * Handles UI state display (loading, empty, no results)
  */
 
+import { escapeHtml } from "@/utils/escape-html";
+
 export class FigureState {
   constructor() {
     console.log("[FigureState] Initialized");
@@ -98,7 +100,7 @@ export class FigureState {
       container.innerHTML = `
         <div class="figure-error-state">
           <i class="fas fa-exclamation-circle"></i>
-          <p>${message}</p>
+          <p>${escapeHtml(message)}</p>
         </div>
       `;
       console.error("[FigureState] Error:", message);

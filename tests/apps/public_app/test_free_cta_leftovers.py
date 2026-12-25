@@ -5,7 +5,8 @@
 Card hub-card-required-copy-leftovers-20260914: features.html, products/hub.html,
 release_note.html, the premium_subscription view, and the console templates
 still said "Get Started Free" / "Start Free Trial" / "Sign up free".
-They now reuse #813's "Start your 30-day trial".
+They reused #813's "Start your 30-day trial"; since the operator's 2026-11-29
+Free plan + prepaid credits direction they say "Start free" (no trial, no card).
 """
 
 import re
@@ -52,10 +53,10 @@ def compiled_catalogs():
 
 
 @pytest.mark.django_db
-def test_japanese_releases_page_shows_the_translated_trial_cta(client, compiled_catalogs):
+def test_japanese_releases_page_shows_the_translated_start_free_cta(client, compiled_catalogs):
     # Arrange
     cookie = {"HTTP_COOKIE": "django_language=ja"}
     # Act
     html = client.get(reverse("public_app:releases"), **cookie).content.decode()
     # Assert
-    assert re.search(r">\s*30日間のトライアルを開始\s*</a>", html)
+    assert re.search(r">\s*無料で始める\s*</a>", html)

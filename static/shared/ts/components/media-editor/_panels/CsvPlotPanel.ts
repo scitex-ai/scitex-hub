@@ -5,6 +5,7 @@
  * Extracted from CsvEditor.ts for single responsibility.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { Dataset, DataRow } from '../../data-table/types';
 
 /** Plot configuration for figrecipe_app integration */
@@ -53,20 +54,20 @@ export class CsvPlotPanel {
             <label>X Column:</label>
             <select class="plot-x-select">
               <option value="">-- Auto (row index) --</option>
-              ${columns.map(c => `<option value="${c}">${c}</option>`).join('')}
+              ${columns.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
             </select>
           </div>
           <div class="plot-config-row">
             <label>Y Column:</label>
             <select class="plot-y-select">
-              ${columns.map((c, i) => `<option value="${c}" ${i === 1 ? 'selected' : ''}>${c}</option>`).join('')}
+              ${columns.map((c, i) => `<option value="${escapeHtml(c)}" ${i === 1 ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
             </select>
           </div>
           <div class="plot-config-row">
             <label>Color By:</label>
             <select class="plot-hue-select">
               <option value="">-- None --</option>
-              ${columns.map(c => `<option value="${c}">${c}</option>`).join('')}
+              ${columns.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
             </select>
           </div>
           <button class="csv-control-btn plot-generate-btn">
@@ -175,7 +176,7 @@ export class CsvPlotPanel {
         <div class="plot-error">
           <i class="fas fa-exclamation-triangle"></i>
           <p>Failed to generate plot</p>
-          <small>${error instanceof Error ? error.message : 'Unknown error'}</small>
+          <small>${escapeHtml(error instanceof Error ? error.message : 'Unknown error')}</small>
         </div>
       `;
     }

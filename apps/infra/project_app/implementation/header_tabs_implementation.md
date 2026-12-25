@@ -33,7 +33,6 @@ The implementation adds the following tabs (in order):
 | Pull requests | Git branch icon | `/{username}/{slug}/pulls/` | Review code changes |
 | Actions | Clock icon | `/{username}/{slug}/actions/` | Automate workflows |
 | Projects | Chart icon | `/{username}/{slug}/projects/` | Plan and track work |
-| Security | Shield icon | `/{username}/{slug}/security/` | Security policies and analysis |
 | Insights | Graph icon | `/{username}/{slug}/insights/` | Repository insights and analytics |
 | Settings | Gear icon | `/{username}/{slug}/settings/` | Repository settings |
 
@@ -103,7 +102,7 @@ Global Header (Explore / Scholar / Code / Viz / Writer)
    │  ├─ username / repository-name
    │  └─ description
    ├─ Repository Tabs ← THIS IMPLEMENTATION
-   │  ├─ Code / Issues / Pull requests / Actions / Projects / Security / Insights / Settings
+   │  ├─ Code / Issues / Pull requests / Actions / Projects / Insights / Settings
    │  └─ Copy/Download buttons
    └─ Main Content
       ├─ Sidebar (left)
@@ -139,7 +138,6 @@ The existing CSS includes mobile responsiveness:
    - `/pulls/` - Pull request system
    - `/actions/` - CI/CD workflow system
    - `/projects/` - Project management board
-   - `/security/` - Security scanning and policies
    - `/insights/` - Analytics and repository insights
 
 2. **Active State Logic**: Add Django template logic to highlight the correct active tab based on current page

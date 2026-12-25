@@ -89,7 +89,7 @@ export class CsvEditor {
     toolbar.innerHTML = `
       <div class="media-viewer-toolbar-left">
         <i class="fas fa-table media-viewer-icon"></i>
-        <span class="media-viewer-filename" title="${filePath}">${fileName}</span>
+        <span class="media-viewer-filename" title="${this.escapeHtml(filePath).replace(/"/g, "&quot;")}">${this.escapeHtml(fileName)}</span>
       </div>
       <div class="media-viewer-toolbar-center">
         <span class="csv-info">Loading...</span>
@@ -241,7 +241,7 @@ export class CsvEditor {
         <div class="media-viewer-error">
           <i class="fas fa-exclamation-triangle"></i>
           <p>Failed to load CSV</p>
-          <small>${filePath}</small>
+          <small>${this.escapeHtml(filePath)}</small>
         </div>
       `;
     }

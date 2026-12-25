@@ -23,9 +23,10 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", settings_module)
 django.setup()
 
 # Import routing after Django setup (must come after django.setup())
-from apps.workspace.console_app import routing as code_routing  # noqa: E402
 from apps.infra.llm_app import routing as llm_routing  # noqa: E402
 from apps.infra.project_app import routing as project_routing  # noqa: E402
+from apps.infra.project_app.middleware_guest import GuestWebsocketGuard  # noqa: E402
+from apps.workspace.console_app import routing as code_routing  # noqa: E402
 from apps.workspace.writer_app import routing as writer_routing  # noqa: E402
 
 logger = logging.getLogger("config.asgi")
@@ -62,6 +63,10 @@ def _create_mcp_http_app():
     if _mcp_http_app is None:
         from scitex.mcp_server import mcp as _scitex_mcp
 
+        from apps.infra.mcp_api.store_bound import install
+
+        # Idempotent; McpApiConfig.ready() normally installed it already.
+        install(_scitex_mcp)
         _mcp_http_app = _scitex_mcp.http_app(path="/mcp")
     return _mcp_http_app
 
@@ -125,7 +130,31 @@ async def _mcp_api_key_valid(scope) -> bool:
     return (await authorize_host_mcp(scope)).allowed
 
 
+def _warm_up_model_list():
+    """Fill the cache of LLM providers, so the first settings page is fast.
+
+    On this thread, after the imports above: an import of litellm beside other
+    imports can block both for ever (LlmAppConfig.ready). It takes seconds only
+    until the shared cache has the list for the installed litellm version.
+    """
+    from apps.infra.llm_app.utils import get_all_providers_cached
+
+    try:
+        get_all_providers_cached()
+    except Exception:  # noqa: BLE001 - the page fills the cache itself, slowly
+        logger.warning("The list of LLM models was not warmed up", exc_info=True)
+
+
+def _load_the_code_check():
+    """Load the rules for the assistant's code now, and say it when they fail."""
+    from apps.infra.llm_app.assistant import code_check
+
+    code_check.say_at_start()
+
+
 _django_http_app = get_asgi_application()
+_warm_up_model_list()
+_load_the_code_check()
 
 
 async def _http_router(scope, receive, send):
@@ -150,7 +179,7 @@ application = ProtocolTypeRouter(
     {
         "http": _http_router,
         "websocket": AllowedHostsOriginValidator(
-            AuthMiddlewareStack(URLRouter(websocket_urlpatterns))
+            AuthMiddlewareStack(GuestWebsocketGuard(URLRouter(websocket_urlpatterns)))
         ),
     }
 )

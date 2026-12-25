@@ -32,14 +32,15 @@ curl -H "X-SCITEX-API-KEY: your-api-key-here" \
   "{{ api_base_url }}/api/v1/scholar/search/?q=neural+networks"
 ```
 
-#### Option 2: Query Parameter
+#### Option 2: Bearer Token
 
 ```bash
-curl "{{ api_base_url }}/api/v1/scholar/search/?q=neural+networks&api_key=your-api-key-here"
+curl -H "Authorization: Bearer your-api-key-here" \
+  "{{ api_base_url }}/api/v1/scholar/search/?q=neural+networks"
 ```
 
-!!! warning "Security Note"
-    Using the query parameter exposes your API key in URLs and logs. Use the header method when possible.
+!!! warning "Never put a key in a URL"
+    A key in the URL (`?api_key=`) is refused with 400: URLs are written to access logs, proxy logs and browser history.
 
 ## Rate Limit Headers
 

@@ -3,6 +3,7 @@
  * Handles rendering of tree nodes and directories
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { FileTreeNode } from "./types";
 import { WriterFileFilter } from "../_writer-file-filter";
 
@@ -52,7 +53,7 @@ export class TreeRenderer {
     container.innerHTML = `
             <div class="alert alert-danger m-2" role="alert" style="font-size: 0.85rem;">
                 <i class="fas fa-exclamation-circle me-2"></i>
-                Error: ${message}
+                Error: ${escapeHtml(message)}
             </div>
         `;
   }
@@ -111,10 +112,10 @@ export class TreeRenderer {
     const isExpanded = this.expandedDirs.has(node.path);
 
     li.innerHTML = `
-            <div class="d-flex align-items-center file-tree-node-content" data-path="${node.path}">
+            <div class="d-flex align-items-center file-tree-node-content" data-path="${escapeHtml(node.path)}">
                 <i class="fas fa-chevron-${isExpanded ? "down" : "right"} me-2" style="font-size: 0.75rem; width: 12px;"></i>
                 <i class="fas fa-folder${isExpanded ? "-open" : ""} me-2 text-warning" style="font-size: 0.9rem;"></i>
-                <span style="font-size: 0.9rem;">${node.name}</span>
+                <span style="font-size: 0.9rem;">${escapeHtml(node.name)}</span>
             </div>
         `;
 
@@ -164,9 +165,9 @@ export class TreeRenderer {
     }
 
     li.innerHTML = `
-            <div class="d-flex align-items-center file-tree-node-content" data-path="${node.path}">
+            <div class="d-flex align-items-center file-tree-node-content" data-path="${escapeHtml(node.path)}">
                 <i class="fas ${icon} me-2 ${iconColor}" style="font-size: 0.9rem; margin-left: 1.2rem;"></i>
-                <span style="font-size: 0.9rem;">${fileName}</span>
+                <span style="font-size: 0.9rem;">${escapeHtml(fileName)}</span>
             </div>
         `;
 

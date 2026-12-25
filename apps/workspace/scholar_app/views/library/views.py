@@ -14,6 +14,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from ...models import Collection, UserLibrary
@@ -130,7 +131,10 @@ def api_library_papers(request):
             )
 
             if created:
-                messages.success(request, f"Paper '{paper.title}' added to library")
+                messages.success(
+                    request,
+                    _("Paper '%(title)s' added to library") % {"title": paper.title},
+                )
 
             return JsonResponse(
                 {"success": True, "created": created, "paper_id": str(paper.id)}
@@ -248,7 +252,10 @@ def api_remove_library_paper(request, paper_id):
         paper_title = lib_entry.paper.title
         lib_entry.delete()
 
-        messages.success(request, f"Paper '{paper_title}' removed from library")
+        messages.success(
+            request,
+            _("Paper '%(title)s' removed from library") % {"title": paper_title},
+        )
 
         return JsonResponse({"success": True, "message": "Paper removed from library"})
     except UserLibrary.DoesNotExist:

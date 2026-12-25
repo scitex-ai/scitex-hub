@@ -78,24 +78,14 @@ def resolve_bearer() -> str:
 
 
 def resolve_server(server: str | None = None) -> str:
-    """Resolve the server URL.
+    """Resolve the server URL — see :func:`scitex_hub._config._url.hub_url`.
 
-    Precedence:
-      1. Explicit ``server`` argument (trailing-slash stripped).
-      2. ``SCITEX_HUB_URL`` env var.
-      3. ``server`` field from cached ``token.json``.
-      4. ``https://scitex.ai`` default.
+    Precedence: explicit ``server`` > ``SCITEX_HUB_URL`` > config ``hub.url``
+    > cached ``token.json`` ``server`` > ``https://scitex.ai``.
     """
-    if server:
-        return server.rstrip("/")
-    env_url = os.environ.get("SCITEX_HUB_URL")
-    if env_url:
-        return env_url.rstrip("/")
-    cached = _read_cached_token() or {}
-    cached_server = cached.get("server")
-    if cached_server:
-        return str(cached_server).rstrip("/")
-    return "https://scitex.ai"
+    from .._config._url import hub_url
+
+    return hub_url(server)
 
 
 # EOF

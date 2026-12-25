@@ -35,6 +35,17 @@ export function isFocusAvoidanceTarget(
   );
 }
 
+/**
+ * What must stay readable while *target* has the focus: a chat input together
+ * with the notes above it (where the question goes), else the control itself.
+ */
+export function avoidedElement(target: HTMLElement): HTMLElement {
+  return (
+    target.closest<HTMLElement>("[data-dock-avoid], .stx-shell-ai-input-area") ??
+    target
+  );
+}
+
 export function focusAvoidanceShift(
   dock: RectLike,
   target: RectLike,

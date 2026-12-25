@@ -105,7 +105,7 @@
   padding: 0;
 }
 
-.btn-group .active {
+.btn-group > .btn.active {
   background-color: var(--color-accent-fg, #0969da);
   color: white;
 }

@@ -12,7 +12,7 @@
         <div class="page-header">
             <h1>My Projects</h1>
         </div>
-        <!-- Quick Create Project Form -->
+        {# Quick Create Project Form #}
         {% include 'project_app/projects/list_partials/list_create_form.html' %}
         {% if projects %}
             <div class="project-grid">
@@ -20,7 +20,7 @@
                     {% include 'project_app/projects/list_partials/list_project_card.html' %}
                 {% endfor %}
             </div>
-            <!-- Pagination -->
+            {# Pagination #}
             {% include 'project_app/projects/list_partials/list_pagination.html' %}
         {% else %}
             {% include 'project_app/projects/list_partials/list_empty_state.html' %}

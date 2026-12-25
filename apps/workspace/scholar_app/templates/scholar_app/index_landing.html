@@ -9,14 +9,14 @@
 {% endblock %}
 {% block content %}
     <div class="container-fluid px-4">
-        <!-- Page Hero -->
+        {# Page Hero #}
         <div class="page-hero">
             <h1>SciTeX Scholar</h1>
             <p>Powerful tools for academic research and bibliography management</p>
         </div>
-        <!-- Features Grid -->
+        {# Features Grid #}
         <div class="row">
-            <!-- BibTeX Enrichment Feature -->
+            {# BibTeX Enrichment Feature #}
             <div class="col-md-6">
                 <a href="{% url 'scholar_app:scholar_bibtex' %}" class="feature-card">
                     <div class="feature-icon">
@@ -45,7 +45,7 @@
                     </div>
                 </a>
             </div>
-            <!-- Literature Search Feature -->
+            {# Literature Search Feature #}
             <div class="col-md-6">
                 <a href="{% url 'scholar_app:scholar_search' %}" class="feature-card">
                     <div class="feature-icon">
@@ -67,7 +67,7 @@
                 </a>
             </div>
         </div>
-        <!-- Additional Information -->
+        {# Additional Information #}
         <div class="row mt-4">
             <div class="col-12">
                 <div class="alert alert-info" role="alert">

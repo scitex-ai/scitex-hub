@@ -3,6 +3,8 @@
  * Handles rendering of citation cards in the DOM
  */
 
+import { safeLinkUrl } from "@/utils/safe-url";
+import { escapeHtml } from "@/utils/escape-html";
 import { Citation } from "./types";
 
 export class CitationRenderer {
@@ -54,8 +56,8 @@ export class CitationRenderer {
     return `
 <div class="citation-card ${isSelected ? "selected" : ""}"
      draggable="true"
-     data-citation-key="${citation.key}"
-     data-citation-title="${this.escapeHtml(citation.title || "")}"
+     data-citation-key="${escapeHtml(citation.key)}"
+     data-citation-title="${escapeHtml(citation.title || "")}"
      data-expanded="false">
   <!-- Drag Handle Icon -->
   <div class="citation-drag-handle" title="Drag to insert">
@@ -64,11 +66,11 @@ export class CitationRenderer {
 
   <!-- Upper Right Corner: Metrics & Checkbox -->
   <div class="citation-metrics-corner">
-    ${citationCount > 0 ? `<span class="citation-count-badge ${citationClass}">${citationCount} cited</span>` : ""}
-    ${citation.impact_factor ? `<span class="impact-factor-badge">IF ${citation.impact_factor}</span>` : ""}
+    ${citationCount > 0 ? `<span class="citation-count-badge ${citationClass}">${escapeHtml(citationCount)} cited</span>` : ""}
+    ${citation.impact_factor ? `<span class="impact-factor-badge">IF ${escapeHtml(citation.impact_factor)}</span>` : ""}
     <input type="checkbox"
            class="citation-checkbox"
-           data-citation-key="${citation.key}"
+           data-citation-key="${escapeHtml(citation.key)}"
            ${isSelected ? "checked" : ""}
            title="Select for bulk insert">
   </div>
@@ -77,24 +79,30 @@ export class CitationRenderer {
   <div class="citation-compact-view">
     <!-- Line 1: Key | Authors | Journal • Year -->
     <div class="citation-meta-line">
-      <span class="citation-key">${this.escapeHtml(citation.key)}</span>
-      <span class="citation-authors-inline">${this.escapeHtml(authors)}</span>
+      <span class="citation-key">${escapeHtml(citation.key)}</span>
+      <span class="citation-authors-inline">${escapeHtml(authors)}</span>
       ${citation.journal ? `<span class="meta-dot">•</span>` : ""}
-      ${citation.journal ? `<span class="citation-journal-inline">${this.escapeHtml(citation.journal)}</span>` : ""}
-      ${citation.year ? `<span class="meta-dot">•</span><span class="citation-year">${citation.year}</span>` : ""}
+      ${citation.journal ? `<span class="citation-journal-inline">${escapeHtml(citation.journal)}</span>` : ""}
+      ${citation.year ? `<span class="meta-dot">•</span><span class="citation-year">${escapeHtml(citation.year)}</span>` : ""}
     </div>
     <!-- Line 2: Title -->
-    <div class="citation-title-line">${this.escapeHtml(citation.title || "Untitled")}</div>
+    <div class="citation-title-line">${escapeHtml(citation.title || "Untitled")}</div>
   </div>
 
   <!-- Expanded View (Hidden by default, shown on double-click) -->
   <div class="citation-expanded-view" style="display: none;">
-    ${citation.abstract ? `<div class="citation-abstract"><strong>Abstract:</strong> ${this.escapeHtml(citation.abstract)}</div>` : ""}
-    ${citation.doi ? `<div class="citation-doi"><strong>DOI:</strong> <a href="https://doi.org/${this.escapeHtml(citation.doi)}" target="_blank">${this.escapeHtml(citation.doi)}</a></div>` : ""}
-    ${citation.url ? `<div class="citation-url"><strong>URL:</strong> <a href="${this.escapeHtml(citation.url)}" target="_blank">${this.escapeHtml(citation.url)}</a></div>` : ""}
-    ${citation.publisher ? `<div class="citation-publisher"><strong>Publisher:</strong> ${this.escapeHtml(citation.publisher)}</div>` : ""}
+    ${citation.abstract ? `<div class="citation-abstract"><strong>Abstract:</strong> ${escapeHtml(citation.abstract)}</div>` : ""}
+    ${citation.doi ? `<div class="citation-doi"><strong>DOI:</strong> <a href="https://doi.org/${escapeHtml(citation.doi)}" target="_blank">${escapeHtml(citation.doi)}</a></div>` : ""}
+    ${citation.url ? `<div class="citation-url"><strong>URL:</strong> ${this.link(citation.url)}</div>` : ""}
+    ${citation.publisher ? `<div class="citation-publisher"><strong>Publisher:</strong> ${escapeHtml(citation.publisher)}</div>` : ""}
   </div>
 </div>`;
+  }
+
+  /** The paper's address: a link when it is a web address, else its text. */
+  private link(url: string): string {
+    const text = escapeHtml(url);
+    return safeLinkUrl(url) ? `<a href="${text}" target="_blank">${text}</a>` : text;
   }
 
   /**
@@ -109,12 +117,4 @@ export class CitationRenderer {
     return authors.length > 3 ? `${displayAuthors} et al.` : displayAuthors;
   }
 
-  /**
-   * Escape HTML
-   */
-  private escapeHtml(text: string): string {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
-  }
 }

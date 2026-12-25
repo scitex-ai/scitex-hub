@@ -4,13 +4,13 @@ function encodePath(path: string): string {
   return path.split("/").map(encodeURIComponent).join("/");
 }
 
+/** The address of a section's file; empty when no project is open. */
 function generateFilePath(section: any, docType: string): string {
-  const username = String(
-    (window as any).WRITER_CONFIG?.projectOwner || "ywatanabe",
-  );
-  const projectSlug = String(
-    (window as any).WRITER_CONFIG?.projectSlug || "default-project",
-  );
+  const username = String((window as any).WRITER_CONFIG?.projectOwner || "");
+  const projectSlug = String((window as any).WRITER_CONFIG?.projectSlug || "");
+  if (!username || !projectSlug) {
+    return "";
+  }
   let sectionPath: string;
   if (section.path) {
     sectionPath = String(section.path);
@@ -110,15 +110,18 @@ function renderSectionItem(
       actionButton("compile-full", `Compile ${label} PDF`, "fas fa-file-pdf"),
     );
   }
-  const link = document.createElement("a");
-  link.className = "btn btn-xs btn-outline-secondary";
-  link.href = generateFilePath(section, docType);
-  link.title = `Go to ${label} file`;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  link.appendChild(icon("fas fa-folder-open"));
-  link.addEventListener("click", (event) => event.stopPropagation());
-  actions.appendChild(link);
+  const address = generateFilePath(section, docType);
+  if (address) {
+    const link = document.createElement("a");
+    link.className = "btn btn-xs btn-outline-secondary";
+    link.href = address;
+    link.title = `Go to ${label} file`;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.appendChild(icon("fas fa-folder-open"));
+    link.addEventListener("click", (event) => event.stopPropagation());
+    actions.appendChild(link);
+  }
   actions.appendChild(
     actionButton(
       "download-section",

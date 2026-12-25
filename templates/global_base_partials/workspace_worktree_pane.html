@@ -1,4 +1,4 @@
-{% load static i18n %}
+{% load static i18n project_reset_tags project_role_tags %}
 
 {% comment %}
 project_tree_public_read: an anonymous visitor on a PUBLIC project gets the same
@@ -10,16 +10,18 @@ projects; no write is offered (data-read-only="true").
     <div class="ws-worktree-pane{% if project_tree_ui %} ws-worktree-pane--projects{% endif %}"
          id="ws-worktree-pane">
         <div class="stx-shell-sidebar" id="ws-worktree-sidebar">
-            <!-- Resizer removed: full-pane layout -->
-            <div class="stx-shell-sidebar__header">
-                <button class="panel-toggle-btn" id="ws-worktree-toggle" title="Toggle file tree">
+            {# Resizer removed: full-pane layout #}
+            <div class="stx-shell-sidebar__header" style="border-bottom-color: var(--workspace-border-default, var(--workspace-border-subtle))">
+                <button class="panel-toggle-btn" id="ws-worktree-toggle" title="{% trans 'Toggle file tree' %}">
                     <i class="fas fa-chevron-right"></i>
                 </button>
-                <span class="stx-shell-sidebar__title" title="Files"><i class="fas fa-folder"></i> Files</span>
+                <span class="stx-shell-sidebar__title" title="{% trans 'Files' %}"><i class="fas fa-folder"></i> {% trans "Files" %}</span>
                 <span class="stx-shell-sidebar__title-full">
                     {% if project_tree_ui %}
                         <i class="fas fa-folder-tree"></i>
-                        {% if project_tree_public_read %}
+                        {% if project_tree_shared %}
+                            <span data-project-tree-label="shared">{% trans "Shared with you" context "app name" %}</span>
+                        {% elif project_tree_public_read %}
                             {% trans "Public Projects" context "app name" %}
                         {% else %}
                             {% trans "My Projects" context "app name" %}
@@ -29,39 +31,94 @@ projects; no write is offered (data-read-only="true").
                         {% if current_project %}
                             {{ current_project.owner.username }}/{{ current_project.slug }}
                         {% else %}
-                            Files
+                            {% trans "Files" %}
                         {% endif %}
                     {% endif %}
                 </span>
                 <div class="stx-shell-sidebar__header-actions ws-worktree-actions">
+                    {% if current_project and user.is_authenticated %}
+                        {% if not project_tree_ui or project_tree_can_write %}
+                            {# Create in the selected folder (else the root); rename / delete are on each row. #}
+                            <button type="button" class="stx-shell-ai-action-btn"
+                                    data-tree-header-action="new-file"
+                                    title="{% trans 'New file' %}" aria-label="{% trans 'New file' %}">
+                                <i class="fas fa-file-medical" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" class="stx-shell-ai-action-btn"
+                                    data-tree-header-action="new-folder"
+                                    title="{% trans 'New folder' %}" aria-label="{% trans 'New folder' %}">
+                                <i class="fas fa-folder-plus" aria-hidden="true"></i>
+                            </button>
+                        {% endif %}
+                        {% if current_project|may_reset:user %}
+                            {# Development aid (SCITEX_HUB_PROJECT_RESET_ENABLED); owner/staff. _ProjectReset.ts #}
+                            <button type="button" class="stx-shell-ai-action-btn ws-reset-btn"
+                                    data-project-reset="{{ current_project.owner.username }}/{{ current_project.slug }}"
+                                    data-msg-failed="{% trans 'Reset failed:' %}"
+                                    title="{% trans 'Reset to initial state' %}" aria-label="{% trans 'Reset to initial state' %}">
+                                <i class="fas fa-rotate-left" aria-hidden="true"></i>
+                            </button>
+                        {% endif %}
+                    {% endif %}
+                    {% if current_project|may_start_over:user %}
+                        <button type="button"
+                                class="stx-shell-ai-action-btn"
+                                data-start-over-open
+                                title="{% trans 'Start over, keep my sources' %}"
+                                aria-label="{% trans 'Start over, keep my sources' %}">
+                            <i class="fas fa-broom" aria-hidden="true"></i>
+                        </button>
+                        {% include 'global_base_partials/start_over_dialog.html' %}
+                    {% endif %}
+                    {% if current_project|managed_by:user %}
+                        {# Share: for who manages it; opens Settings > Guests (invite link / guest). #}
+                        <a class="stx-shell-ai-action-btn ws-share-btn"
+                           data-project-share href="{% url 'project_app:settings' username=current_project.owner.username slug=current_project.slug %}#guests"
+                           title="{% trans 'Share this project' %}">
+                            <i class="fas fa-user-plus" aria-hidden="true"></i>
+                            <span>{% trans "Share" %}</span>
+                        </a>
+                    {% endif %}
                     {% if current_project %}
                         {# Secondary route to the GitHub-style repository screen, #}
                         {# which is no longer the default Project UI (TODO 189). #}
                         <a class="stx-shell-ai-action-btn"
                            data-nav="repository-view"
                            href="{% if repository_view_url %}{{ repository_view_url }}{% else %}/{{ current_project.owner.username }}/{{ current_project.slug }}/?view=repository{% endif %}"
-                           title="Repository view">
+                           title="{% trans 'Repository view' %}">
                             <i class="fas fa-code-branch"></i>
                         </a>
                     {% endif %}
                     {% if user.is_authenticated %}
                         <button class="stx-shell-ai-action-btn"
-                                title="Keyboard Shortcuts"
+                                title="{% trans 'Keyboard Shortcuts' %}"
                                 onclick="window.showShortcutsModal()">
                             <i class="fas fa-keyboard"></i>
                         </button>
                     {% endif %}
                 </div>
             </div>
+            {% if project_results %}
+                {# An invited reader: the pages of the apps that made something here. #}
+                <nav class="ws-project-results" aria-label="{% trans 'Results in this project' %}">
+                    <span class="ws-project-results__label">{% trans "Results in this project" %}</span>
+                    {% for app in project_results %}
+                        <a class="ws-project-results__link" href="{{ app.url }}" data-project-result="{{ app.name }}">
+                            <i class="{{ app.icon }}" aria-hidden="true"></i> {{ app.label }}
+                        </a>
+                    {% endfor %}
+                </nav>
+            {% endif %}
             <div class="stx-shell-sidebar__content ws-worktree-split">
                 <div class="ws-worktree-tree-area">
+                    {% include 'global_base_partials/file_findings.html' %}
                     {% if project_tree_ui %}
                         {% include 'global_base_partials/project_tree_list.html' with projects=project_tree_projects nest_tree=True show_owner=project_tree_public_read %}
                     {% else %}
                         {% include 'global_base_partials/workspace_worktree_tree.html' %}
                     {% endif %}
                 </div>
-                <!-- Vertical resizer: tree / repo monitor split -->
+                {# Vertical resizer: tree / repo monitor split #}
                 <div class="v-resizer"
                      id="repo-monitor-resizer"
                      data-v-resizer
@@ -70,27 +127,32 @@ projects; no write is offered (data-read-only="true").
                      data-bottom=".ws-repo-monitor-area"
                      data-most-bottom
                      data-threshold="48"
-                     data-storage-key="ws-repo-monitor-split"></div>
-                <!-- Repository Monitor -->
+                     data-storage-key="ws-recent-split"></div>
+                {# Repository Monitor #}
                 {# No project id for anonymous visitors: the live change feed is a #}
                 {# signed-in workspace feature, so the monitor never connects.      #}
-                <div class="ws-repo-monitor-area collapsed"
+                {# Open from the start; the divider above is its only control (operator, 2026-12-23). #}
+                <div class="ws-repo-monitor-area"
                      id="ws-repo-monitor"
-                     {% if current_project and user.is_authenticated %}data-project-id="{{ current_project.id }}"{% endif %}>
+                     data-msg-agent-changed="{% trans 'Updated by AI' %}"
+                     data-msg-agent-create="{% trans 'Created by AI' %}"
+                     data-msg-agent-delete="{% trans 'Deleted by AI' %}"
+                     data-msg-agent-move="{% trans 'Moved by AI' %}"
+                     {% if current_project and user.is_authenticated and not request.is_guest_account %}data-project-id="{{ current_project.id }}"{% endif %}>
                     <div class="repo-monitor-header" id="repo-monitor-header">
                         <i class="fas fa-clock-rotate-left"></i>
-                        <span>Recent</span>
+                        <span>{% trans "Recent" %}</span>
                         <span class="repo-monitor-status" id="repo-monitor-status"></span>
                         <span class="repo-monitor-toolbar">
-                            <button id="repo-monitor-config-toggle" class="rm-toolbar-btn" title="Filter settings">
+                            <button id="repo-monitor-config-toggle" class="rm-toolbar-btn" title="{% trans 'Filter settings' %}">
                                 <i class="fas fa-gear"></i>
                             </button>
                             <button id="repo-monitor-pause-toggle"
                                     class="rm-toolbar-btn"
-                                    title="Pause/resume monitor">
+                                    title="{% trans 'Pause/resume monitor' %}">
                                 <i class="fas fa-pause"></i>
                             </button>
-                            <button id="repo-monitor-clear" class="rm-toolbar-btn" title="Clear feed">
+                            <button id="repo-monitor-clear" class="rm-toolbar-btn" title="{% trans 'Clear feed' %}">
                                 <i class="fas fa-trash-can"></i>
                             </button>
                         </span>

@@ -5,9 +5,14 @@ string literals in apps/infra/accounts_app/views/ai_setup.py, so the AI Setup
 page stayed English under Japanese.
 """
 
+import pytest
 from django.utils import translation
 
 from apps.infra.accounts_app.views.ai_setup import _SECTIONS, _get_categories
+
+# Catalogs ship as .po only; without this the module passed only when an
+# earlier module happened to compile them (order-dependent).
+pytestmark = pytest.mark.usefixtures("compiled_catalogs")
 
 
 def test_category_names_are_japanese_under_ja():
@@ -19,7 +24,14 @@ def test_category_names_are_japanese_under_ja():
     translation.deactivate()
 
     # Assert
-    assert names == ["スキル", "コマンド", "フック", "MCP サーバー", "CLI コマンド", "AI プロバイダー"]
+    assert names == [
+        "スキル",
+        "コマンド",
+        "フック",
+        "MCP サーバー",
+        "CLI コマンド",
+        "AI プロバイダー",
+    ]
 
 
 def test_category_names_stay_english_under_en():
@@ -31,7 +43,14 @@ def test_category_names_stay_english_under_en():
     translation.deactivate()
 
     # Assert
-    assert names == ["Skills", "Commands", "Hooks", "MCP Servers", "CLI Commands", "AI Providers"]
+    assert names == [
+        "Skills",
+        "Commands",
+        "Hooks",
+        "MCP Servers",
+        "CLI Commands",
+        "AI Providers",
+    ]
 
 
 def test_category_descriptions_contain_no_english_sentence_under_ja():

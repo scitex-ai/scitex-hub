@@ -1,0 +1,64 @@
+{% extends 'global_base.html' %}
+{% block title %}{{ group.title|truncatechars:60 }} - Errors - SciTeX Hub{% endblock %}
+{% block extra_css %}
+<style>
+  .err-wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  .err-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: 0.9rem; }
+  .err-facts dt { color: var(--color-fg-muted, #57606a); }
+  .err-facts dd { margin: 0; overflow-wrap: anywhere; }
+  .err-actions { display: flex; gap: 8px; margin: 16px 0; flex-wrap: wrap; }
+  .err-stack { background: var(--color-canvas-subtle, #f6f8fa); padding: 10px; overflow-x: auto; font-size: 0.8rem; white-space: pre; }
+  .err-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .err-table th, .err-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--color-border-muted, #d8dee4); }
+  .err-table-scroll { overflow-x: auto; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="err-wrap">
+  <p><a href="{% url 'errors_app:list' %}">All errors</a></p>
+  <h1>{{ group.title }}</h1>
+  <dl class="err-facts">
+    <dt>Status</dt><dd>{{ group.status }}{% if group.regressed_at %} (regressed {{ group.regressed_at|date:'Y-m-d H:i' }}){% endif %}{% if group.resolved_at %} (resolved {{ group.resolved_at|date:'Y-m-d H:i' }}){% endif %}</dd>
+    <dt>Count</dt><dd>{{ group.count }}</dd>
+    <dt>Affected users</dt><dd>{% if group.has_request %}{{ group.user_count }}{% else %}<span title="No request context: raised outside a web request">—</span>{% endif %}</dd>
+    <dt>First seen</dt><dd>{{ group.first_seen|date:'Y-m-d H:i:s' }} ({{ group.first_release|default:'-' }})</dd>
+    <dt>Last seen</dt><dd>{{ group.last_seen|date:'Y-m-d H:i:s' }} ({{ group.last_release|default:'-' }})</dd>
+    <dt>Source</dt><dd>{{ group.source }} · {{ group.logger_name }}</dd>
+    <dt>Culprit</dt><dd>{{ group.culprit|default:'-' }}</dd>
+    <dt>Fingerprint</dt><dd><code>{{ group.fingerprint|truncatechars:20 }}</code></dd>
+  </dl>
+  {% if can_change %}
+  <div class="err-actions">
+    {% if group.status != 'resolved' %}<form method="post" action="{% url 'errors_app:action' group.pk 'resolve' %}">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">Resolve</button></form>{% endif %}
+    {% if group.status != 'ignored' %}<form method="post" action="{% url 'errors_app:action' group.pk 'ignore' %}">{% csrf_token %}<button type="submit" class="btn btn-outline-secondary btn-sm">Ignore</button></form>{% endif %}
+    {% if group.status != 'open' %}<form method="post" action="{% url 'errors_app:action' group.pk 'reopen' %}">{% csrf_token %}<button type="submit" class="btn btn-outline-primary btn-sm">Reopen</button></form>{% endif %}
+  </div>
+  {% endif %}
+  {% if latest %}
+  <h2>Latest sample</h2>
+  <dl class="err-facts">
+    <dt>When</dt><dd>{{ latest.timestamp|date:'Y-m-d H:i:s' }}</dd>
+    {% if latest.request_path %}<dt>Request</dt><dd>{{ latest.request_method }} {{ latest.request_path }}</dd>{% endif %}
+    <dt>App</dt><dd>{{ latest.app|default:'-' }}</dd>
+    <dt>Process</dt><dd>{{ latest.process_role }} · {{ latest.hostname }}</dd>
+    <dt>Release</dt><dd>{{ latest.release|default:'-' }}</dd>
+  </dl>
+  <h3>Message</h3>
+  <pre class="err-stack">{{ latest.message }}</pre>
+  {% if latest.stacktrace %}<h3>Stack trace</h3><pre class="err-stack">{{ latest.stacktrace }}</pre>{% endif %}
+  {% endif %}
+  {% if events|length > 1 %}
+  <h2>Recent samples</h2>
+  <div class="err-table-scroll">
+  <table class="err-table">
+    <thead><tr><th>When</th><th>Request</th><th>User id</th><th>Release</th></tr></thead>
+    <tbody>
+    {% for e in events %}
+      <tr><td>{{ e.timestamp|date:'Y-m-d H:i:s' }}</td><td>{{ e.request_method }} {{ e.request_path }}</td><td>{{ e.user_id|default:'-' }}</td><td>{{ e.release }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

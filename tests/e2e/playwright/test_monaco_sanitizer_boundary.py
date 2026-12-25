@@ -97,7 +97,10 @@ def test_actual_compiled_modules_exclude_vendor_and_include_patched_adapter(
         name.endswith("/static/shared/ts/utils/monaco-sanitizer.ts") for name in modules
     )
     assert any("/dompurify/dist/purify.es.mjs" in name for name in modules)
-    assert page.evaluate("monacoHarness.sanitizer.version") == "3.4.17"
+    # The adapter must run the root-pinned DOMPurify, not Monaco's vendored copy.
+    declared = json.loads((ROOT / "package.json").read_text())
+    pinned = declared["dependencies"]["dompurify"]
+    assert page.evaluate("monacoHarness.sanitizer.version") == pinned
     assert not blocked
 
 

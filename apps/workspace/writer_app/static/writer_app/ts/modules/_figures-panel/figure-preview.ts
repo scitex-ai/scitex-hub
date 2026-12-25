@@ -3,6 +3,7 @@
  * Handles expanded view and preview functionality
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { Figure } from "./figures-list";
 
 export class FigurePreview {
@@ -75,8 +76,8 @@ export class FigurePreview {
 
     // Build details HTML
     const detailsHTML: string[] = [
-      `<div><strong>File:</strong> ${figure.file_name}</div>`,
-      `<div><strong>Path:</strong> ${figure.file_path}</div>`,
+      `<div><strong>File:</strong> ${escapeHtml(figure.file_name)}</div>`,
+      `<div><strong>Path:</strong> ${escapeHtml(figure.file_path)}</div>`,
     ];
 
     if (figure.file_size) {
@@ -85,25 +86,25 @@ export class FigurePreview {
     }
 
     if (figure.dimensions) {
-      detailsHTML.push(`<div><strong>Dimensions:</strong> ${figure.dimensions}</div>`);
+      detailsHTML.push(`<div><strong>Dimensions:</strong> ${escapeHtml(figure.dimensions)}</div>`);
     }
 
     if (figure.file_type) {
       detailsHTML.push(
-        `<div><strong>Type:</strong> ${figure.file_type.toUpperCase()}</div>`,
+        `<div><strong>Type:</strong> ${escapeHtml(figure.file_type.toUpperCase())}</div>`,
       );
     }
 
     if (figure.caption) {
-      detailsHTML.push(`<div><strong>Caption:</strong> ${figure.caption}</div>`);
+      detailsHTML.push(`<div><strong>Caption:</strong> ${escapeHtml(figure.caption)}</div>`);
     }
 
     if (figure.location) {
-      detailsHTML.push(`<div><strong>Location:</strong> ${figure.location}</div>`);
+      detailsHTML.push(`<div><strong>Location:</strong> ${escapeHtml(figure.location)}</div>`);
     }
 
     if (figure.tags && figure.tags.length > 0) {
-      detailsHTML.push(`<div><strong>Tags:</strong> ${figure.tags.join(", ")}</div>`);
+      detailsHTML.push(`<div><strong>Tags:</strong> ${escapeHtml(figure.tags.join(", "))}</div>`);
     }
 
     details.innerHTML = detailsHTML.join("");

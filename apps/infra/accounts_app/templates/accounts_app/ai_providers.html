@@ -10,17 +10,17 @@
 {% block content %}
     <div class="settings-page" data-available-providers='{{ available_providers_json }}'>
         <div class="settings-layout">
-            <!-- Left Navigation -->
+            {# Left Navigation #}
             <aside class="settings-nav">
                 {% include 'accounts_app/partials/settings_nav.html' with active='ai_providers' %}
             </aside>
-            <!-- Main Content -->
+            {# Main Content #}
             <main class="settings-content">
                 <div class="settings-header">
                     <h1 class="settings-title">{% trans "AI Providers" %}</h1>
                     <p class="settings-subtitle">{% trans "Connect your LLM API keys to enable AI co-pilot features across SciTeX Hub." %}</p>
                 </div>
-                <!-- Add Provider Form -->
+                {# Add Provider Form #}
                 <details class="provider-details">
                     <summary class="provider-summary">
                         <i class="fas fa-plus"></i> {% trans "Add a new provider" %}
@@ -62,7 +62,7 @@
                         </form>
                     </div>
                 </details>
-                <!-- Existing Providers -->
+                {# Existing Providers #}
                 <details class="settings-details">
                     <summary class="settings-summary">
                         <i class="fas fa-list"></i> {% trans "List registered providers" %}
@@ -145,6 +145,27 @@
                             <p>{% trans "Add a provider above to enable AI co-pilot features in Writer, Scholar, and Console." %}</p>
                         </div>
                     {% endif %}
+                </details>
+                {# Advanced: narrow what the assistant may do (opt-in) #}
+                <details class="provider-details" {% if chat_only %}open{% endif %}>
+                    <summary class="provider-summary">
+                        <i class="fas fa-sliders-h"></i> {% trans "Advanced" %}
+                    </summary>
+                    <form method="POST" class="create-form" id="assistant-chat-only-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="chat_only" />
+                        <div class="form-group">
+                            <label for="chat_only">
+                                <input type="checkbox"
+                                       id="chat_only"
+                                       name="chat_only"
+                                       {% if chat_only %}checked{% endif %} />
+                                {% trans "Chat only" %}
+                            </label>
+                            <small>{% trans "The AI assistant answers questions but does not run tools or take actions for you. Off by default: the assistant can do what you can do, and asks before anything destructive." %}</small>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary">{% trans "Save" %}</button>
+                    </form>
                 </details>
             </main>
         </div>

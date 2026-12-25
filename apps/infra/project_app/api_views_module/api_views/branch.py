@@ -15,6 +15,9 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import project_git
+from apps.infra.project_app.services.failed_answer import told
+from apps.infra.project_app.services.project_history import has_history
 
 from .utils import error_response
 
@@ -35,7 +38,7 @@ def api_switch_branch(request, username, slug):
 
     has_access = (
         project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists()
+        or project.has_member(request.user)
         or getattr(project, "visibility", None) == "public"
     )
 
@@ -85,7 +88,7 @@ def api_switch_branch(request, username, slug):
         return error_response("Git command timed out", status=500)
     except Exception as e:
         logger.error(f"Error switching branch: {e}")
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 def get_current_branch_from_session(request, project):
@@ -95,17 +98,16 @@ def get_current_branch_from_session(request, project):
     Returns the session-stored branch for this project, or the repository's
     current branch if not set in session.
     """
-    session_key = f"project_{project.id}_branch"
+    project_path = _get_project_path(project)
+    if not has_history(project_path):
+        return "main"
 
+    session_key = f"project_{project.id}_branch"
     if session_key in request.session:
         return request.session[session_key]
 
-    project_path = _get_project_path(project)
-    if not project_path:
-        return "main"
-
     try:
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "branch", "--show-current"],
             cwd=project_path,
             capture_output=True,
@@ -140,8 +142,10 @@ def _get_project_path(project):
 
 def _list_branches(project_path) -> list[str] | None:
     """List all branches in a git repository."""
+    if not has_history(project_path):
+        return []
     try:
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "branch", "-a"],
             cwd=project_path,
             capture_output=True,

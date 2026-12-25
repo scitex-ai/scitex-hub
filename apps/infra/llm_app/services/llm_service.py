@@ -4,6 +4,8 @@ from typing import Any, Dict, Optional
 from django.utils import timezone
 
 from apps.infra.integrations_app.models import IntegrationConnection
+from apps.infra.llm_app.assistant.direct_reply import DirectReply, corrected
+from apps.infra.llm_app.assistant.reply_end import cut_off, cut_off_event
 from apps.infra.llm_app.funded_chat.errors import (
     classify_provider_exception,
     provider_error_payload,
@@ -120,7 +122,9 @@ class UserLLMService:
         start_time = time.time()
 
         try:
-            import litellm
+            from apps.infra.llm_app.litellm_import import import_litellm
+
+            litellm = import_litellm()
 
             # Get API key
             from apps.infra.llm_app.utils import LLM_PROVIDERS
@@ -153,6 +157,7 @@ class UserLLMService:
 
             response = {
                 "text": result.choices[0].message.content,
+                "cut_off": cut_off(result.choices[0].finish_reason),
                 "usage": {
                     "prompt_tokens": result.usage.prompt_tokens,
                     "completion_tokens": result.usage.completion_tokens,
@@ -209,6 +214,7 @@ class UserLLMService:
 
         return {
             "text": response.get("text", ""),
+            "cut_off": response["cut_off"],  # ended at max_tokens: not whole
             "prompt_tokens": prompt_tokens,
             "completion_tokens": completion_tokens,
             "total_tokens": total_tokens,
@@ -252,6 +258,9 @@ class UserLLMService:
         model: Optional[str] = None,
         max_tokens: int = 8192,
         temperature: float = 0.3,
+        request=None,
+        *,
+        api_base: str | None = None,
     ) -> Dict[str, Any]:
         """
         Generate a completion with MCP tool access (async).
@@ -265,8 +274,8 @@ class UserLLMService:
         from asgiref.sync import sync_to_async
 
         from apps.infra.llm_app.services.mcp_client import (
-            load_openai_tools,
             run_tool_loop,
+            turn_tools,
         )
 
         if not self.connection:
@@ -294,12 +303,15 @@ class UserLLMService:
 
         start_time = time.time()
         try:
-            tools = await load_openai_tools()
+            tools, scoped_tools = await turn_tools(self.user, request, app_name)
+            reply = DirectReply(messages, self.user)
             text, tools_used, loop_usage = await run_tool_loop(
                 litellm_model=litellm_model,
                 api_key=api_key,
+                api_base=api_base,
                 messages=messages,
                 tools=tools,
+                project_tools=scoped_tools,
                 max_tokens=max_tokens,
                 temperature=temperature,
             )
@@ -336,8 +348,11 @@ class UserLLMService:
             success=True,
         )
 
+        fix = reply.correction(text, project_tools=scoped_tools)
+        cut = loop_usage.get("cut_off") and not (fix and fix["type"] == "replace")
         return {
-            "text": text,
+            "text": corrected(text, fix),
+            "cut_off": cut_off_event(visible=bool(text.strip())) if cut else None,
             "tools_used": tools_used,
             "prompt_tokens": prompt_tokens,
             "completion_tokens": completion_tokens,
@@ -355,6 +370,9 @@ class UserLLMService:
         max_tokens: int = 8192,
         temperature: float = 0.3,
         project_root: str | None = None,
+        request=None,
+        *,
+        api_base: str | None = None,
     ):
         """
         Streaming version of complete_with_tools.
@@ -364,14 +382,16 @@ class UserLLMService:
           {"type": "chunk",      "text": "..."}
           {"type": "tool_start", "name": "tool_name"}
           {"type": "tool_end",   "name": "tool_name"}
+          {"type": "replace",    "text": "..."}  (instead of every chunk before)
+          {"type": "cut_off",    "text": "..."}  (ended at the output limit)
           {"type": "done",       "tools_used": [...], "response_time_ms": N}
           {"type": "error",      "error": "..."}
         """
         from asgiref.sync import sync_to_async
 
         from apps.infra.llm_app.services.mcp_client import (
-            load_openai_tools,
             run_tool_loop_streaming,
+            turn_tools,
         )
         from apps.infra.llm_app.utils import LLM_PROVIDERS, litellm_model_string
 
@@ -411,18 +431,24 @@ class UserLLMService:
         tools_used: list[str] = []
 
         try:
-            tools = await load_openai_tools()
+            tools, scoped_tools = await turn_tools(self.user, request, app_name)
+            reply, streamed = DirectReply(messages, self.user), ""
             async for event in run_tool_loop_streaming(
                 litellm_model=litellm_model,
                 api_key=api_key,
+                api_base=api_base,
                 messages=messages,
                 tools=tools,
+                project_tools=scoped_tools,
                 max_tokens=max_tokens,
                 temperature=temperature,
                 project_root=project_root,
             ):
                 if event["type"] == "tool_start":
                     tools_used.append(event["name"])
+                    streamed += "\n"  # what follows stands in a part of its own
+                elif event["type"] == "chunk":
+                    streamed += event["text"]
                 if event["type"] == "done":
                     response_time_ms = int((time.time() - start_time) * 1000)
                     loop_usage = event.get("usage", {})
@@ -441,6 +467,12 @@ class UserLLMService:
                         estimated_cost_usd=estimated_cost_usd,
                         success=True,
                     )
+                    fix = reply.correction(streamed, project_tools=scoped_tools)
+                    if fix is not None:
+                        yield fix
+                    cut = event.pop("cut_off", None)
+                    if cut and not (fix and fix["type"] == "replace"):
+                        yield cut_off_event(visible=cut["visible"])
                     yield {**event, "response_time_ms": response_time_ms}
                 else:
                     yield event

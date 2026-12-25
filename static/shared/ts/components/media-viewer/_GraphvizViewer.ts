@@ -4,6 +4,8 @@
  * Fetches the raw file content, then renders with @hpcc-js/wasm-graphviz.
  */
 
+import { appendSvgImage } from "@/utils/diagram-svg";
+import { errorText, escapeHtml } from "@/utils/escape-html";
 import type { MediaViewerConfig } from "./types";
 
 export class GraphvizViewer {
@@ -42,7 +44,7 @@ export class GraphvizViewer {
 
       const wrapper = document.createElement("div");
       wrapper.className = "graphviz-viewer-wrapper";
-      wrapper.innerHTML = svg;
+      appendSvgImage(wrapper, svg, filePath.split("/").pop() || "Diagram");
       container.innerHTML = "";
       container.appendChild(wrapper);
     } catch (err) {
@@ -50,7 +52,7 @@ export class GraphvizViewer {
       container.innerHTML = `
         <div class="media-viewer-placeholder">
           <i class="fas fa-exclamation-triangle"></i>
-          <p>Failed to render diagram: ${err instanceof Error ? err.message : String(err)}</p>
+          <p>Failed to render diagram: ${escapeHtml(errorText(err))}</p>
         </div>
       `;
     }

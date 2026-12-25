@@ -96,6 +96,7 @@ def test_japanese_pricing_faq_closes_the_full_width_bracket_it_opens(client, com
     cookie = {"HTTP_COOKIE": "django_language=ja"}
     # Act
     visible = _visible(client.get(reverse("public_app:pricing"), **cookie).content.decode("utf-8"))
-    closer = re.search(r"（詳しくは[^（）()]*([)）])", visible)
+    # A full-width opener closed by a half-width ")" (the defect this guards).
+    mismatched = re.findall(r"（[^（）()]*\)", visible)
     # Assert
-    assert (closer.group(1) if closer else None) == "）"
+    assert mismatched == []

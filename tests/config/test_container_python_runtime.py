@@ -26,7 +26,7 @@ def _effective_job(workflow_name, job_name):
 @pytest.mark.parametrize("job_name", ["terminal-tests", "security-regression"])
 def test_container_gate_owns_attempt_specific_runtime_before_full_install(job_name):
     job = yaml.safe_load(WORKFLOW.read_text())["jobs"][job_name]
-    assert job["container"]["options"] == "--user 1000:1000 --cpus 4 --memory 8g"
+    assert job["container"]["options"] == "--user 1000:1000 --cpus 4 --memory 8g --memory-swap 8g"
     step = next(s for s in job["steps"] if s.get("name") == "Install dependencies")
     assert step["env"]["UV_PYTHON_INSTALL_DIR"] == (
         "${{ runner.temp }}/hub-managed-python-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}"
@@ -68,8 +68,9 @@ def test_required_matrix_owns_a_fresh_seeded_managed_runtime_per_attempt():
         "||" in commands,
     )
     # Assert: runtime isolation cannot drop pip seeding or the declared cohort.
+    # The version list is event-dependent; test_pr_ci_scope.py resolves it.
     assert observed == (
-        ["3.11", "3.12", "3.13"],
+        "${{ fromJSON((github.event_name == 'pull_request' && github.base_ref == 'develop') && '[\"3.12\"]' || '[\"3.11\", \"3.12\", \"3.13\"]') }}",
         "${{ runner.temp }}/hub-managed-python-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ matrix.python-version }}",
         "uv venv --seed --managed-python --python ${{ matrix.python-version }} .venv",
         True,
@@ -147,3 +148,17 @@ def test_full_suite_status_store_uses_the_same_disposable_database_as_django(
     )
     # Assert
     assert env["SCITEX_STORE_DSN"] == expected
+
+
+def _full_run_job():
+    matrix = WORKFLOW.with_name("pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml")
+    return yaml.safe_load(matrix.read_text())["jobs"]["test"]
+
+
+def test_temporary_files_of_the_tests_stay_in_memory():
+    # Arrange
+    container = _full_run_job()["container"]
+    # Act
+    options = container["options"]
+    # Assert
+    assert "--tmpfs /tmp:rw,exec," in options

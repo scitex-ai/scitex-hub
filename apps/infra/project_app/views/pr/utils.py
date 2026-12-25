@@ -7,14 +7,15 @@ Helper functions for PR operations.
 from django.utils import timezone
 from itertools import chain
 from operator import attrgetter
-import subprocess
 import logging
 
 from apps.infra.project_app.models import PullRequestCommit
+from apps.infra.project_app.services import project_git
 from apps.infra.project_app.services.git_ref_validation import (
     END_OF_OPTIONS,
     is_valid_git_ref,
 )
+from apps.infra.project_app.services.hidden_files import git_paths_left_out
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +39,7 @@ def get_project_branches(project):
             return []
 
         # Get branches from git
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "branch", "-a"],
             cwd=project_path,
             capture_output=True,
@@ -94,7 +95,7 @@ def compare_branches(project, base, head):
             return None
 
         # Get diff between branches
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "diff", "--stat", END_OF_OPTIONS, f"{base}...{head}"],
             cwd=project_path,
             capture_output=True,
@@ -106,7 +107,7 @@ def compare_branches(project, base, head):
             return None
 
         # Get commit count
-        commit_result = subprocess.run(
+        commit_result = project_git.run(
             ["git", "rev-list", "--count", END_OF_OPTIONS, f"{base}..{head}"],
             cwd=project_path,
             capture_output=True,
@@ -130,9 +131,9 @@ def compare_branches(project, base, head):
         return None
 
 
-def get_pr_diff(project, pr):
+def get_pr_diff(project, pr, user):
     """
-    Get diff for a PR.
+    Get diff for a PR, without files that *user* must not be given.
 
     Returns:
         tuple: (diff_data: str, changed_files: list)
@@ -148,10 +149,18 @@ def get_pr_diff(project, pr):
         if not project_path or not project_path.exists():
             return None, []
 
+        left_out = git_paths_left_out(user, project)
         # Get full diff. Branch names are terminated with ``--end-of-options``
         # so a stored ``-``-leading ref can never be read by git as an option.
-        result = subprocess.run(
-            ["git", "diff", END_OF_OPTIONS, f"{pr.target_branch}...{pr.source_branch}"],
+        result = project_git.run(
+            [
+                "git",
+                "diff",
+                END_OF_OPTIONS,
+                f"{pr.target_branch}...{pr.source_branch}",
+                "--",
+                *left_out,
+            ],
             cwd=project_path,
             capture_output=True,
             text=True,
@@ -164,13 +173,15 @@ def get_pr_diff(project, pr):
         diff_data = result.stdout
 
         # Get changed files
-        files_result = subprocess.run(
+        files_result = project_git.run(
             [
                 "git",
                 "diff",
                 "--name-status",
                 END_OF_OPTIONS,
                 f"{pr.target_branch}...{pr.source_branch}",
+                "--",
+                *left_out,
             ],
             cwd=project_path,
             capture_output=True,
@@ -248,7 +259,7 @@ def sync_pr_commits(pr):
             return
 
         # Get commits between base and head
-        result = subprocess.run(
+        result = project_git.run(
             [
                 "git",
                 "log",
@@ -310,7 +321,7 @@ def check_pr_conflicts(pr):
 
         # Try to merge (dry run). Both refs are user-set branch names, so
         # terminate options before them.
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "merge-tree", END_OF_OPTIONS, pr.target_branch, pr.source_branch],
             cwd=project_path,
             capture_output=True,

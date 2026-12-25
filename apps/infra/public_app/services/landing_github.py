@@ -67,7 +67,7 @@ def validate_repository(name: str, payload: object) -> dict:
 
 
 @lru_cache(maxsize=2)
-def _read_snapshot(path: str, modified_ns: int) -> dict:
+def _read_snapshot(path: str, version: tuple[int, int, int]) -> dict:
     """Cache immutable snapshot bytes until the source file is replaced."""
     try:
         with Path(path).open("rb") as stream:
@@ -95,7 +95,10 @@ def _read_snapshot(path: str, modified_ns: int) -> dict:
 def repository_cards(snapshot: Path = SNAPSHOT) -> dict:
     """Return all catalog cards, with unavailable counts rather than fake zeros."""
     try:
-        data = _read_snapshot(str(snapshot), snapshot.stat().st_mtime_ns)
+        found = snapshot.stat()
+        # Two writes can share a time stamp: the file itself and its size count too.
+        version = (found.st_mtime_ns, found.st_ino, found.st_size)
+        data = _read_snapshot(str(snapshot), version)
     except OSError:
         data = {}
     records = data.get("repositories", {})

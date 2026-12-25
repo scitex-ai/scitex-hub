@@ -9,6 +9,14 @@ import os
 import json
 import logging
 
+# FIRST, before anything can import scitex_logging (which opens the shared
+# daily runtime log at import): a root process over the app user's SCITEX_DIR
+# re-runs itself as that user, so it never leaves a root-owned log the app
+# cannot open (prod release 14 crash-loop). See config/app_user.py.
+from .app_user import run_as_app_user
+
+run_as_app_user()
+
 # Import Celery app to ensure it's loaded when Django starts
 # This allows using @shared_task decorator in apps
 from .celery_app import app as celery_app

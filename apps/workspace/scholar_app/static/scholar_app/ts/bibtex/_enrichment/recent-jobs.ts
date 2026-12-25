@@ -6,6 +6,7 @@
  * @module recent-jobs
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { getCsrfToken, showAlert } from "./ui-utils";
 
 /**
@@ -166,8 +167,8 @@ function buildFilenameSection(job: RecentJob, jobUrl: string): string {
   return `
     <div style="display: flex; align-items: center; gap: 0.4rem; padding-right: 1.2rem; cursor: pointer;" onclick="window.location.href='${jobUrl}'">
       <i class="fas fa-check-circle" style="color: var(--scitex-color-03); font-size: 0.85rem;"></i>
-      <div style="font-weight: 500; color: var(--color-fg-default); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;" title="${job.original_filename}">
-        ${job.original_filename}
+      <div style="font-weight: 500; color: var(--color-fg-default); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;" title="${escapeHtml(job.original_filename)}">
+        ${escapeHtml(job.original_filename)}
       </div>
     </div>
   `;

@@ -224,10 +224,13 @@ class ChatMessage(models.Model):
         on_delete=models.CASCADE,
         related_name="messages",
     )
-    role = models.CharField(max_length=10)  # user | assistant | error
+    role = models.CharField(max_length=10)  # user | assistant | error | note
     text = models.TextField()
+    history_scope = models.CharField(max_length=512, blank=True, default="")
     tools_used = models.JSONField(default=list, blank=True)
     media = models.JSONField(default=list, blank=True)
+    # The context the answer's turn used (assistant.context_usage); {} = unknown.
+    context_usage = models.JSONField(default=dict, db_default={}, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -257,6 +260,24 @@ class FundedChatDailyQuota(models.Model):
             models.CheckConstraint(
                 condition=models.Q(claimed_count__lte=10),
                 name="funded_chat_claimed_lte_ten",
+            ),
+        ]
+
+
+class FundedChatVisitorQuota(models.Model):
+    """Questions of one network address on one UTC day.
+
+    ``address`` is a keyed hash that changes every day, never the address itself.
+    """
+
+    day = models.DateField()
+    address = models.CharField(max_length=64)
+    claimed_count = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["day", "address"], name="uniq_funded_chat_visitor_day"
             ),
         ]
 
@@ -421,3 +442,63 @@ class FundedChatRequest(models.Model):
             models.Index(fields=["day", "provider", "status"]),
             models.Index(fields=["user", "day", "status"]),
         ]
+
+
+class AssistantStep(models.Model):
+    """One step of a managed-assistant turn: a model round or an app action.
+
+    Written for every step so the time and provider usage of a turn can be
+    measured (``turn_id`` groups the steps of one user message). A destructive
+    action is not run unasked: it is stored as ``needs_confirmation`` with its
+    arguments and a ``confirm_token``, and the user's Confirm in the pane runs
+    exactly that call, once.
+    """
+
+    KIND_MODEL = "model"
+    KIND_ACTION = "action"
+    #: A server-side check of the turn's reply, such as a claim of a done
+    #: action with no tool called (reply_check.NO_TOOL_CLAIM); nothing ran.
+    KIND_CHECK = "check"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="assistant_steps",
+    )
+    turn_id = models.UUIDField(db_index=True)
+    kind = models.CharField(max_length=10)
+    # The tool name of an action; the destination's model for a model round.
+    name = models.CharField(max_length=128)
+    app = models.CharField(max_length=64, blank=True, default="")
+    project_ref = models.CharField(max_length=300, blank=True, default="")
+    destination = models.CharField(max_length=200, blank=True, default="")
+    # ok | failed | running | refused | needs_confirmation | confirmed |
+    # declined (the user pressed Cancel on the card; nothing ran)
+    # ("running": the pane stopped waiting; the real outcome replaces it)
+    status = models.CharField(max_length=24)
+    duration_ms = models.PositiveIntegerField(default=0)
+    input_tokens = models.PositiveIntegerField(null=True, blank=True)
+    output_tokens = models.PositiveIntegerField(null=True, blank=True)
+    #: Of the input, what the provider read from its prompt cache; NULL: it does
+    #: not say (assistant.cached_tokens).
+    cached_tokens = models.PositiveIntegerField(null=True, blank=True)
+    arguments = models.JSONField(default=dict, blank=True)
+    result_url = models.CharField(max_length=500, blank=True, default="")
+    # The step's result or error as the model read it, secrets masked and cut
+    # to 2 KB (assistant.step_records.step_detail); "" for a read's contents.
+    result_text = models.TextField(blank=True, default="", db_default="")
+    confirm_token = models.CharField(
+        max_length=64, blank=True, default="", db_index=True
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        indexes = [
+            models.Index(
+                fields=["user", "-created_at"], name="llm_app_ass_user_id_5b6c1e_idx"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.kind}:{self.name} {self.status} ({self.duration_ms} ms)"

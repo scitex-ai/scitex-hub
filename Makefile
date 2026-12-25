@@ -71,6 +71,8 @@ SHELL := /bin/bash
 	setup \
 	test \
 	test-e2e \
+	critical-path \
+	lifecycle-e2e \
 	test-e2e-headed \
 	test-e2e-specific \
 	sync-tests \
@@ -82,6 +84,7 @@ SHELL := /bin/bash
 	test-ts-watch \
 	test-ts-ui \
 	test-ts-coverage \
+	ci-versions \
 	setup-pytest \
 	setup-testing \
 	test-unit \
@@ -193,20 +196,24 @@ ifdef ENV
     DOCKER_DIR := $(DOCKER_BASE_DIR)/docker_prod
     # --env-file (ABSOLUTE) feeds SCITEX_HUB_*_PROD vars at compose-time
     # (cloudflared token, ports). Symmetric with staging COMPOSE_CMD above.
-    # Closes RC-6's compose-time-substitution sibling gap surfaced in the
-    # 2026-06-06 cutover (docs/incidents/2026-06-06-prod-cutover-cloud-to-hub.md).
     # ABSOLUTE (not cwd-relative ../envs/.env.prod): compose resolves --env-file
     # from the caller's cwd, so a relative path silently loads nothing whenever
     # a target does not cd into DOCKER_DIR first. Mirrors compose_env.sh
     # (card hub-make-rebuild-drops-env-file).
     COMPOSE_CMD := docker compose --env-file $(CURDIR)/$(DOCKER_BASE_DIR)/envs/.env.prod
+    # JupyterLab, in the prod window only: JUPYTER=1 adds the helper-socket
+    # override for django/celery_worker and starts the `jupyter` profile
+    # (docker_prod/docker-compose.jupyter.yml, review N4). Mirrors compose_env.sh.
+    ifeq ($(JUPYTER),1)
+      COMPOSE_CMD := $(COMPOSE_CMD) -f docker-compose.yml -f docker-compose.jupyter.yml --profile jupyter
+    endif
   endif
   # Export SCITEX_ENV for docker-compose to use in env_file selection
   export SCITEX_ENV := $(ENV)
 else
   # ENV not specified - only allow non-operational commands
   ifneq ($(MAKECMDGOALS),)
-    ifneq ($(filter-out help help-commands help-all status validate-docker stop-all force-stop-all format format-python format-web format-shell lint lint-web lint-shell check-file-sizes check-assets check-source-dirt check-host ensure-executable slurm-start slurm-stop slurm-restart slurm-status slurm-fix slurm-resume slurm-reset crossref-status crossref-check crossref-rebuild-check crossref-next-steps crossref-create-title-index crossref-create-author-index info regenerate-gallery sync-tests sync-tests-move sync-ts-tests sync-ts-tests-move setup-vitest test-ts test-ts-watch test-ts-ui test-ts-coverage setup-pytest setup-testing test-unit test-db test-api test-ui test-ui-headed test-python test-all test-status apptainer-build apptainer-build-base apptainer-upgrade apptainer-freeze,$(MAKECMDGOALS)),)
+    ifneq ($(filter-out help help-commands help-all status validate-docker stop-all force-stop-all format format-python format-web format-shell lint lint-web lint-shell check-file-sizes check-assets check-source-dirt check-host ensure-executable slurm-start slurm-stop slurm-restart slurm-status slurm-fix slurm-resume slurm-reset crossref-status crossref-check crossref-rebuild-check crossref-next-steps crossref-create-title-index crossref-create-author-index info regenerate-gallery sync-tests sync-tests-move sync-ts-tests sync-ts-tests-move setup-vitest test-ts test-ts-watch test-ts-ui test-ts-coverage ci-versions setup-pytest setup-testing test-unit test-db test-api test-ui test-ui-headed test-python test-all test-status apptainer-build apptainer-build-base apptainer-upgrade apptainer-freeze,$(MAKECMDGOALS)),)
       $(error ❌ ENV not specified! Use: make ENV=<dev|staging|prod> <command>)
     endif
   endif
@@ -426,7 +433,7 @@ stop-all:
 			COMPOSE="docker compose"; \
 			COMPOSE_DIR="docker_dev"; \
 		elif [ "$$env" = "staging" ]; then \
-			COMPOSE="docker compose -f docker-compose.yml -f docker-compose.staging.yml"; \
+			COMPOSE="docker compose --env-file envs/.env.staging -f docker-compose.yml -f docker-compose.staging.yml"; \
 			COMPOSE_DIR="."; \
 		else \
 			COMPOSE="docker compose --env-file ../envs/.env.prod"; \
@@ -732,11 +739,41 @@ test: validate
 # E2E Testing Commands
 test-e2e: validate
 	@echo -e "$(CYAN)🎭 Running E2E tests ($(ENV))...$(NC)"
-	@cd $(DOCKER_DIR) && $(COMPOSE_CMD) exec django python -m pytest tests/e2e/ -v
+	@cd $(DOCKER_DIR) && $(COMPOSE_CMD) exec -e SCITEX_BASE_URL=http://127.0.0.1:8000 django python -m pytest tests/e2e/ -v
+
+# Onboarding critical path: landing -> demo -> sign-up -> project -> apps -> API key.
+# Runs on the host against any reachable hub; see docs/product/CRITICAL_PATH_UX_CHECKLIST.md.
+# Screenshots: GITIGNORED/e2e_screenshots/critical-path/
+SCITEX_BASE_URL ?= http://127.0.0.1:8000
+critical-path:
+	@echo -e "$(CYAN)🧭 Walking the onboarding critical path on $(SCITEX_BASE_URL)...$(NC)"
+	@SCITEX_BASE_URL=$(SCITEX_BASE_URL) SCITEX_E2E_PROJECT=$(SCITEX_E2E_PROJECT) \
+		python -m pytest $(CURDIR)/tests/e2e/playwright/test_critical_path.py \
+		--browser chromium -v --tb=short -o "addopts="
+
+# Beta lifecycle walk (user, execution environment, billing) on a DEPLOYED hub.
+# One throwaway account golden-<date>-<n>, Stripe TEST mode only, cleans up.
+# Evidence: GITIGNORED/e2e_screenshots/lifecycle/<run>/ (RESULTS.md, results.json, screenshots).
+# Dev hub example (tunnel to its django port, operator hook through docker exec):
+#   ssh -N -L 18000:127.0.0.1:8000 <dev-host> &
+#   make lifecycle-e2e LIFECYCLE_BASE_URL=http://127.0.0.1:18000 \
+#     LIFECYCLE_PUBLIC_URL=https://<dev-public-host> \
+#     LIFECYCLE_MANAGE='ssh <dev-host> docker exec -i <django-container> python /app/manage.py shell'
+LIFECYCLE_BASE_URL ?=
+LIFECYCLE_PUBLIC_URL ?= $(LIFECYCLE_BASE_URL)
+LIFECYCLE_MANAGE ?=
+lifecycle-e2e:
+	@test -n "$(LIFECYCLE_BASE_URL)" || { echo "LIFECYCLE_BASE_URL is required"; exit 2; }
+	@echo -e "$(CYAN)🧭 Lifecycle walk on $(LIFECYCLE_BASE_URL)...$(NC)"
+	@SCITEX_E2E_LIFECYCLE_BASE_URL="$(LIFECYCLE_BASE_URL)" \
+		SCITEX_E2E_LIFECYCLE_PUBLIC_URL="$(LIFECYCLE_PUBLIC_URL)" \
+		SCITEX_E2E_LIFECYCLE_MANAGE="$(LIFECYCLE_MANAGE)" \
+		SCITEX_E2E_LIFECYCLE_IDLE_WAIT="$(LIFECYCLE_IDLE_WAIT)" \
+		python -m pytest $(CURDIR)/tests/e2e/lifecycle -v --tb=line -o "addopts=" --browser chromium -p no:cacheprovider -p no:django
 
 test-e2e-headed: validate
 	@echo -e "$(CYAN)🎭 Running E2E tests with browser visible ($(ENV))...$(NC)"
-	@cd $(DOCKER_DIR) && $(COMPOSE_CMD) exec django python -m pytest tests/e2e/ -v --headed
+	@cd $(DOCKER_DIR) && $(COMPOSE_CMD) exec -e SCITEX_BASE_URL=http://127.0.0.1:8000 django python -m pytest tests/e2e/ -v --headed
 
 test-e2e-specific: validate
 	@if [ -z "$(TEST)" ]; then \
@@ -744,7 +781,7 @@ test-e2e-specific: validate
 		exit 1; \
 	fi
 	@echo -e "$(CYAN)🎭 Running specific E2E test: $(TEST) ($(ENV))...$(NC)"
-	@cd $(DOCKER_DIR) && $(COMPOSE_CMD) exec django python -m pytest $(TEST) -v
+	@cd $(DOCKER_DIR) && $(COMPOSE_CMD) exec -e SCITEX_BASE_URL=http://127.0.0.1:8000 django python -m pytest $(TEST) -v
 
 # Test Synchronization (mirrors apps/ -> tests/apps/)
 sync-tests:
@@ -807,6 +844,11 @@ test-ts-coverage:
 	@npm run test:coverage
 
 # Python Testing with Pytest
+# The package versions CI tests with (docs/development/ci-package-versions.md):
+# RAISE="pkg ..." or RAISE=--all also raises versions production does not pin.
+ci-versions:
+	@python3 .github/ci/raise_constraints.py $(RAISE)
+
 setup-pytest:
 	@./scripts/testing/setup_pytest.sh
 
@@ -1256,9 +1298,6 @@ lint-web:
 # Threshold is --severity=error, unchanged from when this was a no-op gate.
 # Raising it surfaces 523 warning/info/style findings and belongs in its own PR.
 #
-# .archive/ is excluded for the same reason as externals/ and node_modules/:
-# deployment/.archive/ is obsolete manual-deployment code retired in cca5ae712.
-# It is never executed, so linting it reports on nothing that can break.
 lint-shell:
 	@echo -e "$(CYAN)🐚 Checking shell scripts with ShellCheck (read-only)...$(NC)"
 	@command -v shellcheck >/dev/null 2>&1 || { \
@@ -1270,7 +1309,6 @@ lint-shell:
 		! -path "*/externals/*" \
 		! -path "*/node_modules/*" \
 		! -path "*/.venv/*" \
-		! -path "*/.archive/*" \
 		-exec shellcheck --severity=error {} +
 	@echo -e "$(GREEN)✅ Shell linting complete!$(NC)"
 

@@ -32,15 +32,15 @@ def _new_user(username):
 
 
 class FirstRunChecklistTest(TestCase):
-    def test_new_user_sees_the_checklist_on_home(self):
+    def test_new_user_home_omits_the_checklist(self):
         # Arrange
         self.client.force_login(_new_user("first-run-new"))
         # Act
         response = self.client.get("/")
         # Assert
-        assert b'id="first-run-checklist"' in response.content
+        assert b'id="first-run-checklist"' not in response.content
 
-    def test_following_step_one_after_a_project_exists_marks_it_done(self):
+    def test_following_step_one_after_a_project_exists_shows_it_done(self):
         # Arrange
         user = _new_user("first-run-project")
         Project.objects.create(name="First", slug="first", owner=user)
@@ -48,7 +48,9 @@ class FirstRunChecklistTest(TestCase):
         # Act
         self.client.get("/apps/getting-started/create_project/")
         # Assert
-        assert "create_project" in FirstRunProgress.objects.get(user=user).completed_steps
+        assert {s["key"]: s["done"] for s in checklist_context(user)["steps"]}[
+            "create_project"
+        ] is True
 
     def test_dismissed_checklist_stays_collapsed(self):
         # Arrange
@@ -58,7 +60,8 @@ class FirstRunChecklistTest(TestCase):
         # Act
         response = self.client.get("/")
         # Assert
-        assert response.context["first_run"]["is_collapsed"] is True
+        assert checklist_context(user)["is_collapsed"] is True
+        assert b"first-run-checklist" not in response.content
 
     def test_owning_a_project_completes_step_one_without_following_it(self):
         # Arrange
@@ -90,13 +93,13 @@ class FirstRunChecklistTest(TestCase):
         # Assert
         assert steps["ask_agent"] is True
 
-    def test_home_renders_the_phone_collapsible_card(self):
+    def test_home_omits_the_phone_collapsible_card(self):
         # Arrange
         self.client.force_login(_new_user("first-run-phone"))
         # Act
         response = self.client.get("/")
         # Assert
-        assert b"first-run--phone-collapsible" in response.content
+        assert b"first-run--phone-collapsible" not in response.content
 
     def test_dont_show_again_keeps_the_card_off_home(self):
         # Arrange
@@ -118,13 +121,48 @@ class FirstRunChecklistTest(TestCase):
         # Assert
         assert FirstRunProgress.objects.get(user=user).hidden_at is None
 
+    def test_a_completed_step_is_acknowledged_once(self):
+        # Arrange
+        user = _new_user("first-run-ack")
+        Project.objects.create(name="First", slug="first-ack", owner=user)
+        # Act
+        with translation.override("en"):
+            first = checklist_context(user)["achievements"]
+            second = checklist_context(user)["achievements"]
+        # Assert
+        assert (first, second) == (["First project created"], [])
+
+    def test_nothing_is_acknowledged_before_a_step_is_done(self):
+        # Arrange
+        user = _new_user("first-run-ack-none")
+        # Act
+        achievements = checklist_context(user)["achievements"]
+        # Assert
+        assert achievements == []
+
+    def test_launcher_does_not_display_achievement_toasts(self):
+        # Arrange
+        user = _new_user("first-run-ack-page")
+        Project.objects.create(name="First", slug="first-ack-page", owner=user)
+        self.client.force_login(user)
+        # Act
+        first = self.client.get("/", HTTP_ACCEPT_LANGUAGE="en").content
+        second = self.client.get("/", HTTP_ACCEPT_LANGUAGE="en").content
+        # Assert
+        assert (
+            b"First project created" in first,
+            b"First project created" in second,
+        ) == (False, False)
+
     def test_progress_of_another_user_is_isolated(self):
         # Arrange
         finisher = _new_user("first-run-finisher")
         newcomer = _new_user("first-run-newcomer")
         mark_step_done(finisher, "add_references")
         # Act
-        newcomer_steps = {step["key"]: step["done"] for step in checklist_context(newcomer)["steps"]}
+        newcomer_steps = {
+            step["key"]: step["done"] for step in checklist_context(newcomer)["steps"]
+        }
         # Assert
         assert newcomer_steps["add_references"] is False
 

@@ -86,7 +86,58 @@ def bootstrap_counts() -> dict:
     }
 
 
-def cached_counts(cache, *, fetcher=fetch_official_counts) -> dict:
+def counts_cache(*, shared=False):
+    """Only a cross-process cache lets a scheduled worker warm the web tier."""
+    from django.core.cache import caches
+
+    backend = caches["default"]
+    module = backend.__class__.__module__
+    if module in {"django.core.cache.backends.redis", "django_redis.cache"}:
+        return backend
+    if not shared and module == "django.core.cache.backends.locmem":
+        return backend
+    return None
+
+
+def landing_cards(cache) -> dict:
+    """Render the newest verified counts without making a GitHub request."""
+    data = repository_cards()
+    stamp = datetime.fromisoformat(data["checked_at"]) if data["checked_at"] else None
+    if stamp:
+        data["checked_ms"] = int(stamp.timestamp() * 1000)
+    if cache is None:
+        return data
+    try:
+        live = cache.get(LAST_GOOD_KEY)
+    except Exception:
+        return data
+    if not isinstance(live, dict) or live.get("status") != "fresh":
+        return data
+    try:
+        fetched = datetime.fromisoformat(live["fetched_at"])
+    except (KeyError, TypeError, ValueError):
+        return data
+    if fetched.tzinfo is None or (stamp and fetched <= stamp):
+        return data
+    rows = live.get("repositories")
+    if not isinstance(rows, dict):
+        return data
+    for name in REPOSITORIES:
+        row = rows.get(name)
+        if not isinstance(row, dict) or row.get("available") is not True:
+            return data
+        if not all(type(row.get(k)) is int and row[k] >= 0 for k in ("stars", "forks")):
+            return data
+    for group in data["groups"]:
+        for card in group["cards"]:
+            row = rows[card["name"]]
+            card.update(available=True, stars=row["stars"], forks=row["forks"])
+    data["checked_at"] = live["fetched_at"]
+    data["checked_ms"] = int(fetched.timestamp() * 1000)
+    return data
+
+
+def cached_counts(cache, *, fetcher=None) -> dict:
     """One refresh per five-minute cache window, including failed attempts.
 
     The add-only lease deliberately expires naturally: deleting a lock after a
@@ -106,7 +157,7 @@ def cached_counts(cache, *, fetcher=fetch_official_counts) -> dict:
     except Exception:
         return fallback
     try:
-        result = fetcher()
+        result = (fetcher or fetch_official_counts)()
     except (OSError, ValueError):
         result = fallback
     try:

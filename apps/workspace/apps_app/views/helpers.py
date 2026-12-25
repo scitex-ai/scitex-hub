@@ -84,8 +84,7 @@ def ensure_builtin_modules():
             )
         )
         if all(
-            registry_state.get(name) == tuple(values)
-            for name, *values in stored_state
+            registry_state.get(name) == tuple(values) for name, *values in stored_state
         ):
             _builtins_ensured = True
             return
@@ -162,6 +161,14 @@ def can_view_module(user, app_module):
     # delegate to can_view_internal_app (staff, or an authenticated user on
     # a deployment that opted in via SCITEX_HUB_INTERNAL_APPS_RELEASED;
     # anonymous -> False).
+    # Per-app audience (services.app_audience) is checked first: a restricted
+    # app is invisible to non-members whatever its catalogue visibility.
+    from ..services.app_audience import can_see_app
+
+    if not can_see_app(user, app_module.module_name):
+        return False
+    if app_module.visibility == "restricted":
+        return True  # the audience check above is the whole rule
     if app_module.visibility == "internal":
         return can_view_internal_app(user)
     if app_module.visibility == "public" or app_module.is_builtin:
@@ -208,7 +215,8 @@ def browse_context(request, current_project=None):
     # Base: public apps always visible. "internal" is deliberately NOT in the
     # base — it is staff/operators-only (WIP apps before dogfood is stable),
     # added to the staff branch below (card compass-impl-app-visibility-gate).
-    visibility_q = Q(visibility="public")
+    # "restricted" rows are listed only for their audience (filtered below).
+    visibility_q = Q(visibility__in=["public", "restricted"])
 
     if request.user.is_authenticated:
         # Unlisted: authenticated users can see with direct link — show to author + staff
@@ -278,9 +286,12 @@ def browse_context(request, current_project=None):
             )
         )
 
+    from ..services.app_audience import hidden_app_names
+
+    audience_hidden = hidden_app_names(request.user)
     module_list = []
     for mp in modules:
-        if mp.module_name in STORE_HIDDEN:
+        if mp.module_name in STORE_HIDDEN or mp.module_name in audience_hidden:
             continue
         reg = get_module(mp.module_name)
         installed = mp.is_builtin or mp.module_name in install_map

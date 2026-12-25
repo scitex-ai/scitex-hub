@@ -51,6 +51,11 @@
   line-height: 1.35;
 }
 
+/* display:flex above beats the UA [hidden] rule. */
+.chat-allowance[hidden] {
+  display: none;
+}
+
 .chat-allowance-model {
   font-weight: 600;
   color: var(--text-primary, #e6edf3);

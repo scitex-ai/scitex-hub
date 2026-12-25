@@ -49,24 +49,14 @@ def test_viewer_v2_path_resolves_the_v2_api_base():
     assert context["api_base"] == "/apps/writer/v2/"
 
 
-def test_public_live_viewer_path_resolves_its_own_v2_api_base():
-    # Arrange
+def test_public_live_paper_path_gets_no_writer_api_base():
+    # Arrange: /<owner>/<slug>/live/ is the Live Paper leaf, which passes its
+    # own api_base; a writer api_base here would point it at writer routes.
     request = RequestFactory().get("/alice/paper-demo/live/")
     # Act
     context = writer_api_base(request)
     # Assert
-    assert context["api_base"] == "/alice/paper-demo/live/v2/"
-
-
-def test_editor_and_live_api_base_do_not_collide():
-    # Arrange: two requests of the different kinds this processor handles.
-    editor_request = RequestFactory().get("/apps/writer/editor-v2/")
-    live_request = RequestFactory().get("/bob/demo/live/")
-    # Act: a copy-paste bug could make both branches resolve identically.
-    editor_base = writer_api_base(editor_request)["api_base"]
-    live_base = writer_api_base(live_request)["api_base"]
-    # Assert
-    assert editor_base != live_base
+    assert context == {}
 
 
 def test_unrelated_path_gets_no_api_base_key():

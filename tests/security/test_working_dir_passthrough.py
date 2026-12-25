@@ -52,6 +52,7 @@ The auth tests drive the REAL ``@login_required`` URL views with an
 
 from __future__ import annotations
 
+import contextlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -67,7 +68,6 @@ from apps.infra.project_app.services.working_dir_resolver import (
     WorkingDirScopedView,
 )
 from apps.workspace.figrecipe_app.urls import figrecipe as figrecipe_urls
-from apps.workspace.writer_app.urls import writer_django as writer_urls
 
 pytestmark = pytest.mark.security
 
@@ -123,17 +123,6 @@ def _resolver_returning_none(request):
     return None
 
 
-def _prepare_writer_api(query, resolver):
-    """Build (recorder, view, request) for the writer api wrapper."""
-    recorder = Recorder()
-    view = WorkingDirScopedView(
-        recorder, resolver=resolver, on_missing=writer_urls._no_project_json
-    )
-    request = RF.get("/apps/writer/v2/api/files", query)
-    request.user = FakeUser("alice")
-    return recorder, view, request
-
-
 def _prepare_figrecipe_api(query, resolver):
     """Build (recorder, view, request) for the figrecipe api wrapper (GET)."""
     recorder = Recorder()
@@ -172,60 +161,13 @@ def _prepare_figrecipe_api_post(body, resolver):
 
 
 # =====================================================================
-# SITE 1 — writer wrapper (authenticated cross-tenant pass-through)
+# SITE 1 — writer: the hub-side wrapper is GONE. The writer leaf is mounted
+# by the generic plugin mount and gives ?working_dir= no authority in hub
+# mode (scitex_sdk.host owns identity and the project root). The exploit
+# regression drives the REAL leaf through its mounted URL in
+# tests/apps/workspace/writer_app/test_slice1_stateless_reads.py
+# (test_forged_working_dir_never_reaches_leaf).
 # =====================================================================
-def test_writer_override_discards_caller_supplied_working_dir():
-    # Arrange
-    recorder, view, request = _prepare_writer_api(
-        {"working_dir": ATTACKER_DIR}, _resolver_returning(ALICE_PROJECT_DIR)
-    )
-    # Act
-    view(request, "api/files")
-    # Assert — downstream saw the SERVER-derived dir, never the attacker's
-    assert recorder.calls[0]["working_dir"] == ALICE_PROJECT_DIR
-
-
-def test_writer_normal_request_resolves_own_project():
-    # Arrange — anti-regression twin: no ?working_dir= supplied
-    recorder, view, request = _prepare_writer_api(
-        {}, _resolver_returning(ALICE_PROJECT_DIR)
-    )
-    # Act
-    view(request, "api/files")
-    # Assert
-    assert recorder.calls[0]["working_dir"] == ALICE_PROJECT_DIR
-
-
-def test_writer_fail_closed_status_is_404():
-    # Arrange — no project resolves
-    _recorder, view, request = _prepare_writer_api(
-        {"working_dir": ATTACKER_DIR}, _resolver_returning_none
-    )
-    # Act
-    response = view(request, "api/files")
-    # Assert
-    assert response.status_code == 404
-
-
-def test_writer_fail_closed_does_not_dispatch_to_package():
-    # Arrange
-    recorder, view, request = _prepare_writer_api(
-        {"working_dir": ATTACKER_DIR}, _resolver_returning_none
-    )
-    # Act
-    view(request, "api/files")
-    # Assert — package view NEVER reached when no project resolves
-    assert recorder.calls == []
-
-
-def test_writer_api_anonymous_is_redirected():
-    # Arrange
-    request = RF.get("/apps/writer/v2/api/files", {"working_dir": ATTACKER_DIR})
-    request.user = AnonymousUser()
-    # Act
-    response = writer_urls.api_dispatch(request, "api/files")
-    # Assert — login_required gate on the real URL view
-    assert response.status_code == 302
 
 
 # =====================================================================
@@ -478,34 +420,70 @@ def _test_storage_volumes(request):
     return request.test_storage_volumes
 
 
-@pytest.mark.parametrize("directory", ["", "../../..", ATTACKER_DIR])
-def test_storage_usage_never_passes_legacy_dir_to_scanner(tmp_path, directory):
-    # Usage replaced the legacy directory browser. Exercise its real scan
-    # adapter and host-provider port; rendering is outside this DB-free test.
+@contextlib.contextmanager
+def _recorded_scans():
+    """Every folder that reaches the package's scanner, whichever view calls it.
+
+    The function itself is watched, under both names callers import it by: the
+    Usage page scanned until scitex-storage 0.13, since then only its chart does.
+    """
     import scitex_storage
+    from scitex_storage._measure import _scan
+
+    scanned = []
+    real = _scan.scan
+
+    def scan(root, *args, **kwargs):
+        scanned.append(Path(root))
+        return real(root, *args, **kwargs)
+
+    with (
+        mock.patch.object(_scan, "scan", scan),
+        mock.patch.object(scitex_storage, "scan", scan),
+    ):
+        yield scanned
+
+
+def _open_usage(tmp_path, query):
+    """The Usage page and the chart it shows, for a person whose only volume is
+    *tmp_path*: the two status codes and the folders that were scanned."""
     from scitex_storage._django import organize, volumes
 
     views = _leaf_storage_views()
-    volume = volumes.Volume("workspace", "Workspace", tmp_path, "owned-test")
-    request = _storage_request(
-        "/apps/storage/", {"volume": "workspace", "dir": directory}
-    )
-    request.test_storage_volumes = [volume]
+    request = _storage_request("/apps/storage/", query)
+    request.test_storage_volumes = [
+        volumes.Volume("workspace", "Workspace", tmp_path, "owned-test")
+    ]
     with (
         override_settings(
             SCITEX_STORAGE_VOLUMES_PROVIDER=f"{__name__}._test_storage_volumes"
         ),
-        mock.patch.object(scitex_storage, "scan", wraps=scitex_storage.scan) as scan,
         mock.patch.object(organize, "render", return_value=HttpResponse("rendered")),
+        _recorded_scans() as scanned,
     ):
-        response = views.index(request)
-    # Both legitimate and hostile legacy input still reach only the actual
-    # authorized-root scanner. Path traversal on the current project API is
-    # tested separately above, including its positive in-jail read.
-    assert (response.status_code, [call.args[0] for call in scan.call_args_list]) == (
-        200,
-        [tmp_path],
-    )
+        codes = [views.index(request).status_code]
+        codes.append(organize.usage_sunburst(request).status_code)
+    return codes, set(scanned)
+
+
+@pytest.mark.parametrize("directory", ["", "../../..", "/etc", ATTACKER_DIR])
+def test_storage_usage_never_passes_legacy_dir_to_scanner(tmp_path, directory):
+    # Arrange: the legacy ``?dir=`` of the removed directory browser.
+    query = {"volume": "workspace", "dir": directory}
+    # Act
+    outcome = _open_usage(tmp_path, query)
+    # Assert: something was scanned, and only the person's own volume.
+    assert outcome == ([200, 200], {tmp_path})
+
+
+@pytest.mark.parametrize("volume", ["../../..", "/etc", ATTACKER_DIR])
+def test_storage_usage_never_scans_a_volume_named_as_a_path(tmp_path, volume):
+    # Arrange
+    query = {"volume": volume}
+    # Act
+    outcome = _open_usage(tmp_path, query)
+    # Assert
+    assert outcome == ([403, 403], set())
 
 
 def test_storage_anonymous_is_redirected():
@@ -526,49 +504,6 @@ def test_storage_anonymous_is_redirected():
     # Assert
     assert response.status_code == 302
     assert response["Location"].startswith("/auth/login/")
-
-
-def test_storage_in_jail_browsing_still_lists(tmp_path):
-    # Arrange — the anti-regression twin: a directory inside the
-    # requester's own volume still browses. The hub provider is stubbed to
-    # hand out a tmp-backed workspace volume (hub code, fair game); the
-    # leaf index + listing + render are all real.
-    views = _leaf_storage_views()
-    (tmp_path / "report.csv").write_text("a,b\n")
-    request = _storage_request("/apps/storage/", {"volume": "workspace", "dir": ""})
-    fake_volumes = [
-        {
-            "key": "workspace",
-            "label": "Workspace files",
-            "path": str(tmp_path),
-            "machine": "test",
-        }
-    ]
-    from apps.infra.project_app.models import Project
-
-    manager = mock.Mock()
-    manager.select_related.return_value.get.side_effect = Project.DoesNotExist
-    # Act
-    with (
-        mock.patch(
-            "apps.workspace.apps_app.services.plugin_volumes.user_volumes",
-            return_value=fake_volumes,
-        ),
-        mock.patch.object(Project, "objects", manager),
-        mock.patch(
-            "apps.workspace.apps_app.views.launcher.get_pinned_module_names",
-            return_value=[],
-            create=True,
-        ),
-        mock.patch(
-            "apps.infra.public_app.templatetags.site_dock.dock_items",
-            return_value=[],
-        ),
-    ):
-        response = views.index(request)
-    # Assert
-    assert response.status_code == 200
-    assert "report.csv" in response.content.decode()
 
 
 def test_storage_wrapper_gone_is_not_shadowed():

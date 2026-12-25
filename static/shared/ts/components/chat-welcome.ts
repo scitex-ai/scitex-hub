@@ -10,7 +10,16 @@
  * Auto-hides welcome when the session already has messages.
  */
 
-import { toggleVoiceInput } from "./voice-input";
+import { hasUnresolvedUploads } from "./_global-ai-chat/attachments";
+import { describeChatMic, toggleChatMic } from "./_global-ai-chat/mic-toggle";
+import { VoiceRecorder } from "./_global-ai-chat/recorder";
+import {
+  capabilityPrompt,
+  initCapabilitiesTab,
+  sendToAiChat,
+} from "./_global-ai-chat/capabilities-tab";
+
+export { capabilityPrompt };
 
 function initChatWelcome(): void {
   const welcomePane = document.querySelector<HTMLElement>(".ws-chat-pane");
@@ -19,6 +28,17 @@ function initChatWelcome(): void {
   ) as HTMLTextAreaElement | null;
 
   if (!welcomeInput || !welcomePane) return;
+
+  // "What can I do here?": one tap on an action asks how to do it. The tap
+  // is the user's action; nothing is ever sent on open.
+  welcomePane.addEventListener("click", (event) => {
+    const prompt = capabilityPrompt(event.target);
+    if (!prompt) return;
+    event.preventDefault();
+    if (hasUnresolvedUploads()) return;
+    sendToAiChat(prompt);
+    hideWelcome(welcomePane);
+  });
 
   // Auto-focus welcome input on load — but ONLY if no other element
   // already holds focus. Without this guard, an SPA-like re-init or a
@@ -74,7 +94,7 @@ function initChatWelcome(): void {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       const msg = welcomeInput.value.trim();
-      if (msg) {
+      if (msg && !hasUnresolvedUploads()) {
         sendToAiChat(msg);
         hideWelcome(welcomePane);
       }
@@ -112,10 +132,14 @@ function initChatWelcome(): void {
       if (aiSketch) aiSketch.click();
     });
 
-  const welcomeMic = document.getElementById("chat-welcome-mic");
-  welcomeMic?.addEventListener("click", () => {
-    toggleVoiceInput(welcomeInput, welcomeMic);
-  });
+  const welcomeMic = document.querySelector<HTMLButtonElement>("#chat-welcome-mic");
+  if (welcomeMic) {
+    describeChatMic(welcomeMic);
+    const recorder = new VoiceRecorder([], welcomeMic);
+    welcomeMic.addEventListener("click", () => {
+      toggleChatMic(recorder, welcomeInput, welcomeMic, () => "");
+    });
+  }
 
   // Click on input-wrap area focuses the textarea (extends hit area)
   document
@@ -130,39 +154,13 @@ function initChatWelcome(): void {
     });
 }
 
-function sendToAiChat(message: string): void {
-  // Ensure AI panel is in chat mode
-  const chatModeBtn = document.querySelector<HTMLElement>(
-    '.stx-shell-ai-mode-btn[data-mode="chat"]',
-  );
-  if (chatModeBtn && !chatModeBtn.classList.contains("active")) {
-    chatModeBtn.click();
-  }
-
-  // Set message in the AI chat input and trigger send
-  const aiInput = document.getElementById(
-    "stx-shell-ai-input",
-  ) as HTMLTextAreaElement | null;
-  const aiSend = document.getElementById(
-    "stx-shell-ai-send",
-  ) as HTMLButtonElement | null;
-
-  if (aiInput) {
-    aiInput.value = message;
-    aiInput.dispatchEvent(new Event("input", { bubbles: true }));
-    setTimeout(() => {
-      if (aiSend) {
-        aiSend.click();
-      }
-    }, 100);
-  }
-}
-
 function hideWelcome(welcomePane: HTMLElement): void {
   welcomePane.classList.add("has-messages");
 }
 
 function showWelcome(welcomePane: HTMLElement): void {
+  // Already in view: somebody may be typing in it.
+  if (!welcomePane.classList.contains("has-messages")) return;
   welcomePane.classList.remove("has-messages");
   // Reset welcome input
   const input = document.getElementById(
@@ -269,6 +267,7 @@ function initShareButton(): void {
 // Auto-init
 function initAll(): void {
   initChatWelcome();
+  initCapabilitiesTab();
   // Streaming state managed by scitex-ui chat-mode.ts (adds .ai-streaming)
   initShareButton();
 }

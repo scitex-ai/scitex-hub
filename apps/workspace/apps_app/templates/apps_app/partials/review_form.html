@@ -8,7 +8,7 @@
             {% trans "Write a Review" %}
         {% endif %}
     </h3>
-    <!-- Star rating -->
+    {# Star rating #}
     <fieldset class="ap-rating-fieldset">
         <legend class="ap-review-label">{% trans "Rating" %}</legend>
         <div class="ap-star-rating" role="group" aria-label="{% trans 'Select rating' %}">
@@ -27,7 +27,7 @@
                value="{% if user_review %}{{ user_review.rating }}{% endif %}" />
         <span class="ap-rating-hint" id="ap-rating-hint" aria-live="polite"></span>
     </fieldset>
-    <!-- Title -->
+    {# Title #}
     <div class="ap-review-field">
         <label class="ap-review-label" for="ap-review-title">{% trans "Title" %}</label>
         <input type="text"
@@ -38,7 +38,7 @@
                placeholder="{% trans 'Summary of your experience' %}"
                value="{% if user_review %}{{ user_review.title }}{% endif %}" />
     </div>
-    <!-- Body -->
+    {# Body #}
     <div class="ap-review-field">
         <label class="ap-review-label" for="ap-review-body">{% trans "Review" %}</label>
         <textarea id="ap-review-body"

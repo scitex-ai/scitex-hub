@@ -11,12 +11,17 @@ Provides:
 - Test user credentials
 - Database fixtures
 - Common utilities
+
+Coverage of child Python processes is set in pyproject.toml (coverage's own
+``patch = ["subprocess"]``). Nothing here writes into site-packages or changes
+the COVERAGE_* variables.
 """
 
 import os
+import signal
 import subprocess
 import sys
-import sysconfig
+import tempfile
 import time
 from pathlib import Path
 
@@ -31,42 +36,6 @@ sys.path.insert(0, str(PROJECT_ROOT))
 # own source, not another checkout's.
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-# ---------------------------------------------------------------------------
-# Module-import-time coverage wiring (parallel + subprocess support).
-#
-# `os.environ.setdefault` would be a no-op here because pytest-cov has
-# already set COVERAGE_FILE to a tmp dir by the time conftest is loaded.
-# Force-set so child Python interpreters (subprocess.run, jupyter
-# nbconvert --execute, …) record into the canonical repo-root shards.
-# See scitex-dev/_skills/general/05_development_06_subprocess-coverage.md.
-# ---------------------------------------------------------------------------
-os.environ["COVERAGE_PROCESS_START"] = str(PROJECT_ROOT / "pyproject.toml")
-os.environ["COVERAGE_FILE"] = str(PROJECT_ROOT / ".coverage")
-
-
-def _ensure_subprocess_coverage_shim() -> None:
-    """Drop an idempotent ``.pth`` file in site-packages that auto-starts
-    coverage in every child Python interpreter via
-    ``coverage.process_startup()``.
-    """
-    purelib = Path(sysconfig.get_paths()["purelib"])
-    pth = purelib / "_scitex_hub_subprocess_coverage.pth"
-    shim = (
-        "import os, coverage\n"
-        "if os.environ.get('COVERAGE_PROCESS_START'):\n"
-        "    coverage.process_startup()\n"
-    )
-    try:
-        if not pth.exists() or pth.read_text() != shim:
-            pth.write_text(shim)
-    except OSError:
-        # site-packages may be read-only (e.g. system Python); silently
-        # skip — local dev venvs are writable and that's where it matters.
-        pass
-
-
-_ensure_subprocess_coverage_shim()
-
 # Ensure log directory exists. Mirrors config.settings.settings_shared:
 # LOG_DIR defaults to GITIGNORED/logs/ so PS-102 (no top-level forbidden
 # dirs) stays clean — operators can override with SCITEX_HUB_LOG_DIR.
@@ -78,10 +47,35 @@ Path(_log_dir).mkdir(parents=True, exist_ok=True)
 # Django settings
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.settings_dev")
 os.environ["DJANGO_LOG_LEVEL"] = "ERROR"
+# The hub error store (apps/infra/errors_app) stays OFF for the suite: tests
+# log expected errors, and its asynchronous writer would commit them outside
+# each test's rolled-back transaction, leaking rows between tests. The
+# error-store tests build their own handler with enabled=True.
+os.environ["SCITEX_HUB_ERRORS_STORE_ENABLED"] = "0"
+# The pane's container tools (on by default) stay OFF for the suite: with a
+# project selected and no catalogue cached, any pane turn would start listing
+# them in a real Apptainer container from a background thread. Their tests
+# switch them on with override_settings; the default is tested in a fresh
+# interpreter (tests/apps/llm_app/test_assistant_figure_tools.py).
+os.environ["SCITEX_HUB_ASSISTANT_CONTAINER_TOOLS_ENABLED"] = "0"
 
 ENV_FILE = PROJECT_ROOT / "SECRET" / ".env.dev"
 if ENV_FILE.exists():
     load_dotenv(ENV_FILE)
+
+# The run's own PostgreSQL (tests/_test_postgres.py): a throwaway server and
+# per-run, per-worker database names. Normally already provided by the
+# `-p tests._test_postgres` plugin before Django read its settings; called
+# again (idempotent) for runs that clear addopts, and after load_dotenv so a
+# developer's .env.dev can never point the suite at a shared database.
+from tests import _enough_passed, _live_site  # noqa: E402
+from tests._test_postgres import (  # noqa: E402
+    apply_to_django_settings,
+    provide_test_environment,
+)
+from tests._test_redis import RealServer, refuse_real_servers  # noqa: E402
+
+provide_test_environment()
 
 
 # Setup Django (handle missing dependencies gracefully)
@@ -89,6 +83,12 @@ try:
     import django
     from django.conf import settings
 
+    # Also set on the settings object: pytest-django may have loaded settings
+    # before the environment line above ran.
+    settings.ERRORS_STORE_ENABLED = False
+    # pytest-django may have read DATABASES before the variables were set.
+    apply_to_django_settings(settings)
+    refuse_real_servers(settings)
     if hasattr(settings, "LOGGING"):
         settings.LOGGING = {
             "version": 1,
@@ -99,6 +99,8 @@ try:
 
     django.setup()
     DJANGO_AVAILABLE = True
+except RealServer as e:
+    pytest.exit(str(e), returncode=3)
 except Exception as e:
     print(f"[conftest] Django setup skipped: {e}")
     DJANGO_AVAILABLE = False
@@ -114,7 +116,6 @@ TEST_USER_USERNAME = os.getenv("SCITEX_HUB_TEST_USER_USERNAME", "test-user")
 # when one is unreachable; an empty password fails the login loudly instead of
 # silently trying a credential that this public repo advertises.
 TEST_USER_PASSWORD = os.getenv("SCITEX_HUB_TEST_USER_PASSWORD", "")
-BASE_URL = os.getenv("SCITEX_BASE_URL", "http://127.0.0.1:8000")
 
 
 # =============================================================================
@@ -125,7 +126,16 @@ BASE_URL = os.getenv("SCITEX_BASE_URL", "http://127.0.0.1:8000")
 @pytest.fixture(scope="session")
 def base_url():
     """Base URL for the application."""
-    return BASE_URL
+    return _live_site.required()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _verify_url():
+    """In place of the fixture of pytest-base-url with this name.
+
+    That one runs before every test and asks for ``base_url``, which skips a
+    test when no site is named: the whole suite was skipped, and green.
+    """
 
 
 @pytest.fixture(scope="session")
@@ -202,6 +212,48 @@ def django_user_model():
     from django.contrib.auth import get_user_model
 
     return get_user_model()
+
+
+@pytest.fixture(autouse=True)
+def _auth_guards_per_test(request):
+    """Failed sign-in counters get a namespace per test.
+
+    Failures in one test never lock out a sign-in in another; the throttle
+    itself stays active in every test.
+    """
+    if not DJANGO_AVAILABLE:
+        yield
+        return
+    from django.conf import settings
+    from django.test import override_settings
+
+    overrides = {
+        "LOGIN_THROTTLE": {
+            **getattr(settings, "LOGIN_THROTTLE", {}),
+            "namespace": request.node.nodeid,
+        },
+        # Tests sign up as somebody@example.com; the check itself is tested in
+        # tests/apps/auth_app/test_mail_domain.py.
+        "SIGNUP_MAIL_DOMAIN_CHECK": False,
+    }
+    with override_settings(**overrides):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _reset_active_language():
+    """Each test starts in the default language.
+
+    A request through the test client activates its language in this thread
+    (LocaleMiddleware) and nothing puts it back, so a test that asked for a
+    Japanese page left later tests on the same xdist worker rendering
+    gettext() in Japanese ("$19.00 / 月"), depending on scheduling.
+    """
+    yield
+    if DJANGO_AVAILABLE:
+        from django.utils import translation
+
+        translation.deactivate()
 
 
 @pytest.fixture
@@ -306,6 +358,115 @@ def _assign_xdist_groups(items):
         item.add_marker(pytest.mark.xdist_group(serial or path))
 
 
+# =============================================================================
+# Signal dispositions are per-process: never let one test change them for the
+# rest of its xdist worker
+# =============================================================================
+#
+# A test that left SIGPIPE at SIG_DFL (by building a terminal child env
+# in-process) made a later, unrelated socket write kill the whole worker, and
+# xdist's replacement of it stalled the job to its timeout (card
+# hub-ci-audit-test-70min-timeout-20261206). Restore after every test.
+
+_RESTORED_SIGNALS = tuple(
+    getattr(signal, name)
+    for name in ("SIGPIPE", "SIGCHLD", "SIGWINCH", "SIGTERM", "SIGINT", "SIGHUP")
+    if hasattr(signal, name)
+)
+
+
+@pytest.fixture(autouse=True)
+def _restore_signal_dispositions():
+    saved = {sig: signal.getsignal(sig) for sig in _RESTORED_SIGNALS}
+    yield
+    for sig, handler in saved.items():
+        if handler is not None and signal.getsignal(sig) != handler:
+            signal.signal(sig, handler)
+
+
+# =============================================================================
+# Hang watchdog (opt-in; tests/hang_watchdog.py says why)
+# =============================================================================
+
+
+def _import_litellm_once():
+    """Import LiteLLM at session start so a broken import fails the run.
+
+    A first ``import litellm`` that raises part-way leaves ``litellm._logging``
+    behind; later tests then fail with an unrelated-looking AttributeError
+    from LiteLLM's log filter, and the real error is never shown
+    (apps/infra/llm_app/litellm_import.py). Importing here, once per process
+    (xdist workers run this hook too), surfaces the real exception with its
+    traceback before any test runs. Environments without LiteLLM installed
+    (jobs that install only the dev extra) are left alone.
+    """
+    import importlib.util
+
+    if importlib.util.find_spec("litellm") is None:
+        return
+    from apps.infra.llm_app.litellm_import import import_litellm
+
+    import_litellm()
+
+
+def pytest_configure(config):
+    from tests.hang_watchdog import start_hang_watchdog
+
+    start_hang_watchdog()
+    _import_litellm_once()
+    # Tests make their projects in temporary folders (config.data_roots).
+    from django.conf import settings
+
+    settings.PROJECTS_ALSO_IN = (tempfile.gettempdir(),)
+    if not hasattr(config, "workerinput"):
+        # Once, before any worker reads a language. Git holds no compiled
+        # catalogs, and a process that reads one too early shows English for
+        # good, in whichever tests it happens to run.
+        subprocess.run(
+            [sys.executable, str(PROJECT_ROOT / "scripts/i18n/compile_catalogs.py")],
+            cwd=PROJECT_ROOT,
+            stdout=subprocess.DEVNULL,
+            check=True,
+        )
+
+
+def pytest_sessionfinish(session):
+    """Fail a run in which fewer tests passed than its caller expects."""
+    if hasattr(session.config, "workerinput"):
+        return
+    reporter = session.config.pluginmanager.get_plugin("terminalreporter")
+    passed = len(reporter.stats.get("passed", ())) if reporter else 0
+    if missing := _enough_passed.complaint(passed):
+        print(f"\n{missing}", file=sys.stderr, flush=True)
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
+def browser_fixtures_of(item) -> set:
+    """The browser fixtures a test really uses.
+
+    ``fixturenames`` also holds the test's own parameters, and pytest makes a
+    stand-in fixture for each of them. Tests with a parameter called ``page`` or
+    ``context`` were skipped for that, without a word. A stand-in is a function
+    of pytest itself; a real fixture is one of a plugin or of a conftest.
+
+    A name that can be neither shown to be a fixture nor a parameter stops the
+    run: a test that is skipped by mistake looks exactly like one that passed.
+    """
+    found = set()
+    for name in _BROWSER_FIXTURES.intersection(getattr(item, "fixturenames", ())):
+        info = getattr(item, "_fixtureinfo", None)
+        definitions = getattr(info, "name2fixturedefs", {}).get(name)
+        if not definitions:
+            raise pytest.UsageError(
+                f"{item.nodeid}: is {name!r} a browser fixture or a parameter? "
+                "Rename the parameter, or teach browser_fixtures_of() in "
+                "tests/conftest.py to tell them apart."
+            )
+        if not definitions[-1].func.__module__.startswith("_pytest."):
+            found.add(name)
+    return found
+
+
 @pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config, items):
     """Skip E2E/browser tests in the headless gate; run them when the
@@ -334,8 +495,6 @@ def pytest_collection_modifyitems(config, items):
     e2e_dir = os.sep + "e2e" + os.sep
     for item in items:
         path = str(getattr(item, "fspath", ""))
-        uses_browser_fixture = bool(
-            _BROWSER_FIXTURES.intersection(getattr(item, "fixturenames", ()))
-        )
+        uses_browser_fixture = bool(browser_fixtures_of(item))
         if "e2e" in item.keywords or e2e_dir in path or uses_browser_fixture:
             item.add_marker(skip_e2e)

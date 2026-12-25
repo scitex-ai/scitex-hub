@@ -19,6 +19,9 @@ import "scitex-ui/css/shell/panel-resizer.css";
 import "scitex-ui/css/shell/workspace-viewer.css";
 // @ts-ignore
 import "scitex-ui/css/shell/workspace-viewer-preview.css";
+// Tables in the viewer (the console loads its own data-table styles)
+// @ts-ignore
+import "/static/shared/css/components/data-table/base.css";
 
 // Workspace files tree
 // @ts-ignore

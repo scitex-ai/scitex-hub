@@ -26,7 +26,9 @@ def api_issue_assign(request, username, slug, issue_number):
     POST /<username>/<slug>/api/issues/<issue_number>/assign/
     Body: { "user_id": 123, "action": "add" | "remove" }
     """
-    project, issue = get_project_and_issue(username, slug, issue_number)
+    project, issue = get_project_and_issue(
+        request, username, slug, issue_number
+    )
 
     # Check permissions
     if not project.can_edit(request.user):
@@ -44,6 +46,9 @@ def api_issue_assign(request, username, slug, issue_number):
     except User.DoesNotExist:
         return error_response("User not found", status=404)
 
+    if action == "add" and not project.can_view(user):
+        return error_response("This user has no access to the project")
+
     if action == "add":
         assignment, created = IssueAssignment.objects.get_or_create(
             issue=issue, user=user, defaults={"assigned_by": request.user}
@@ -53,7 +58,7 @@ def api_issue_assign(request, username, slug, issue_number):
             IssueEvent.objects.create(
                 issue=issue,
                 event_type="assigned",
-                actor=request.user,
+                user=request.user,
                 metadata={"assignee": user.username},
             )
             message = f"{user.username} assigned successfully"
@@ -69,7 +74,7 @@ def api_issue_assign(request, username, slug, issue_number):
             IssueEvent.objects.create(
                 issue=issue,
                 event_type="unassigned",
-                actor=request.user,
+                user=request.user,
                 metadata={"assignee": user.username},
             )
             message = f"{user.username} unassigned successfully"

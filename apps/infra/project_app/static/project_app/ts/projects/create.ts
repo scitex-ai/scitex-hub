@@ -68,6 +68,7 @@
   // =============================================================================
 
   let nameCheckTimeout: number | undefined;
+  let nameRevision = 0;
   let isNameAvailable = false; // Track availability state
   const nameInput = document.getElementById("name") as HTMLInputElement | null;
   const availabilityDiv = document.getElementById(
@@ -86,19 +87,38 @@
     "create-submit-btn",
   ) as HTMLButtonElement | null;
 
-  // Disable submit button on load until name is validated
-  if (submitButton && nameInput && !nameInput.value.trim()) {
-    submitButton.disabled = true;
-    submitButton.style.opacity = "0.5";
-    submitButton.style.cursor = "not-allowed";
+  function setNameAvailable(available: boolean): void {
+    isNameAvailable = available;
+    if (!submitButton || isSubmitting) return;
+    const enabled = available && form?.dataset.missingCredentials !== "true";
+    submitButton.disabled = !enabled;
+  }
+
+  function showUncheckedName(message?: string): void {
+    // The creation endpoint still validates the name. Never show a green
+    // checkmark for a failed lookup.
+    setNameAvailable(true);
+    if (availabilityDiv) availabilityDiv.hidden = false;
+    if (availabilityIcon) availabilityIcon.textContent = "⚠ ";
+    if (availabilityMessage) {
+      availabilityMessage.dataset.state = "warning";
+      availabilityMessage.textContent = message || availabilityMessage.dataset.unchecked ||
+        "Could not verify this name. It will be checked when you create the project.";
+    }
   }
 
   // Prevent form submission if name is not available
   form?.addEventListener("submit", function (e: Event) {
+    // One creation per page: a second submit (double click, Enter) would
+    // race the first for the same name.
+    if (isSubmitting) {
+      e.preventDefault();
+      return;
+    }
     const name = nameInput?.value.trim();
     if (!name) {
       e.preventDefault();
-      alert("Please enter a project name");
+      nameInput?.focus();
       return;
     }
     // Enforce _app suffix for app projects
@@ -111,73 +131,153 @@
       !(name.endsWith("_app") || name.endsWith("-app"))
     ) {
       e.preventDefault();
-      alert(
-        'App project names must end with "_app" or "-app" suffix (e.g. my_awesome_app or my-awesome-app)',
-      );
+      nameInput?.focus();
+      return;
+    }
+    if (form?.dataset.missingCredentials === "true") {
+      e.preventDefault();
       return;
     }
     if (!isNameAvailable) {
       e.preventDefault();
-      alert(
-        "Please choose an available project name. The current name is already taken or invalid.",
-      );
+      nameInput?.focus();
       return;
     }
+    showCreationProgress();
+  });
+
+  // =============================================================================
+  // Creation progress (hub#1273): a template project takes 20-40 s to build.
+  // Show that it is working, count the seconds, say so when it runs long, and
+  // block a second submit (which would race the first for the same name).
+  // =============================================================================
+
+  const progressPanel = document.getElementById(
+    "create-progress",
+  ) as HTMLElement | null;
+  let progressTimer: number | undefined;
+  const NAME_CHECK_TIMEOUT_MS = 5000;
+  let isSubmitting = false;
+  let idleButtonLabel = "";
+
+  // The button itself says it is working (spinner + label), so the feedback
+  // sits where the user just clicked even when the panel is below the fold.
+  function setButtonBusy(busy: boolean): void {
+    if (!submitButton) return;
+    if (busy) {
+      idleButtonLabel = submitButton.textContent || "";
+      const spinner = document.createElement("span");
+      spinner.className = "create-submit-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      submitButton.replaceChildren(
+        spinner,
+        document.createTextNode(
+          submitButton.dataset.busyLabel || idleButtonLabel,
+        ),
+      );
+      submitButton.disabled = true;
+      submitButton.setAttribute("aria-busy", "true");
+    } else {
+      if (idleButtonLabel) submitButton.textContent = idleButtonLabel;
+      submitButton.removeAttribute("aria-busy");
+    }
+  }
+
+  function showCreationProgress(): void {
+    isSubmitting = true;
+    setButtonBusy(true);
+    if (!progressPanel) return;
+    progressPanel.hidden = false;
+    progressPanel.scrollIntoView?.({ block: "nearest" });
+    const seconds = document.getElementById("create-progress-seconds");
+    const detail = document.getElementById("create-progress-detail");
+    const slowAfter = Number(progressPanel.dataset.slowAfterSeconds || "90");
+    // Plain step texts, one after another; the last one stays until the
+    // server answers. A plain POST cannot report its real step, so these
+    // follow the usual order of the work at its usual pace.
+    const steps = (progressPanel.dataset.steps || "")
+      .split("|")
+      .map((step) => step.trim())
+      .filter(Boolean);
+    const stepSeconds = Number(progressPanel.dataset.stepSeconds || "3") || 3;
+    if (detail && steps.length) detail.textContent = steps[0];
+    const started = Date.now();
+    progressTimer = window.setInterval(() => {
+      const elapsed = Math.floor((Date.now() - started) / 1000);
+      if (seconds) seconds.textContent = String(elapsed);
+      if (elapsed >= slowAfter && detail && progressPanel.dataset.slowMessage) {
+        detail.textContent = progressPanel.dataset.slowMessage;
+      } else if (detail && steps.length) {
+        const index = Math.min(
+          Math.floor(elapsed / stepSeconds),
+          steps.length - 1,
+        );
+        detail.textContent = steps[index];
+      }
+    }, 1000);
+  }
+
+  // Back/forward cache restores the page mid-"Creating": reset it.
+  window.addEventListener("pageshow", (event: PageTransitionEvent) => {
+    if (!event.persisted) return;
+    window.clearInterval(progressTimer);
+    isSubmitting = false;
+    if (progressPanel) progressPanel.hidden = true;
+    setButtonBusy(false);
+    nameInput?.dispatchEvent(new Event("input"));
   });
 
   nameInput?.addEventListener("input", function (this: HTMLInputElement) {
-    const name = this.value.trim();
+    const name = this.value;
 
-    // Clear previous timeout
+    // Clearing the debounce timer cannot cancel an already running check.
+    // Invalidate even when clearing the field or switching templates.
+    const revision = ++nameRevision;
     clearTimeout(nameCheckTimeout);
-
-    // Hide availability if empty
+    setNameAvailable(false);
+    this.removeAttribute("aria-invalid");
     if (!name) {
-      if (availabilityDiv) availabilityDiv.style.display = "none";
-      isNameAvailable = false;
-      if (submitButton) {
-        submitButton.disabled = true;
-        submitButton.style.opacity = "0.5";
-        submitButton.style.cursor = "not-allowed";
-      }
+      if (availabilityDiv) availabilityDiv.hidden = true;
+      if (availabilityMessage) availabilityMessage.textContent = "";
+      if (availabilityIcon) availabilityIcon.textContent = "";
       return;
     }
 
-    // While typing, disable submit button
-    isNameAvailable = false;
-    if (submitButton) {
-      submitButton.disabled = true;
-      submitButton.style.opacity = "0.5";
-      submitButton.style.cursor = "not-allowed";
-    }
-
-    // Check _app suffix for app projects before API call
+    // Check the exact value that the browser will submit, before looking
+    // up availability. Trimming here would validate a different name.
     const tplTypeEl = document.getElementById(
       "hidden-template-type",
     ) as HTMLInputElement | null;
-    if (
-      tplTypeEl &&
-      tplTypeEl.value === "app" &&
+    let warning = "";
+    if (this.validity.patternMismatch) {
+      warning = /\s/.test(name)
+        ? availabilityMessage?.dataset.spaces || "Remove spaces or use hyphens instead."
+        : availabilityMessage?.dataset.format || "Use a name like sleep-study or study_1.";
+    } else if (
+      tplTypeEl?.value === "app" &&
       !(name.endsWith("_app") || name.endsWith("-app"))
     ) {
-      if (availabilityDiv) availabilityDiv.style.display = "block";
+      warning = availabilityMessage?.dataset.suffix || "App names must end with _app or -app.";
+    }
+    if (warning) {
+      if (availabilityDiv) availabilityDiv.hidden = false;
+      this.setAttribute("aria-invalid", "true");
       const warnIcon =
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" style="vertical-align: text-bottom;"><path fill="#d29922" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575ZM8 5a.75.75 0 0 0-.75.75v2.5a.75.75 0 0 0 1.5 0v-2.5A.75.75 0 0 0 8 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"></path></svg>';
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16"><path fill="#d29922" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575ZM8 5a.75.75 0 0 0-.75.75v2.5a.75.75 0 0 0 1.5 0v-2.5A.75.75 0 0 0 8 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"></path></svg>';
       if (availabilityIcon) availabilityIcon.innerHTML = warnIcon;
       if (availabilityMessage) {
-        availabilityMessage.textContent =
-          ' App names must end with "_app" or "-app" (e.g. my_awesome_app or my-awesome-app)';
-        availabilityMessage.style.color = "#d29922";
+        availabilityMessage.textContent = warning;
+        availabilityMessage.dataset.state = "warning";
       }
       return;
     }
 
     // Show checking state
-    if (availabilityDiv) availabilityDiv.style.display = "block";
+    if (availabilityDiv) availabilityDiv.hidden = false;
     if (availabilityIcon) availabilityIcon.textContent = "⏳";
     if (availabilityMessage) {
-      availabilityMessage.textContent = " Checking availability...";
-      availabilityMessage.style.color = "#666";
+      availabilityMessage.textContent = availabilityMessage.dataset.checking || "Checking availability...";
+      availabilityMessage.dataset.state = "checking";
     }
 
     // Debounce: wait 500ms after user stops typing
@@ -189,54 +289,52 @@
         const projectType = projectTypeEl?.value || "local";
         const response = await fetch(
           `/api/project/check-name/?name=${encodeURIComponent(name)}&project_type=${encodeURIComponent(projectType)}`,
+          // No answer must not keep the button locked: the server checks again.
+          { signal: AbortSignal.timeout(NAME_CHECK_TIMEOUT_MS) },
         );
+        if (!response.ok) throw new Error("Name check failed");
         const data = await response.json();
+        if (revision !== nameRevision || isSubmitting) return;
 
-        if (data.available) {
-          isNameAvailable = true;
+        if (typeof data?.available !== "boolean" || typeof data.message !== "string") {
+          showUncheckedName();
+          return;
+        }
+        if (data.available && data.unchecked) {
+          showUncheckedName(data.message);
+          return;
+        }
+        setNameAvailable(data.available);
+        if (isNameAvailable) {
           const checkIcon =
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" class="octicon octicon-16" style="vertical-align: text-bottom;"><path fill="#28a745" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"></path></svg>';
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" class="octicon octicon-16"><path fill="#28a745" d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"></path></svg>';
           if (availabilityIcon) availabilityIcon.innerHTML = checkIcon;
           if (availabilityMessage) {
             availabilityMessage.textContent = " " + data.message;
-            availabilityMessage.style.color = "#28a745";
-          }
-          // Re-enable submit button
-          if (submitButton) {
-            submitButton.disabled = false;
-            submitButton.style.opacity = "1";
-            submitButton.style.cursor = "pointer";
+            availabilityMessage.dataset.state = "available";
           }
         } else {
-          isNameAvailable = false;
+          this.setAttribute("aria-invalid", "true");
           const xIcon =
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" class="octicon octicon-16" style="vertical-align: text-bottom;"><path fill="#dc3545" d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path></svg>';
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" class="octicon octicon-16"><path fill="#dc3545" d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"></path></svg>';
           if (availabilityIcon) availabilityIcon.innerHTML = xIcon;
           if (availabilityMessage) {
             availabilityMessage.textContent = " " + data.message;
-            availabilityMessage.style.color = "#dc3545";
-          }
-          // Disable submit button
-          if (submitButton) {
-            submitButton.disabled = true;
-            submitButton.style.opacity = "0.5";
-            submitButton.style.cursor = "not-allowed";
+            availabilityMessage.dataset.state = "taken";
           }
         }
-      } catch (error) {
-        console.error("Error checking name availability:", error);
-        if (availabilityDiv) availabilityDiv.style.display = "none";
-        // Graceful degradation: allow submission when API is unreachable
-        // Server-side validation will catch issues on POST
-        isNameAvailable = true;
-        if (submitButton) {
-          submitButton.disabled = false;
-          submitButton.style.opacity = "1";
-          submitButton.style.cursor = "pointer";
-        }
+      } catch {
+        if (revision !== nameRevision || isSubmitting) return;
+        showUncheckedName();
       }
     }, 500);
   });
+
+  // A form the server sent back (a failed creation keeps the user's input)
+  // arrives with a name already typed: check it, so the button reflects it.
+  if (nameInput) {
+    nameInput.dispatchEvent(new Event("input"));
+  }
 
   // =============================================================================
   // Template Selection
@@ -297,6 +395,7 @@
         nameInput.matches(":-webkit-autofill")
       ) {
         nameInput.value = "";
+        nameInput.dispatchEvent(new Event("input"));
       }
     };
 

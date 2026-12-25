@@ -23,7 +23,7 @@ def test_prints_useradd_with_the_allocated_uid():
     output = _run("alice")
     # Assert
     uid = ComputeIdentity.objects.get(username="alice").uid
-    assert f"useradd -u {uid} -g {uid}" in output
+    assert f"useradd --system -u {uid} -g {uid}" in output
 
 
 @pytest.mark.django_db

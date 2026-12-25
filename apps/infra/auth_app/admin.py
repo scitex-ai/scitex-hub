@@ -1,7 +1,15 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
-from .models import UserProfile, EmailVerification, LoginHistory
+
+from .models import (
+    AccountSwitchEvent,
+    ConnectorClient,
+    EmailVerification,
+    LoginHistory,
+    MailDeliveryAttempt,
+    UserProfile,
+)
 
 
 class UserProfileInline(admin.StackedInline):
@@ -52,6 +60,24 @@ class UserAdmin(BaseUserAdmin):
         if not obj:
             return list()
         return super().get_inline_instances(request, obj)
+
+    # Deleting a user in the admin removes every artifact (workspace, Gitea,
+    # Clew store, sessions) and leaves an AccountDeletion audit record,
+    # exactly like the self-service deletion; a plain row delete would orphan
+    # them. Failures are raised so the admin sees them, never swallowed.
+    def delete_model(self, request, obj):
+        from apps.infra.accounts_app.models import AccountDeletion
+        from apps.infra.accounts_app.services.account_deletion import (
+            delete_user_account,
+        )
+
+        delete_user_account(
+            obj, requested_by=request.user, source=AccountDeletion.Source.ADMIN
+        )
+
+    def delete_queryset(self, request, queryset):
+        for obj in queryset:
+            self.delete_model(request, obj)
 
 
 @admin.register(EmailVerification)
@@ -116,3 +142,105 @@ class LoginHistoryAdmin(admin.ModelAdmin):
 # Re-register UserAdmin
 admin.site.unregister(User)
 admin.site.register(User, UserAdmin)
+
+
+@admin.register(MailDeliveryAttempt)
+class MailDeliveryAttemptAdmin(admin.ModelAdmin):
+    """Read-only: rows are written by apps.infra.auth_app.mail_delivery."""
+
+    list_display = (
+        "created_at",
+        "purpose",
+        "ok",
+        "reason",
+        "smtp_code",
+        "tries",
+        "recipient_domain",
+    )
+    list_filter = ("ok", "purpose", "reason")
+    date_hierarchy = "created_at"
+    readonly_fields = list_display
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(AccountSwitchEvent)
+class AccountSwitchEventAdmin(admin.ModelAdmin):
+    """Read-only audit trail: rows are written by account_switching.service."""
+
+    list_display = (
+        "created_at",
+        "action",
+        "actor_username",
+        "target_username",
+        "reason",
+        "ip_address",
+    )
+    list_filter = ("action",)
+    search_fields = ("actor_username", "target_username")
+    date_hierarchy = "created_at"
+    readonly_fields = list_display + ("user_agent",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.action(
+    description="Revoke: delete the client and every token it holds",
+    permissions=("delete",),
+)
+def revoke_connector_clients(modeladmin, request, queryset):
+    count = 0
+    for client in queryset.select_related("application"):
+        client.application.delete()  # cascades tokens, grants and the row
+        count += 1
+    modeladmin.message_user(request, f"Revoked {count} connector client(s).")
+
+
+@admin.register(ConnectorClient)
+class ConnectorClientAdmin(admin.ModelAdmin):
+    """Staff list and revoke self-registered MCP connector clients."""
+
+    list_display = (
+        "client_name",
+        "client_id",
+        "redirect_host_list",
+        "registered_ip",
+        "registered_at",
+        "last_used_at",
+    )
+    search_fields = ("application__name", "application__client_id", "registered_ip")
+    date_hierarchy = "registered_at"
+    actions = (revoke_connector_clients,)
+    readonly_fields = ("application", "registered_ip", "registered_at", "last_used_at")
+
+    @admin.display(description="Client name")
+    def client_name(self, obj):
+        return obj.application.name
+
+    @admin.display(description="Client id")
+    def client_id(self, obj):
+        return obj.application.client_id
+
+    @admin.display(description="Redirect hosts")
+    def redirect_host_list(self, obj):
+        return ", ".join(obj.redirect_hosts)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def delete_model(self, request, obj):
+        obj.application.delete()
+
+    def delete_queryset(self, request, queryset):
+        revoke_connector_clients(self, request, queryset)

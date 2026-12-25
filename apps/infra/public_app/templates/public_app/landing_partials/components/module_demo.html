@@ -1,11 +1,11 @@
 {% load i18n %}
 {% load static %}
-<!-- Module Demo Component -->
+{# Module Demo Component #}
 <div class="module-demo-container">
     <div class="module-demo-grid"
          style="grid-template-columns: {{ video_position }}">
         {% if video_first %}
-            <!-- Video Section -->
+            {# Video Section #}
             <div class="module-demo-video-section">
                 <p style="text-align: center;
                           color: var(--color-fg-muted);
@@ -41,12 +41,12 @@
                     {% if extra_note %}<p class="module-demo-note">{{ extra_note }}</p>{% endif %}
                 </div>
             </div>
-            <!-- Features Section -->
+            {# Features Section #}
             <div class="module-demo-features">{% include features_partial %}</div>
         {% else %}
-            <!-- Features Section -->
+            {# Features Section #}
             <div class="module-demo-features">{% include features_partial %}</div>
-            <!-- Video Section -->
+            {# Video Section #}
             <div class="module-demo-video-section">
                 <p style="text-align: center;
                           color: var(--color-fg-muted);

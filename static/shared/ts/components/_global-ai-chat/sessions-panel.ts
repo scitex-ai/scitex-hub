@@ -6,31 +6,45 @@
  */
 
 import { API_URLS } from "../../utils/api-urls";
+import {
+  embedConversationPlace,
+  embedConversationTitle,
+  pageConversationId,
+  readPageSession,
+  startNewPageConversation,
+  startedNewPageConversation,
+  writePageSession,
+} from "./embed-conversation";
+import type { ContextUsage } from "./context-usage";
+import { startSessionRename } from "./session-rename";
+import { type Session, type SessionMessage, getCsrf } from "./session-types";
 
-interface Session {
-  id: number;
-  title: string;
-  share_token: string;
-  is_shared: boolean;
-  updated_at: string;
-  message_count?: number;
-  preview?: string;
+/** A conversation's tab shows this much of its first question. */
+const TAB_NAME_CHARS = 24;
+
+/**
+ * What a conversation's tab says. The stored title is often only the project
+ * ("owner/project", the same for each of its conversations, by which another
+ * device finds them) or a number ("C1"): then the first question names it.
+ */
+export function tabName(session: { title: string; preview?: string }): string {
+  const first = (session.preview ?? "").replace(/\s+/g, " ").trim();
+  const generic = /^([\w.-]+\/[\w.-]+|C\d+|New chat)$/.test(session.title);
+  if (!first || !generic) return session.title;
+  return first.length > TAB_NAME_CHARS ? `${first.slice(0, TAB_NAME_CHARS - 1)}…` : first;
 }
 
-interface SessionMessage {
-  id: number;
-  role: "user" | "assistant" | "error";
-  text: string;
-  tools_used: string[];
-  media: Array<{ type: string; path: string; ext: string }>;
-}
-
-function getCsrf(): string {
-  return (
-    document.querySelector<HTMLInputElement>("[name=csrfmiddlewaretoken]")
-      ?.value ??
-    (document.cookie.match(/csrftoken=([^;]+)/)?.[1] || "")
-  );
+/** What the pane says about deleting (translated in assistant_status.html). */
+function deleteWords(): { label: string; one: string; many: string; failed: string } {
+  const words = document.querySelector<HTMLElement>("[data-ai-delete-words]")?.dataset;
+  return {
+    label: words?.label || "Delete",
+    one: words?.one || "Delete this conversation? It cannot be restored. Your files stay.",
+    many:
+      words?.many ||
+      "Delete the selected conversations? They cannot be restored. Your files stay.",
+    failed: words?.failed || "The conversation could not be deleted. Try again.",
+  };
 }
 
 export class SessionsPanel {
@@ -40,7 +54,12 @@ export class SessionsPanel {
   private chatCounter = 0;
   private contextMenu: HTMLElement | null = null;
   private _pendingToken: string | null = null;
+  /** Agent panel: the page whose one conversation this chat shows. */
+  private place: string | null = null;
+  private pageRestored = false;
   private selectedIds: Set<number> = new Set();
+  /** An answer is running (chat-mode.ts): no new chat, no delete, no switch. */
+  private busy = false;
   private onSwitch:
     | ((messages: SessionMessage[], sessionId: number) => void)
     | null = null;
@@ -65,7 +84,9 @@ export class SessionsPanel {
       listEl.parentElement?.querySelector<HTMLButtonElement>(
         ".stx-shell-ai-new-chat",
       ) ?? document.querySelector<HTMLButtonElement>(".stx-shell-ai-new-chat");
-    newBtn?.addEventListener("click", () => this.newChat());
+    newBtn?.addEventListener("click", () => {
+      if (!this.busy) this.newChat();
+    });
 
     // Restore session: URL UUID > data attribute > sessionStorage
     const urlToken = document.body.getAttribute("data-chat-session-token");
@@ -73,8 +94,10 @@ export class SessionsPanel {
       /^\/chat\/([0-9a-f-]{36})\//,
     );
     this._pendingToken = urlPathMatch?.[1] || urlToken || null;
+    // In the agent panel the conversation belongs to the project (or page).
+    this.place = embedConversationPlace(window.location.search);
     const savedId = sessionStorage.getItem("scitex_ai_session_id");
-    if (savedId && !this._pendingToken) {
+    if (savedId && !this._pendingToken && !this.place) {
       this.currentSessionId = parseInt(savedId, 10);
     }
 
@@ -110,8 +133,11 @@ export class SessionsPanel {
       const data = (await resp.json()) as { sessions: Session[] };
       this.sessions = data.sessions;
       this.render(data.sessions);
-      // Auto-create C1 if no sessions exist (like T1 for console)
-      if (data.sessions.length === 0) {
+      if (this.place) {
+        this.restorePageConversation(data.sessions);
+      } else if (data.sessions.length === 0) {
+        // Auto-create C1 if no sessions exist (like T1 for console). Not in
+        // the agent panel: it starts its conversation with the first message.
         await this.createSession("C1");
       }
       // Resolve pending UUID token from URL to numeric session ID
@@ -129,6 +155,24 @@ export class SessionsPanel {
     }
   }
 
+  /**
+   * Reopen the project's (or page's) conversation once: the one kept for it,
+   * else none. After 「新しい会話」 that is the new, empty one: no
+   * older session is reopened until its first message creates it.
+   */
+  private restorePageConversation(sessions: Session[]): void {
+    if (this.pageRestored || !this.place) return;
+    this.pageRestored = true;
+    if (startedNewPageConversation(window.localStorage, this.place)) return;
+    const id = pageConversationId(
+      sessions,
+      readPageSession(window.localStorage, this.place),
+      embedConversationTitle(window.location.search),
+    );
+    writePageSession(window.localStorage, this.place, id);
+    if (id) void this.switchSession(id);
+  }
+
   async createSession(title?: string): Promise<number | null> {
     try {
       const resp = await fetch(API_URLS.llm.sessions, {
@@ -143,6 +187,8 @@ export class SessionsPanel {
       const session = (await resp.json()) as Session;
       this.currentSessionId = session.id;
       sessionStorage.setItem("scitex_ai_session_id", String(session.id));
+      if (this.place)
+        writePageSession(window.localStorage, this.place, session.id);
       this.updateChatUrl(session.share_token);
       void this.loadSessions();
       return session.id;
@@ -152,6 +198,8 @@ export class SessionsPanel {
   }
 
   async switchSession(id: number): Promise<void> {
+    // The running answer belongs to the conversation on screen.
+    if (this.busy) return;
     try {
       const resp = await fetch(`${API_URLS.llm.sessions}${id}/messages/`);
       if (!resp.ok) return;
@@ -169,8 +217,9 @@ export class SessionsPanel {
       this.highlightActive();
       this.updateShareButton();
       // Auto-focus input after tab switch
+      const page = document; // the page may be gone when the timer fires
       setTimeout(() => {
-        const input = document.getElementById(
+        const input = page.getElementById(
           "stx-shell-ai-input",
         ) as HTMLTextAreaElement | null;
         input?.focus();
@@ -183,8 +232,10 @@ export class SessionsPanel {
   async saveMessage(
     role: string,
     text: string,
-    toolsUsed?: string[],
+    toolsUsed?: SessionMessage["tools_used"],
     media?: Array<{ type: string; path: string; ext: string }>,
+    historyScope?: string,
+    contextUsage?: ContextUsage,
   ): Promise<void> {
     if (!this.currentSessionId) return;
     try {
@@ -199,8 +250,10 @@ export class SessionsPanel {
           body: JSON.stringify({
             role,
             text,
+            history_scope: historyScope,
             tools_used: toolsUsed || [],
             media: media || [],
+            context_usage: contextUsage,
           }),
         },
       );
@@ -214,9 +267,24 @@ export class SessionsPanel {
   newChat(): void {
     this.currentSessionId = null;
     sessionStorage.removeItem("scitex_ai_session_id");
+    // "+" in the agent panel: the project's conversation is now a new one, which
+    // its next message creates; a reload keeps it (not the older one).
+    if (this.place)
+      startNewPageConversation(window.localStorage, this.place);
     this.onClear?.();
     this.highlightActive();
     this.updateShareButton();
+  }
+
+  setBusy(busy: boolean): void {
+    this.busy = busy;
+    this.showBusy();
+  }
+
+  private showBusy(): void {
+    this.listEl?.parentElement
+      ?.querySelectorAll(".stx-shell-ai-new-chat, .stx-shell-ai-session-del")
+      .forEach((button) => button.setAttribute("aria-disabled", String(this.busy)));
   }
 
   getSessionId(): number | null {
@@ -268,6 +336,8 @@ export class SessionsPanel {
   /** Update browser URL to reflect current chat session (UUID) */
   private updateChatUrl(token: string): void {
     if (!window.location.pathname.startsWith("/chat")) return;
+    // The agent panel keeps its own address: it names the page it is about.
+    if (new URLSearchParams(window.location.search).get("embed") === "1") return;
     const newUrl = `/chat/${token}/`;
     if (window.location.pathname !== newUrl) {
       history.replaceState({ chatSession: token }, "", newUrl);
@@ -305,13 +375,7 @@ export class SessionsPanel {
 
   /** Delete all selected sessions */
   async deleteSelected(): Promise<void> {
-    const ids = [...this.selectedIds];
-    if (ids.length === 0) return;
-    for (const id of ids) {
-      await this.deleteSession(id);
-    }
-    this.selectedIds.clear();
-    void this.loadSessions();
+    await this.deleteSessions([...this.selectedIds]);
   }
 
   private updateShareButton(): void {
@@ -338,12 +402,12 @@ export class SessionsPanel {
       if (s.is_shared) chip.classList.add("shared");
       chip.dataset.sessionId = String(s.id);
 
-      // Tooltip: show UUID (share_token)
-      chip.title = s.share_token;
+      // The first question in full, and what the conversation belongs to.
+      chip.title = [s.preview, s.title].filter(Boolean).join("\n");
 
       const title = document.createElement("span");
       title.className = "stx-shell-ai-session-title";
-      title.textContent = s.title;
+      title.textContent = tabName(s);
       title.addEventListener("dblclick", (e) => {
         e.stopPropagation();
         this.startRename(chip, s.id, s.title);
@@ -352,10 +416,10 @@ export class SessionsPanel {
       const del = document.createElement("button");
       del.className = "stx-shell-ai-session-del";
       del.innerHTML = '<i class="fas fa-times"></i>';
-      del.title = "Delete";
+      del.title = deleteWords().label;
       del.addEventListener("click", (e) => {
         e.stopPropagation();
-        void this.deleteSession(s.id);
+        void this.deleteSessions([s.id]);
       });
 
       chip.appendChild(title);
@@ -381,6 +445,7 @@ export class SessionsPanel {
       this.listEl.appendChild(chip);
     }
 
+    this.showBusy();
     this.updateShareButton();
   }
 
@@ -409,9 +474,9 @@ export class SessionsPanel {
         },
       },
       {
-        label: "Delete",
+        label: deleteWords().label,
         icon: "fas fa-trash",
-        action: () => void this.deleteSession(s.id),
+        action: () => void this.deleteSessions([s.id]),
       },
     ];
 
@@ -449,54 +514,44 @@ export class SessionsPanel {
   }
 
   private startRename(chip: HTMLElement, id: number, current: string): void {
-    const titleEl = chip.querySelector(".stx-shell-ai-session-title");
-    if (!titleEl) return;
-
-    const input = document.createElement("input");
-    input.className = "stx-shell-ai-session-rename";
-    input.value = current;
-    titleEl.replaceWith(input);
-    input.focus();
-    input.select();
-
-    const finish = async () => {
-      const val = input.value.trim() || current;
-      input.replaceWith(titleEl);
-      titleEl.textContent = val;
-      if (val !== current) {
-        await fetch(`${API_URLS.llm.sessions}${id}/`, {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": getCsrf(),
-          },
-          body: JSON.stringify({ title: val }),
-        });
-      }
-    };
-
-    input.addEventListener("blur", () => void finish());
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        input.blur();
-      } else if (e.key === "Escape") {
-        input.value = current;
-        input.blur();
-      }
-    });
+    startSessionRename(chip, current, (title) =>
+      fetch(`${API_URLS.llm.sessions}${id}/`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCsrf(),
+        },
+        body: JSON.stringify({ title }),
+      }),
+    );
   }
 
-  private async deleteSession(id: number): Promise<void> {
+  /** Ask first, then delete the conversations. Files in the project stay. */
+  private async deleteSessions(ids: number[]): Promise<void> {
+    if (this.busy || ids.length === 0) return;
+    const words = deleteWords();
+    if (!window.confirm(ids.length > 1 ? words.many : words.one)) return;
+    let failed = false;
+    for (const id of ids) {
+      if (!(await this.deleteOne(id))) failed = true;
+      else if (this.currentSessionId === id) this.newChat();
+    }
+    this.selectedIds.clear();
+    void this.loadSessions();
+    if (failed) window.alert(words.failed);
+  }
+
+  /** Whether the conversation is gone (also when it was gone before). */
+  private async deleteOne(id: number): Promise<boolean> {
     try {
-      await fetch(`${API_URLS.llm.sessions}${id}/`, {
+      const resp = await fetch(`${API_URLS.llm.sessions}${id}/`, {
         method: "DELETE",
         headers: { "X-CSRFToken": getCsrf() },
       });
-      if (this.currentSessionId === id) this.newChat();
-      void this.loadSessions();
-    } catch {
-      /* silent */
+      return resp.ok || resp.status === 404;
+    } catch (error) {
+      console.error("[AI Chat] delete conversation:", error);
+      return false;
     }
   }
 }

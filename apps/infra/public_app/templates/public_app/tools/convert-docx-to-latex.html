@@ -668,8 +668,9 @@
       div.className = 'metadata-item';
       div.innerHTML = `
         <div class="metadata-label">${item.label}</div>
-        <div class="metadata-value">${item.value}</div>
+        <div class="metadata-value"></div>
       `;
+      div.querySelector('.metadata-value').textContent = item.value;
       metadataGrid.appendChild(div);
     });
 
@@ -685,15 +686,17 @@
         div.className = 'figure-item';
         if (img.data) {
           div.innerHTML = `
-            <img src="data:${img.content_type};base64,${img.data}" alt="Figure ${idx + 1}" />
+            <img alt="Figure ${idx + 1}" />
             <div class="figure-caption">Figure ${idx + 1}</div>
             <div class="figure-caption">${formatFileSize(img.size_bytes || 0)}</div>
           `;
+          div.querySelector('img').src = `data:${img.content_type};base64,${img.data}`;
         } else {
           div.innerHTML = `
             <div style="height: 80px; display: flex; align-items: center; justify-content: center; color: var(--workspace-text-muted);">Image ${idx + 1}</div>
-            <div class="figure-caption">${img.extension || '.png'}</div>
+            <div class="figure-caption"></div>
           `;
+          div.querySelector('.figure-caption').textContent = img.extension || '.png';
         }
         figuresGrid.appendChild(div);
       });
@@ -708,7 +711,11 @@
     if (warnings.length > 0) {
       warningsList.style.display = 'block';
       noWarnings.style.display = 'none';
-      warningsUl.innerHTML = warnings.map(w => `<li>${w}</li>`).join('');
+      warningsUl.replaceChildren(...warnings.map(w => {
+        const li = document.createElement('li');
+        li.textContent = w;
+        return li;
+      }));
     } else {
       warningsList.style.display = 'none';
       noWarnings.style.display = 'block';

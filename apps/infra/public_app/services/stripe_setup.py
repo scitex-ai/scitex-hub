@@ -124,7 +124,12 @@ def _field(obj, name, default=None):
         return default
     if isinstance(obj, dict):
         return obj.get(name, default)
-    return getattr(obj, name, default)
+    # A StripeObject is not a dict in stripe-python >= 12, and attribute access
+    # resolves names such as ``items`` to its own methods: index it first.
+    try:
+        return obj[name]
+    except (KeyError, IndexError, TypeError, AttributeError):
+        return getattr(obj, name, default)
 
 
 def _existing_customer_id(user):

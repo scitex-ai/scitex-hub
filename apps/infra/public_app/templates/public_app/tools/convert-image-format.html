@@ -473,12 +473,13 @@
         div.innerHTML = `
           <img src="${e.target.result}" class="file-thumbnail" />
           <div class="file-info">
-            <div class="file-name">${file.name}</div>
+            <div class="file-name"></div>
             <div class="file-size">${(file.size / 1024).toFixed(1)} KB</div>
           </div>
           <button class="file-remove" data-index="${index}">Remove</button>
         `;
 
+        div.querySelector('.file-name').textContent = file.name;
         div.querySelector('.file-remove').addEventListener('click', () => {
           files.splice(index, 1);
           updateFileList();
@@ -508,8 +509,9 @@
         div.className = 'preview-item';
         div.innerHTML = `
           <img src="${e.target.result}" class="preview-image" />
-          <div class="preview-info">${file.name}</div>
+          <div class="preview-info"></div>
         `;
+        div.querySelector('.preview-info').textContent = file.name;
         previewArea.appendChild(div);
       };
       reader.readAsDataURL(file);

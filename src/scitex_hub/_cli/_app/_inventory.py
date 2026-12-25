@@ -18,8 +18,8 @@ from ._group import app, console
     "--server",
     "-s",
     envvar="SCITEX_HUB_URL",
-    default="http://127.0.0.1:8000",
-    help="SciTeX Hub server URL",
+    default=None,
+    help="SciTeX Hub server URL (default: $SCITEX_HUB_URL, config hub.url, or https://scitex.ai)",
 )
 @json_flag()
 def app_list(server, json_output) -> None:

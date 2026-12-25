@@ -26,3 +26,52 @@
 
 /* Password requirements styling is in shared/css/components/forms/password.css */
 /* Input group styling (buttons + inputs) is in shared/css/components/forms/layout.css */
+
+/* Passkeys and two-factor sign-in (auth_app/partials/sign_in_security.html) */
+.sign-in-security h3 {
+  margin: 24px 0 8px;
+  color: var(--color-fg-default);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.sign-in-security h3:first-child {
+  margin-top: 0;
+}
+
+.sign-in-security a.btn-save,
+.sign-in-security a.btn-cancel {
+  text-decoration: none;
+}
+
+.passkey-list {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.passkey-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.passkey-list-text {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.passkey-list-text small {
+  display: block;
+  color: var(--color-fg-muted);
+}
+
+@media (max-width: 480px) {
+  .passkey-list-text {
+    flex-basis: 100%;
+  }
+}

@@ -1,12 +1,12 @@
 {% load static vite %}
-<!-- Project Type Selection: Local vs Remote -->
+{# Project Type Selection: Local vs Remote #}
 <div class="form-group project-type-container">
     <label class="form-label">
         Project Type
     </label>
 
     <div class="project-type-options">
-        <!-- Local Project (Default) -->
+        {# Local Project (Default) #}
         <label class="project-type-card">
             <input type="radio" name="project_type" value="local" checked>
             <div>
@@ -19,7 +19,7 @@
             </div>
         </label>
 
-        <!-- Remote Project -->
+        {# Remote Project #}
         <label class="project-type-card">
             <input type="radio" name="project_type" value="remote">
             <div>
@@ -37,14 +37,14 @@
     </div>
 </div>
 
-<!-- Remote Project Configuration (Hidden by default) -->
+{# Remote Project Configuration (Hidden by default) #}
 <div id="remote-project-fields">
     <h3>
         Remote Configuration
     </h3>
 
     {% if remote_credentials %}
-        <!-- Remote Credential Selection -->
+        {# Remote Credential Selection #}
         <div class="form-group">
             <label class="form-label" for="remote_credential_id">
                 Remote Credential*
@@ -64,7 +64,7 @@
             </p>
         </div>
 
-        <!-- Remote Path -->
+        {# Remote Path #}
         <div class="form-group">
             <label class="form-label" for="remote_path">
                 Remote Path*
@@ -87,7 +87,7 @@
         </div>
 
     {% else %}
-        <!-- No Remote Credentials Available -->
+        {# No Remote Credentials Available #}
         <div class="no-credentials-state">
             <div class="icon">🔑</div>
             <h4>No remote credentials yet</h4>

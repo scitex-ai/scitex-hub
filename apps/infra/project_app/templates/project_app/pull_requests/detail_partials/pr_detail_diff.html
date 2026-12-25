@@ -1,4 +1,4 @@
-<!-- File Changes Summary -->
+{# File Changes Summary #}
 <div class="card mb-3">
     <div class="card-body">
         <h6>
@@ -9,7 +9,7 @@
         </h6>
     </div>
 </div>
-<!-- Changed Files -->
+{# Changed Files #}
 {% if changed_files %}
     <div class="mb-3">
         {% for file in changed_files %}
@@ -33,14 +33,14 @@
                         </a>
                     </div>
                 </div>
-                <!-- Diff content (simplified - would need proper diff parsing) -->
+                {# Diff content (simplified - would need proper diff parsing) #}
                 <div class="p-3 bg-light">
                     <code class="text-muted"> Diff view for {{ file.path }} </code>
                 </div>
             </div>
         {% endfor %}
     </div>
-    <!-- Full diff (if available) -->
+    {# Full diff (if available) #}
     {% if diff_data %}
         <div class="card">
             <div class="card-header">

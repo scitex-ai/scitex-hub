@@ -28,7 +28,7 @@ from __future__ import annotations
 import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.template.loader import render_to_string
-from django.test import RequestFactory
+from django.test import RequestFactory, override_settings
 from django.utils import translation
 
 from apps.infra.public_app.pricing import included_items, published_price_rows
@@ -37,12 +37,15 @@ from apps.infra.public_app.views.legal import _tokushoho_context
 TEMPLATE = "public_app/legal/tokushoho.html"
 
 #: Real rendered column text, taken from the shipped catalogue so the synthetic
-#: row carries the same shapes and phrasings a real row does.
-_REAL = next(
-    row
-    for row in published_price_rows()
-    if all(row[field] for field in ("storage", "compute_credit", "overage"))
-)
+#: row carries the same shapes and phrasings a real row does. Only the paid
+#: Cloud rows carry all three columns, and they publish only while
+#: subscriptions are sold (pricing._offered), so they are read with the flag on.
+with override_settings(SUBSCRIPTIONS_ENABLED=True):
+    _REAL = next(
+        row
+        for row in published_price_rows()
+        if all(row[field] for field in ("storage", "compute_credit", "overage"))
+    )
 STORAGE = _REAL["storage"]
 COMPUTE_CREDIT = _REAL["compute_credit"]
 OVERAGE = _REAL["overage"]

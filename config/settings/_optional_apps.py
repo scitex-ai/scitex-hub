@@ -583,7 +583,11 @@ def _entry_claimed_labels(entry: str) -> set[str]:
 
 
 def with_plugin_apps(entries: list[str], plugins=None) -> list[str]:
-    """Merge optional plugins, retaining existing owners of Django app labels."""
+    """Merge optional plugins, retaining existing owners of Django app labels.
+
+    ``plugins`` omitted: the installed apps this Hub offers (_offered_apps.py).
+    ``plugins`` given: the caller chose them.
+    """
     return _with_host_plugin_apps(entries, (), plugins)
 
 
@@ -600,7 +604,14 @@ def _with_host_plugin_apps(
     except ImportError:
         return entries
 
-    discovered = discover_plugin_apps() if plugins is None else list(plugins)
+    if plugins is None:
+        from ._offered_apps import log_held_back_apps, offered_plugin_apps
+
+        installed = discover_plugin_apps()
+        log_held_back_apps(installed)
+        discovered = offered_plugin_apps(installed)
+    else:
+        discovered = list(plugins)
     if not discovered:
         return entries
 

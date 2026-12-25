@@ -48,7 +48,9 @@ class SSHKeyManager:
 
         # Generate new key pair
         try:
-            email_comment = self.user.email or f"{self.user.username}@scitex.ai"
+            from apps.infra.accounts_app.services.public_address import public_address
+
+            email_comment = public_address(self.user)
 
             subprocess.run(
                 [

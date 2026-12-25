@@ -42,8 +42,3 @@
   border-bottom: none !important;
   border-left: none !important;
 }
-
-/* Button group */
-.btn-group .active {
-  /* Styling moved to central CSS - see static/css/components/buttons.css */
-}

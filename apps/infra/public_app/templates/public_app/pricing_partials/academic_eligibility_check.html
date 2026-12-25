@@ -1,0 +1,85 @@
+{% load i18n plan_facts %}
+{% comment %}
+   Does an email address qualify for the Academic plan? Shown on /pricing/ and
+   in the Billing upgrade, before checkout. One rule for every surface
+   (public_app.academic_eligibility, data/academic_domains.json): the browser
+   asks the API (hub.academic-eligibilities.get) with the DOMAIN only; without
+   JavaScript the form reloads the page with ?academic_email= and the server
+   renders the same answer. Checkout enforces it again server-side.
+   Optional: with value=<address> (the no-JS form's value).
+{% endcomment %}
+{% get_academic_check value as check %}
+<section class="academic-check" id="academic-eligibility" data-academic-eligibility data-academic-own="{{ check.own|yesno:'true,false' }}">
+    <h2 class="academic-check-title">{% blocktrans with plan=check.plan %}Check your eligibility for {{ plan }}{% endblocktrans %}</h2>
+    <p class="academic-check-lead">{% trans "University and research-institution email addresses qualify (for example .ac.jp, .edu, .ac.uk, .edu.au). Checkout needs that address to be verified on your account." %}</p>
+    <form class="academic-check-form" method="get" action="#academic-eligibility" data-academic-check-form>
+        <label class="academic-check-label" for="academic-check-email">{% trans "Email address" %}</label>
+        <div class="academic-check-row">
+            <input id="academic-check-email" class="form-control academic-check-input" type="email" name="academic_email" value="{{ check.value }}" placeholder="name@university.ac.jp" autocomplete="email" required>
+            <button type="submit" class="btn btn-primary academic-check-button">{% trans "Check" %}</button>
+        </div>
+    </form>
+    <div class="academic-check-result" role="status" aria-live="polite" data-academic-result="{% if check.answer %}{{ check.answer.status }}{% endif %}"{% if not check.answer %} hidden{% endif %}>
+        <strong class="academic-check-verdict" data-verdict-eligible="{% trans 'Eligible' %}" data-verdict-not_eligible="{% trans 'Not eligible' %}" data-verdict-unknown="{% trans 'Unknown — manual review available' %}">{% if check.answer %}{% if check.answer.status == 'eligible' %}{% trans "Eligible" %}{% elif check.answer.status == 'not_eligible' %}{% trans "Not eligible" %}{% else %}{% trans "Unknown — manual review available" %}{% endif %}{% endif %}</strong>
+        <span class="academic-check-domain">{% if check.answer.domain %}({{ check.answer.domain }}){% endif %}</span>
+        <span class="academic-check-message">{% if check.answer %}{{ check.answer.message }}{% endif %}</span>
+    </div>
+    {% if check.own and check.answer.status == 'eligible' and not check.verified %}
+        <p class="academic-check-note" data-academic-needs-verification>{% trans "Verify your email address to check out this plan." %}</p>
+    {% endif %}
+    {% if check.pending %}
+        <p class="academic-check-note" data-academic-review="pending">{% blocktrans with domain=check.pending.domain date=check.pending.created_at|date:"Y-m-d" %}Manual review of {{ domain }} requested on {{ date }}. We will reply by email.{% endblocktrans %}</p>
+    {% elif check.own and check.answer.status == 'unknown' %}
+        <form class="academic-check-review" method="post" action="{% url 'public_app:billing_academic_review' %}" data-academic-review="form">
+            {% csrf_token %}
+            <label class="academic-check-label" for="academic-review-note">{% trans "Institution and role (optional)" %}</label>
+            <input id="academic-review-note" class="form-control" type="text" name="note" maxlength="500" placeholder="{% trans 'e.g. Example Institute of Science, postdoc' %}">
+            <button type="submit" class="btn btn-outline-primary">{% blocktrans with domain=check.answer.domain %}Request a manual review of {{ domain }}{% endblocktrans %}</button>
+        </form>
+    {% else %}
+        {% url 'accounts_app:billing' as billing_href %}
+        <p class="academic-check-note" data-academic-review="link"{% if check.answer.status != 'unknown' %} hidden{% endif %}>{% if check.signed_in %}{% blocktrans trimmed %}Not sure? <a href="{{ billing_href }}#academic-eligibility">Request a manual review</a> of your account's email domain.{% endblocktrans %}{% else %}{% blocktrans trimmed %}Not sure? Sign up or sign in with that address, then <a href="{{ billing_href }}#academic-eligibility">request a manual review</a>.{% endblocktrans %}{% endif %}</p>
+    {% endif %}
+</section>
+<script>
+(function () {
+  var root = document.currentScript && document.currentScript.previousElementSibling;
+  if (!root || !root.matches("[data-academic-eligibility]")) return;
+  var form = root.querySelector("[data-academic-check-form]");
+  var box = root.querySelector("[data-academic-result]");
+  var verdict = box.querySelector(".academic-check-verdict");
+  var domainEl = box.querySelector(".academic-check-domain");
+  var message = box.querySelector(".academic-check-message");
+  var reviewLink = root.querySelector('[data-academic-review="link"]');
+  form.addEventListener("submit", function (event) {
+    var value = form.querySelector("input[name=academic_email]").value.trim().toLowerCase();
+    var domain = value.indexOf("@") >= 0 ? value.split("@").pop() : value;
+    if (!domain) return;
+    event.preventDefault();
+    // Only the domain leaves the browser.
+    fetch("/api/v1/hub/academic-eligibilities/" + encodeURIComponent(domain), {
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        // A single resource answers {"data": {...}}; a problem answers problem+json.
+        var d = (res.ok && res.d && res.d.data) || res.d || {};
+        if (!res.ok || !d.status) {
+          box.dataset.academicResult = "error";
+          verdict.textContent = "";
+          domainEl.textContent = "";
+          message.textContent = d.detail || d.title || "";
+        } else {
+          box.dataset.academicResult = d.status;
+          verdict.textContent = verdict.getAttribute("data-verdict-" + d.status) || d.status;
+          domainEl.textContent = d.domain ? "(" + d.domain + ")" : "";
+          message.textContent = d.message;
+        }
+        box.hidden = false;
+        if (reviewLink) reviewLink.hidden = d.status !== "unknown";
+      })
+      .catch(function () { form.submit(); });
+  });
+})();
+</script>

@@ -1,8 +1,8 @@
 {% load static vite %}
 
-<!-- Search Controls for Right Panel -->
+{# Search Controls for Right Panel #}
 <div class="search-controls-panel">
-    <!-- Sorters -->
+    {# Sorters #}
     <div class="ctrl-section" id="section-sort">
         <div class="ctrl-header">
             <span class="ctrl-title"><i class="fas fa-sort"></i> Sorters</span>
@@ -41,7 +41,7 @@
                    value="" />
         </div>
     </div>
-    <!-- Filters -->
+    {# Filters #}
     <div class="ctrl-section" id="section-filters">
         <div class="ctrl-header">
             <span class="ctrl-title"><i class="fas fa-filter"></i> Filters</span>
@@ -111,7 +111,7 @@
             </div>
         </div>
     </div>
-    <!-- Sources & Status -->
+    {# Sources & Status #}
     <div class="ctrl-section search-status-section" id="section-sources">
         <div class="ctrl-header">
             <span class="ctrl-title"><i class="fas fa-database"></i> Sources</span>
@@ -148,9 +148,9 @@
             <i class="fas fa-chevron-down ctrl-chevron"></i>
         </div>
         <div class="ctrl-content">
-            <!-- Source toggles with inline status -->
+            {# Source toggles with inline status #}
             <div class="source-grid" id="sourceProgressList">
-                <!-- LOCAL DATABASES (Fast, Recommended) -->
+                {# LOCAL DATABASES (Fast, Recommended) #}
                 <label class="source-item source-active source-recommended"
                        data-source="crossref_local"
                        title="Crossref database on SciTeX server (~47M citations) - Fast, unlimited">
@@ -184,7 +184,7 @@
                     <small class="rate-limit">&#8734;</small>
                     <span class="source-status"><span class="spinner-border spinner-border-sm"></span><span class="count"></span></span>
                 </label>
-                <!-- EXTERNAL APIs (Slower, Rate Limited) -->
+                {# EXTERNAL APIs (Slower, Rate Limited) #}
                 <div class="source-divider">
                     <span>External APIs (slower, limited results)</span>
                 </div>
@@ -280,7 +280,7 @@
                 <i class="fas fa-info-circle"></i>
                 <span>Rate limits shown per source. Your email is used for API requests to receive higher rate limits.</span>
             </div>
-            <!-- Log output -->
+            {# Log output #}
             {% spaceless %}
                 <div id="searchLog" class="terminal-log terminal-log--compact">
                     Ready to search. Enter a query and press Enter to start.
@@ -290,4 +290,4 @@
     </div>
 </div>
 {% vite_script 'scholar_app/search/search-controls' %}
-<!-- source-health-check moved to scholar_base.html for global health polling -->
+{# source-health-check moved to scholar_base.html for global health polling #}

@@ -59,6 +59,8 @@ def test_dock_overlay_keeps_both_flex_levels_at_available_height(
       </main></div>
       <nav class="site-dock">Dock</nav>
     """)
+    # site-dock.ts publishes the dock's presence on <html> (root-state.ts).
+    page.evaluate("() => document.documentElement.classList.add('stx-site-dock')")
     # Act
     observed = page.evaluate("""() => {
       const ws=document.querySelector('.workspace-three-col');

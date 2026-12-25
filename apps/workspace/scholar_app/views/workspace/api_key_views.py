@@ -6,6 +6,7 @@ from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 import json
 import logging
@@ -30,22 +31,25 @@ def api_key_management(request):
             # Special case for unpaywall (uses email)
             user_prefs.unpaywall_email = api_key
             user_prefs.save()
-            messages.success(request, f"Unpaywall email updated successfully!")
+            messages.success(request, _("Unpaywall email updated successfully!"))
         elif source in ["pubmed", "google_scholar", "semantic_scholar", "crossref"]:
             if api_key:
                 user_prefs.set_api_key(source, api_key)
                 messages.success(
                     request,
-                    f"{source.replace('_', ' ').title()} API key updated successfully!",
+                    _("%(source)s API key updated successfully!")
+                    % {"source": source.replace("_", " ").title()},
                 )
             else:
                 # Clear the API key
                 user_prefs.set_api_key(source, "")
                 messages.info(
-                    request, f"{source.replace('_', ' ').title()} API key cleared."
+                    request,
+                    _("%(source)s API key cleared.")
+                    % {"source": source.replace("_", " ").title()},
                 )
         else:
-            messages.error(request, "Invalid API source specified.")
+            messages.error(request, _("Invalid API source specified."))
 
         return redirect("scholar_app:api_keys")
 

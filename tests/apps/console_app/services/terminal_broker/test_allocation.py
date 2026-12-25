@@ -272,7 +272,7 @@ class TestAllocationStop:
     """stop() cancels job and transitions to DEAD."""
 
     @patch(
-        "apps.workspace.console_app.services.terminal_broker.allocation.subprocess.run"
+        "apps.workspace.console_app.services.terminal_broker._retiring.subprocess.run"
     )
     def test_stop_sets_dead(self, mock_run):
         alloc = Allocation(
@@ -288,7 +288,7 @@ class TestAllocationStop:
         assert alloc.state == AllocationState.DEAD
 
     @patch(
-        "apps.workspace.console_app.services.terminal_broker.allocation.subprocess.run"
+        "apps.workspace.console_app.services.terminal_broker._retiring.subprocess.run"
     )
     def test_stop_calls_scancel(self, mock_run):
         alloc = Allocation(

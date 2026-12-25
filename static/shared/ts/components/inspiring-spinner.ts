@@ -5,6 +5,7 @@
  * with a blur-reveal animation. Used across Scholar search, graph,
  * and library loading states.
  */
+import { escapeHtml } from "@/utils/escape-html";
 
 const INSPIRING_QUOTES = [
   // Discovery & Research
@@ -289,7 +290,7 @@ export function startInspiringSpinner(
   container.innerHTML = `
     <div class="inspiring-spinner" style="text-align:center; padding:2.5rem 1.5rem; color:var(--text-muted,#6c8ba0);">
       <i class="fas fa-search" style="font-size:1.5rem; margin-bottom:1rem; opacity:0.4; display:block;"></i>
-      <div id="${messageId}" style="margin-bottom:1rem; font-size:0.9rem; color:var(--text-secondary,#9ca3af);${message ? "" : " display:none;"}">${message || ""}</div>
+      <div id="${messageId}" style="margin-bottom:1rem; font-size:0.9rem; color:var(--text-secondary,#9ca3af);${message ? "" : " display:none;"}">${escapeHtml(message || "")}</div>
       <div id="${containerId}" class="inspiring-quote-reveal" style="max-width:520px; margin:0 auto;">
         <blockquote id="${textId}" style="font-style:italic; font-size:1.1rem; margin:0 0 0.75rem; line-height:1.6; color:var(--text-secondary,#9ca3af); min-height:2em;">"${initialQuote.text}"</blockquote>
         <cite id="${authorId}" style="font-size:0.85rem; color:var(--text-muted,#6c8ba0); display:block;">— ${initialQuote.author}</cite>

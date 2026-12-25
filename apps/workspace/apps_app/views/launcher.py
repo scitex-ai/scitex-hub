@@ -22,12 +22,13 @@ from django.urls import Resolver404, resolve
 from django.utils import timezone
 from django.utils.translation import get_language
 
+from apps.infra.project_app.services.project_scope import find_accessible_project
 from apps.infra.project_app.services.project_utils import get_current_project
 from apps.infra.workspace_app.registry import get_all_modules
 
 from ..models import AppsModule, ModuleInstallation, PlannedAppInterest
 from ..planned_apps import visible_planned_apps
-from ..services.first_run import checklist_context, should_show_checklist
+from ..services.app_audience import hidden_app_names
 from ..services.launcher_display import get_display_overrides, get_favorites
 from ..services.launcher_dock import get_dock_apps
 from ..services.launcher_links import get_launcher_links, get_link_tile_orders
@@ -38,11 +39,11 @@ from .helpers import (
 )
 from .launcher_order import (
     DEFAULT_LAUNCHER_ORDER,  # noqa: F401  (re-export)
-    LAUNCHER_GROUPS,
     TRAILING_APPS,
     group_cells,
     group_of,
     group_rank,
+    launcher_groups,
 )
 from .launcher_order import default_order_value as _default_order_value
 
@@ -226,7 +227,10 @@ def _build_tiles(request) -> list[dict]:
                 user_orders[_name] = _order
 
     tiles: list[dict] = []
-    seen: set[str] = set(_RETIRED_MODULE_IDS)
+    # Restricted apps outside this user's audience are never tiled (and so
+    # never searchable): marking them seen keeps step 2 from re-adding them.
+    hidden = hidden_app_names(request.user)
+    seen: set[str] = set(_RETIRED_MODULE_IDS) | hidden
 
     # 1. Workspace module registry — same source that builds the sidebar.
     # "internal" visibility is a RELEASE-CHANNEL gate, not an admin-role gate
@@ -235,6 +239,8 @@ def _build_tiles(request) -> list[dict]:
     # channel flag), anonymous users never do; staff see them everywhere.
     can_internal = can_view_internal_app(request.user)
     for mod in get_all_modules():
+        if mod.name in hidden:
+            continue
         # Release-channel gate: internal/WIP apps are hidden when the user is
         # not entitled (compass §8 L281-292, §21 L642-643).
         if not can_internal and mod.visibility == "internal":
@@ -496,36 +502,13 @@ def _creator_starter_previews() -> list[dict]:
     ]
 
 
-def _first_login_context(request):
-    """Welcome context for a signed-in user who has not chosen a project.
+def _project_choice_pending(request) -> bool:
+    """A fallback repository is not a choice made by the signed-in user."""
+    from apps.infra.accounts_app.onboarding import profile_has_explicit_choice
 
-    Returns ``None`` for anyone else (signed out, or already chose), so the
-    launcher renders exactly as before for every existing user. Guests are
-    excluded by construction: there is no visitor/guest identity here.
-    """
-    user = request.user
-    if not getattr(user, "is_authenticated", False):
-        return None
-    profile = getattr(user, "profile", None)
-    if profile is None:
-        return None
-
-    from apps.infra.accounts_app.onboarding import (
-        first_login_context,
-        needs_project_choice,
-        profile_has_explicit_choice,
+    return request.user.is_authenticated and not profile_has_explicit_choice(
+        getattr(request.user, "profile", None)
     )
-
-    if not needs_project_choice(
-        has_explicit_choice=profile_has_explicit_choice(profile)
-    ):
-        return None
-
-    context = first_login_context(profile)
-    # The Linux account is provisioned per account (accounts_app.signals), so
-    # the identity shown here is the user's own name, not a placeholder.
-    context["linux_username"] = user.username
-    return context
 
 
 def launcher_context(request) -> dict:
@@ -537,6 +520,15 @@ def launcher_context(request) -> dict:
         if request.user.is_authenticated
         else None
     )
+    # An explicitly scoped chat must never open a shell in a different project.
+    shell_project = current_project
+    project_keys = request.GET.getlist("project")
+    if request.user.is_authenticated and project_keys:
+        shell_project = (
+            find_accessible_project(request.user, project_keys[0])
+            if len(project_keys) == 1
+            else None
+        )
     apply_active_project(tiles, current_project)
     dock_apps = set(get_dock_apps(request.user)) - {APP_CREATOR_SLOT}
     grid_tiles = [tile for tile in tiles if tile["name"] not in dock_apps]
@@ -550,15 +542,7 @@ def launcher_context(request) -> dict:
             alias["can_uninstall"] = False
             favorite_tiles.append(alias)
     return {
-        "first_run": (
-            checklist_context(request.user)
-            if request.user.is_authenticated and should_show_checklist(request.user)
-            else None
-        ),
-        # A signed-in user who has never chosen a project gets the welcome that
-        # asks, instead of being dropped into a project chosen for them
-        # (card hub-first-login-project-workspace-onboarding-20260917).
-        "first_login": _first_login_context(request),
+        "project_choice_pending": _project_choice_pending(request),
         # Every app the user can open, wherever it sits (grid or dock).
         "tiles": tiles,
         # The grid: 4-column group bands holding only the apps NOT in the dock.
@@ -566,12 +550,13 @@ def launcher_context(request) -> dict:
         "favorite_tiles": favorite_tiles,
         # Kept in a <template> so dragging an app out of the dock can restore its tile.
         "dock_tiles": [tile for tile in tiles if tile["name"] in dock_apps],
-        "launcher_groups": LAUNCHER_GROUPS,
+        "launcher_groups": launcher_groups(),
         "installed_count": sum(1 for t in tiles if t["is_installed"]),
         "max_pins": MAX_PINNED_MODULES,
         "is_guest_launcher": False,
         "guest_role": "",
         "current_project": current_project,
+        "chat_shell_project": shell_project,
     }
 
 

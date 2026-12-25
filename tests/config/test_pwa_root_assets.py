@@ -150,4 +150,18 @@ def test_service_worker_is_served_with_a_javascript_mime_type(uncollected_static
     )
 
 
+@pytest.mark.parametrize(("debug", "served"), [(True, False), (False, True)])
+def test_a_collected_copy_is_served_except_in_development(tmp_path, debug, served):
+    # Arrange
+    root = tmp_path / "staticfiles"
+    (root / "shared").mkdir(parents=True)
+    (root / "shared/sw.js").write_text("// collected earlier")
+    # Act
+    with override_settings(STATIC_ROOT=str(root), DEBUG=debug):
+        _status, body, _content_type = _serve_root_url("/sw.js")
+    # Assert
+    assert (body == b"// collected earlier") is served
+
+
+
 # EOF

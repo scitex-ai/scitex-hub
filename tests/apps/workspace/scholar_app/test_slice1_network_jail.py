@@ -123,7 +123,7 @@ def capture(monkeypatch):
     """Capture jailed transport args; serve a canned body."""
     seen = {}
 
-    def fake_get(url, params=None, headers=None, timeout=None, stream=False):
+    def fake_get(url, params=None, headers=None, timeout=None, stream=False, **_):
         seen.update(
             url=url, params=params, headers=headers, timeout=timeout, stream=stream
         )
@@ -207,7 +207,7 @@ def test_body_cap_streamed_overflow(monkeypatch):
     # Lying (or absent) Content-Length must not bypass the cap.
     body = b"y" * 100
 
-    def fake_get(url, params=None, headers=None, timeout=None, stream=False):
+    def fake_get(url, params=None, headers=None, timeout=None, stream=False, **_):
         return _FakeResponse(body=body, headers={}, url=url)
 
     monkeypatch.setattr(jail.requests, "get", fake_get)

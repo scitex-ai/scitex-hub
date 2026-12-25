@@ -46,9 +46,7 @@ class LauncherEditControlsTest(TestCase):
             username="launcher-editor",
             password="TestPass123!",  # pragma: allowlist secret
         )
-        ModuleInstallation.objects.get_or_create(
-            user=self.user, module=self.community
-        )
+        ModuleInstallation.objects.get_or_create(user=self.user, module=self.community)
         ModuleInstallation.objects.get_or_create(user=self.user, module=self.builtin)
 
     def _tile(self, module_name):
@@ -89,9 +87,7 @@ class LauncherEditControlsTest(TestCase):
             },
         )
         assert response.status_code == 200, response.json()
-        target = ModuleInstallation.objects.get(
-            user=self.user, module=self.community
-        )
+        target = ModuleInstallation.objects.get(user=self.user, module=self.community)
         owner = ModuleInstallation.objects.get(
             user=self.user, module__module_name="store"
         )
@@ -203,6 +199,13 @@ class LauncherEditControlsTest(TestCase):
         assert self.client.get("/apps/").context["favorite_tiles"] == []
 
     def test_launcher_renders_favorites_page_empty_state_and_dialog_action(self):
+        # Past the first-login welcome (a chosen project): the empty favorites
+        # page is only left out while the welcome is shown.
+        from apps.infra.project_app.models import Project
+
+        project = Project.objects.create(name="Paper", slug="paper", owner=self.user)
+        self.user.profile.last_active_repository = project
+        self.user.profile.save(update_fields=["last_active_repository"])
         html = self.client.get("/apps/").content.decode()
         assert 'data-launcher-fixed-page="favorites"' in html
         assert "No favorites yet" in html

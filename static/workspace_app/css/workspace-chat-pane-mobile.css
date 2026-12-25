@@ -70,16 +70,4 @@
     min-height: 0 !important;
     overflow: hidden !important;
   }
-
-  /* Model dropdown: full-width on mobile for easier tap targets */
-  .ai-model-dropdown {
-    left: 0;
-    right: 0;
-    min-width: unset;
-  }
-
-  .ai-model-dropdown-item {
-    padding: 12px 14px;
-    font-size: 14px;
-  }
 }

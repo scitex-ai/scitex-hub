@@ -12,7 +12,7 @@
 {% block writer_content %}
     {% include "writer_app/index_partials/demo_banner.html" %}
     {% include "writer_app/shared/_app_header.html" %}
-    <!-- Show message if visitor pool has errors -->
+    {# Show message if visitor pool has errors #}
     {% if pool_error %}
         <div id="pool-error-message" class="container py-5">
             <div class="row justify-content-center">
@@ -85,17 +85,17 @@
     {% elif project and not writer_initialized %}
         {% include "writer_app/index_partials/manuscript_empty_state.html" %}
     {% else %}
-        <!-- Writer workspace — file tree provided by shared worktree pane in three-column layout -->
+        {# Writer workspace — file tree provided by shared worktree pane in three-column layout #}
         <div class="writer-workspace"
              data-mobile-pane="editor"
              data-ai-hint="Writer workspace: LaTeX manuscript editor, PDF preview, figures/tables/citations management">
             {% include "writer_app/index_partials/mobile_pane_tabs.html" %}
-            <!-- Main content: editor + preview -->
+            {# Main content: editor + preview #}
             <div class="writer-container"
                  data-ai-hint="LaTeX editor with CodeMirror, live PDF preview, section navigation">
                 {% include "writer_app/index_partials/main_editor.html" %}
             </div>
-            <!-- Details resizer (unified resizer system) -->
+            {# Details resizer (unified resizer system) #}
             <div class="h-resizer"
                  id="writer-details-resizer"
                  data-h-resizer
@@ -110,22 +110,22 @@
                  data-storage-key="scitex-writer-details"
                  data-collapse-on-narrow
                  data-external-toggle="details-toggle"></div>
-            <!-- Details panel (rightmost) -->
+            {# Details panel (rightmost) #}
             {% include "writer_app/index_partials/details_panel.html" %}
         </div>
         {% include "writer_app/index_partials/word_count.html" %}
-        <!-- Compilation Options Modal (without redundant header) -->
+        {# Compilation Options Modal (without redundant header) #}
         {% include "writer_app/compilation_view_partials/compilation_modal.html" %}
         {% include "writer_app/compilation_view_partials/ai2_modal.html" %}
         {% include "writer_app/index_partials/compilation_settings_modal.html" %}
-        <!-- Git History Modal -->
+        {# Git History Modal #}
         {% include "writer_app/index_partials/git_history_modal.html" %}
-        <!-- Table Preview Modal -->
+        {# Table Preview Modal #}
         {% include "writer_app/index_partials/table_preview_modal.html" %}
     {% endif %}
     {% if writer_initialized or not project %}{% if not needs_project_creation and not pool_error and not pool_exhausted %}
-        <!-- Editor loading is now handled in writer_app/index.ts -->
-        <!-- Initialize global variables for writer app -->
+        {# Editor loading is now handled in writer_app/index.ts #}
+        {# Initialize global variables for writer app #}
         <script>
   // Pass Django context to JavaScript (must use window. to make it globally accessible)
   window.WRITER_CONFIG = {
@@ -187,12 +187,12 @@
       }
   });
         </script>
-        <!-- Writer Application Bundle (Vite) -->
+        {# Writer Application Bundle (Vite) #}
         {% vite_hmr_client %}
         {% tree_preseed_script project %}
         {% vite_script 'writer_app/index' %}
         {% if project %}
-            <!-- Fallback panel switcher (overridden by TypeScript module when loaded) -->
+            {# Fallback panel switcher (overridden by TypeScript module when loaded) #}
             <script>
             if (typeof window.switchRightPanel !== 'function') {
                 window.switchRightPanel = function(view) {

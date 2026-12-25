@@ -17,7 +17,7 @@
         <div class="row">
             <div class="col-lg-9">
                 {% include 'project_app/pull_requests/detail_partials/pr_detail_tabs.html' %}
-                <!-- Tab Content -->
+                {# Tab Content #}
                 {% if active_tab == 'conversation' %}
                     {% include 'project_app/pull_requests/detail_partials/pr_detail_conversation.html' %}
                 {% elif active_tab == 'commits' %}
@@ -28,7 +28,7 @@
                     {% include 'project_app/pull_requests/detail_partials/pr_detail_checks.html' %}
                 {% endif %}
                 </div>
-                <!-- Sidebar -->
+                {# Sidebar #}
                 <div class="col-lg-3">
                     {% include 'project_app/pull_requests/detail_partials/pr_detail_sidebar.html' %}
                 </div>

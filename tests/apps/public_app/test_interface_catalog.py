@@ -174,7 +174,7 @@ def test_missing_registration_is_explicit_and_does_not_fall_back(installed_provi
         catalog["packages"],
         catalog["selected_not_registered"],
         api_docs_url("Demo_Leaf"),
-    ) == ([], True, "/docs/web-api/?package=demo-leaf")
+    ) == ([], True, "/docs/skills/demo-leaf/")
 
 
 def test_missing_dev_capability_is_unknown_not_ecosystem_fallback(monkeypatch):

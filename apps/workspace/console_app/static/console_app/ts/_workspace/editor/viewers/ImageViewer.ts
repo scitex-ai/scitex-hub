@@ -3,6 +3,9 @@
  * Handles image file display with zoom and pan functionality
  */
 
+import { escapeHtml } from "@/utils/escape-html";
+import { fileUrl } from "./file-url.js";
+
 export class ImageViewer {
   /**
    * Display an image file
@@ -35,7 +38,7 @@ export class ImageViewer {
     } else {
       const projectData = document.getElementById("project-data");
       const projectId = projectData?.dataset.projectId || "";
-      img.src = `/code/api/file-content/${filePath}?project_id=${projectId}&raw=true`;
+      img.src = fileUrl(filePath, projectId, { raw: "true" });
     }
 
     img.onerror = () => {
@@ -45,7 +48,7 @@ export class ImageViewer {
       errorMsg.innerHTML = `
         <i class="fas fa-exclamation-triangle"></i>
         <p>Failed to load image</p>
-        <small>${filePath}</small>
+        <small>${escapeHtml(filePath)}</small>
       `;
       imageContainer.appendChild(errorMsg);
     };

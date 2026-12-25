@@ -239,7 +239,7 @@ def generate_replication_readme(manuscript) -> str:
     readme += f"For questions about these replication materials, please contact:\n"
     readme += f"{manuscript.owner.get_full_name() or manuscript.owner.username}\n"
 
-    if hasattr(manuscript.owner, "email"):
+    if getattr(getattr(manuscript.owner, "profile", None), "show_email", False):
         readme += f"Email: {manuscript.owner.email}\n"
 
     readme += f"\n### License\n\n"

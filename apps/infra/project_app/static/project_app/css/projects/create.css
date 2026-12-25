@@ -86,3 +86,29 @@ h1 {
 #name-availability {
   font-size: 0.9rem;
 }
+
+#name-availability:not([hidden]) {
+  margin-top: 0.5rem;
+  color: var(--color-fg-muted);
+}
+
+#availability-message[data-state="available"] {
+  color: var(--color-success-fg);
+}
+
+#availability-message[data-state="taken"] {
+  color: var(--color-danger-fg);
+}
+
+#availability-message[data-state="warning"] {
+  color: var(--color-attention-fg, var(--color-fg-default));
+}
+
+#create-submit-btn:disabled:not([aria-busy="true"]) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+#availability-icon svg {
+  vertical-align: text-bottom;
+}

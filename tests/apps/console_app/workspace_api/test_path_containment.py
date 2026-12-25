@@ -140,7 +140,7 @@ def owner_project_with_sibling(db):
     slug = f"proj-{suffix}"
 
     user = User.objects.create_user(username=username, password="x")
-    project = Project.objects.create(slug=slug, owner=user, name="WS Project")
+    project = Project.objects.create(slug=slug, owner=user, name="ws-project")
 
     base = Path(settings.BASE_DIR) / "data" / "users" / username / "proj"
     project_dir = base / slug

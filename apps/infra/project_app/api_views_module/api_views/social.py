@@ -9,6 +9,7 @@ import logging
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
+from django.utils.translation import gettext
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import (
@@ -17,6 +18,7 @@ from apps.infra.project_app.models import (
     ProjectStar,
     ProjectWatch,
 )
+from apps.infra.project_app.services.failed_answer import told
 
 from .utils import get_project_with_access
 
@@ -55,7 +57,7 @@ def api_project_watch(request, username, slug):
 
     except Exception as e:
         logger.error(f"Error toggling watch for project {slug}: {e}")
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 @login_required
@@ -88,7 +90,7 @@ def api_project_star(request, username, slug):
 
     except Exception as e:
         logger.error(f"Error toggling star for project {slug}: {e}")
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 @login_required
@@ -108,17 +110,24 @@ def api_project_fork(request, username, slug):
             return JsonResponse(
                 {
                     "success": False,
-                    "error": "You have already forked this project",
+                    "error": gettext("You have forked this project already."),
                     "forked_project_url": f"/{request.user.username}/{existing_fork.forked_project.slug}/",
                 },
                 status=400,
             )
 
+        from apps.infra.spend_app.services import gate
+
+        try:
+            gate.require_new_project(request.user)
+        except gate.Refused as exc:
+            return gate.refusal_json(exc)
+
         with transaction.atomic():
             fork_slug = _generate_unique_fork_slug(project, request.user)
 
             forked_project = Project.objects.create(
-                name=f"{project.name} (fork)",
+                name=Project.generate_unique_name(fork_slug, request.user),
                 slug=fork_slug,
                 description=f"Forked from {username}/{project.name}\n\n{project.description}",
                 owner=request.user,
@@ -149,7 +158,7 @@ def api_project_fork(request, username, slug):
 
     except Exception as e:
         logger.error(f"Error forking project {slug}: {e}")
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 def _generate_unique_fork_slug(project, user) -> str:
@@ -196,7 +205,7 @@ def api_project_stats(request, username, slug):
 
     except Exception as e:
         logger.error(f"Error getting stats for project {slug}: {e}")
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 # EOF

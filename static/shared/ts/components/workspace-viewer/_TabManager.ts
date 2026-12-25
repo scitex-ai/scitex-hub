@@ -11,6 +11,8 @@ interface TabManagerConfig {
   container: HTMLElement;
   storageKey: string;
   onSwitch: (path: string) => void;
+  /** Asked when the person presses the close button. */
+  mayClose?: () => boolean;
   onClose: (path: string) => void;
 }
 
@@ -20,20 +22,21 @@ export class TabManager {
   private storageKey: string;
   private onSwitch: (path: string) => void;
   private onClose: (path: string) => void;
+  private mayClose: () => boolean;
 
   constructor(config: TabManagerConfig) {
     this.container = config.container;
     this.storageKey = config.storageKey;
     this.onSwitch = config.onSwitch;
     this.onClose = config.onClose;
+    this.mayClose = config.mayClose ?? (() => true);
   }
 
-  /** Open a file, replacing the current one. */
+  /** Name the file now open, replacing the current one. The caller draws it. */
   openTab(info: TabInfo): void {
     this.currentFile = info;
     this.render();
     this.saveState();
-    this.onSwitch(info.path);
   }
 
   /** Close the current file and show empty state. */
@@ -74,9 +77,9 @@ export class TabManager {
     closeBtn.className = "ws-viewer-file-close";
     closeBtn.innerHTML = "&times;";
     closeBtn.title = "Close file";
-    closeBtn.addEventListener("click", () =>
-      this.closeTab(this.currentFile!.path),
-    );
+    closeBtn.addEventListener("click", () => {
+      if (this.mayClose()) this.closeTab(this.currentFile!.path);
+    });
     this.container.appendChild(closeBtn);
   }
 

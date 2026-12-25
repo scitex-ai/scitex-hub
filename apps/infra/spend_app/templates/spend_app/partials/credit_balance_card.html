@@ -1,0 +1,14 @@
+{% load i18n plan_facts %}
+{% comment %}
+   An account's credit balance (``ledger.balance``): Settings > Billing and an
+   organisation's Billing page. Context: balance.
+{% endcomment %}
+<div class="settings-card" data-billing-section="balance">
+    <h2>{% trans "Credit balance" %}</h2>
+    <p class="credits-total" data-credit-total="{{ balance.total_usd|floatformat:4 }}">{{ balance.total_usd|usd }}</p>
+    <table class="credits-table">
+        <tr><td>{% trans "Free monthly credit left" %}</td><td class="num" data-credit-grant>{{ balance.grant_usd|usd }}</td></tr>
+        <tr><td>{% trans "Credit you added" %}</td><td class="num" data-credit-paid>{{ balance.paid_usd|usd }}</td></tr>
+    </table>
+    <p class="credits-note">{% trans "Free credit is used first. When credit runs out, metered calls are refused with a link back here; nothing already saved is affected." %}</p>
+</div>

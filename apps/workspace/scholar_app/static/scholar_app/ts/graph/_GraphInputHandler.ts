@@ -5,6 +5,7 @@
  * Search delegates to backend which handles DOI detection + graph building.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import {
   startInspiringSpinner,
   type SpinnerHandle,
@@ -134,9 +135,9 @@ export class GraphInputHandler {
             authors?: string;
             year?: number;
           }) => `
-          <div class="graph-library-item" data-doi="${p.doi}">
+          <div class="graph-library-item" data-doi="${escapeHtml(p.doi)}">
             <div class="graph-library-item__title">${this.callbacks.escapeHtml(p.title || "Untitled")}</div>
-            <div class="graph-library-item__meta">${p.authors || ""} (${p.year || "?"})</div>
+            <div class="graph-library-item__meta">${escapeHtml(p.authors || "")} (${p.year || "?"})</div>
           </div>
         `,
         )

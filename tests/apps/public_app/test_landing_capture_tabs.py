@@ -29,7 +29,7 @@ class Tabs(HTMLParser):
         self.tags.append((tag, dict(attrs)))
 
 
-def test_manifest_drives_four_groups_and_all_eleven_versions_without_private_metadata():
+def test_manifest_drives_four_groups_and_all_ten_versions_without_private_metadata():
     groups = capture_tab_groups()
     assert [g["key"] for g in groups] == [
         "platform",
@@ -37,14 +37,14 @@ def test_manifest_drives_four_groups_and_all_eleven_versions_without_private_met
         "research",
         "publication",
     ]
-    assert [len(g["apps"]) for g in groups] == [2, 3, 4, 2]
+    assert [len(g["apps"]) for g in groups] == [2, 2, 4, 2]
     apps = [a for g in groups for a in g["apps"]]
-    assert [a["index"] for a in apps] == list(range(11))
+    assert [a["index"] for a in apps] == list(range(10))
     assert (
-        apps[6]["version"] == "1.0.0"
-        and "No app-version badge" in apps[6]["version_note"]
+        apps[5]["version"] == "1.0.0"
+        and "No app-version badge" in apps[5]["version_note"]
     )
-    assert apps[7]["version"] == "0.44.0" and "0.44.1" in apps[7]["version_note"]
+    assert apps[6]["version"] == "0.44.0" and "0.44.1" in apps[6]["version_note"]
     assert all(
         set(a) == {"key", "label", "index", "version", "version_basis", "version_note"}
         for a in apps
@@ -77,7 +77,7 @@ def test_actual_django_template_has_two_linked_tab_levels_and_correct_initial_se
     apps = [a for _, a in parsed.tags if "data-carousel-dot" in a]
     panels = [a for _, a in parsed.tags if "data-carousel-category-panel" in a]
     ids = {a["id"] for _, a in parsed.tags if "id" in a}
-    assert len(categories) == 4 and len(apps) == 11 and len(panels) == 4
+    assert len(categories) == 4 and len(apps) == 10 and len(panels) == 4
     assert all(
         a["aria-controls"] in ids and a["role"] == "tab" for a in categories + apps
     )
@@ -92,7 +92,7 @@ def test_actual_django_template_has_two_linked_tab_levels_and_correct_initial_se
     assert [a["data-carousel-dot"] for a in apps if a["aria-selected"] == "true"] == [
         "0"
     ]
-    assert html.count('class="landing-v2-app-version"') == 11
+    assert html.count('class="landing-v2-app-version"') == 10
     assert "v1.0.0" in html and "No app-version badge" in html
     assert "Header/source mismatch" in html
 

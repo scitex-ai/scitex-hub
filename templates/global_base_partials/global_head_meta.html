@@ -5,13 +5,13 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="description"
       content="{% block meta_description %}{% firstof META_DESCRIPTION_OVERRIDE META_DESCRIPTION_DEFAULT %}{% endblock %}" />
-<!-- Inline theme application - Prevents flash of unstyled content.
+{% comment %} Inline theme application - Prevents flash of unstyled content.
      Base default is DARK (operator mandate, card
      hub-theme-default-must-be-dark): first visits render dark on every
      viewport; only an explicit stored choice or a registered user's
      saved preference (applied later by theme-switcher.ts) may differ.
      prefers-color-scheme is deliberately not consulted — an OS light
-     preference must never flip a first visit to light. -->
+     preference must never flip a first visit to light. {% endcomment %}
 <script>
     (function() {
         // Canonical key "stx-theme" (converged with scitex-ui); legacy
@@ -33,11 +33,12 @@
         }
     })();
 </script>
-<!-- Console Logger (Development Only) - Captures browser console to ./logs/console.log -->
+{# The host advertises server log uploads only in DEBUG mode. #}
+{% include 'global_base_partials/console_logger_meta.html' %}
 {% vite_script 'shared/utils/console-interceptor' %}
-<!-- PWA service worker registration -->
+{# PWA service worker registration #}
 {% vite_script 'shared/utils/pwa-register' %}
-<!--
+{% comment %}
   Favicon: the SAME SciTeX brand mark in a per-ENVIRONMENT colour, so prod /
   staging / dev are distinguishable from the tab icon alone.
       production  -> white snake on NAVY   (official product look)
@@ -47,11 +48,13 @@
   which is a debug flag, not an environment) and published as SCITEX_FAVICON
   by config.context_processors.scitex_env. This is the ONLY place the tab icon
   is declared -- see global_head_styles.html.
--->
+{% endcomment %}
 <link rel="icon" type="image/svg+xml" href="{% static SCITEX_FAVICON %}" />
 <link rel="shortcut icon" type="image/svg+xml" href="{% static SCITEX_FAVICON %}" />
 <link rel="alternate icon" type="image/svg+xml" href="{% static SCITEX_FAVICON %}" />
-<!-- PWA -->
+{# What an AI agent or a program reads first; every page names it. #}
+<link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt" />
+{# PWA #}
 <link rel="manifest" href="/manifest.json?v=6" />
 <meta name="theme-color" content="#0d1117" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -71,7 +74,7 @@
 {% endif %}
 {# Host service: project-scope leaf apps place their own picker over this provider. #}
 {% hub_project_provider_meta %}
-<!-- Open Graph / Facebook -->
+{# Open Graph / Facebook #}
 <meta property="og:type" content="{% block og_type %}website{% endblock %}" />
 <meta property="og:url" content="{% block og_url %}https://scitex.ai/{% endblock %}" />
 <meta property="og:title" content="{% block og_title %}{{ OG_TITLE }}{% endblock %}" />
@@ -79,7 +82,7 @@
       content="{% block og_description %}{% firstof OG_DESCRIPTION_OVERRIDE OG_DESCRIPTION %}{% endblock %}" />
 <meta property="og:image"
       content="{% block og_image %}https://scitex.ai/static/shared/images/scitex-og-image.png{% endblock %}" />
-<!-- Twitter -->
+{# Twitter #}
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@SciTeX_AI" />
 <meta name="twitter:url"
@@ -90,10 +93,4 @@
       content="{% block twitter_description %}{% firstof OG_DESCRIPTION_OVERRIDE OG_DESCRIPTION %}{% endblock %}" />
 <meta name="twitter:image"
       content="{% block twitter_image %}https://scitex.ai/static/shared/images/scitex-og-image.png{% endblock %}" />
-<!-- Umami Analytics (privacy-focused, no cookies) -->
-{% if UMAMI_WEBSITE_ID %}
-    <script defer
-            src="{{ UMAMI_SCRIPT_URL|default:'https://cloud.umami.is/script.js' }}"
-            data-stx-resource-role="analytics"
-            data-website-id="{{ UMAMI_WEBSITE_ID }}"></script>
-{% endif %}
+{# No Umami tag here: global_base.html carries the single include (tests/templates/test_umami_script_included_once.py). #}

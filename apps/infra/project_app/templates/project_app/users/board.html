@@ -1,10 +1,11 @@
 {% extends 'project_app/user_project_list.html' %}
+{% load i18n %}
 {% block profile_content %}
     <div class="empty-state">
         <div class="empty-state-icon">
             <i class="fas fa-table"></i>
         </div>
-        <h3>Project Boards</h3>
-        <p>Project boards feature coming soon.</p>
+        <h3>{% trans "Project Boards" %}</h3>
+        <p>{% trans "Project boards feature coming soon." %}</p>
     </div>
 {% endblock %}
