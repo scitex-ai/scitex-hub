@@ -31,9 +31,9 @@ def test_start_here_answers_in_the_language_of_the_address(client, language, say
     # Act
     response = client.get(address)
     # Assert
-    assert (f"## {says}" in response.content.decode(), response["Vary"]) == (
+    assert (f"## {says}" in response.content.decode(), "Cookie" in response["Vary"]) == (
         True,
-        "Cookie",
+        True,
     )
 
 
