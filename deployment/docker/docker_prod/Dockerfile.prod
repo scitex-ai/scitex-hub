@@ -55,7 +55,7 @@ RUN apk add --no-cache ca-certificates curl \
 
 FROM python:3.12-slim-bookworm AS slurm-builder
 
-# Controller is slurmctld 23.11.4 on compute-01; a client newer than the
+# Controller is slurmctld 23.11.4 on node01; a client newer than the
 # controller is unsupported. Override with --build-arg SLURM_VERSION=...
 ARG SLURM_VERSION=23.11.4
 

@@ -35,9 +35,7 @@ resolve_compose_env() {
         ;;
     prod)
         # --env-file feeds SCITEX_HUB_*_PROD vars at compose-time (cloudflared
-        # token, ports). Symmetric with staging. Closes RC-6's compose-time-
-        # substitution sibling gap surfaced in the 2026-06-06 cutover
-        # (docs/incidents/2026-06-06-prod-cutover-cloud-to-hub.md).
+        # token, ports). Symmetric with staging.
         #
         # ABSOLUTE path (not the old cwd-relative ../envs/.env.prod): compose
         # resolves --env-file relative to the CALLER's cwd, so a relative path

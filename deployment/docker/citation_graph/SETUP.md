@@ -7,7 +7,7 @@ Standalone FastAPI microservice for citation network analysis.
 ### Files Created
 
 ```
-/home/ywatanabe/proj/scitex-hub/deployment/docker/citation_graph/
+deployment/docker/citation_graph/
 ├── server.py           ✅ FastAPI application (main entry point)
 ├── service.py          ✅ Business logic with caching
 ├── models.py           ✅ Pydantic models for API
@@ -19,7 +19,7 @@ Standalone FastAPI microservice for citation network analysis.
 
 ### Dependencies Added to Project
 
-Updated `/home/ywatanabe/proj/scitex-hub/requirements.txt`:
+Updated `requirements.txt`:
 - `fastapi>=0.109.0`
 - `uvicorn[standard]>=0.27.0`
 - `python-multipart>=0.0.6`
@@ -133,7 +133,7 @@ Environment variables (defaults in `config.py`):
 PORT=3334
 
 # Database path
-CROSSREF_DB_PATH=/home/ywatanabe/proj/crossref_local/data/crossref.db
+CROSSREF_DB_PATH=/path/to/crossref_local/data/crossref.db
 
 # Cache settings
 CACHE_ENABLED=true
@@ -161,7 +161,7 @@ services:
       - CROSSREF_DB_PATH=/data/crossref.db
       - CACHE_ENABLED=true
     volumes:
-      - /home/ywatanabe/proj/crossref_local/data:/data:ro
+      - /path/to/crossref_local/data:/data:ro
     restart: unless-stopped
 ```
 
@@ -197,7 +197,7 @@ Build and run:
 docker build -t citation-graph:latest .
 docker run -d \
   -p 3334:3334 \
-  -v /home/ywatanabe/proj/crossref_local/data:/data:ro \
+  -v /path/to/crossref_local/data:/data:ro \
   -e CROSSREF_DB_PATH=/data/crossref.db \
   citation-graph:latest
 ```

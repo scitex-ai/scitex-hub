@@ -35,7 +35,7 @@ and agents.
   project selector, first-use tour primitives, and dock behavior.
 - Real users never receive a silently created or selected example project.
 - There is no visitor, guest, or shared execution identity.
-- Signed-in users receive one stable Linux identity, an NAS-02-backed 32 GB
+- Signed-in users receive one stable Linux identity, a private 32 GB
   workspace, and scheduler-accounted compute access.
 - UI actions map to stable named commands so mouse, touch, keyboard, macros, and
   agents invoke the same operations.
@@ -102,7 +102,7 @@ Raw card number and CVC never reach SciTeX servers.
 The first authenticated screen welcomes the user and explains, visually and in
 plain language:
 
-- Private persistent 32 GB workspace on NAS-02 (storage, not RAM).
+- Private persistent 32 GB workspace (storage, not RAM).
 - The same workspace is available from Files, login nodes, compute jobs, and apps.
 - Compute runs through the scheduler.
 - Projects connect apps, collaborators, agents, and reproducible outputs.
@@ -136,7 +136,7 @@ strip. Apps use the full available viewport.
 
 - Canonical project picker is always visible and displays user-facing project
   names, never internal `MASTER/` paths.
-- NAS-03 local Crossref/OpenAlex search is the primary path.
+- Local Crossref/OpenAlex search is the primary path.
 - Saving a result writes canonical user-library metadata under the user Scholar
   library and creates the project-local Scholar link/reference.
 - PDF acquisition is an explicit user preference with storage consequences
@@ -269,7 +269,7 @@ agree.
 - Show canonical login endpoint, copyable command, and host-key fingerprints.
 - State that compute access is scheduler-controlled and public direct compute SSH
   is disabled unless explicitly brokered.
-- Show NAS-02 workspace path, 32 GB usage/quota, availability on login/compute,
+- Show the workspace path, 32 GB usage/quota, availability on login/compute,
   persistence, backup policy, and scratch distinction.
 - Accept public keys only; detect/reject private keys without storing/logging the
   pasted material. Show key label, SHA-256 fingerprint, scope, created/last-used,

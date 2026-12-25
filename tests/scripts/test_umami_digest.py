@@ -436,7 +436,7 @@ def test_write_report_replaces_an_earlier_file_for_the_same_day(tmp_path):
     "stderr",
     [
         'psql: error: FATAL:  role "umami_digest" does not exist',
-        "ywatanabe@192.168.11.133: Permission denied (publickey).",
+        "operator@192.0.2.30: Permission denied (publickey).",
         "Warning: Identity file /home/x/.ssh/id_umami_digest not accessible: No such file or directory.",
         "Can't open user config file /home/x/.config/umami-digest/ssh_config: No such file or directory",
         'FATAL:  password authentication failed for user "umami_digest"',

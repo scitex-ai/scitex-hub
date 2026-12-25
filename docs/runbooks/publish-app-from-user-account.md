@@ -1,9 +1,7 @@
 # Publish a SciTeX App From a User Account
 
-Audience: agent or operator driving the **agent-programmatic publish flow**
-end-to-end (the operator-12834 / 12845 directive — demonstrate that hub
-apps are user-creatable, customizable, published from a personal account,
-all via the CLI client with no manual UI step).
+For a person or an agent who publishes an app from a personal account with the
+command line only.
 
 The flow takes a thin-wrapper Django app, registers a corresponding
 **project** under the user's namespace on `https://scitex.ai`, develop-installs
@@ -49,58 +47,22 @@ The CLI builds `{SCITEX_HUB_URL}/api/...` URLs internally. `git.scitex.ai`
 is the Gitea host the Django backend reaches *server-side* via the
 project-creation signal; the CLI never talks to Gitea directly.
 
-## 2. Workspace JWT — token-only, no interactive login
+## 2. Workspace JWT
 
-The user account (`ywatanabe` for the demo) is a Google-OAuth account
-created via allauth; there is no usable password. So the standard
-`/api/token/` username/password exchange is not available. Use one of:
-
-### 2a. Server-minted JWT (TODAY — zero code changes)
-
-On the prod Django shell (someone with `docker compose exec` access on
-the prod NAS):
+The CLI reads the token from a file:
 
 ```bash
-docker compose \
-  -f deployment/docker/docker-compose.yml \
-  -f deployment/docker/docker-compose.prod.yml \
-  exec -T django \
-  python manage.py shell -c "$(cat <<'PY'
-from datetime import timedelta
-from django.contrib.auth import get_user_model
-from rest_framework_simplejwt.tokens import RefreshToken
-u = get_user_model().objects.get(username='ywatanabe')
-t = RefreshToken.for_user(u).access_token
-t.set_exp(lifetime=timedelta(hours=2))   # safety margin over the 60-min default
-print(str(t))
-PY
-)"
-```
-
-The printed string is a SimpleJWT access token signed for that user.
-Drop it into the hub's cached-token location:
-
-```bash
+umask 077
 mkdir -p ~/.scitex/cloud/runtime
 cat > ~/.scitex/cloud/runtime/token.json <<'JSON'
-{"server": "https://scitex.ai", "access": "<paste the JWT here>"}
+{"server": "https://hub.example.org", "access": "<your token>"}
 JSON
 ```
 
-`_workspace_auth.load_cached_token()` reads this file. The first
-`scitex-hub` call that needs a JWT cache-hits this entry; no
-`/api/token/` round-trip, no prompt.
-
-### 2b. APIKey PAT (FOLLOW-UP — requires server-side PR)
-
-The `scitex_xxxx` API-key UI exists at
-`https://scitex.ai/api-keys/` but is not yet wired into the JWT
-endpoints (`api_project_create_jwt`, `api_submit_jwt`). The durable
-agent-programmatic-publish path adds an `APIKeyAuthentication` DRF
-class so a UI-generated PAT auths against those endpoints. Once that
-lands, the runbook §2 above becomes "Operator generates a PAT in the
-UI → drops it into the same `token.json`". Tracked as the
-`scitex-hub-apikey-on-jwt-endpoints` card.
+An account with a password gets one from `/api/token/`. An account that signs in
+with Google has no password; ask the operator of the site. A token works for 60
+minutes and is as good as your password for that time: keep it out of
+repositories, chats and logs.
 
 ## 3. Scaffold the thin-wrapper app
 
@@ -158,8 +120,7 @@ The naming convention:
 - **Django module** (snake_case): `scitex_live_paper_app`
 - **Gitea slug** (hyphenated, suffixed `-app`): `scitex-live-paper-app`
 
-Once the operator-12845 client-tidy PR lands you can mark the project
-as an app at creation time:
+Mark the project as an app when you create it:
 
 ```bash
 scitex-hub project create scitex-live-paper-app --category app
@@ -186,9 +147,7 @@ Gitea repo created in §4. With a Gitea remote configured, the
 scitex-hub app install-dev /tmp/scitex_live_paper_app
 ```
 
-(This step still depends on having a Gitea push credential — for the
-agent-runs-it demo, the operator's Gitea token gets injected into the
-container env.)
+(This step needs your own credential for pushing to Gitea.)
 
 ## 6. Submit for review
 
@@ -223,8 +182,7 @@ the marketplace browse view.
   URL is `/api/apps/submit/`. If you're running an editable install,
   patch `src/scitex_hub/appmaker/_publish.py:51` and re-invoke; no
   re-install needed.
-- **JWT expired mid-flow**: by default 60 min — re-mint via §2a. The
-  `set_exp(lifetime=timedelta(hours=2))` variant gives a 2 h window.
+- **JWT expired mid-flow**: after 60 minutes. Get a new token (§2).
 - **Name conflict** (`HTTP 400` "already exists"): a previous attempt
   reserved the slug. Either delete with `scitex-hub project delete
   <slug> --yes` or pick a new name.
@@ -237,7 +195,3 @@ the marketplace browse view.
 
 - `docs/runbooks/local-staging-orochi-cloud.md` — local-staging
   variant of this flow (against a localhost Django + ngrok).
-- Operator messages 12834, 12845, 12871 (publish-from-user-account
-  directive + naming convention).
-- Card `scitex-hub-apikey-on-jwt-endpoints` — durable server-side PR
-  that replaces the §2a one-liner with a UI-generated PAT path.

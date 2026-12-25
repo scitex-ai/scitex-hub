@@ -1,7 +1,8 @@
-# /etc/slurm/slurm.conf -- SciTeX cluster (configless: workers fetch this from scitex-compute-01)
-# Managed by hand; runbook: /etc/scitex/slurm-README.md
-ClusterName=scitex
-SlurmctldHost=scitex-compute-01(192.168.11.171)
+# EXAMPLE of /etc/slurm/slurm.conf (configless: workers fetch it from node01).
+# Names, addresses and sizes are invented: never install this file as it is.
+# Runbook: deployment/slurm/cluster/README.md
+ClusterName=example
+SlurmctldHost=node01(192.0.2.11)
 SlurmctldParameters=enable_configless
 SlurmUser=slurm
 SlurmctldPort=6817
@@ -32,9 +33,9 @@ SelectType=select/cons_tres
 SelectTypeParameters=CR_Core_Memory
 GresTypes=gpu
 
-# Accounting: slurmdbd on compute-01 (MariaDB slurm_acct_db). Every node, incl. compute-01, is billed.
+# Accounting: slurmdbd on node01 (MariaDB slurm_acct_db). Every node, incl. node01, is billed.
 AccountingStorageType=accounting_storage/slurmdbd
-AccountingStorageHost=192.168.11.171
+AccountingStorageHost=192.0.2.11
 AccountingStoragePort=6819
 AccountingStorageTRES=gres/gpu
 JobAcctGatherFrequency=30
@@ -42,13 +43,13 @@ JobCompType=jobcomp/filetxt
 JobCompLoc=/var/log/slurm/jobcomp.log
 
 # Nodes (from `slurmd -C`; RealMemory rounded down ~2% so a node is not drained for Low RealMemory)
-# compute-01 is also the login node: CoreSpecCount=2 (4 threads) + MemSpecLimit=8192 MB are reserved for interactive use. Weight=100 (vs 10) makes the scheduler fill 02-04 first.
-NodeName=scitex-compute-01 NodeAddr=192.168.11.171 CPUs=12 Boards=1 SocketsPerBoard=1 CoresPerSocket=6 ThreadsPerCore=2 RealMemory=31000 CoreSpecCount=2 MemSpecLimit=8192 Weight=100 State=UNKNOWN
-NodeName=scitex-compute-02 NodeAddr=192.168.11.172 CPUs=32 Boards=1 SocketsPerBoard=1 CoresPerSocket=16 ThreadsPerCore=2 RealMemory=39000 Weight=10 State=UNKNOWN
-NodeName=scitex-compute-03 NodeAddr=192.168.11.173 CPUs=32 Boards=1 SocketsPerBoard=1 CoresPerSocket=16 ThreadsPerCore=2 RealMemory=63000 Gres=gpu:gtx1070:1 Weight=10 State=UNKNOWN
-NodeName=scitex-compute-04 NodeAddr=192.168.11.174 CPUs=32 Boards=1 SocketsPerBoard=1 CoresPerSocket=16 ThreadsPerCore=2 RealMemory=94000 Gres=gpu:gtx1070:1 Weight=10 State=UNKNOWN
+# node01 is also the login node: CoreSpecCount=2 (4 threads) + MemSpecLimit=8192 MB are reserved for interactive use. Weight=100 (vs 10) makes the scheduler fill 02-04 first.
+NodeName=node01 NodeAddr=192.0.2.11 CPUs=12 Boards=1 SocketsPerBoard=1 CoresPerSocket=6 ThreadsPerCore=2 RealMemory=31000 CoreSpecCount=2 MemSpecLimit=8192 Weight=100 State=UNKNOWN
+NodeName=node02 NodeAddr=192.0.2.12 CPUs=32 Boards=1 SocketsPerBoard=1 CoresPerSocket=16 ThreadsPerCore=2 RealMemory=62000 Weight=10 State=UNKNOWN
+NodeName=node03 NodeAddr=192.0.2.13 CPUs=32 Boards=1 SocketsPerBoard=1 CoresPerSocket=16 ThreadsPerCore=2 RealMemory=62000 Gres=gpu:example:1 Weight=10 State=UNKNOWN
+NodeName=node04 NodeAddr=192.0.2.14 CPUs=32 Boards=1 SocketsPerBoard=1 CoresPerSocket=16 ThreadsPerCore=2 RealMemory=62000 Gres=gpu:example:1 Weight=10 State=UNKNOWN
 
-PartitionName=compute Nodes=scitex-compute-[01-04] Default=YES MaxTime=INFINITE State=UP DefMemPerCPU=2048
+PartitionName=compute Nodes=node[01-04] Default=YES MaxTime=INFINITE State=UP DefMemPerCPU=2048
 
 # Metering (2026-11-27): store --comment in the DB and track --wckey, so a job carries its project.
 AccountingStoreFlags=job_comment

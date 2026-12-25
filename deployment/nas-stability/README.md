@@ -2,13 +2,12 @@
 
 ## Problem Description
 
-The Synology NAS hosting scitex.ai becomes unreachable under heavy Docker
-workload. The Linux OOM killer terminates `sshd`, which prevents remote
+A NAS that runs the site can become unreachable under heavy Docker workload. The Linux OOM killer terminates `sshd`, which prevents remote
 recovery. Physical access or WoL + serial console is then the only way back in.
 
-Symptoms observed:
+Symptoms:
 
-- `curl https://scitex.ai` times out
+- `curl https://hub.example.org` times out
 - `ssh nas` connection refused or hangs
 - After reboot, `dmesg` shows OOM kills targeting sshd
 
@@ -65,23 +64,19 @@ Automated monitoring from WSL that detects failures and self-heals.
 ./health-check.sh
 ```
 
-## SSH Routes: Bastion vs LAN-direct
+## SSH routes: tunnel and direct
 
-`ssh nas` proxies through `bastion.scitex.ai` (a Cloudflare tunnel on the
-same NAS). When the tunnel is down — the exact failure this guide covers —
-that route is down with it. Use the LAN-direct alias instead:
+Have two routes to the NAS, for example in `~/.ssh/config`:
 
 ```bash
-ssh nas-direct    # 192.168.11.21, no tunnel dependency
+ssh nas           # through the site's own tunnel, from anywhere
+ssh nas-direct    # 192.0.2.21, inside the own network, needs no tunnel
 ```
 
-Incident 2026-07-06: scitex.ai returned Cloudflare 1033 for ~2 days because
-the prod cloudflared container had been manually stopped (Exit 137;
-`restart: always` does not apply to manually-stopped containers) and
-`ssh nas` was dead too. Recovery was `ssh nas-direct` +
-`docker start scitex-hub-prod-cloudflared-1`. `health-check.sh` now tries
-`nas-direct` first and explicitly starts exited prod containers (Tier 1a)
-before the blanket restart (Tier 1b).
+When the tunnel is down, the first route is down with it. `health-check.sh`
+therefore tries `nas-direct` first. It also starts containers that were stopped
+by hand (Tier 1a), which `restart: always` does not do, before it restarts
+everything (Tier 1b).
 
 ## Recovery Procedure
 
@@ -94,7 +89,7 @@ nw-nas
 # Step 2: Wait ~30 seconds for network to stabilize
 sleep 30
 
-# Step 3: Try SSH (LAN-direct first — bastion dies with the tunnel)
+# Step 3: Try SSH (the direct route first: the tunnel may be down)
 ssh nas-direct || ssh nas
 
 # Step 4: If SSH works, check what happened
@@ -109,7 +104,7 @@ ssh nas 'dmesg | tail -50'
 The `health-check.sh` script is designed to run as a cron job on WSL:
 
 ```
-*/5 * * * * /home/ywatanabe/proj/scitex-hub/deployment/nas-stability/health-check.sh >> /tmp/nas-health-check.log 2>&1
+*/5 * * * * /path/to/scitex-hub/deployment/nas-stability/health-check.sh >> /tmp/nas-health-check.log 2>&1
 ```
 
 Install automatically with:

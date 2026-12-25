@@ -1,7 +1,7 @@
 <!-- ---
 !-- Timestamp: 2026-05-23
 !-- Author: ywatanabe
-!-- File: /home/ywatanabe/proj/scitex-cloud/docs/adr/0001-rename-scitex-cloud-to-scitex-hub.md
+!-- File: docs/adr/0001-rename-scitex-cloud-to-scitex-hub.md
 !-- --- -->
 
 # ADR 0001 — Rename `scitex-cloud` to `scitex-hub`
@@ -52,8 +52,8 @@ Hard cutover, **no silent fallback** (per CLAUDE.md):
   that lets callers proceed.
 - The `scitex_cloud` Python module is removed entirely from the new code
   base; no compat alias.
-- The local working tree at `/home/ywatanabe/proj/scitex-cloud` becomes
-  `/home/ywatanabe/proj/scitex-hub`. The `~/proj/scitex-hub` symlink
+- The local working tree at `~/proj/scitex-cloud` becomes
+  `~/proj/scitex-hub`. The `~/proj/scitex-hub` symlink
   already in place keeps agent paths working during the transition.
 - GitHub auto-redirects old repo URLs for a grace period; we rely on
   that rather than maintaining a mirror.

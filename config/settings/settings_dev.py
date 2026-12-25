@@ -106,8 +106,6 @@ try:
 except Exception:
     pass
 
-# Also allow any 172.x.x.x IP for WSL2 flexibility in development
-ALLOWED_HOSTS.append(".172.19.33.56")  # Specific WSL2 IP
 ALLOWED_HOSTS.append("*")  # Allow all hosts in development
 
 # CSRF trusted origins for dev. Django's Origin-header CSRF check is a
@@ -184,7 +182,7 @@ if VITE_USE_BUILD:
     # working, but every resulting URL still 404'd because of this gap -- so
     # neither prior fix could have been verified end-to-end without it.
     STATICFILES_DIRS.append(("vite", BASE_DIR / "staticfiles" / "vite"))
-# Set to your Windows LAN IP for iPhone dev testing (e.g. "192.168.0.67").
+# Set to your Windows LAN IP for iPhone dev testing (e.g. "192.0.2.10").
 # Default "127.0.0.1" works for localhost-only dev.
 # "auto" tries to detect the Windows host LAN IP via default gateway.
 _vite_host_env = os.environ.get("SCITEX_HUB_VITE_HOST_IP", "127.0.0.1")
