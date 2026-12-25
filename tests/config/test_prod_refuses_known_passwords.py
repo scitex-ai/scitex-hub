@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from config.settings._known_passwords import KNOWN_SHA256, is_known
+from config.settings._known_passwords import KNOWN_HASHES, is_known
 from tests.config.test_logging_wiring_per_environment import REPO_ROOT, REQUIRED_CONFIG
 
 #: Put together here, so that the value is not one text.
@@ -35,7 +35,7 @@ def test_a_chosen_password_is_not_known():
 
 def test_the_list_holds_hashes_only():
     # Arrange
-    entries = KNOWN_SHA256
+    entries = KNOWN_HASHES
     # Act
     others = [entry for entry in entries if not re.fullmatch(r"[0-9a-f]{64}", entry)]
     # Assert

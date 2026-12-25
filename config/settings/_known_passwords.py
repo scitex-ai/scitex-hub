@@ -1,50 +1,58 @@
 """Passwords and keys of examples and defaults, which production never accepts.
 
-Only their SHA-256 stands here (of the value without outer spaces, in small
+Only their scrypt hash stands here (of the value without outer spaces, in small
 letters). To add one:
 
-    python -c 'import getpass, hashlib; print(hashlib.sha256(
-        getpass.getpass().strip().casefold().encode()).hexdigest())'
+    python -c "import getpass; from config.settings._known_passwords import hashed; print(
+        hashed(getpass.getpass()))"
 """
 
 from __future__ import annotations
 
 import hashlib
 
-KNOWN_SHA256 = frozenset(
+#: One salt for all: the list is searched, it does not guard an account.
+_SALT = b"scitex-hub: values that production refuses"
+
+KNOWN_HASHES = frozenset(
     {
-        "139da44ec36d38a958ed92509ea8eb368a9cbfc5ea4aba8a5017ea25fd08840e",
-        "175614b8234a0673b583d24a3bdc180de01474221021de6f44622d21ee12032d",
-        "22868e95a409b535fd2c41cc79ee1f4190ce19dc4ea5c08a46f5f1fc27dfa4c7",
-        "323925790ba2243220c1fd0f31e3c71223e8b7e7b499a27bb2ef3fb57abaa7e5",
-        "3b7f880916a4220d890faffb20b3796e364691b3b3dd788fba438041ed7e0792",
-        "55a2aa619c852bbc2a756b83696b60ab1b91ab7163f3e0d8463da815fb93a268",
-        "5751a44782594819e4cb8aa27c2c9d87a420af82bc6a5a05bc7f19c3bb00452b",
-        "584ce885974a94f7df783e0ff2756ea7151a74c3707536b864f8260fd84d65f4",
-        "59fdd813376853696ef500254c78c6f9149daf6d37ea36ef38cb73b2abe8f7ef",
-        "63b3a3866c74a39fa8716f4581bc33cdb4983e3c4f5e28a162b9c6678cd3e3f5",
-        "6acc3a66c51fb1fb86aea91a247d7dead910b98f0269cce18f09c3717758dfc5",
-        "6b850960234d136408552f5c4500c1c8a2f79591045f1cb5761f796b5bae7664",
-        "777522f2e398b69462445a797d401a70675c13cb89535981a06f4bb4bfd0db7e",
-        "8022ed624f060d739695c4e3e3022ae9b5e9c8d12f9f2791411a5f871c1dd8ed",
-        "8cb64b0cd3c65ffe132f8db47cd619259570e7153cefb3ff259019075ce19d05",
-        "8e834c66069a9b2d5258a053f961607a7f5bd9e5c89de392202694b2701cb63d",
-        "943165ad2ba165845908fcf1847e29b74ecb01d0060279e2a1dffcea8cab4519",
-        "9b8df6cd45d8335c6ed74c88943f775b54221f333e72ee2feb0f22433a05fc9e",
-        "9e3959a009548510cff5c95a165435d4a3a1ffd17225867a6148b8309fcfb9bd",
-        "a6b81d2d7792a04c79a5fd18d49f8566ca373f15d0f8eece854fdfab02411fd2",
-        "b4edf5303d7b5ce727c535399e0075c22226887672ccb16f56d29d67f4af8eeb",
-        "c360e140908b1cabda8072f5fecca2ba6f2951722fc713b5844b542eb86cd787",
-        "d67d935b0455cce6564a042b30202e8ccd934afa40165291078b5b77d464097b",
-        "e1b185d5d88e6646c1cde8f05564bb814683e42cff1dac7aed93c92f371177eb",
-        "e5353294804cf9ce0d3e1f1907d8ab7f376e9cd046a032e7cc5b238783aefd53",
-        "e6bd49fb7974c6950032b66555ec14213b0cfa4a105ff5e1208c8dd8584eb63b",
-        "e93357eb205b8acd314a187b6be35e927184df4e6434314c0105dae3d32d7bda",
+        "01c98196f76656a90e730548fbc44f14001e3a552aafb768b1478c4aeb6c7fc2",
+        "068cc84f5351c87d899ccec46799aef56b838e64cb1fd97b327bc6c80865237e",
+        "078fb405710baadfb8841da0dca4af65bf4ca23776ebbe01351f7e6f3cdb9f43",
+        "22742c45c689e7e12aeb1962330bb5c2120810e1ab3d8ce770d871105b9b11b7",
+        "26b3858080fddc4fae86232ec7fd668f4e5fe29017980f86a40cfa1bf5729638",
+        "2cee6934c9ceca228e379deb447fcd5d8e00edde33cc07584534545350d10c0c",
+        "32227832ff08c90f64067d9afb5e8fa5d8321a4ba3838ed1d1cf971f4c8cb9b6",
+        "361fb2d1e25a23673e21c91e20c6d0a465e89e37b1739b7d4d902222367bbfa4",
+        "3c470b11fb8e05f9d26f4b99d09fe34ba48bd4b00a9f6a3e2e4529afdb8fe54b",
+        "50ca75951162c84220a97eb8825ed800e5aca03b1cff460a5cc9d0ebf44b3f23",
+        "5f70b99eadecee9a1a3e6d248517ce7472f34ddc462d7f688848e32026b84342",
+        "66daca9d4002a8312afceb70aa04660a9a3c866a5cb219cd13eb88ad6b375b10",
+        "6b4e0f4a565953e134f0d11bc1ddec9faf07c681c9922e6d0f481d7375aea4c8",
+        "79a40445a4dd55241dc5d7edc25f70f5d734f9d507635dffa4e41cf2f65173ad",
+        "7bbc7f53b7092994202e90955ab87f20ce9e217a9242af0d07c94ba94ae8a93c",
+        "957b131794004804442750273dd43d33876308cb69cdc21c469b0ef81327b1a2",
+        "9597d3849057dd226334240685e6e6c24d499e2b72f7abab81c435bc395a7a0f",
+        "a86ef60fd2025526e47eaf7978193a1ad93b847fb9e4a9a1392cdb8ced4fe2a9",
+        "bf303a50c70e74312c418090e5a12052e654270c6d81ac4b2334b883dc90182b",
+        "c2ee1e37a2f632db1825d948e2fcfb88399cb94af7e40f5845d9cd2924388cbe",
+        "ca3df5770173756821e852d0216937b1d3a3fcd914cbd12241470c6179da485a",
+        "cb693a64cbefeb3c2209e87462444bed62ff5039b6a3feadaea67fb2a8eb8209",
+        "cb71aad419e6bd740cc71faa831013477b546617cd480101f242dc6971869f17",
+        "db45f4d91b19a4350792e09335fcfd37bf2697ec2d8c41c85fb6d293410af54b",
+        "e44a13a31fecc5b8bb44a427dff410be7aafa719ee8b647fe8ddc40f2a5a1220",
+        "f3917b5d36744aa9656524d77335da044a0a08c4d4acc9fa07901fcf9b1da820",
+        "ff5a659411fafd1fae460605dba620552c0524e8afddb3d029b788b40ab0d7c3",
     }
 )
 
 
-def is_known(value: str) -> bool:
-    """Whether *value* is one of them, whatever its case and outer spaces."""
+def hashed(value: str) -> str:
+    """The hash of *value*, whatever its case and outer spaces."""
     plain = value.strip().casefold().encode("utf-8")
-    return hashlib.sha256(plain).hexdigest() in KNOWN_SHA256
+    return hashlib.scrypt(plain, salt=_SALT, n=2**14, r=8, p=1, dklen=32).hex()
+
+
+def is_known(value: str) -> bool:
+    """Whether *value* is one of them."""
+    return hashed(value) in KNOWN_HASHES
