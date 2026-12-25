@@ -32,7 +32,7 @@
         {% blocktrans trimmed with storage=terms.storage_text credit=terms.credit_text %}
             The monthly plans include, each month: storage {{ storage }}, usage credit {{ credit }}.
         {% endblocktrans %}
-        {% if not cloud_plan.subscriptions %}{% trans "When it starts: a card is needed, the first month is free, and you can cancel anytime." %}{% elif terms.card_required %}{% trans "A card is required." %}{% endif %}
+        {% if not cloud_plan.subscriptions %}{{ terms.terms_text }}{% elif terms.card_required %}{% trans "A card is required." %}{% endif %}
         {% if terms.metered %}{% if terms.has_spend_cap %}{% blocktrans trimmed with default=terms.spend_cap_default_usd|floatformat:2 max=terms.spend_cap_max_usd|floatformat:2 %}Usage beyond the included credit is metered, up to a monthly cap you set (default ${{ default }}, at most ${{ max }}).{% endblocktrans %}{% else %}{% trans "Usage beyond the included credit is metered." %}{% endif %}{% endif %}
         {% if cloud_plan.subscriptions %}{% if terms.first_month_free %}{% trans "First month free." %}{% elif terms.trial_days %}{% blocktrans with n=terms.trial_days %}First {{ n }} days free.{% endblocktrans %}{% endif %}
         {% if terms.cancel_anytime %}{% trans "Cancel anytime." %}{% endif %}{% endif %}

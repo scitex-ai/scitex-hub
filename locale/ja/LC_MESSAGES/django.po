@@ -3041,6 +3041,10 @@ msgstr "%(text)s（近日提供）"
 msgid "%(amount)s GB %(tier)s storage included"
 msgstr "%(tier)s ストレージ %(amount)s GB 込み"
 
+#: apps/infra/public_app/pricing_attributes.py
+msgid "When it starts:"
+msgstr "開始時の条件："
+
 msgid "When it starts: a card is needed, the first month is free, and you can cancel anytime."
 msgstr "開始時は、カードが必要です。初月は無料で、いつでも解約できます。"
 

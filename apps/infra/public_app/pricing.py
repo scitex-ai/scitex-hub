@@ -47,6 +47,7 @@ from .pricing_attributes import (  # noqa: F401 - re-exported
     displayed_attributes,
     included_items,
     remarks_items,
+    terms_sentence,
     validate_spend_cap,
 )
 from .pricing_comparison import (  # noqa: F401 - re-exported
@@ -163,14 +164,15 @@ def _coming_soon(item: dict[str, Any]) -> bool:
 
 def _terms_note(item: dict[str, Any]) -> str:
     """Card, first month and cancelling, for a plan that needs a card."""
-    if not item.get("attributes", {}).get("card_required"):
+    attrs = item.get("attributes", {})
+    if not attrs.get("card_required"):
         return ""
-    if _coming_soon(item):
-        return _(
-            "When it starts: a card is needed, the first month is free, and you can "
-            "cancel anytime."
-        )
-    return _("A card is needed. The first month is free. You can cancel anytime.")
+    return terms_sentence(
+        card=True,
+        trial_days=int((attrs.get("free_trial") or {}).get("days") or 0),
+        cancel_anytime=bool(attrs.get("cancel_anytime")),
+        coming_soon=_coming_soon(item),
+    )
 
 
 def _published_price(item: dict[str, Any]) -> str:
