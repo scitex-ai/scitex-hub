@@ -21262,9 +21262,6 @@ msgstr "すべてのスキルを1つのファイルでダウンロード"
 msgid "Which package for what"
 msgstr "目的に合うパッケージ"
 
-msgid "You want to"
-msgstr "したいこと"
-
 msgid "Find literature and cite it"
 msgstr "文献を探して引用する"
 

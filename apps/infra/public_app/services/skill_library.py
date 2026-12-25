@@ -50,6 +50,8 @@ def skill_root(owner: str, namespace: str) -> str:
 def _title(name: str) -> str:
     """``03_interface/04_cli-reference`` -> ``CLI reference``."""
     last = name.rsplit("/", 1)[-1]
+    if last in _FOLDER_PAGES:
+        return "Overview"
     words = re.sub(r"^\d+[a-z]?[_-]+", "", last).replace("_", " ").replace("-", " ")
     words = " ".join(
         w.upper() if w.lower() in _SHORT_WORDS else w for w in words.split()
@@ -101,7 +103,7 @@ def _skill(owner: str, namespace: str, rows: list) -> dict:
         {
             "name": row["name"],
             "title": _title(row["name"]),
-            "summary": row["summary"],
+            "summary": row["summary"].replace("`", ""),
             "href": page_path(owner, namespace, row["name"]),
             "text_url": text_path(owner, namespace, row["name"]),
             "folder": dirname(row["name"]),

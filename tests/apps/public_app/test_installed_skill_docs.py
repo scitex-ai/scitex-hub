@@ -455,5 +455,5 @@ def test_the_kept_answers_do_not_grow_without_end(guide_provider, forgotten):
     forgotten.update({("other", str(n)): (float("inf"), n) for n in range(limit)})
     # Act
     installed_skill_guides("demo-guide")
-    # Assert
-    assert len(forgotten) == 1
+    # Assert: only the two new ones, the texts and the list of them.
+    assert {key[2] for key in forgotten} == {"texts", "guides"}

@@ -1,12 +1,13 @@
 {% extends base_template|default:"global_base.html" %}
-{% load i18n %}
+{% load static i18n %}
 {% comment %}
   For a person or an AI agent that hears of SciTeX for the first time. The same
   text is /docs/start-here.md. No price here: /pricing/ says it.
 {% endcomment %}
 {% block title %}{% trans "Start here" %} — {% trans "SciTeX Documentation" %}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'public_app/css/skills.css' %}" />{% endblock %}
 {% block content %}
-    <div class="container py-5" style="max-width: 900px">
+    <div class="container py-5 skills-body">
         <h1>{% trans "Start here" %}</h1>
         <p class="lead">
             {% trans "What SciTeX is, what works without an account, and where to read on. For people and for AI agents." %}
@@ -35,22 +36,14 @@
         </section>
         <section class="api-section">
             <h2>{% trans "Which package for what" %}</h2>
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th scope="col">{% trans "You want to" %}</th>
-                        <th scope="col">{% trans "Package" %}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr><td>{% trans "Find literature and cite it" %}</td><td><a href="/docs/skills/scitex-scholar/">scitex-scholar</a></td></tr>
-                    <tr><td>{% trans "Choose and run a statistical test" %}</td><td><a href="/docs/skills/scitex-stats/">scitex-stats</a></td></tr>
-                    <tr><td>{% trans "Make a figure for a paper" %}</td><td><a href="/docs/skills/figrecipe/">figrecipe</a></td></tr>
-                    <tr><td>{% trans "Write a manuscript" %}</td><td><a href="/docs/skills/scitex-writer/">scitex-writer</a></td></tr>
-                    <tr><td>{% trans "Show where a number came from" %}</td><td><a href="/docs/skills/scitex-clew/">scitex-clew</a></td></tr>
-                    <tr><td>{% trans "Read and save data files" %}</td><td><a href="/docs/skills/scitex-io/">scitex-io</a></td></tr>
-                </tbody>
-            </table>
+            <ul>
+                <li>{% trans "Find literature and cite it" %}: <a href="/docs/skills/scitex-scholar/">scitex-scholar</a></li>
+                <li>{% trans "Choose and run a statistical test" %}: <a href="/docs/skills/scitex-stats/">scitex-stats</a></li>
+                <li>{% trans "Make a figure for a paper" %}: <a href="/docs/skills/figrecipe/">figrecipe</a></li>
+                <li>{% trans "Write a manuscript" %}: <a href="/docs/skills/scitex-writer/">scitex-writer</a></li>
+                <li>{% trans "Show where a number came from" %}: <a href="/docs/skills/scitex-clew/">scitex-clew</a></li>
+                <li>{% trans "Read and save data files" %}: <a href="/docs/skills/scitex-io/">scitex-io</a></li>
+            </ul>
             <p><a href="/docs/skills/">{% trans "All packages with skills" %}</a></p>
         </section>
         <section class="api-section">

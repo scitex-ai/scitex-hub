@@ -118,6 +118,18 @@
   margin-bottom: 1rem;
 }
 
+.skills-actions .btn,
+.skills-downloads .btn {
+  margin: 0;
+}
+
+.skills-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
 .skills-summary {
   color: var(--text-secondary);
 }
@@ -126,6 +138,28 @@
   max-width: 52rem;
   line-height: 1.65;
   overflow-wrap: anywhere;
+}
+
+.skills-body a,
+.skills-home > p a,
+.skills-packages a {
+  color: var(--text-link, #2c5d8f);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.skills-body ul {
+  padding-left: 1.4rem;
+  list-style: disc;
+}
+
+.skills-body ol {
+  padding-left: 1.6rem;
+  list-style: decimal;
+}
+
+.skills-body li {
+  margin: 0.2rem 0;
 }
 
 .skills-body h1 {

@@ -1,6 +1,6 @@
 {% load i18n %}
 {# All packages with skills. Context: skill_packages (services.skill_library). #}
-<p>
+<p class="skills-downloads">
     <a class="btn btn-primary" href="{% url 'public_app:all_skills_archive' %}" download>{% trans "Download all skills (.zip)" %}</a>
     <a class="btn btn-outline-secondary" href="{% url 'public_app:skills_home_text' %}">{% trans "This list as text (.md)" %}</a>
 </p>

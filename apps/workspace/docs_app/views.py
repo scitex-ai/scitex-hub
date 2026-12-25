@@ -42,7 +42,7 @@ DOCS_PAGES = [
     },
     {
         "slug": "start-here",
-        "label": _("Start here"),
+        "label": _("New to SciTeX? Start here"),
         "icon": "fas fa-flag-checkered",
         "template": "docs_app/docs_start_here.html",
         "badges": ["user"],
