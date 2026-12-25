@@ -46,10 +46,11 @@ def test_the_settings_name_no_template():
     assert named or template == {}
 
 
-@pytest.mark.parametrize("none", ["", "null", "None", None])
-def test_an_empty_name_is_no_name(nothing_named, none):
+@pytest.mark.parametrize("setting", ["BRANCH", "TAG", "URL"])
+@pytest.mark.parametrize("none", ["", "  ", "null", " NULL ", "None", "none", None])
+def test_an_empty_name_is_no_name(nothing_named, setting, none):
     # Arrange
-    nothing_named.SCITEX_WRITER_TEMPLATE_BRANCH = none
+    setattr(nothing_named, f"SCITEX_WRITER_TEMPLATE_{setting}", none)
     # Act
     template = writer_template()
     # Assert

@@ -16,9 +16,10 @@ def writer_template() -> dict:
         "tag": settings.SCITEX_WRITER_TEMPLATE_TAG,
         "template_url": settings.SCITEX_WRITER_TEMPLATE_URL,
     }
+    words = {key: str(value or "").strip() for key, value in named.items()}
     # "null" is how some environment files say "none".
     return {
-        key: value
-        for key, value in named.items()
-        if value not in (None, "", "null", "None")
+        key: word
+        for key, word in words.items()
+        if word.lower() not in ("", "null", "none")
     }
