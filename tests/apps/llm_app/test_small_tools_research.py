@@ -673,12 +673,12 @@ def test_what_this_ai_does_well_is_said_once(free_ai):
     # Arrange
     with free_ai() as (_model, person):
         person.ask(COMPARE)
-        first = [e for e in person.events if e["type"] == "hint"]
+        first = "".join(e["text"] for e in person.events if e["type"] == "hint")
         # Act
         person.ask(ORIGIN)
-    second = [e for e in person.events if e["type"] == "hint"]
-    # Assert
-    assert (len(first), len(second)) == (1, 0)
+    second = "".join(e["text"] for e in person.events if e["type"] == "hint")
+    # Assert: that the table stayed here is said under every answer from it.
+    assert ["得意なのは" in text for text in (first, second)] == [True, False]
 
 
 def _left(person) -> int:
