@@ -19,6 +19,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from apps.infra.gitea_app.api_client import GiteaAPIError, GiteaClient
+from apps.infra.gitea_app.services.own_account import NotOwnAccount, login_of
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.services.project_creation import user_project_path
@@ -27,6 +28,10 @@ from config.data_roots import orgs_data_root
 logger = logging.getLogger(__name__)
 
 AWAY = gettext_lazy("The Git server cannot be reached now; nothing was changed.")
+NOT_YOURS = gettext_lazy(
+    "The Git server has an account of your name that is not recorded as yours. "
+    "Nothing was changed. Please contact us."
+)
 
 
 class GitServerAway(Exception):
@@ -104,9 +109,11 @@ class RepositoryHealthChecker:
 
             # Get all Gitea repositories for this user
             try:
-                gitea_repos = self.client.list_repositories(self.user.username)
+                gitea_repos = self.client.list_repositories(self._login())
                 gitea_names = {repo["name"]: repo for repo in gitea_repos}
                 stats["total_gitea_repos"] = len(gitea_names)
+            except NotOwnAccount:
+                gitea_names = {}  # no account of theirs, so no repositories
             except (GiteaAPIError, Exception) as e:
                 logger.warning(
                     f"Could not fetch Gitea repos for {self.user.username}: {e}"
@@ -259,6 +266,9 @@ class RepositoryHealthChecker:
                     record_repository(project, found)
             except GitServerAway:
                 return False, str(AWAY)
+            except NotOwnAccount as e:
+                logger.error("No Git account for project %s: %s", project.pk, e)
+                return False, str(NOT_YOURS)
             except GiteaAPIError as e:
                 logger.warning("No repository made for %s: %s", project_slug, e)
                 return False, str(AWAY)
@@ -296,10 +306,16 @@ class RepositoryHealthChecker:
             return usual
         return recorded
 
+    def _login(self) -> str:
+        """The person's own account. A name that is somebody else's shows nothing."""
+        return login_of(self.user, self.client)
+
     def _repository(self, name: str) -> Optional[Dict]:
         """The person's repository of this name; None when the server has none."""
         try:
-            return self.client.get_repository(self.user.username, name)
+            return self.client.get_repository(self._login(), name)
+        except NotOwnAccount:
+            return None
         except GiteaAPIError as e:
             if e.status_code == 404:
                 return None

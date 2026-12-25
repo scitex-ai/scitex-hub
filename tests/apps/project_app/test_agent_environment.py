@@ -14,6 +14,7 @@ import pytest
 import yaml
 from django.contrib.auth.models import User
 
+from apps.infra.gitea_app.models import GitAccount
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.agent_environment import (
     current_image,
@@ -74,6 +75,7 @@ def clone_settings(settings, tmp_path, sandbox_link):
 
 def _project(username: str, slug: str) -> Project:
     user = User.objects.create_user(username, password=PASSWORD)
+    GitAccount.objects.create(user=user, account_id=user.pk)
     return Project.objects.create(name=slug, slug=slug, description="", owner=user)
 
 

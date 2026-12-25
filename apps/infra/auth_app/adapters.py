@@ -277,10 +277,19 @@ class SciTexSocialAccountAdapter(DefaultSocialAccountAdapter):
         if not base_username:
             base_username = "user"
 
-        # Make unique
+        # Make unique: no person's, no page's, and no account's on the Git server
+        from apps.infra.gitea_app.services.own_account import name_is_taken
+
+        from .validators import get_reserved_usernames
+
+        reserved = get_reserved_usernames()
         username = base_username
         counter = 1
-        while User.objects.filter(username__iexact=username).exists():
+        while (
+            User.objects.filter(username__iexact=username).exists()
+            or username.lower() in reserved
+            or name_is_taken(username)
+        ):
             username = f"{base_username}_{counter}"
             counter += 1
             if counter > 1000:

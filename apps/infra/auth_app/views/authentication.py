@@ -143,6 +143,8 @@ def signup(request):
                 classify_and_reclaim,
                 consume_resend_budget,
             )
+            from apps.infra.gitea_app.services.own_account import name_is_taken
+
             from ..signup_address import change_address, remember_signup, started_here
 
             # ONE PRESS, ONE MAIL. The form was pressed again while the first
@@ -238,6 +240,13 @@ def signup(request):
                 # change, no login. That is what stops the response being an
                 # enumeration oracle AND what stops it being a takeover.
                 logger.info("Signup attempt matched an existing account; generic reply")
+                messages.success(request, _SIGNUP_RESPONSE_MESSAGE)
+                return redirect(_verify_page(email))
+
+            # A name of the Git server is somebody's as well. Answered like any other
+            # taken name; the form's own check says so while it is typed.
+            if name_is_taken(username):
+                logger.info("Signup attempt under a name of the Git server")
                 messages.success(request, _SIGNUP_RESPONSE_MESSAGE)
                 return redirect(_verify_page(email))
 

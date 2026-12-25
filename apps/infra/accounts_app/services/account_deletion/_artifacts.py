@@ -225,13 +225,25 @@ def _default_gitea_client():
     return GiteaClient()
 
 
-def _purge_gitea(username: str, gitea_client_factory: Callable) -> tuple[str, str]:
+def _purge_gitea(
+    username: str, gitea_client_factory: Callable, account_id: Optional[int]
+) -> tuple[str, str]:
+    """Remove the person's account on the Git server: the one of ``account_id``.
+
+    The name alone says nothing: an account of the same name can be somebody
+    else's, with all their repositories.
+    """
     from apps.infra.gitea_app.exceptions import GiteaAPIError
 
-    if not username:
-        return ABSENT, "no username recorded"
+    if not username or account_id is None:
+        return ABSENT, "no Git account recorded"
     client = gitea_client_factory()
     try:
+        account = client.get_user(username)
+        if account.get("id") != account_id:
+            return ABSENT, "another Git account has this name; it stays"
+        if account.get("is_admin"):
+            return ABSENT, "an administrator of the Git server; it stays"
         client.delete_user(username, purge=True)
     except GiteaAPIError as exc:
         if exc.status_code == 404:

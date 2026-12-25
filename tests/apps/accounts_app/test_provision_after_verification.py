@@ -62,7 +62,7 @@ class _GiteaStandIn:
                 data = json.loads(self.rfile.read(length) or b"{}")
                 stand_in.created.append(data["username"])
                 stand_in.users.add(data["username"])
-                self._reply(201, {"login": data["username"]})
+                self._reply(201, {"id": len(stand_in.created), "login": data["username"]})
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}"

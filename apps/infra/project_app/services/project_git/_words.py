@@ -8,6 +8,7 @@ NO_ORIGIN = "fatal: 'origin' does not appear to be a git repository"
 #: The start of what a refused call writes; ``services.git_words`` knows it.
 REFUSED = "fatal: the Hub does not open this repository"
 ELSEWHERE = "fatal: the Hub does not send to this address"
+NO_ACCOUNT = "fatal: the Hub has no recorded Git account of the owner"
 
 
 class RepositoryRefused(Exception):
@@ -23,7 +24,7 @@ class RepositoryRefused(Exception):
             return NO_REPOSITORY
         if self.kind == "origin":
             return NO_ORIGIN
-        first = ELSEWHERE if self.kind == "address" else REFUSED
+        first = {"address": ELSEWHERE, "account": NO_ACCOUNT}.get(self.kind, REFUSED)
         return f"{first}: {self.detail}"
 
 

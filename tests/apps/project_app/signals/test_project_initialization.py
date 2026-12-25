@@ -24,15 +24,25 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
+from django.contrib.auth.models import User
 from django.test import override_settings
 
+from apps.infra.gitea_app.models import GitAccount
 from apps.infra.project_app.services.project_git import address_of
 
 
-def test_the_address_is_the_one_this_process_reaches():
+@pytest.fixture
+def ada(db):
+    user = User.objects.create_user("ada")
+    GitAccount.objects.create(user=user, account_id=1)
+    return user
+
+
+def test_the_address_is_the_one_this_process_reaches(ada):
     # Arrange: what the server's API said is an address for browsers.
     project = SimpleNamespace(
-        owner=SimpleNamespace(username="ada"),
+        owner=ada,
         slug="paper",
         gitea_clone_url="http://localhost:3000/ada/paper.git",
     )
@@ -43,10 +53,10 @@ def test_the_address_is_the_one_this_process_reaches():
     assert address == "http://gitea:3000/ada/paper.git"
 
 
-def test_an_organisations_project_lies_under_the_persons_name():
+def test_an_organisations_project_lies_under_the_persons_name(ada):
     # Arrange
     project = SimpleNamespace(
-        owner=SimpleNamespace(username="ada"),
+        owner=ada,
         org_owner=SimpleNamespace(slug="the-lab"),
         slug="paper",
         gitea_repo_name="paper-2",

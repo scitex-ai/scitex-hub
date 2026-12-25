@@ -138,9 +138,11 @@ class _FakeProject:
     is_org_owned = False
     is_app = True  # skip the heavy scitex-structure scaffolding
     slug = SLUG
-    owner = _Owner()
     git_clone_path = ""
     directory_created = False
+
+    def __init__(self, owner):
+        self.owner = owner
 
     def save(self, **kwargs):
         pass
@@ -191,19 +193,21 @@ def provisioned_workspace(tmp_path: Path, fake_gitea, db):
     """Run the REAL project-provisioning code against the fake Gitea origin."""
     from django.contrib.auth.models import User
 
+    from apps.infra.gitea_app.models import GitAccount
     from apps.infra.project_app.signals.project_initialization import (
         _clone_gitea_repo_to_data_dir,
     )
 
     # Provisioning creates a home only for an existing, active account.
-    User.objects.create_user(username=OWNER)
+    owner = User.objects.create_user(username=OWNER)
+    GitAccount.objects.create(user=owner, account_id=1)
 
     base_dir = tmp_path / "django"
     base_dir.mkdir()
     with override_settings(
         BASE_DIR=str(base_dir), GITEA_URL=fake_gitea.url, GITEA_TOKEN=ADMIN_TOKEN
     ):
-        _clone_gitea_repo_to_data_dir(_FakeProject())
+        _clone_gitea_repo_to_data_dir(_FakeProject(owner))
     return SimpleNamespace(
         project_dir=base_dir / "data" / "users" / OWNER / "proj" / SLUG,
         gitea=fake_gitea,

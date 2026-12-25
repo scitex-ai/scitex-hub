@@ -21,6 +21,8 @@ from apps.infra.gitea_app.exceptions import (
     GiteaUserCreationError,
 )
 
+from .own_account import login_of, recorded_id
+
 logger = logging.getLogger(__name__)
 
 
@@ -89,7 +91,8 @@ def sync_all_users_to_gitea():
 def ensure_gitea_user_exists(user: User) -> bool:
     """
     Ensure a Gitea user exists before creating repositories.
-    Auto-creates the Gitea user if missing.
+    Auto-creates the Gitea user if missing. One the Hub did not make for this
+    person is not used (own_account.py).
 
     Args:
         user: Django User instance
@@ -108,33 +111,18 @@ def ensure_gitea_user_exists(user: User) -> bool:
         logger.error(error_msg)
         raise GiteaConnectionError(error_msg)
 
-    if client.user_exists(user.username):
-        logger.info(f"Gitea user already exists: {user.username}")
-        return True
-
-    logger.info(f"Gitea user not found, creating: {user.username}")
-
     import secrets
 
-    random_password = secrets.token_urlsafe(32)
+    from .own_account import ensure
 
     try:
-        client.create_user(
-            username=user.username,
-            email=user.email,
-            password=random_password,
-            must_change_password=False,
-        )
-        logger.info(f"Created Gitea user: {user.username}")
+        ensure(user, client, secrets.token_urlsafe(32))
         return True
+    except GiteaUserCreationError:
+        raise
     except GiteaAPIError as e:
-        error_msg = f"Gitea API error during user creation: {str(e)}"
-        logger.error(error_msg)
-        raise GiteaUserCreationError(user.username, error_msg)
-    except Exception as e:
-        error_msg = f"Unexpected error during user creation: {str(e)}"
-        logger.error(error_msg)
-        raise GiteaUserCreationError(user.username, error_msg)
+        logger.error("No Git account for %s: %s", user.pk, e)
+        raise GiteaUserCreationError(user.username, str(e)) from e
 
 
 def sync_ssh_key_to_gitea(user: User) -> Tuple[bool, Optional[str]]:
@@ -159,6 +147,7 @@ def sync_ssh_key_to_gitea(user: User) -> Tuple[bool, Optional[str]]:
             return False, "No SSH key found for user"
 
         client = GiteaClient()
+        login = login_of(user, client)
 
         fingerprint = profile.ssh_key_fingerprint
         if fingerprint:
@@ -171,7 +160,7 @@ def sync_ssh_key_to_gitea(user: User) -> Tuple[bool, Optional[str]]:
 
             if sha256_hash:
                 existing_key = client.find_ssh_key_by_fingerprint(
-                    sha256_hash, user.username
+                    sha256_hash, login
                 )
                 if existing_key:
                     logger.info(
@@ -181,7 +170,7 @@ def sync_ssh_key_to_gitea(user: User) -> Tuple[bool, Optional[str]]:
 
         title = f"SciTeX Hub Key ({user.username})"
         client.add_ssh_key(
-            title=title, key=profile.ssh_public_key, username=user.username
+            title=title, key=profile.ssh_public_key, username=login
         )
 
         logger.info(f"Synced SSH key to Gitea for user: {user.username}")
@@ -217,10 +206,11 @@ def remove_ssh_key_from_gitea(
         if fingerprint is None:
             profile = UserProfile.objects.filter(user=user).first()
             fingerprint = profile.ssh_key_fingerprint if profile else ""
-        if not fingerprint:
-            return True, None
+        if not fingerprint or recorded_id(user) is None:
+            return True, None  # no key of theirs can be there
 
         client = GiteaClient()
+        login = login_of(user, client)
 
         parts = fingerprint.split()
         sha256_hash = None
@@ -232,11 +222,11 @@ def remove_ssh_key_from_gitea(
         if not sha256_hash:
             return True, None
 
-        existing_key = client.find_ssh_key_by_fingerprint(sha256_hash, user.username)
+        existing_key = client.find_ssh_key_by_fingerprint(sha256_hash, login)
         if existing_key:
             key_id = existing_key.get("id")
             if key_id:
-                client.delete_ssh_key(key_id, user.username)
+                client.delete_ssh_key(key_id, login)
                 logger.info(f"Removed SSH key from Gitea for user: {user.username}")
 
         return True, None
