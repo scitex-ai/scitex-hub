@@ -36,13 +36,15 @@ class Audience:
 
     ``accounts`` returns the user query; ``gets`` keeps or drops one account where
     a query cannot say it. Both leave ``is_active`` alone: accounts that are
-    switched off get no mail and are counted apart (``send.BroadcastReport``).
+    switched off get no mail and are counted apart (``send.BroadcastReport``),
+    unless ``switched_off`` says that the audience is those and only those.
     """
 
     #: Ends the footer's "This is an official notice to ...".
     addressed_to: str
     accounts: Callable[[], object]
     gets: Callable[[object], bool] = lambda user: True
+    switched_off: bool = False
 
 
 @dataclass(frozen=True)
@@ -52,6 +54,10 @@ class Notice:
     Without an ``audience`` it is for every active account. ``person`` returns the
     values that differ from one account to the next; ``sample`` stands for them in
     the review copy and the preview files, so that these show nobody's data.
+
+    ``groups`` are further audiences of the same notice. None of them is mailed with
+    the first: each has to be named, confirmed and counted by itself. The record is
+    one per notice and address, so nobody gets the notice in two groups.
     """
 
     id: str
@@ -61,6 +67,10 @@ class Notice:
     audience: Audience | None = None
     person: Callable[[object], dict] | None = None
     sample: dict = field(default_factory=dict)
+    groups: dict[str, Audience] = field(default_factory=dict)
+
+    def audience_of(self, group: str | None) -> Audience | None:
+        return self.groups[group] if group else self.audience
 
 
 @dataclass(frozen=True)
