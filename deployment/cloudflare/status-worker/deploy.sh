@@ -2,7 +2,8 @@
 # Deploy the status.scitex.ai Worker. Idempotent; safe to re-run.
 #
 #   ./deploy.sh          dry run — shows what would happen
-#   ./deploy.sh --apply  upload the script and ensure the route exists
+#   ./deploy.sh --apply  save the running version, upload the script, ensure the route
+#   ./deploy.sh --back VERSION_ID   put a version back that Cloudflare has kept
 #
 # Credentials are sourced from the operator's shell secret files and are never
 # echoed. Nothing here writes to the tunnel or to DNS.
@@ -29,7 +30,7 @@ SECRETS_HOME="${SCITEX_SECRETS_HOME:-$HOME}"
 # key up front made `./deploy.sh` unusable anywhere the secrets are not mounted
 # (an agent container, CI), for a run that could never have called the API.
 # Checked at the point of use instead.
-if [ "$MODE" = "--apply" ]; then
+if [ "$MODE" = "--apply" ] || [ "$MODE" = "--back" ]; then
   : "${SCITEX_CLOUDFLARE_API_TOKEN:?scoped cloudflare token not loaded from $SECRETS_HOME/.bash.d/secrets/000_ENV/api_keys/50_scitex_cloudflare_token.src — if the operator home is elsewhere, set SCITEX_SECRETS_HOME=/home/<operator>}"
 fi
 
@@ -51,6 +52,17 @@ KV_BINDING=HISTORY
 SAMPLE_CRON='*/5 * * * *'
 API=https://api.cloudflare.com/client/v4
 AUTH=(-H "Authorization: Bearer ${SCITEX_CLOUDFLARE_API_TOKEN:-}")
+
+# Cloudflare keeps the uploaded versions of a Worker. Going back changes the
+# script only: the record in the store stays as it is.
+if [ "$MODE" = "--back" ]; then
+  [ -n "${2:-}" ] || { echo "say which version: ./deploy.sh --back VERSION_ID"; exit 1; }
+  curl -sS --max-time 30 "${AUTH[@]}" -H "Content-Type: application/json" -X POST \
+    "$API/accounts/$ACCOUNT_ID/workers/scripts/$SCRIPT_NAME/deployments" \
+    --data "{\"strategy\":\"percentage\",\"versions\":[{\"percentage\":100,\"version_id\":\"$2\"}]}" \
+   | python3 -c 'import sys,json;d=json.load(sys.stdin);print("back success=",d.get("success"));print("errors=",d.get("errors"))'
+  exit
+fi
 
 echo "script : $SCRIPT_NAME"
 echo "route  : $ROUTE_PATTERN"
@@ -85,6 +97,27 @@ if [ "$MODE" != "--apply" ]; then
   echo "DRY RUN — nothing uploaded. Re-run with --apply."
   exit 0
 fi
+
+# The way back, before anything changes: the id of the running version, and its
+# text in a file of our own. Without both, nothing is uploaded.
+echo
+echo "saving the running version..."
+KEEP="${SCITEX_STATUS_WORKER_KEEP:-$HOME/.scitex/hub/status-worker}"
+mkdir -p "$KEEP"
+RUNNING=$(curl -sS --max-time 30 "${AUTH[@]}" \
+  "$API/accounts/$ACCOUNT_ID/workers/scripts/$SCRIPT_NAME/deployments" \
+  | python3 -c 'import sys,json
+rows=((json.load(sys.stdin).get("result") or {}).get("deployments") or [])
+print(rows[0]["versions"][0]["version_id"] if rows else "")' 2>/dev/null)
+SAVED="$KEEP/$(date -u +%Y%m%dT%H%M%SZ)-${RUNNING:-unknown}.txt"
+CODE=$(curl -sS --max-time 30 "${AUTH[@]}" -o "$SAVED" -w '%{http_code}' \
+  "$API/accounts/$ACCOUNT_ID/workers/scripts/$SCRIPT_NAME")
+if [ -z "$RUNNING" ] || [ "$CODE" != 200 ] || ! grep -q "scheduled" "$SAVED"; then
+  echo "ABORT: the running version could not be saved (id '${RUNNING:-none}', HTTP $CODE). Nothing uploaded."
+  exit 1
+fi
+echo "saved to $SAVED"
+echo "to go back: ./deploy.sh --back $RUNNING"
 
 TMP_META="$(mktemp)"
 trap 'rm -f "$TMP_META"' EXIT

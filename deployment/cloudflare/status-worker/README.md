@@ -69,6 +69,7 @@ part filenames. No bundler, no dependencies, nothing to install.
 |------|---------|
 | `/` | The HTML status table. |
 | `/api/status` | JSON: `{ok, checked_at, services[]}`, CORS-open. |
+| `/api/history.json` | JSON: the record. Per day the number of checks and the failures per address, and the incidents. CORS-open, reads only. |
 
 `/api/status` doubles as the independence check: it is a path only the Worker can
 serve, so a valid JSON response proves the page is not coming from the NAS. It
@@ -104,11 +105,32 @@ the `/server-status/` template already renders, built from the same
 unauthenticated. Checks outside that registry (`check_citation_graph`,
 `check_user_data_permissions`) are called by neither the page nor the API.
 
+## The record, and how it is kept safe
+
+The whole record is one value in Workers KV, under `history`. Every round reads it,
+adds one check and writes all of it back, so a write on the basis of a bad read
+would put one check in the place of 90 days. `record()` in `history.js` therefore
+writes nothing when
+
+- the record or its copy cannot be read, or has an unknown format,
+- the record is missing although its copy is there,
+- the record lacks a day that its copy has.
+
+The copy is `history-prev`: the complete record as it was before the first round of
+the day. It costs one write a day; together 289 of the 1000 of the free plan. A
+round that is left out shows as not measured, and the reason stands in the
+Worker's log (`round not written: ...`).
+
+If the record is damaged, the recorder stops by itself and waits for a person: put
+the value of `history-prev` back under `history` (Cloudflare dashboard, KV). For a
+copy outside Cloudflare save `https://status.scitex.ai/api/history.json`.
+
 ## Deploying
 
 ```bash
 ./deploy.sh          # dry run: runs the self-check, shows what would be uploaded
-./deploy.sh --apply  # self-check, upload both modules, ensure route, verify live
+./deploy.sh --apply  # self-check, save the running version, upload, ensure route, verify live
+./deploy.sh --back VERSION_ID  # put a version back; --apply prints the id of the one it replaced
 ```
 
 The self-check runs in **both** modes and aborts the deploy on failure. Run it

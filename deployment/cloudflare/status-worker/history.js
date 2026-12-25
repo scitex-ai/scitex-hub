@@ -29,11 +29,15 @@
 // and is not.
 
 export const HISTORY_KEY = "history";
+// The complete record as it was before the first round of today. One write a day.
+export const PREVIOUS_KEY = "history-prev";
 export const HISTORY_VERSION = 1;
 export const SAMPLE_CRON = "*/5 * * * *";
 export const SAMPLES_PER_DAY = 288; // 24h / 5min — the denominator for coverage
 export const RETAIN_DAYS = 90; // status.claude.com shows 90; match it
-export const RETAIN_INCIDENTS = 50;
+// Incidents are kept as long as the days are. This number is only a limit for a
+// record that went wrong; 50 of them once covered no more than two weeks.
+export const RETAIN_INCIDENTS = 5000;
 
 // A day is only rendered as fully-measured when we actually took (nearly) a full
 // day of samples. Anything less is shown as partial, because a green bar built
@@ -54,14 +58,14 @@ function emptyState() {
 // three-valued result rather than a bare object: the caller must be able to tell
 // "no binding" from "binding present, nothing recorded yet" from "corrupt",
 // because those say different things to a reader of the page.
-export async function readHistory(env) {
+export async function readHistory(env, key = HISTORY_KEY) {
   const kv = env && env.HISTORY;
   if (!kv || typeof kv.get !== "function") {
     return { status: "unbound", state: emptyState() };
   }
   let raw;
   try {
-    raw = await kv.get(HISTORY_KEY, { type: "json" });
+    raw = await kv.get(key, { type: "json" });
   } catch (err) {
     return {
       status: "error",
@@ -83,6 +87,7 @@ export async function readHistory(env) {
   }
   return {
     status: "ok",
+    raw,
     state: {
       v: raw.v,
       days: raw.days && typeof raw.days === "object" ? raw.days : {},
@@ -164,16 +169,79 @@ export function recordSample(prev, results, nowIso) {
     open.end = nowIso;
   }
 
-  state.incidents = state.incidents.slice(0, RETAIN_INCIDENTS);
+  const oldest = new Date(nowIso);
+  oldest.setUTCDate(oldest.getUTCDate() - RETAIN_DAYS);
+  state.incidents = state.incidents
+    .filter((i) => !i.end || i.end >= oldest.toISOString())
+    .slice(0, RETAIN_INCIDENTS);
   state.last = Object.fromEntries(results.map((r) => [r.url, r.up]));
   return state;
 }
 
-export async function writeHistory(env, state) {
-  const kv = env && env.HISTORY;
-  if (!kv || typeof kv.put !== "function") return false;
-  await kv.put(HISTORY_KEY, JSON.stringify(state));
-  return true;
+// Why this round must NOT be written, or "" when it may be.
+//
+// Every write replaces the whole record. So a record that could not be read, or
+// that came back shorter than it was, must never be the base of a write: that
+// would put one round in the place of 90 days. A round left out shows as not
+// measured; a lost record never comes back.
+export function reasonNotToWrite(read, previous, todayKey) {
+  if (read.status !== "ok" && read.status !== "empty") {
+    return `the record cannot be read (${read.status})`;
+  }
+  if (previous.status !== "ok" && previous.status !== "empty") {
+    return `the copy of the day before cannot be read (${previous.status})`;
+  }
+  // No record and no copy: the very first round.
+  if (previous.status === "empty") return "";
+  const kept = Object.keys(pruneDays(previous.state.days, todayKey));
+  const lost = kept.filter((day) => !read.state.days[day]);
+  if (lost.length === 0) return "";
+  return `the record lacks ${lost.length} days that its copy has, first ${lost.sort()[0]}`;
+}
+
+// One round of the recorder: read, refuse or add, keep the copy, write. Returns
+// what it did, for the log and the self-check.
+export async function record(env, probe, nowIso) {
+  const today = dayKey(nowIso);
+  const [read, previous] = await Promise.all([
+    readHistory(env, HISTORY_KEY),
+    readHistory(env, PREVIOUS_KEY),
+  ]);
+  const reason = reasonNotToWrite(read, previous, today);
+  if (reason) return { written: false, reason };
+
+  // The first round of a day, or the first one with this version: keep the
+  // record as it was read, whole. If that fails, this round is not written.
+  const lastDay = read.state.updated ? dayKey(read.state.updated) : null;
+  const copied =
+    read.status === "ok" && (previous.status === "empty" || lastDay !== today);
+  if (copied) await env.HISTORY.put(PREVIOUS_KEY, JSON.stringify(read.raw));
+
+  const next = recordSample(read.state, await probe(), nowIso);
+  await env.HISTORY.put(HISTORY_KEY, JSON.stringify(next));
+  return { written: true, copied };
+}
+
+// The record for everybody: per day the number of rounds, and per address how
+// many of them failed; and the incidents. The addresses are those of the page.
+export function publicHistory(read, checkedAt) {
+  const ok = read.status === "ok";
+  return {
+    schema: "scitex-hub.status-history/1",
+    checked_at: checkedAt,
+    // Tells "nothing happened" from "could not be read".
+    history_status: read.status,
+    updated: ok ? read.state.updated : null,
+    minutes_between_checks: (24 * 60) / SAMPLES_PER_DAY,
+    days: ok
+      ? Object.fromEntries(
+          Object.entries(read.state.days)
+            .sort(([a], [b]) => (a < b ? -1 : 1))
+            .map(([day, d]) => [day, { checks: d.n, failed: d.down || {} }]),
+        )
+      : null,
+    incidents: ok ? read.state.incidents : null,
+  };
 }
 
 // ---------------------------------------------------------------------------

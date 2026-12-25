@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `status.scitex.ai/api/history.json`: the record of the status page for everybody, per day the number of
+  checks and the failures per address, and the incidents. Incidents are kept for 90 days, not only the last 50.
 - When the month's computing time is used up, the message says since when, until which day and what still
   works, in the reader's language and by plan: a person on the free plan was told to raise a cap that the free
   plan does not have. A program gets the day as `starts_again` and need not ask again before it.
@@ -251,6 +253,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The record of the status page could be lost: after a failed read the next check was written in the place of
+  90 days. Now nothing is written then, and a copy of the record is kept once a day.
 - The file list of a folder is Japanese for a Japanese reader, also "No commit message".
 - Opening any page of a project you work in (a mailed link to a file, a folder, the issues, the Live Paper)
   makes it the current project, so the next page is about the same one. It was the project chosen earlier. A

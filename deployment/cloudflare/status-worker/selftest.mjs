@@ -353,5 +353,145 @@ try {
   check(`worker.js imports cleanly for the timeline check (${err && err.message})`, false);
 }
 
+// ---------------------------------------------------------------------------
+// The record is safe. A write replaces everything, so the recorder must refuse
+// whenever what it read is not the record. The store here is a real one in
+// memory, with the two calls the Worker uses.
+// ---------------------------------------------------------------------------
+
+const { record, publicHistory, readHistory: read1, HISTORY_KEY, PREVIOUS_KEY } =
+  await import("./history.js");
+
+function store(entries = {}, broken = {}) {
+  const data = new Map(Object.entries(entries).map(([k, v]) => [k, JSON.stringify(v)]));
+  const writes = [];
+  return {
+    data,
+    writes,
+    json: (key) => JSON.parse(data.get(key) ?? "null"),
+    HISTORY: {
+      get: async (key) => {
+        if (broken.get === key) throw new Error("read failed");
+        const value = data.get(key);
+        return value === undefined ? null : JSON.parse(value);
+      },
+      put: async (key, value) => {
+        if (broken.put === key) throw new Error("write failed");
+        writes.push(key);
+        data.set(key, value);
+      },
+    },
+  };
+}
+
+function ninetyDays(last = "2026-12-24") {
+  const days = {};
+  const cursor = new Date(`${last}T00:00:00Z`);
+  for (let i = 0; i < 90; i++) {
+    days[cursor.toISOString().slice(0, 10)] = { n: 288, down: { "https://git.scitex.ai/": i % 3 } };
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+  return { v: 1, days, incidents: [], last: {}, updated: `${last}T23:55:00.000Z`, extra: "kept" };
+}
+
+const probeUp = async () => UP;
+const NOON = "2026-12-25T12:00:00.000Z";
+const FULL = ninetyDays();
+const count = (state) => Object.keys(state.days).length;
+
+for (const [name, entries, broken] of [
+  ["the read fails", { [HISTORY_KEY]: FULL }, { get: HISTORY_KEY }],
+  ["the format is unknown", { [HISTORY_KEY]: { ...FULL, v: 9 } }, {}],
+  ["the record is gone but its copy is there", { [PREVIOUS_KEY]: FULL }, {}],
+  ["the copy cannot be read", { [HISTORY_KEY]: FULL, [PREVIOUS_KEY]: FULL }, { get: PREVIOUS_KEY }],
+  [
+    "the record lacks days its copy has",
+    { [HISTORY_KEY]: { ...FULL, days: { "2026-12-24": FULL.days["2026-12-24"] } }, [PREVIOUS_KEY]: FULL },
+    {},
+  ],
+]) {
+  const env = store(entries, broken);
+  const before = JSON.stringify([...env.data]);
+  const done = await record(env, probeUp, NOON);
+  check(`nothing is written when ${name}`, !done.written && env.writes.length === 0 && JSON.stringify([...env.data]) === before);
+  check(`and the reason is said when ${name}`, typeof done.reason === "string" && done.reason.length > 10);
+}
+
+// NEGATIVE CONTROL: a recorder that never writes would pass all of the above.
+{
+  const env = store({ [HISTORY_KEY]: FULL });
+  const done = await record(env, probeUp, NOON);
+  const now = env.json(HISTORY_KEY);
+  check("a good record gets the round", done.written && now.days["2026-12-25"].n === 1);
+  check("and keeps every day of the window", count(now) === 90 && now.days["2026-09-27"].n === 288);
+  check("the first round of a day keeps the whole record as it was", JSON.stringify(env.json(PREVIOUS_KEY)) === JSON.stringify(FULL));
+  check("the copy is written before the record", env.writes.join() === `${PREVIOUS_KEY},${HISTORY_KEY}`);
+  env.writes.length = 0;
+  await record(env, probeUp, "2026-12-25T12:05:00.000Z");
+  check("the next round of the day writes only the record", env.writes.join() === HISTORY_KEY);
+}
+
+// A whole day must stay inside the 1000 writes a day of the free plan.
+{
+  const env = store({ [HISTORY_KEY]: FULL, [PREVIOUS_KEY]: ninetyDays("2026-12-23") });
+  const start = Date.parse("2026-12-25T00:00:00.000Z");
+  for (let i = 0; i < 288; i++) await record(env, probeUp, new Date(start + i * 300000).toISOString());
+  check(`a whole day takes ${env.writes.length} writes`, env.writes.length === 289);
+  check("a new day does not count as a lost one", env.json(HISTORY_KEY).days["2026-12-25"].n === 288);
+}
+
+{
+  const env = store({ [HISTORY_KEY]: FULL }, { put: PREVIOUS_KEY });
+  let failed = false;
+  try {
+    await record(env, probeUp, NOON);
+  } catch {
+    failed = true;
+  }
+  check("when the copy cannot be written, the record is not touched", failed && JSON.stringify(env.json(HISTORY_KEY)) === JSON.stringify(FULL));
+}
+
+{
+  const env = store();
+  const done = await record(env, probeUp, NOON);
+  check("the very first round begins a record", done.written && env.json(HISTORY_KEY).days["2026-12-25"].n === 1);
+}
+
+// Incidents stay for as long as the days do.
+{
+  let many = { days: {}, incidents: [], last: null };
+  const start = Date.parse("2026-10-01T00:00:00.000Z");
+  for (let i = 0; i < 80; i++) {
+    many = recordSample(many, DOWN, new Date(start + i * 86400000).toISOString());
+    many = recordSample(many, UP, new Date(start + i * 86400000 + 300000).toISOString());
+  }
+  check("80 incidents in 80 days are all kept", many.incidents.length === 80);
+  many = recordSample(many, UP, "2027-01-15T00:00:00.000Z");
+  check(
+    "incidents older than 90 days leave",
+    many.incidents.length > 0 && many.incidents.length < 80 && many.incidents.every((i) => i.end >= "2026-10-17"),
+  );
+}
+
+// The record for everybody.
+{
+  const env = store({ [HISTORY_KEY]: FULL });
+  const open = publicHistory(await read1(env), "2026-12-25 12:00:00");
+  check("the public record has every day", Object.keys(open.days).length === 90);
+  check(
+    "with the checks and the failures per address",
+    open.days["2026-12-23"].checks === 288 && open.days["2026-12-23"].failed["https://git.scitex.ai/"] === 1,
+  );
+  check("and nothing but the named fields", Object.keys(open).join() === "schema,checked_at,history_status,updated,minutes_between_checks,days,incidents");
+  const none = publicHistory(await read1(store({}, { get: HISTORY_KEY })), "2026-12-25 12:00:00");
+  check("an unreadable record is no empty one", none.history_status === "error" && none.days === null && none.incidents === null);
+  const worker = (await import("./worker.js")).default;
+  const answer = await worker.fetch(new Request("https://status.scitex.ai/api/history.json"), env);
+  const body = await answer.json();
+  check("the address answers the record", answer.status === 200 && Object.keys(body.days).length === 90);
+  check("and may be kept for 60 seconds", answer.headers.get("cache-control") === "public, max-age=60");
+  check("a reader changes nothing", env.writes.length === 0);
+}
+
 console.log(failures === 0 ? "\nPASS" : `\nFAIL — ${failures} check(s)`);
 process.exit(failures === 0 ? 0 : 1);

@@ -23,9 +23,9 @@
 import { renderInternals } from "./internals.js";
 import { T } from "./strings.js";
 import {
+  publicHistory,
   readHistory,
-  recordSample,
-  writeHistory,
+  record,
   renderTimeline,
   TIMELINE_CSS,
 } from "./history.js";
@@ -302,18 +302,12 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(
       (async () => {
-        const groups = await runProbes();
-        const results = groups.flatMap((g) => g.results);
-        const read = await readHistory(env);
-        // A read that failed or came back in an unknown schema starts from an
-        // empty state rather than overwriting nothing — but it must never merge
-        // INTO a state it could not parse, which would silently discard history.
-        const next = recordSample(
-          read.state,
-          results,
+        const done = await record(
+          env,
+          async () => (await runProbes()).flatMap((g) => g.results),
           new Date().toISOString(),
         );
-        await writeHistory(env, next);
+        if (!done.written) console.error(`round not written: ${done.reason}`);
       })(),
     );
   },
@@ -321,6 +315,21 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const lang = pickLang(request);
+
+    // Reads the store and nothing else: no check is run for it.
+    if (/^\/api\/history\.json\/?$/.test(url.pathname)) {
+      const now = new Date().toISOString().replace("T", " ").slice(0, 19);
+      return new Response(
+        JSON.stringify(publicHistory(await readHistory(env), now)),
+        {
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            "cache-control": `public, max-age=${CACHE_SECONDS}`,
+            "access-control-allow-origin": "*",
+          },
+        },
+      );
+    }
 
     const [groups, upstream, history] = await Promise.all([
       runProbes(),
