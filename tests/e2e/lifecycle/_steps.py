@@ -414,7 +414,7 @@ def first_project(s: Ctx):
 
 
 #: Seconds a first project may take from the click to its page. The template
-#: is cloned from the Hub's local copy (writer_template_mirror); measured on
+#: comes from the installed scitex-writer; measured on
 #: dev at about 3-5 s, against 10-60 s while it was fetched from GitHub.
 CREATE_PROJECT_MAX_SECONDS = 15
 

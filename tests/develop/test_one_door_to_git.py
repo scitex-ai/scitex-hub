@@ -18,7 +18,6 @@ DOOR = "apps/infra/project_app/services/project_git/"
 #: Calls that are not in a project's folder. Each says where it runs instead.
 ELSEWHERE = {
     "apps/infra/project_app/git_source_safety.py": "a clone into a new folder",
-    "apps/infra/project_app/services/writer_template_mirror.py": "the Hub's own copy",
     "apps/infra/public_app/views/status/package_versions.py": "the Hub's own checkout",
 }
 STARTERS = {

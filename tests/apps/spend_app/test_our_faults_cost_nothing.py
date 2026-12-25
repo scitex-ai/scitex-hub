@@ -267,15 +267,13 @@ def test_nobody_gets_the_price_of_another_key(user, spool):
 
 def test_only_a_finished_and_kept_job_is_found(spool):
     # Arrange
-    from apps.workspace.writer_app.services.compiler import finished_api_compiles
-
     _compile(spool, JOB, code="writer.internal_error")
     (spool / "member" / "running" / ("r" * 32)).mkdir()
     asked = ("", JOB, "r" * 32, "../" + JOB, "*")
     # Act
-    found = [[job["id"] for job in finished_api_compiles(name)] for name in asked]
+    found = [(give_back._record(name) or {}).get("id") for name in asked]
     # Assert
-    assert found == [[JOB], [JOB], [], [], []]
+    assert found == [None, JOB, None, None, None]
 
 
 # --- the answer says what the ledger holds -------------------------------

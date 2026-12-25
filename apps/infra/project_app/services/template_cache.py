@@ -5,14 +5,13 @@
 scitex-template copies a template (Full = ``research``) out of a shallow
 clone of its template repository, and refreshes that clone from GitHub on
 every copy. On dev a Full project took 62 s (2026-12-16): the refresh stalled
-for about 60 s, the stall the Writer template fetch shows too
-(writer_template_mirror).
+for about 60 s. (The "Minimal" project is the Writer's own template, which the
+installed scitex-writer carries; it needs no cache.)
 
 Here the refresh runs off the request path, at most every
-``SCITEX_WRITER_TEMPLATE_MIRROR_REFRESH_SECONDS`` (the same cadence as the
-Writer copy), and a creation copies from the clone as it is
-(``offline=True``) while that clone is younger than
-``SCITEX_WRITER_TEMPLATE_MIRROR_MAX_AGE_SECONDS``. Without a recent refresh
+``SCITEX_HUB_TEMPLATE_CACHE_REFRESH_SECONDS``, and a creation copies from the
+clone as it is (``offline=True``) while that clone is younger than
+``SCITEX_HUB_TEMPLATE_CACHE_MAX_AGE_SECONDS``. Without a recent refresh
 (first creation after a deploy, or fetches failing) creation takes
 scitex-template's normal path, which fetches, and a background refresh starts.
 
@@ -20,6 +19,8 @@ A refresh rewrites the clone in place, so copies hold a shared lock and the
 refresh an exclusive one: a creation never copies a half-updated template; at
 worst it waits for a refresh already running, which is the fetch it would
 have made itself before.
+
+``manage.py refresh_template_cache`` refreshes at once (deploy step or cron).
 """
 
 from __future__ import annotations
@@ -38,8 +39,6 @@ from typing import Optional
 
 from django.conf import settings
 
-from .writer_template_mirror import mirror_path
-
 logger = logging.getLogger(__name__)
 
 #: Templates scitex-template serves from its cache when no ref is pinned.
@@ -50,7 +49,7 @@ _refresh_thread: Optional[threading.Thread] = None
 
 
 def _state_dir() -> Path:
-    return mirror_path().parent
+    return Path(settings.SCITEX_HUB_TEMPLATE_CACHE_DIR)
 
 
 def _stamp_path() -> Path:
@@ -69,7 +68,7 @@ def _cache_lock(exclusive: bool):
 
 
 def _enabled() -> bool:
-    return bool(getattr(settings, "SCITEX_WRITER_TEMPLATE_MIRROR_ENABLED", True))
+    return bool(settings.SCITEX_HUB_TEMPLATE_CACHE_ENABLED)
 
 
 def _age() -> Optional[float]:
@@ -90,15 +89,9 @@ def clone_cached_template(template_id: str, target) -> Optional[bool]:
     if template_id not in CACHED_TEMPLATES or not _enabled():
         return None
     age = _age()
-    refresh_every = float(
-        getattr(settings, "SCITEX_WRITER_TEMPLATE_MIRROR_REFRESH_SECONDS", 3600)
-    )
-    max_age = float(
-        getattr(settings, "SCITEX_WRITER_TEMPLATE_MIRROR_MAX_AGE_SECONDS", 7 * 86400)
-    )
-    if age is None or age > refresh_every:
+    if age is None or age > settings.SCITEX_HUB_TEMPLATE_CACHE_REFRESH_SECONDS:
         refresh_in_background()
-    if age is None or age > max_age:
+    if age is None or age > settings.SCITEX_HUB_TEMPLATE_CACHE_MAX_AGE_SECONDS:
         return None
     from scitex_template import clone_template_from_cache
 
