@@ -9,6 +9,7 @@ import re
 import pytest
 from django.conf import settings
 from django.test import override_settings
+from django.urls import reverse
 from django.utils import translation
 
 from apps.infra.public_app import legal_v2
@@ -128,6 +129,19 @@ def test_the_price_page_is_japanese_for_a_reader_of_japanese():
         shown += shared_included(published_price_rows()) + list(beta_policies())
     # Assert
     assert [text for text in shown if ENGLISH.search(text)] == []
+
+
+@pytest.mark.django_db
+def test_labs_and_groups_are_asked_to_write_and_see_no_number(client):
+    # Arrange
+    html = client.get("/pricing/").content.decode()
+    # Act
+    line = html.split("data-groups-ask>", 1)[1].split("</p>", 1)[0]
+    # Assert
+    assert (reverse("public_app:contact") in line, re.findall(r"\d", line)) == (
+        True,
+        [],
+    )
 
 
 # EOF
