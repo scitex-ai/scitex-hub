@@ -43,16 +43,14 @@ def git_identity_env(user) -> dict:
     ``GIT_AUTHOR_*`` / ``GIT_COMMITTER_*`` take precedence over every config
     level, so a stray identity in the server's environment cannot win.
 
-    Name: full name, else username. Email: the account's email, else a
-    no-reply address derived from the username that can never reach a real
-    mailbox -- never a server or system identity.
+    Name: full name, else username. Email: the account's if its
+    owner shows it, else a no-reply address derived from the username that can
+    never reach a real mailbox -- never a server or system identity.
     """
-    from config.branding import CONTACT_DOMAIN
+    from apps.infra.accounts_app.services.public_address import public_address
 
     name = (user.get_full_name() or "").strip() or user.username
-    email = (user.email or "").strip() or (
-        f"{user.username}@users.noreply.{CONTACT_DOMAIN}"
-    )
+    email = public_address(user)
     return {
         "GIT_AUTHOR_NAME": name,
         "GIT_AUTHOR_EMAIL": email,

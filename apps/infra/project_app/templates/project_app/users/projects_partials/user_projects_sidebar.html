@@ -54,7 +54,7 @@
                     <span>{{ profile_user.profile.location }}</span>
                 </div>
             {% endif %}
-            {% if profile_user.email %}
+            {% if profile_user.email and profile_user.profile.show_email %}
                 <div class="profile-meta-item">
                     <i class="fas fa-envelope"></i>
                     <span>{{ profile_user.email }}</span>

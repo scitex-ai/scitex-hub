@@ -318,12 +318,9 @@ def project_settings(request, username, slug):
                                     messages.success(
                                         request,
                                         _(
-                                            "✓ Invitation sent to %(username)s! They'll receive an email at %(email)s"
+                                            "✓ Invitation sent to %(username)s! They'll receive an email."
                                         )
-                                        % {
-                                            "username": collaborator_username,
-                                            "email": collaborator.email,
-                                        },
+                                        % {"username": collaborator_username},
                                     )
                                 except Exception as e:
                                     logger.error(

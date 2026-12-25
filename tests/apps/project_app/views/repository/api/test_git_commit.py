@@ -26,6 +26,7 @@ from django.contrib.auth.models import User
 from django.test import Client
 from django.urls import reverse
 
+from apps.infra.accounts_app.models import UserProfile
 from apps.infra.project_app.models import Project, ProjectMembership
 
 pytestmark = pytest.mark.django_db
@@ -122,6 +123,7 @@ def test_commit_is_authored_and_committed_by_the_signed_in_user(
         first_name="Ada",
         last_name="Lovelace",
     )
+    UserProfile.objects.update_or_create(user=owner, defaults={"show_email": True})
     Project.objects.create(slug="lab", owner=owner, name="lab")
     repo = _staged_repo(settings, tmp_path, "gc-owner", "lab")
     client = Client()
@@ -140,12 +142,14 @@ def test_commit_is_authored_and_committed_by_the_signed_in_user(
 def test_collaborator_commit_is_attributed_to_the_collaborator_not_the_owner(
     no_git_identity, settings, tmp_path
 ):
-    """Without a name or email the username and a no-reply address are used."""
+    """Without a name the username; an address not shown stays out of the commit."""
     # Arrange
     owner = User.objects.create_user(
         username="gc-own2", password=PASSWORD, email="owner@example.org"
     )
-    writer = User.objects.create_user(username="gc-writer", password=PASSWORD)
+    writer = User.objects.create_user(
+        username="gc-writer", password=PASSWORD, email="kept-private@example.org"
+    )
     project = Project.objects.create(slug="lab", owner=owner, name="lab")
     ProjectMembership.objects.create(
         project=project, user=writer, permission_level="write"

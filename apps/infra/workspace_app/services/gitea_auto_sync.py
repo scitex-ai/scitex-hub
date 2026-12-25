@@ -18,6 +18,7 @@ from typing import Optional, Tuple
 from django.contrib.auth.models import User
 from django.utils import timezone
 
+from apps.infra.accounts_app.services.public_address import public_address
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services import keys_in_changes, project_git
 from apps.infra.project_app.services.project_git import bring
@@ -114,7 +115,7 @@ class GiteaAutoSync:
                 "git",
                 "config",
                 "user.email",
-                self.user.email or f"{self.user.username}@scitex.local",
+                public_address(self.user),
             ]
         )
 

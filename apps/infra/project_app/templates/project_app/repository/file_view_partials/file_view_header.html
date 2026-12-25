@@ -9,8 +9,7 @@
                 {% if git_info.author_name %}
                     <div class="commit-avatar" title="{{ git_info.author_name }}">{{ git_info.author_name|slice:":1"|upper }}</div>
                     <a href="/{{ project.owner.username }}/{{ project.slug }}/commits/{{ git_info.full_hash }}"
-                       class="commit-author"
-                       title="{{ git_info.author_email }}">{{ git_info.author_name }}</a>
+                       class="commit-author">{{ git_info.author_name }}</a>
                     <a href="/{{ project.owner.username }}/{{ project.slug }}/commit/{{ git_info.full_hash }}"
                        class="commit-message"
                        title="{{ git_info.message }}">{{ git_info.message }}</a>

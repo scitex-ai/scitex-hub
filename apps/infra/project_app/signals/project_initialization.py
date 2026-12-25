@@ -16,6 +16,7 @@ from django.conf import settings
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
+from apps.infra.accounts_app.services.public_address import public_address
 from apps.infra.project_app.services import project_git
 
 from ..models import Project
@@ -128,7 +129,7 @@ def _clone_gitea_repo_to_data_dir(project, *, scaffold: bool = True) -> bool:
                 capture_output=True,
             )
             project_git.run(
-                ["git", "config", "user.email", project.owner.email],
+                ["git", "config", "user.email", public_address(project.owner)],
                 cwd=project_dir,
                 capture_output=True,
             )

@@ -99,10 +99,12 @@ class WriterService(
         if self._git_service is None:
             from django.contrib.auth.models import User
 
+            from apps.infra.accounts_app.services.public_address import public_address
+
             try:
                 user = User.objects.get(id=self.user_id)
                 user_name = user.get_full_name() or user.username
-                user_email = user.email or f"{user.username}@scitex.app"
+                user_email = public_address(user)
             except User.DoesNotExist:
                 user_name = "SciTeX Writer"
                 user_email = "writer@scitex.app"
