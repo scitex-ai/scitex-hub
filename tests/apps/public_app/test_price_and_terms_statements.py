@@ -16,7 +16,11 @@ from apps.infra.public_app import legal_v2
 from apps.infra.public_app.pricing import PRICING_PATH, published_price_rows
 from apps.infra.public_app.pricing_pages import beta_policies, shared_included
 
-FREE_AI = {"SCITEX_FUNDED_CHAT_ENABLED": True, "SCITEX_FUNDED_CHAT_PROVIDER": "groq"}
+FREE_AI = {
+    "LEGAL_NAMES_FREE_AI": True,
+    "SCITEX_FUNDED_CHAT_ENABLED": True,
+    "SCITEX_FUNDED_CHAT_PROVIDER": "groq",
+}
 PAID = ("subscription-student", "subscription-general")
 ENGLISH = re.compile(r"[A-Za-z]{3,} [a-z]{2,} [a-z]{2,}")
 
@@ -28,7 +32,10 @@ def _japanese_texts(compiled_catalogs):
 
 @pytest.mark.parametrize(
     ("lang", "company"),
-    [("ja", "Groq, Inc.（米国）"), ("en", "Groq, Inc. (United States)")],
+    [
+        ("ja", "無料メッセージは Groq, Inc.（米国）に送られます。"),
+        ("en", "Free messages are sent to Groq, Inc. (United States)."),
+    ],
 )
 def test_the_policy_names_the_company_that_gets_free_messages(lang, company):
     # Arrange
@@ -39,10 +46,39 @@ def test_the_policy_names_the_company_that_gets_free_messages(lang, company):
     assert company in text
 
 
+def test_naming_the_company_is_off_unless_somebody_turns_it_on():
+    # Arrange
+    # Act
+    named = settings.LEGAL_NAMES_FREE_AI
+    # Assert
+    assert named is False
+
+
+@pytest.mark.parametrize(
+    ("lang", "offer"),
+    [
+        ("ja", "お問い合わせに応じてお知らせします。"),
+        ("en", "On request to the contact"),
+    ],
+)
+def test_while_it_is_off_the_name_is_only_offered_on_request(lang, offer):
+    # Arrange
+    off = {**FREE_AI, "LEGAL_NAMES_FREE_AI": False}
+    # Act
+    with override_settings(**off):
+        text = legal_v2.render_markdown_source("privacy", lang)
+    # Assert
+    assert ("Groq" in text, "ree messages are" in text, offer in text) == (
+        False,
+        False,
+        True,
+    )
+
+
 def test_the_policy_names_no_company_where_there_are_no_free_messages():
     # Arrange
     # Act
-    with override_settings(SCITEX_FUNDED_CHAT_ENABLED=False):
+    with override_settings(**{**FREE_AI, "SCITEX_FUNDED_CHAT_ENABLED": False}):
         text = legal_v2.render_markdown_source("privacy", "ja")
     # Assert
     assert "Groq" not in text

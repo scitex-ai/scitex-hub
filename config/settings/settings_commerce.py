@@ -289,6 +289,9 @@ SUBSCRIPTIONS_ENABLED = _credits_flag("SCITEX_HUB_SUBSCRIPTIONS_ENABLED")
 # ?preview=v2. The text lives in public_app/templates/public_app/legal/v2/
 # and reads every number from the pricing SSOT (apps/infra/public_app/legal_v2.py).
 LEGAL_PAGES_V2_ENABLED = _credits_flag("SCITEX_HUB_LEGAL_PAGES_V2_ENABLED")
+# The privacy policy names the company that answers free messages. OFF until
+# the operator says so; the policy then still offers the name on request.
+LEGAL_NAMES_FREE_AI = _credits_flag("SCITEX_HUB_LEGAL_NAMES_FREE_AI")
 
 # New sentences about what calls cost and what the spending cap limits
 # (spend_app/credits/in_words.py). OFF until the operator approves them; while off

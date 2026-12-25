@@ -19,7 +19,8 @@ Where each figure comes from (one owner each; nothing is restated here):
 * paid plans (price, trial, storage, included credit, spend cap) —
   ``data/pricing.json`` rows :data:`PAID_PLAN_IDS`;
 * payment grace and running-work grace — ``SPEND_CONTROLS``;
-* the company that answers free messages — ``SCITEX_FUNDED_CHAT_PROVIDER``.
+* the company that answers free messages — ``SCITEX_FUNDED_CHAT_PROVIDER``,
+  named only while ``LEGAL_NAMES_FREE_AI`` is on.
 """
 
 from __future__ import annotations
@@ -101,7 +102,12 @@ _FREE_AI_COMPANIES = {
 
 
 def _free_ai() -> dict | None:
-    """The company that gets the free messages; None while there are none."""
+    """The company that gets the free messages.
+
+    None while there are none, or while ``LEGAL_NAMES_FREE_AI`` is off.
+    """
+    if not getattr(settings, "LEGAL_NAMES_FREE_AI", False):
+        return None
     if not getattr(settings, "SCITEX_FUNDED_CHAT_ENABLED", False):
         return None
     provider = (getattr(settings, "SCITEX_FUNDED_CHAT_PROVIDER", "") or "").lower()
