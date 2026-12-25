@@ -10,9 +10,10 @@ settings, the links from the URL conf. Nothing is typed into the mail twice.
 from __future__ import annotations
 
 import base64
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
+from urllib.parse import quote
 
 from django.conf import settings
 from django.template.loader import render_to_string
@@ -30,13 +31,46 @@ BRAND_MARK_CID = "scitex-mark@scitex.ai"
 
 
 @dataclass(frozen=True)
+class Audience:
+    """Who gets a notice that is not for everyone: a rule, never a list.
+
+    ``accounts`` returns the user query; ``gets`` keeps or drops one account where
+    a query cannot say it. Both leave ``is_active`` alone: accounts that are
+    switched off get no mail and are counted apart (``send.BroadcastReport``),
+    unless ``switched_off`` says that the audience is those and only those.
+    """
+
+    #: Ends the footer's "This is an official notice to ...".
+    addressed_to: str
+    accounts: Callable[[], object]
+    gets: Callable[[object], bool] = lambda user: True
+    switched_off: bool = False
+
+
+@dataclass(frozen=True)
 class Notice:
-    """One notice. ``context`` returns the values its templates state."""
+    """One notice. ``context`` returns the values its templates state.
+
+    Without an ``audience`` it is for every active account. ``person`` returns the
+    values that differ from one account to the next; ``sample`` stands for them in
+    the review copy and the preview files, so that these show nobody's data.
+
+    ``groups`` are further audiences of the same notice. None of them is mailed with
+    the first: each has to be named, confirmed and counted by itself. The record is
+    one per notice and address, so nobody gets the notice in two groups.
+    """
 
     id: str
     subject: str
     template: str
     context: Callable[[], dict]
+    audience: Audience | None = None
+    person: Callable[[object], dict] | None = None
+    sample: dict = field(default_factory=dict)
+    groups: dict[str, Audience] = field(default_factory=dict)
+
+    def audience_of(self, group: str | None) -> Audience | None:
+        return self.groups[group] if group else self.audience
 
 
 @dataclass(frozen=True)
@@ -50,6 +84,11 @@ class RenderedNotice:
 def site_url() -> str:
     """The absolute base for every link and image (a mail has no base URL)."""
     return (getattr(settings, "SITE_URL", "") or "https://scitex.ai").rstrip("/")
+
+
+def page_url(username: str) -> str:
+    """The absolute address of an account's own page."""
+    return f"{site_url()}/{quote(username)}/"
 
 
 def contact_email() -> str:
@@ -119,8 +158,13 @@ def get_notice(notice_id: str) -> Notice:
         raise KeyError(f"unknown notice {notice_id!r}; known: {known}") from None
 
 
-def render_notice(notice_id: str, *, icon_src: str | None = None) -> RenderedNotice:
+def render_notice(
+    notice_id: str, *, icon_src: str | None = None, user=None
+) -> RenderedNotice:
     """The notice's subject, HTML body and plain-text body.
+
+    With ``user``, as that account gets it; without, with the notice's sample
+    values where it differs from one account to the next.
 
     The HTML shows the brand mark from ``icon_src``: by default the inline
     attachment (``cid:``) that ``send.build_message`` adds; a preview file
@@ -130,6 +174,12 @@ def render_notice(notice_id: str, *, icon_src: str | None = None) -> RenderedNot
     context = {
         **_layout_context(icon_src or f"cid:{BRAND_MARK_CID}"),
         **notice.context(),
+        **(notice.person(user) if user is not None and notice.person else notice.sample),
+        "addressed_to": (
+            notice.audience.addressed_to
+            if notice.audience
+            else "everyone with a SciTeX account"
+        ),
         "subject": notice.subject,
     }
     return RenderedNotice(

@@ -24,6 +24,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `SCITEX_HUB_CONSOLE_ENABLED` decides whether a server offers terminals and SciTeX Workspaces. It is off unless
+  a server's settings turn it on, whatever images or schedulers are there; the development settings turn it on. A
+  self-hosted server with terminals must set it to `true` for the web process and the terminal broker.
+- `SCITEX_HUB_REMOTE_TERMINALS_ENABLED` does the same for terminals on people's own computers over ssh: off unless
+  set to `true`. That ssh now has no escape character and no forwarding, whatever its version allows.
+- A terminal or Workspace starts only under the person's own compute account on a server that several people use.
+- The page of a person's app is shown in a frame of its own, as data: `{{ name }}` becomes the value the app's
+  program returned, template tags are not run. The program runs in its author's workspace, for its author
+  only. A published app shows the page of its approved commit. Belongs together with the `scitex-sdk` version
+  whose starter writes such a page: with an older one a new app shows a sentence instead of its page.
+- Skills to read and to take along (`/docs/skills/`): the packages, the pages of the chosen package, and the
+  text of the chosen page beside them, also for pages inside folders. A whole skill or all skills come as
+  one file, every page also as plain text (`.md` in place of the last slash). No account is needed. Only
+  packages named in the setting `PUBLIC_SKILL_PACKAGES` are shown.
+- For people and AI agents who meet SciTeX for the first time: a page "Start here", every page of the
+  documentation as text (`/docs/index.md`, `/docs/<name>.md`), and `/llms.txt` says first what SciTeX is
+  and what to read. The head of every page names `/llms.txt`, and the sitemap lists the documentation.
 - When the month's computing time is used up, the message says since when, until which day and what still
   works, in the reader's language and by plan: a person on the free plan was told to raise a cap that the free
   plan does not have. A program gets the day as `starts_again` and need not ask again before it.
@@ -222,6 +239,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `/status/` and `/server-status/` lead to the status page that stands outside the Hub, in the reader's
+  language. They measured something else and gave another figure for the same days. Administrators keep
+  `/server-status/`. Another deployment names its own page with `SCITEX_HUB_STATUS_PAGE_URL`; without one
+  it keeps the pages of the Hub.
 - The first login in the terminal downloads nothing any more. It installed Node.js, Claude Code, Codex,
   Gemini and `agents` into the person's home. In a home made earlier the step is switched off, and nothing
   that was installed is removed. Whoever wants such a program installs it (documentation: Agents). A Hub
@@ -232,6 +253,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Scripts that publish a project, create a public one or set grades with a narrower key get 403
   `hub.full_rights_needed`: give them a key with full rights, or do this step on the site.
 - The assistant in the chat asks before it creates a public project and before it changes a file's grade.
+- A new paper is made from the template in the installed scitex-writer (2.60.0 or newer), so creating a
+  "Minimal" project asks nothing of GitHub and always matches the engine. The Hub no longer keeps a copy of
+  that template: `SCITEX_WRITER_TEMPLATE_MIRROR*` and `refresh_writer_template_mirror` are gone.
+  `SCITEX_WRITER_TEMPLATE_BRANCH` has no default any more. Remove `SCITEX_WRITER_TEMPLATE_BRANCH=main` from
+  an existing environment file: a branch named there is still cloned from GitHub for every new paper.
+- The copy of the "Full" project template has settings of its own (`SCITEX_HUB_TEMPLATE_CACHE_DIR`,
+  `_ENABLED`, `_REFRESH_SECONDS`, `_MAX_AGE_SECONDS`) and `manage.py refresh_template_cache`.
 - AI chat with a model of our own: an answer that was only thinking is asked for once more, and the
   pane says so. If nothing comes again, the sentence no longer blames the length of the question.
 - An answer of an assistant model of our own may be 16384 tokens long instead of 8192:
@@ -262,6 +290,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The filter field of the documentation is in the reader's language. The
+  line numbers beside code on the skills pages have no table lines around them.
+- The AI Setup page (`/ai-setup/skills/`, no account needed) listed the skills of every installed package. It
+  shows what `/docs/skills/` shows now: only packages named in `PUBLIC_SKILL_PACKAGES`, without the hidden
+  texts. A package that is new on the server stays unseen on both pages until it is named there.
+- The page shown while the server restarts notices that it is back: it asked an address that does not
+  exist. Its status link works during an outage, too.
+- `/api/public-status/` says "no answer" or "slow or incomplete" for a check that failed; the details are in
+  the server's log.
+- The status readings say "not visible from here" for Docker where the Hub may not see it, not "down".
+- An app's entry in the store belongs to its author and its project, whichever way the app is submitted.
+  A name that is not available is said in one sentence.
+- The paper on a project's page: the time of its PDF is the reader's own and was that of UTC, the PDF looks
+  like a link, and a phone shows that line too.
+- The terminal reads the person's own `~/proj/dotfiles` again (`bashrc`, `vimrc`, `gitconfig` ...). In a
+  home made since 22 December it read none of them.
+- The welcome of the terminal no longer tells to start AI programs that are not installed.
+- A visitor gets "not found" for every address of a hidden file, also with `tree/` in it.
+- A notebook, a terminal or a short program of a project starts only with the project folder that was
+  checked for it. The host helper (`deployment/host-setup/jupyter-helper`) must be installed again on the
+  machine for this; its settings stay as they are.
+- Pages of a skill that lie in a folder answered "not found", although the list of skills linked to them.
 - The file list of a folder is Japanese for a Japanese reader, also "No commit message".
 - Opening any page of a project you work in (a mailed link to a file, a folder, the issues, the Live Paper)
   makes it the current project, so the next page is about the same one. It was the project chosen earlier. A

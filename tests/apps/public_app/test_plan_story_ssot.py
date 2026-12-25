@@ -87,23 +87,9 @@ STORAGE_FIGURE = re.compile(
 )
 
 
-@pytest.fixture(scope="module", autouse=True)
-def compiled_catalogs():
-    """Compile locale/**/*.po -> .mo so the Japanese 特商法 page reads a real catalog."""
-    import subprocess
-    import sys
-    from pathlib import Path
-
-    root = Path(__file__).resolve().parents[3]
-    result = subprocess.run(
-        [sys.executable, str(root / "scripts" / "i18n" / "compile_catalogs.py")],
-        cwd=root,
-        capture_output=True,
-        text=True,
-    )
-    assert result.returncode == 0, result.stderr
-    translation.trans_real._translations.clear()
-    yield
+@pytest.fixture(autouse=True)
+def _japanese_texts(compiled_catalogs):
+    """The Japanese page reads the catalogue as the repository holds it."""
 
 
 def _visible_text(html: str) -> str:
@@ -159,11 +145,20 @@ def _story_values(facts, *, lang: str) -> tuple[str, ...]:
             values.append(f"{terms.storage_gb} GB")
         if not terms.credit_tba:
             values.append(terms.credit_text)
-        if terms.first_month_free:
-            values.append(translation.gettext("First month free."))
-        if terms.cancel_anytime:
-            values.append(translation.gettext("Cancel anytime."))
     return tuple(values)
+
+
+def _states_the_terms(text, facts, *, lang: str) -> bool:
+    """The free first month and the cancelling, in one sentence or one by one."""
+    terms = facts.paid_terms
+    with translation.override(lang):
+        tr = translation.gettext
+        month = not terms.first_month_free or tr("First month free.") in text
+        cancel = not terms.cancel_anytime or tr("Cancel anytime.") in text
+        return (month and cancel) or tr(
+            "When it starts: a card is needed, the first month is free, and you can "
+            "cancel anytime."
+        ) in text
 
 
 def _check(pages, facts) -> tuple:
@@ -176,15 +171,20 @@ def _check(pages, facts) -> tuple:
     for value in _story_values(facts, lang="ja"):
         if value not in pages["tokushoho"]:
             missing.append(("tokushoho", value))
+    missing += [
+        (name, "terms")
+        for name in (*STORY, "tokushoho")
+        if not _states_the_terms(
+            pages[name], facts, lang="ja" if name == "tokushoho" else "en"
+        )
+    ]
     coming_soon = [
         name
         for name in ("landing", "signup", "pricing", "billing", "spend", "tokushoho_en")
         if "coming soon" not in pages[name].lower()
     ] + ([] if "近日開始予定" in pages["tokushoho"] else ["tokushoho"])
     allowed = {str(facts.free.storage_gb)} | (
-        set()
-        if facts.paid_terms.storage_tba
-        else {str(facts.paid_terms.storage_gb)}
+        set() if facts.paid_terms.storage_tba else {str(facts.paid_terms.storage_gb)}
     )
     stray_storage = sorted(
         {
@@ -310,7 +310,7 @@ def test_changing_cloud_plan_changes_every_rendered_surface(
                 "First 14 days free.",
             )
         )
-        or "Cancel anytime." in pages[name]
+        or re.search(r"cancel anytime|first month is free", pages[name], re.I)
     ]
     assert (followed, missing, stray, api[2]) == ([], [], [], "7")
 

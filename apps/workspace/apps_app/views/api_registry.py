@@ -21,12 +21,13 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.infra.project_app.services import project_git
 from apps.infra.project_app.services.failed_answer import (
     INCOMPLETE_REQUEST,
     UNREADABLE_REQUEST,
 )
 
-from ..models import AppsModule, ModuleSubmission
+from ..models import ModuleSubmission
 
 logger = logging.getLogger(__name__)
 
@@ -88,6 +89,28 @@ def api_submit_jwt(request):
         module_name = manifest.get("name", project.slug)
         version = manifest.get("version", "0.1.0")
 
+        from ..services.entries import NotAvailable, entry_for
+
+        try:
+            app_module = entry_for(project, module_name)
+        except NotAvailable as refused:
+            return Response({"success": False, "error": str(refused)}, status=409)
+
+        # Reject if already pending
+        if (
+            app_module.pk
+            and ModuleSubmission.objects.filter(
+                module=app_module, status="pending"
+            ).exists()
+        ):
+            return Response(
+                {
+                    "success": False,
+                    "error": "A submission is already pending review.",
+                },
+                status=400,
+            )
+
         # Fetch HEAD commit SHA from author's Gitea repo
         pinned_commit = _fetch_head_commit(request.user.username, project.slug)
 
@@ -96,30 +119,15 @@ def api_submit_jwt(request):
         # blank and the launcher's prettified fallback applies.
         from ..services.manifest_display import manifest_display_fields
 
-        app_module, _created = AppsModule.objects.update_or_create(
-            module_name=module_name,
-            defaults={
-                "author": request.user,
-                "project": project,
-                "short_description": manifest.get("description", ""),
-                "category": manifest.get("category", "other"),
-                "visibility": "private",
-                "pinned_commit": pinned_commit,
-                **manifest_display_fields(manifest),
-            },
-        )
-
-        # Reject if already pending
-        if ModuleSubmission.objects.filter(
-            module=app_module, status="pending"
-        ).exists():
-            return Response(
-                {
-                    "success": False,
-                    "error": "A submission is already pending review.",
-                },
-                status=400,
-            )
+        for field, value in {
+            "short_description": manifest.get("description", ""),
+            "category": manifest.get("category", "other"),
+            "visibility": "private",
+            "pinned_commit": pinned_commit,
+            **manifest_display_fields(manifest),
+        }.items():
+            setattr(app_module, field, value)
+        app_module.save()
 
         # Open cross-repo PR: user/<app> -> scitex-apps/<app>
         pr_url = _submit_app_pr(
@@ -183,15 +191,14 @@ def api_registry_webhook(request):
     if not repo_name:
         return JsonResponse({"ok": True, "skipped": "no repository name"})
 
-    try:
-        app_module = AppsModule.objects.get(module_name=repo_name)
-    except AppsModule.DoesNotExist:
-        return JsonResponse(
-            {"ok": False, "error": f"AppsModule '{repo_name}' not found"}, status=404
-        )
-
+    # The submission this very request was opened for, not an app of that name.
     submission = (
-        ModuleSubmission.objects.filter(module=app_module, status="pending")
+        ModuleSubmission.objects.filter(
+            pr_url=f"/{APPS_ORG}/{repo_name}/pull/{pr.get('number')}/",
+            module__project__slug=repo_name,
+            status="pending",
+        )
+        .select_related("module")
         .order_by("-submitted_at")
         .first()
     )
@@ -201,6 +208,7 @@ def api_registry_webhook(request):
         )
 
     # Approve
+    app_module = submission.module
     from django.utils import timezone
 
     from .api_submission import _activate_approved_app
@@ -396,17 +404,14 @@ def _submit_app_pr(app_module, version: str) -> str:
 def _push_to_registry_branch(app_module, author: str, repo: str) -> None:
     """Push user's app code to a submit/<author> branch on scitex-apps/<repo>.
 
-    Uses the Gitea admin token for authentication, supplied per-op through the
-    git process ENVIRONMENT (``build_gitea_auth_env``) so the token is NEVER
-    written into the dev project's ``.git/config`` and never appears on argv
+    Uses the Gitea admin token for authentication. ``project_git`` gives it to
+    this one call, so the token is NEVER written into the dev project's ``.git/config`` and never appears on argv
     (sec-gitea-admin-token-plaintext-in-user-gitconfig — that project dir is
     user-readable / sandbox-mounted).
     """
-    import subprocess
 
     from django.conf import settings
 
-    from apps.infra.project_app.services.git_service import build_gitea_auth_env
     from apps.workspace.apps_app.services.dev_app_loader import resolve_dev_project_dir
 
     project_dir = resolve_dev_project_dir(author, repo)
@@ -420,31 +425,16 @@ def _push_to_registry_branch(app_module, author: str, repo: str) -> None:
     remote_name = "scitex-apps-registry"
     branch_name = f"submit/{author}"
 
-    # Add remote (ignore error if already exists)
-    subprocess.run(
-        ["git", "remote", "add", remote_name, remote_url],
-        cwd=str(project_dir),
-        capture_output=True,
-        timeout=10,
-    )
-    # Update remote URL in case it changed (keep it credential-less)
-    subprocess.run(
-        ["git", "remote", "set-url", remote_name, remote_url],
-        cwd=str(project_dir),
-        capture_output=True,
-        timeout=10,
-    )
-
     # Push user's main to submit/<author> branch on scitex-apps. The admin
     # token rides on a per-invocation, URL-scoped http.extraHeader passed
     # through the environment — never the remote URL, never argv.
-    result = subprocess.run(
+    result = project_git.run(
         ["git", "push", "--force", remote_name, f"main:{branch_name}"],
         cwd=str(project_dir),
         capture_output=True,
         text=True,
         timeout=30,
-        env=build_gitea_auth_env(),
+        to={remote_name: remote_url},
     )
     if result.returncode != 0:
         raise RuntimeError(

@@ -19,6 +19,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.project_app.services import project_git
 from apps.infra.project_app.services.failed_answer import (
     NO_PERMISSION,
     PROJECT_FOLDER_NOT_FOUND,
@@ -42,7 +43,7 @@ def _get_git_status_map(project_path) -> dict[str, dict[str, any]]:
     status_map = {}
 
     try:
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "status", "--porcelain"],
             cwd=project_path,
             capture_output=True,

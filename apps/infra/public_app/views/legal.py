@@ -156,13 +156,12 @@ def privacy_upcoming(request):
 
 
 def _current_legal_page(request, template: str):
-    """The current (pre-v2) Terms/Privacy page, English first.
+    """The current (pre-v2) Terms/Privacy page, in the reader's language.
 
-    English is the governing text, so the page opens in English whatever the
-    browser or Hub language is; the Japanese reference translation is served
-    only on request (``?lang=ja``), from the language switch on the page.
+    English is the governing text; the Japanese page says so
+    (:func:`legal_v2.choose_language`).
     """
-    lang = "ja" if (request.GET.get("lang") or "").lower() == "ja" else "en"
+    lang = legal_v2.choose_language(request)
     with translation.override(lang):
         return render(request, template, {"legal_lang": lang})
 

@@ -9,7 +9,6 @@ the domain tells it, following the store conventions of that package.
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
 from django.db import transaction
@@ -18,6 +17,7 @@ from django.utils import timezone
 from scitex_agentic_journal import open_review as aj
 
 from apps.infra.project_app.models import Issue, IssueComment, IssueEvent, IssueLabel
+from apps.infra.project_app.services import project_git
 
 from ._claims import claims_of
 from ._common import TITLE_COLUMN, label
@@ -160,16 +160,15 @@ class HubReviewStore:
     def resolve_commit(self, sha):
         try:
             root = Path(self.project.get_local_path())
-            result = subprocess.run(  # noqa: S603 - fixed argv; sha is hex-checked
+            result = project_git.run(  # the sha is hex-checked
                 [
                     "git",
-                    "-C",
-                    str(root),
                     "rev-parse",
                     "--verify",
                     "--quiet",
                     f"{sha}^{{commit}}",
                 ],
+                cwd=root,
                 capture_output=True,
                 text=True,
                 timeout=5,

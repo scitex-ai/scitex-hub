@@ -20,13 +20,13 @@ file viewing, and git integration views:
 from __future__ import annotations
 
 import logging
-import subprocess
-from pathlib import Path
 from datetime import datetime
 
 from django.shortcuts import redirect
 from django.contrib import messages
 from django.utils.translation import gettext as _
+
+from apps.infra.project_app.services import project_git
 
 logger = logging.getLogger(__name__)
 
@@ -221,7 +221,7 @@ def _get_git_file_info(project_path, file_path, request, project):
         git_info["current_branch"] = current_branch
 
         # Get all branches
-        all_branches_result = subprocess.run(
+        all_branches_result = project_git.run(
             ["git", "branch", "-a"],
             cwd=project_path,
             capture_output=True,
@@ -245,7 +245,7 @@ def _get_git_file_info(project_path, file_path, request, project):
             git_info["branches"] = [git_info["current_branch"]]
 
         # Get last commit info for this specific file
-        commit_result = subprocess.run(
+        commit_result = project_git.run(
             ["git", "log", "-1", "--format=%an|%ae|%ar|%at|%s|%h|%H", "--", file_path],
             cwd=project_path,
             capture_output=True,

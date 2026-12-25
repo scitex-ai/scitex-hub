@@ -184,9 +184,13 @@ scitex-hub app init . --frontend react  # React+Vite+Zustand</code></pre>
             <ol>
                 <li>Your app appears as a sidebar tab in the workspace</li>
                 <li>Edit code in the workspace file viewer or Console terminal</li>
-                <li>Changes are live &mdash; templates reload on each request</li>
+                <li>Changes are live &mdash; the page is read again on each request</li>
                 <li>
-                    Context builders run inside Apptainer via <code>dev_app_runner.py</code>
+                    The page is shown in a frame of its own: {% verbatim %}<code>{{ name }}</code>{% endverbatim %} becomes
+                    the value your program returned, template tags are not run
+                </li>
+                <li>
+                    The program in <code>views.py</code> runs in your own workspace; start it first
                 </li>
             </ol>
             <div class="card mt-3">

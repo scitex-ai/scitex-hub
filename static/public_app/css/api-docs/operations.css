@@ -23,23 +23,6 @@
   opacity: 0.7;
 }
 
-.skills-list {
-  padding: 0;
-  list-style: none;
-}
-
-.skills-list li {
-  display: grid;
-  gap: 0.15rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--border-default);
-}
-
-.skills-list-summary {
-  font-size: 0.85rem;
-  opacity: 0.8;
-}
-
 .method-patch {
   background: var(--status-warning-bg);
   color: var(--status-warning);

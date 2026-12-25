@@ -164,10 +164,8 @@ SCITEX_HUB_ASSISTANT_APP_TOOLS='{"seri": ["stats_*"], "*": []}'
   error; nothing else runs. `ran_on` and the log say where and for whom:
   "ran in your SciTeX Workspace (job <id>)", "ran in <org>'s SciTeX
   Workspace for <member> (job <id>)".
-  `apptainer_runner.build_apptainer_exec_cmd` (a local `apptainer exec`) is
-  no run path for any of these; it stays only in the dev-app runner
-  (`apps_app/services/dev_app_runner.py`), whose local sandbox of a
-  developer app's context builder is the product.
+  A developer app's program runs there too, for its author only
+  (`apps_app/services/dev_app_runner.py`); the Hub has no local sandbox.
 - **The image is shown.** Every container tool result carries
   `"image": "<id> (<source>)"`, read by the model and sent on the step's
   `tool_end` event, so the step's tag reads `figrecipe_plt_plot · done 1.5 s

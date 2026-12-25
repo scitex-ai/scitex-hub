@@ -53,6 +53,32 @@ def test_a_sentence_gives_the_names_it_means(message, names):
     assert wish.names == names
 
 
+#: An engineer's table on 2026-12-25: the column 合金 with the groups A and B.
+ALLOYS = ["試験片", "合金", "引張強さ (MPa)", "備考", "A", "B"]
+
+
+@pytest.mark.parametrize(
+    ("message", "names"),
+    [
+        (
+            "結果を日本語で論文に書いて。Aは「合金A」、Bは「合金B」と書いて",
+            {"A": "合金A", "B": "合金B"},
+        ),
+        ("Bは合金B、Aは合金A", {"A": "合金A", "B": "合金B"}),
+        ("合金は材料と書いて", {"合金": "材料"}),
+        ("合金Aは強いですか？", {}),
+        ("B は 14 行あるのに n = 13 です。空の行はどう扱いましたか？", {}),
+        ("B は 13 です", {}),
+    ],
+)
+def test_counts_and_parts_of_words_are_no_names(message, names):
+    # Arrange
+    # Act
+    wish = shown_names.read(message, ALLOYS)
+    # Assert
+    assert (wish.names, wish.refused) == (names, [])
+
+
 def test_a_new_name_that_brings_a_number_is_not_taken():
     # Arrange
     message = "controlは8時間睡眠にして"

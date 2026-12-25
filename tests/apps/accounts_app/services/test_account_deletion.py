@@ -29,6 +29,7 @@ from apps.infra.accounts_app.services.account_deletion import (
     delete_user_account,
     retry_account_deletion,
 )
+from apps.infra.gitea_app.models import GitAccount
 from apps.infra.organizations_app.models import Organization
 from apps.infra.project_app.models import Project, ProjectStoreTenant
 from apps.infra.project_app.services import project_work
@@ -68,6 +69,8 @@ class DeletionTestBase(TestCase):
         self.user = User.objects.create_user(
             username="leaver", email="leaver@example.org", password="pw-123456!"
         )
+        self.gitea.accounts["leaver"] = 41
+        GitAccount.objects.create(user=self.user, account_id=41)
         self.other = User.objects.create_user(username="stayer", password="pw-654321!")
         self.workspace = self.root / "data/users/leaver"
         (self.workspace / "proj/study").mkdir(parents=True, exist_ok=True)
@@ -447,6 +450,7 @@ class PurgeOrphansCommandTest(DeletionTestBase):
         AccountDeletion.objects.create(
             user_id=55_555, username="ghost2", source="self", status="completed"
         )
+        self.gitea.accounts.update(ghost=51, ghost2=52)
         self.gitea.users = [
             {"login": "root", "is_admin": True},
             {"login": "ghost", "is_admin": False},

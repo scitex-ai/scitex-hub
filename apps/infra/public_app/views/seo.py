@@ -14,6 +14,8 @@ def robots_txt(request):
     triggering test endpoints that can hang the server.
     """
     lines = [
+        "# AI agents: read /llms.txt first, then /docs/start-here.md",
+        "",
         "# AI assistants (explicitly allowed)",
         "User-agent: ClaudeBot",
         "Allow: /",

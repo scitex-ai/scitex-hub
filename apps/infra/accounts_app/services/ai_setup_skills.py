@@ -14,6 +14,10 @@ one is skipped (scitex-dev's policy of never guessing a source is kept).
 Results are cached under the installed skill providers' (name, version)
 fingerprint, so a request after the first costs one entry-point scan and an
 upgrade or install invalidates the cache without a restart.
+
+The page needs no account, so it shows exactly what ``/docs/skills/`` shows:
+the public packages, without the hidden texts. ``installed_skill_docs`` holds
+that rule for both, and only what is listed here can be read here.
 """
 
 from __future__ import annotations
@@ -23,6 +27,11 @@ import threading
 from dataclasses import dataclass
 from importlib.metadata import entry_points
 from pathlib import Path
+
+from apps.infra.public_app.services.installed_skill_docs import (
+    is_hidden_file,
+    is_public_package,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +79,10 @@ def cached_skill_items() -> list[dict] | None:
 def read_skill(name: str) -> str:
     """Markdown of ``namespace`` (its SKILL.md) or ``namespace:relative/leaf``."""
     namespace, _, leaf = name.partition(":")
-    root = _load().roots.get(namespace)
+    skills = _load()
+    if all(item["name"] != name for item in skills.items):
+        return ""
+    root = skills.roots.get(namespace)
     if root is None:
         return ""
     tree, skill_file = root
@@ -101,7 +113,9 @@ def _load() -> _Skills:
     with _lock:
         if _cached is not None and _cached.fingerprint == fingerprint:
             return _cached
-        records = _discover_records(fingerprint)
+        records = [
+            r for r in _discover_records(fingerprint) if is_public_package(r.owner)
+        ]
         _cached = _Skills(
             fingerprint=fingerprint,
             items=_items_from_records(records),
@@ -138,15 +152,28 @@ def _items_from_records(records: list) -> list[dict]:
     items = []
     for record in records:
         tree = Path(record.path)
-        items.append(_item(record.name, Path(record.skill_file)))
+        first = Path(record.skill_file)
+        if not _is_hidden(record.name, first.stem, first):
+            items.append(_item(record.name, first))
         for leaf in sorted(tree.rglob("*.md")):
             rel = leaf.relative_to(tree)
             if rel.name == "SKILL.md" and len(rel.parts) == 1:
                 continue
             if any(p in _SKIP_PARTS or p.startswith(".") for p in rel.parts[:-1]):
                 continue
-            items.append(_item(f"{record.name}:{rel.with_suffix('').as_posix()}", leaf))
+            name = rel.with_suffix("").as_posix()
+            if not _is_hidden(record.name, name, leaf):
+                items.append(_item(f"{record.name}:{name}", leaf))
     return items
+
+
+def _is_hidden(namespace: str, name: str, path: Path) -> bool:
+    """Whether the text stays unseen; one that cannot be read does too."""
+    try:
+        return is_hidden_file(namespace, name, path.read_bytes())
+    except OSError:
+        logger.warning("AI Setup: %s/%s cannot be read", namespace, name)
+        return True
 
 
 def _item(name: str, path: Path) -> dict:

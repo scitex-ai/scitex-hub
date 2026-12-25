@@ -7,12 +7,20 @@
     python manage.py send_user_notice NOTICE --to ADDR                 # ONE review copy
     python manage.py send_user_notice NOTICE --all-active-users        # dry run: count only
     python manage.py send_user_notice NOTICE --all-active-users --send --confirm NOTICE \\
-        [--throttle-seconds 2] [--limit N]
+        [--throttle-seconds 2] [--limit N] [--expect N]
+    python manage.py send_user_notice NOTICE --its-audience            # a notice for some: count only
+    python manage.py send_user_notice NOTICE --its-audience --send --confirm NOTICE --expect N
 
 The broadcast is a dry run unless both ``--send`` and ``--confirm NOTICE`` (the
 notice id typed again) are given. It is idempotent per notice id: an address
 already sent this notice is skipped, so an interrupted or ``--limit``-ed run is
 simply run again. ``--to`` review copies never mark anyone as notified.
+A notice for some accounts names them by a rule in code (``registry.Audience``); it
+can only be sent with ``--its-audience``, and only with ``--expect`` and the number that
+was approved: with any other number nothing is sent. Further groups of a notice are left
+out until they are named: ``--group NAME``, confirmed as ``--confirm NOTICE:NAME``, with
+their own ``--expect``. Nobody gets one notice twice, whatever the group. The output holds counts, never a
+name or an address. After three failed sends in a row the run ends.
 Internal accounts (``auth_app.internal_accounts``: the visitor pool, QA
 throwaways on the reserved QA domain, staff) are never broadcast recipients.
 """
@@ -28,6 +36,7 @@ from apps.infra.auth_app.user_notices.registry import (
 )
 from apps.infra.auth_app.user_notices.send import (
     DEFAULT_THROTTLE_SECONDS,
+    UnexpectedCount,
     broadcast,
     send_demo,
 )
@@ -53,6 +62,14 @@ class Command(BaseCommand):
             ),
         )
         target.add_argument(
+            "--its-audience",
+            action="store_true",
+            help=(
+                "The accounts this notice names by its rule; dry run unless "
+                "--send --confirm --expect."
+            ),
+        )
+        target.add_argument(
             "--render-to",
             default="",
             help="Write <notice>.html and <notice>.txt into this directory.",
@@ -75,6 +92,18 @@ class Command(BaseCommand):
             "--limit", type=int, default=None, help="At most N sends this run."
         )
 
+        parser.add_argument(
+            "--group",
+            default="",
+            help="With --its-audience: another group of the notice, by its name.",
+        )
+        parser.add_argument(
+            "--expect",
+            type=int,
+            default=None,
+            help="The approved number of recipients; nothing is sent when it differs.",
+        )
+
     def handle(self, *args, **options):
         if options["list"]:
             for notice in NOTICES.values():
@@ -94,10 +123,21 @@ class Command(BaseCommand):
         if options["to"]:
             self._demo(notice_id, options["to"])
             return
-        if options["all_active_users"]:
+        for_some = NOTICES[notice_id].audience is not None
+        if options["all_active_users"] and for_some:
+            raise CommandError(f"{notice_id} is not for everyone: use --its-audience.")
+        if options["its_audience"] and not for_some:
+            raise CommandError(f"{notice_id} names no audience: use --all-active-users.")
+        group = options["group"]
+        if group and (not options["its_audience"] or group not in NOTICES[notice_id].groups):
+            known = ", ".join(sorted(NOTICES[notice_id].groups)) or "(none)"
+            raise CommandError(f"--group goes with --its-audience. Known: {known}")
+        if options["all_active_users"] or options["its_audience"]:
             self._broadcast(notice_id, options)
             return
-        raise CommandError("Choose one of --to, --all-active-users or --render-to.")
+        raise CommandError(
+            "Choose one of --to, --all-active-users, --its-audience or --render-to."
+        )
 
     def _render_to(self, notice_id, directory: Path):
         rendered = render_notice(notice_id, icon_src=brand_mark_data_uri())
@@ -127,20 +167,28 @@ class Command(BaseCommand):
 
     def _broadcast(self, notice_id, options):
         really = options["send"]
-        if really and options["confirm"] != notice_id:
+        typed = f"{notice_id}:{options['group']}" if options["group"] else notice_id
+        if really and options["confirm"] != typed:
             raise CommandError(
                 "--send needs --confirm with the notice id typed again "
-                f"(--confirm {notice_id})."
+                f"(--confirm {typed})."
             )
+        if really and options["its_audience"] and options["expect"] is None:
+            raise CommandError("--send to an audience needs --expect with the approved number.")
         if options["throttle_seconds"] < 0:
             raise CommandError("--throttle-seconds must be >= 0.")
-        report = broadcast(
-            notice_id,
-            dry_run=not really,
-            throttle_seconds=options["throttle_seconds"],
-            limit=options["limit"],
-            progress=self.stdout.write,
-        )
+        try:
+            report = broadcast(
+                notice_id,
+                dry_run=not really,
+                throttle_seconds=options["throttle_seconds"],
+                limit=options["limit"],
+                expect=options["expect"],
+                group=options["group"] or None,
+                progress=self.stdout.write,
+            )
+        except UnexpectedCount as exc:
+            raise CommandError(str(exc)) from exc
         prefix = "" if really else "DRY RUN (nothing sent): "
         self.stdout.write(prefix + report.summary())
         if report.failed:

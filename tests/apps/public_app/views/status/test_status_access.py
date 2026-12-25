@@ -299,9 +299,7 @@ class StatusApiRedactionTest(TestCase):
         # Act
         redacted = aggregate.redact_for_public(data)
         # Assert
-        assert redacted["unknown_checks"] == [
-            {"name": "SLURM", "check": "check_slurm_status"}
-        ]
+        assert redacted["unknown_checks"] == [{"name": "SLURM"}]
 
     def test_anonymous_status_api_payload_has_no_system_section(self):
         # Arrange

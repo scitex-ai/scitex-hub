@@ -216,3 +216,16 @@ def test_required_matrix_has_bounded_cpus_and_the_planner_for_its_parts():
     )
     assert "tests=(tests/)" in run_commands
     assert "pytest_shards.py --repo-root . --test-root tests" in run_commands
+
+
+def test_no_test_file_has_a_name_that_nobody_collects():
+    # Arrange: pytest (python_files) and the planner both look for test_*.py.
+    tests = REQUIRED_WORKFLOW.parents[2] / "tests"
+    # Act
+    unseen = sorted(
+        str(p.relative_to(tests))
+        for p in tests.rglob("*_test.py")
+        if not p.name.startswith("test_")
+    )
+    # Assert
+    assert unseen == [], "name it test_*.py: under this name it runs in no part"

@@ -13,6 +13,10 @@ urlpatterns = [
     path(
         "content/<str:module>/", views.workspace_module_content, name="module_content"
     ),
+    # The page inside the frame of a person's app (apps_app user_app_page)
+    path(
+        "user-app/<str:module>/", views.user_app_page_view, name="user_app_page"
+    ),
     # The user's computing environment — must come before <str:module>/ catch-all
     path("dashboard/", views.workspace_dashboard, name="dashboard"),
     path("start/", views.start_workspace, name="start"),

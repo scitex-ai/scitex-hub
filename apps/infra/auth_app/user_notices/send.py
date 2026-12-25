@@ -10,6 +10,12 @@ Idempotency: before each send the broadcast CLAIMS the (notice, address) row
 skips every address already ``sent``. A ``failed`` row is retried by the next
 run. A row left at ``sending`` (the process died mid-send) is never retried
 automatically -- the mail may have gone out -- and is reported as ``stuck``.
+
+A notice with an audience (``registry.Audience``) goes to the accounts of that rule
+only, one message per account. The number of recipients that was approved can be
+given (``expect``): nothing is sent when it is another one. A run ends after
+:data:`FAILURES_IN_A_ROW` failed sends in a row: a server that refuses us does not get
+the rest of the list.
 """
 
 from __future__ import annotations
@@ -35,6 +41,7 @@ from .registry import (
     RenderedNotice,
     brand_mark_path,
     contact_email,
+    get_notice,
     render_notice,
 )
 
@@ -42,6 +49,12 @@ from .registry import (
 PURPOSE = "notice"
 #: Seconds between two broadcast sends, unless the caller says otherwise.
 DEFAULT_THROTTLE_SECONDS = 2.0
+#: This many failed sends in a row end the run.
+FAILURES_IN_A_ROW = 3
+
+
+class UnexpectedCount(ValueError):
+    """The rule finds another number of recipients than was approved."""
 
 
 class NoticeMessage(EmailMultiAlternatives):
@@ -121,9 +134,21 @@ def send_demo(notice_id: str, to: str) -> DeliveryResult:
     return result
 
 
-def recipients() -> Iterator[tuple[str, object]]:
-    """``(address, user)`` for every active account with an address, one per
-    address (case-insensitive), oldest account first.
+def _accounts(audience):
+    """The accounts of an audience (None: all), switched off or not, oldest first."""
+    users = audience.accounts() if audience else get_user_model().objects.all()
+    users = exclude_internal(users.exclude(email="").exclude(email__isnull=True))
+    for user in users.order_by("id").iterator():
+        if audience is None or audience.gets(user):
+            yield user
+
+
+def recipients(
+    notice_id: str | None = None, group: str | None = None
+) -> Iterator[tuple[str, object]]:
+    """``(address, user)`` for every active account the notice is for (all of them
+    without an audience) that has an address, one per address (case-insensitive),
+    oldest account first.
 
     ``is_active`` is the verified state: an account is activated only by a
     verified address (auth_app invariant I1, audited by
@@ -132,15 +157,15 @@ def recipients() -> Iterator[tuple[str, object]]:
     Internal accounts (visitor pool, QA throwaways, staff; see
     :mod:`apps.infra.auth_app.internal_accounts`) are never recipients: they
     are not the researchers a notice is addressed to.
+
+    ``group``: another audience of the notice; it may be the switched-off accounts.
     """
     seen: set[str] = set()
-    users = exclude_internal(
-        get_user_model()
-        .objects.filter(is_active=True)
-        .exclude(email="")
-        .exclude(email__isnull=True)
-    ).order_by("id")
-    for user in users.iterator():
+    audience = get_notice(notice_id).audience_of(group) if notice_id else None
+    wanted = not (audience and audience.switched_off)
+    for user in _accounts(audience):
+        if user.is_active != wanted:
+            continue
         address = user.email.strip().lower()
         if "@" not in address or address in seen:
             continue
@@ -158,6 +183,12 @@ class BroadcastReport:
     pending: int = 0
     sent: int = 0
     failed: int = 0
+    #: Accounts of the audience that are switched off: they get no mail.
+    switched_off: int = 0
+    #: Those of them that were signed in at least once.
+    switched_off_used: int = 0
+    #: The run ended early: too many failed sends in a row.
+    stopped: bool = False
     failed_reasons: dict = field(default_factory=dict)
 
     def summary(self) -> str:
@@ -172,6 +203,16 @@ class BroadcastReport:
             parts.append(f"failed {self.failed}")
         if self.stuck:
             parts.append(f"stuck (sending) {self.stuck}")
+        if self.switched_off:
+            parts.append(
+                f"switched-off accounts without mail {self.switched_off} "
+                f"(signed in at least once {self.switched_off_used})"
+            )
+        if self.stopped:
+            parts.append(
+                f"STOPPED after {FAILURES_IN_A_ROW} failures in a row, "
+                f"not tried {self.pending}"
+            )
         return ", ".join(parts)
 
 
@@ -206,20 +247,32 @@ def broadcast(
     dry_run: bool = True,
     throttle_seconds: float = DEFAULT_THROTTLE_SECONDS,
     limit: Optional[int] = None,
+    expect: Optional[int] = None,
+    group: Optional[str] = None,
     sleep: Callable[[float], None] = time.sleep,
     progress: Callable[[str], None] = lambda line: None,
 ) -> BroadcastReport:
-    """Send the notice to every active account not yet sent it.
+    """Send the notice to every active account it is for and not yet sent it.
 
-    Dry run by default. ``limit`` caps the number of sends in this run (the
+    Dry run by default. With ``expect``, :class:`UnexpectedCount` is raised before
+    anything is sent when the number of recipients is another one. ``limit`` caps the number of sends in this run (the
     rest are picked up by the next run). ``throttle_seconds`` is waited
     between two sends.
     """
-    rendered = render_notice(notice_id)
     report = BroadcastReport(notice_id=notice_id, dry_run=dry_run)
-    attempted = 0
-    for address, user in recipients():
-        report.recipients += 1
+    people = list(recipients(notice_id, group))
+    audience = get_notice(notice_id).audience_of(group)
+    report.recipients = len(people)
+    if audience and not audience.switched_off:
+        off = [user for user in _accounts(audience) if not user.is_active]
+        report.switched_off = len(off)
+        report.switched_off_used = sum(user.last_login is not None for user in off)
+    if expect is not None and expect != len(people):
+        raise UnexpectedCount(
+            f"{len(people)} recipient(s), {expect} expected: nothing was sent."
+        )
+    attempted = failures = 0
+    for address, user in people:
         existing = UserNoticeDelivery.objects.filter(
             notice_id=notice_id, email=address, is_demo=False
         ).first()
@@ -235,9 +288,10 @@ def broadcast(
         if dry_run:
             report.pending += 1
             continue
-        if limit is not None and attempted >= limit:
+        if report.stopped or (limit is not None and attempted >= limit):
             report.pending += 1
             continue
+        rendered = render_notice(notice_id, user=user)
         row = _claim(notice_id, address, user, existing)
         if row is None:
             report.stuck += 1
@@ -256,10 +310,13 @@ def broadcast(
         row.save(update_fields=["status", "reason", "sent_at"])
         if result.ok:
             report.sent += 1
+            failures = 0
         else:
+            failures += 1
+            report.stopped = failures >= FAILURES_IN_A_ROW
             report.failed += 1
             report.failed_reasons[result.reason] = (
                 report.failed_reasons.get(result.reason, 0) + 1
             )
-        progress(f"{attempted}: {row.status} ({address.rpartition('@')[2]})")
+        progress(f"{attempted}: {row.status}")
     return report

@@ -2427,6 +2427,24 @@ msgstr "有効期間"
 msgid "Essential"
 msgstr "不可欠"
 
+msgid "Until the browser is closed. 14 days if you choose “Remember me”. Up to 1 day when the sign-in page is not used (for example as a guest, or right after signing up)"
+msgstr "ブラウザを閉じるまで。「ログイン状態を保持する」を選んだ場合は14日間。ログイン画面を使わない場合（ゲスト利用、登録直後など）は最長1日"
+
+msgid "About 1 year"
+msgstr "約1年"
+
+msgid "Used to remember the display language you choose at the bottom of the page"
+msgstr "ページ下部で選んだ表示言語の記憶に使用"
+
+msgid "Until the browser is closed"
+msgstr "ブラウザを閉じるまで"
+
+msgid "Used to remember the display language given by a link you opened (for example ?lang=ja)"
+msgstr "リンクで指定された表示言語（?lang=ja など）の記憶に使用"
+
+msgid "December 25, 2026"
+msgstr "2026年12月25日"
+
 msgid "Used to identify your session and maintain login status"
 msgstr "セッションの識別とログイン状態の維持に使用"
 
@@ -2469,8 +2487,8 @@ msgstr "クッキーを使用しないプライバシー重視の解析プラッ
 msgid "Research Functionality"
 msgstr "研究機能"
 
-msgid "We remember your preferences (such as theme and recent research context) using your browser's local storage, not cookies. This is stored only on your device, does not track you across websites, and is never sent to our servers."
-msgstr "設定（テーマや最近の研究コンテキストなど）はクッキーではなくブラウザのローカルストレージで記憶します。これはあなたの端末にのみ保存され、サイト間で追跡されることはなく、当社のサーバーに送信されることもありません。"
+msgid "We remember your preferences in your browser's local storage, not in cookies. If you are signed in, some of them, such as the theme, are also saved in your account. They do not track you across websites."
+msgstr "設定は、クッキーではなく、ブラウザのローカルストレージに保存します。ログイン中は、テーマなど一部の設定をアカウントにも保存します。サイトをまたいで利用者を追跡することはありません。"
 
 msgid "Your Cookie Choices and Control"
 msgstr "あなたのクッキーの選択と制御"
@@ -3022,6 +3040,51 @@ msgstr "%(text)s（近日提供）"
 
 msgid "%(amount)s GB %(tier)s storage included"
 msgstr "%(tier)s ストレージ %(amount)s GB 込み"
+
+#: apps/infra/public_app/pricing_attributes.py
+msgid "When it starts:"
+msgstr "開始時の条件："
+
+msgid "When it starts: a card is needed, the first month is free, and you can cancel anytime."
+msgstr "開始時は、カードが必要です。初月は無料で、いつでも解約できます。"
+
+msgid "A card is needed. The first month is free. You can cancel anytime."
+msgstr "カードが必要です。初月は無料で、いつでも解約できます。"
+
+msgid "Do not pass confidential or personal data to the AI. For data that must not leave your organisation, use the self-hosted version."
+msgstr "秘密のデータや個人情報は、AI に渡さないでください。外に出せないデータには、セルフホスト版をお使いください。"
+
+msgid "What can I use credit for?"
+msgstr "クレジットは何に使えますか？"
+
+#, python-format
+msgid "Today, for the API: for example, making a PDF costs %(fee)s."
+msgstr "いまは API に使えます。たとえば PDF の作成は 1 回 %(fee)s です。"
+
+msgid "Today, for the API."
+msgstr "いまは API に使えます。"
+
+msgid "Paying for computing time with it is coming soon."
+msgstr "計算時間への利用は近日提供です。"
+
+msgid "The free SciTeX Cloud plan. No card needed; usage beyond the free allowance is paid from prepaid credit."
+msgstr "無料プランです。カードは不要です。無料分を超えた利用は、前払いクレジットから支払います。"
+
+msgid "For academic and research users."
+msgstr "大学・研究機関の方向けです。"
+
+msgid "For everyone else, including commercial use."
+msgstr "そのほかの方向けです。商用にも使えます。"
+
+msgid "Included monthly compute credit does not roll over to the next month. Purchased credit does not expire."
+msgstr "毎月の利用クレジットは、翌月に繰り越せません。購入したクレジットに期限はありません。"
+
+#, python-format
+msgid "%(cpu)s CPU, %(mem)s GB memory workspace%(gpu)s"
+msgstr "作業環境：CPU %(cpu)s・メモリ %(mem)s GB%(gpu)s"
+
+msgid ", with GPU"
+msgstr "・GPU 付き"
 
 msgid "%(amt)s compute credit per billing cycle"
 msgstr "計算クレジット %(amt)s / 請求サイクル"
@@ -3846,8 +3909,8 @@ msgid "Visibility"
 msgstr "公開範囲"
 
 #: apps/infra/project_app/templates/project_app/projects/create.html
-msgid "Only you and collaborators you add can see this project."
-msgstr "あなたと、追加した共同作業者だけがこのプロジェクトを閲覧できます。"
+msgid "Not open to the public. You can add collaborators."
+msgstr "一般には公開されません。共同作業者を追加できます。"
 
 #: apps/infra/project_app/templates/project_app/projects/create.html
 msgid "Anyone on the internet can see this project."
@@ -4920,6 +4983,12 @@ msgstr "プロジェクトはありますが、Gitea リポジトリが見つか
 msgid "Local git directory missing"
 msgstr "ローカルの git ディレクトリがありません"
 
+msgid "History cannot be opened"
+msgstr "履歴を開けません"
+
+msgid "The Hub cannot open the history in this project's folder. Sync fetches the one of the Git server. Your files stay as they are, and the old history is kept."
+msgstr "このプロジェクトのフォルダーにある履歴をHubで開けません。同期すると、Gitサーバーの履歴を取得します。ファイルは元のままで、古い履歴も残ります。"
+
 msgid "Restore Project"
 msgstr "プロジェクトを復元"
 
@@ -4938,8 +5007,8 @@ msgstr "警告:"
 msgid "Sync this project with Gitea?"
 msgstr "このプロジェクトを Gitea と同期しますか？"
 
-msgid "This will re-clone the repository from Gitea if the local directory is missing."
-msgstr "ローカルディレクトリがない場合は、Gitea からリポジトリを再クローンします。"
+msgid "This fetches the history from the Git server when the project has none here, or one that the Hub cannot open. Your files stay as they are."
+msgstr "プロジェクトに履歴がないとき、またはHubで開けないときに、Gitサーバーから履歴を取得します。ファイルは元のままです。"
 
 msgid "Are you sure you want to delete this orphaned repository?"
 msgstr "この孤立したリポジトリを削除してもよろしいですか？"
@@ -6272,8 +6341,8 @@ msgid "Starter template"
 msgstr "ひな形"
 
 #: apps/workspace/apps_app (create app)
-msgid "Your app is created in a new private project that only you can see."
-msgstr "アプリは、あなただけが見られる新しい非公開プロジェクトに作成されます。"
+msgid "Your app is created in a new private project."
+msgstr "アプリは、新しい非公開プロジェクトに作成されます。"
 
 #: apps/workspace/apps_app (create app)
 msgid "Data entry form"
@@ -12468,8 +12537,8 @@ msgid "The project is public, so everyone can read it."
 msgstr "このプロジェクトは公開なので、だれでも読めます。"
 
 #: apps/infra/project_app/services/key_mail.py
-msgid "The change was saved. The project is private, so only its members can read it."
-msgstr "変更は保存しました。このプロジェクトは非公開なので、読めるのはメンバーだけです。"
+msgid "The change was saved. The project is private, so it is not open to the public."
+msgstr "変更は保存しました。このプロジェクトは非公開なので、一般には公開されていません。"
 
 #: apps/infra/project_app/services/key_mail.py
 msgid "What to do: make a new key at the service, stop using this one, and take it out of the file. Keep keys outside the project."
@@ -14613,8 +14682,8 @@ msgid "%(done)s of %(total)s files"
 msgstr "%(total)s ファイル中 %(done)s"
 
 #, python-format
-msgid "%(label)s is ready; it is private to its owner."
-msgstr "%(label)s の準備ができました。見られるのは、所有者だけです。"
+msgid "%(label)s is ready. It is a private project."
+msgstr "%(label)s の準備ができました。非公開のプロジェクトです。"
 
 #, python-format
 msgid "%(n)s item left out"
@@ -14943,12 +15012,12 @@ msgstr "SciTeX Hub:2025年6月から2026年2月まで"
 msgid "This part is an archive. Newer changes are in the changelog of the repository:"
 msgstr "ここは過去の記録です。新しい変更はリポジトリの変更履歴にあります。"
 #: apps/infra/project_app/services/file_findings.py
-msgid "A virus scan found something in this file. Only the members of the project can open it."
-msgstr "ウイルス検査で、このファイルから検出がありました。開けるのはプロジェクトのメンバーだけです。"
+msgid "A virus scan found something in this file. The members of the project can still open it; the public cannot."
+msgstr "ウイルス検査で、このファイルから検出がありました。プロジェクトのメンバーは開けます。一般には公開していません。"
 
 #: templates/global_base_partials/file_findings.html
-msgid "The virus scan found something. Other people cannot open:"
-msgstr "ウイルス検査で検出がありました。次のファイルは、ほかの人には開けません。"
+msgid "The virus scan found something. Closed to the public:"
+msgstr "ウイルス検査で検出がありました。次のファイルは、一般には公開していません。"
 
 #: apps/infra/project_app/services/file_finding_mail.py
 msgid "SciTeX: the virus scan found something in your project"
@@ -14967,8 +15036,8 @@ msgid "Your project: %(url)s"
 msgstr "プロジェクト: %(url)s"
 
 #: apps/infra/project_app/services/file_finding_mail.py
-msgid "Other people cannot open these files on the pages of SciTeX now. You and the other members of the project still can."
-msgstr "これらのファイルは、いま SciTeX の画面からは、ほかの人には開けません。あなたとプロジェクトのメンバーは開けます。"
+msgid "The pages of SciTeX do not show these files to the public now. You and the other members of the project still can."
+msgstr "これらのファイルは、いま SciTeX の画面では、一般には公開していません。あなたとプロジェクトのメンバーは開けます。"
 
 #: apps/infra/project_app/services/file_finding_mail.py
 msgid "Your project is public. If you pushed such a file, everyone can still open it on our Git server, also in older versions. To stop this, remove the file from the whole Git history and push again, or make the project private. Deleting it in a new commit is not enough."
@@ -16188,11 +16257,11 @@ msgstr "管理"
 msgid "Add collaborator"
 msgstr "共同作業者を追加"
 
-msgid "Search by username (e.g., test-user)"
-msgstr "ユーザー名で検索（例：test-user）"
+msgid "Search by username (e.g., user-a)"
+msgstr "ユーザー名で検索（例：user-a）"
 
-msgid "Type to search for users. Examples: test-user, ywatanabe"
-msgstr "入力すると、ユーザーを検索します。例：test-user、ywatanabe"
+msgid "Type to search for users. Examples: user-a, user-b"
+msgstr "入力すると、ユーザーを検索します。例：user-a、user-b"
 
 msgid "Irreversible, destructive actions"
 msgstr "元に戻せない操作です"
@@ -16317,8 +16386,8 @@ msgstr "限定公開（URL を知っている人）"
 msgid "Public (listed on Apps catalog)"
 msgstr "公開（アプリカタログに掲載）"
 
-msgid "Private apps are only visible to collaborators. Unlisted apps require a direct link."
-msgstr "非公開のアプリは、共同作業者だけが見られます。限定公開のアプリを開くには、直接のリンクが必要です。"
+msgid "Private apps are open to your collaborators, not to the public. Unlisted apps require a direct link."
+msgstr "非公開のアプリは、共同作業者が見られます。一般には公開されません。限定公開のアプリを開くには、直接のリンクが必要です。"
 
 msgid "Category"
 msgstr "カテゴリ"
@@ -18145,8 +18214,8 @@ msgstr "<strong>{inviter}</strong> さんが、プロジェクト <strong>{proje
 
 #: apps/infra/project_app/views/settings_views.py
 #, python-format
-msgid "✓ Invitation sent to %(username)s! They'll receive an email at %(email)s"
-msgstr "✓ %(username)s さんに招待を送りました。%(email)s にメールが届きます。"
+msgid "✓ Invitation sent to %(username)s! They'll receive an email."
+msgstr "✓ %(username)s さんに招待を送りました。メールが届きます。"
 
 #: apps/infra/project_app/views/settings_views.py
 msgid "This invitation expires in 7 days."
@@ -18384,6 +18453,18 @@ msgstr "%(host)s に接続できませんでした。ホスト、ポート、ユ
 #: apps/infra/project_app/services/git_words.py
 msgid "Not sent: the commits bring a key into a public project, where everyone could read it. Make a new key at the service, take this one out of the commits, and push again."
 msgstr "送っていません。コミットに鍵が入っていて、公開プロジェクトでは誰でも読めてしまいます。サービス側で新しい鍵を作り、この鍵をコミットから取り除いて、もう一度プッシュしてください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "The Hub does not open this project's Git repository, because parts of it lie outside the project or have an unknown form. Its files are not affected. To get the history from the Git server again, open \"Project Health\" in your settings and choose \"Sync Project\"."
+msgstr "このプロジェクトのGitリポジトリは、一部がプロジェクトの外にあるか、未対応の形式のため、Hubでは開きません。ファイルに影響はありません。Gitサーバーから履歴を取り直すには、設定の「プロジェクトの状態」で「プロジェクトを同期」を押してください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "The owner of this project has no recorded account on the Git server, so nothing was sent or fetched. Please contact us."
+msgstr "このプロジェクトの所有者のアカウントが Git サーバーに登録されていないため、送信も取得もしていません。お問い合わせください。"
+
+#: apps/infra/project_app/services/git_words.py
+msgid "The Hub exchanges commits only with this project's own repository here. For another address use the terminal."
+msgstr "Hubがコミットをやり取りするのは、ここにあるこのプロジェクト自身のリポジトリだけです。ほかのアドレスにはターミナルを使ってください。"
 
 #: apps/infra/project_app/services/git_words.py
 msgid "There is nothing to commit: no file has changed."
@@ -19363,6 +19444,9 @@ msgstr "PDF ができました（%(size)s）: %(link)s"
 msgid "The PDF is ready: %(link)s"
 msgstr "PDF ができました: %(link)s"
 
+msgid "No PDF was made, because our server could not do it just now. That is our fault; your text is right as it is and unchanged. Please try again in a few minutes."
+msgstr "PDF はできませんでした。こちらのサーバーの都合で、文章のせいではありません。文章はそのままです。数分後にもう一度お試しください。"
+
 #, python-format
 msgid "No PDF was made. The first error was: %(reason)s. Your text is unchanged."
 msgstr "PDF はできませんでした。最初のエラー: %(reason)s。文章はそのままです。"
@@ -19434,7 +19518,7 @@ msgstr "ファイルを入れるプロジェクトを作れませんでした。
 
 #, python-format
 msgid "I made a private project for you: [%(name)s](%(link)s). Your files are there."
-msgstr "あなただけが見られるプロジェクトを作りました: [%(name)s](%(link)s)。ファイルはそこにあります。"
+msgstr "非公開のプロジェクトを作りました: [%(name)s](%(link)s)。ファイルはそこにあります。"
 
 msgid "I have not started, because you cannot work in the project of this page. Open one of your own projects or the start page, and send it again."
 msgstr "このページのプロジェクトでは作業する権限がないため、始めていません。ご自分のプロジェクトかホームを開いて、もう一度送ってください。"
@@ -19953,6 +20037,26 @@ msgid ""
 msgstr ""
 "いまはこのプロジェクトの論文を用意できなかったため、何も書いていません。計算結果は"
 "残っています。数分後にもう一度試してください。"
+
+#: apps/user_pictures.py
+msgid "This picture is too large. Choose one of up to 10 MB."
+msgstr "画像が大きすぎます。10 MB以下の画像を選んでください。"
+
+#: apps/user_pictures.py
+msgid ""
+"This file is not a picture we can show. Choose a PNG, JPEG, WebP or GIF file."
+msgstr ""
+"このファイルは画像として表示できません。PNG、JPEG、WebP、GIFのいずれかを選んでください。"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "Only port %(ports)s is possible here."
+msgid_plural "Only these ports are possible here: %(ports)s."
+msgstr[0] "ここで使えるポートは%(ports)sだけです。"
+
+#: apps/infra/accounts_app/templates/accounts_app/remote_credentials.html
+msgid "e.g., hpc.example.com"
+msgstr "例：hpc.example.com"
 
 #, python-format
 msgid ""
@@ -21050,6 +21154,14 @@ msgid "The Service's data is stored on servers in Japan that we manage."
 msgstr "本サービスのデータは、当社が管理する日本国内のサーバーに保存します。"
 
 #: apps/infra/project_app/services/repository_health_service.py
+msgid ""
+"The Git server has an account of your name that is not recorded as yours. "
+"Nothing was changed. Please contact us."
+msgstr ""
+"Git サーバーに同じ名前のアカウントがありますが、あなたのものとして登録されていません。"
+"何も変更していません。お問い合わせください。"
+
+#: apps/infra/project_app/services/repository_health_service.py
 msgid "The Git server cannot be reached now; nothing was changed."
 msgstr "いまGitサーバーに接続できません。何も変更していません。"
 
@@ -21138,3 +21250,227 @@ msgstr "空のフォルダ"
 #: apps/infra/project_app/templates/project_app/repository/file_directory_partials/file_directory_file_list.html
 msgid "This directory doesn't contain any files or folders yet."
 msgstr "このフォルダには、まだファイルもフォルダもありません。"
+
+#: apps/infra/project_app/services/failed_answer.py
+#, python-format
+msgid "The key of %(host)s is not known yet. Test the connection on the page Remote Credentials first. It shows the key."
+msgstr "%(host)s の鍵は、まだ確認されていません。先に「リモート認証情報」のページで接続テストをしてください。鍵が表示されます。"
+
+#: apps/infra/project_app/services/failed_answer.py
+#, python-format
+msgid "%(host)s shows another key than the one stored for it, so nothing was sent. If the computer was set up anew, renew its key on the page Remote Credentials. Otherwise do not connect, and ask its administrator."
+msgstr "%(host)s の鍵が、保存されているものと違うため、何も送信していません。コンピューターを設定し直した場合は、「リモート認証情報」のページで鍵を更新してください。心当たりがなければ、接続せずに管理者に確かめてください。"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "%(host)s shows the key %(fingerprint)s. Neither a password nor your key was sent yet. Compare it with the key its administrator names, then press the button again. If it is another one, delete this credential."
+msgstr "%(host)s の鍵は %(fingerprint)s です。パスワードもあなたの鍵も、まだ送信していません。管理者が示す鍵と同じか確かめてから、もう一度ボタンを押してください。違う場合は、この認証情報を削除してください。"
+
+#: apps/infra/accounts_app/views/remote_credentials_views.py
+#, python-format
+msgid "The stored key of %(host)s was removed. Test the connection to see the key it shows now."
+msgstr "%(host)s の保存済みの鍵を削除しました。接続テストをすると、今の鍵が表示されます。"
+
+#: apps/infra/accounts_app/templates/accounts_app/remote_credentials.html
+msgid "Key of the computer"
+msgstr "コンピューターの鍵"
+
+#: apps/infra/accounts_app/templates/accounts_app/remote_credentials.html
+msgid "Not known yet. Test the connection to see it."
+msgstr "未確認です。接続テストをすると表示されます。"
+
+#: apps/infra/accounts_app/templates/accounts_app/remote_credentials.html
+msgid "Renew the key of the computer"
+msgstr "コンピューターの鍵を更新"
+
+#: apps/infra/public_app/templates/public_app/pages/pricing.html
+msgid "Labs and groups: ask us"
+msgstr "研究室・グループでのご利用：お問い合わせください"
+#: apps/workspace/apps_app/services/user_app_page.py
+msgid "This app's page cannot be read."
+msgstr "このアプリのページを読めません。"
+
+#: apps/workspace/apps_app/services/user_app_page.py
+msgid "This app has no approved page."
+msgstr "このアプリには、承認されたページがありません。"
+
+#: apps/workspace/apps_app/services/user_app_page.py
+msgid "This app's page uses template tags ({% … %}). The Hub does not run them; use {{ name }} for values and a script for the rest."
+msgstr "このアプリのページには、テンプレートのタグ（{% … %}）があります。Hub はタグを実行しません。値は {{ name }} で、そのほかはスクリプトで書いてください。"
+
+#: apps/workspace/apps_app/services/dev_app_runner.py
+msgid "This app needs your workspace. Start your workspace first."
+msgstr "このアプリには、あなたのワークスペースが必要です。先にワークスペースを起動してください。"
+msgid "What SciTeX is, what works without an account, and where to read on. For people and for AI agents."
+msgstr "SciTeX とは何か、アカウントなしで何ができるか、次に何を読めばよいか。人にも AI エージェントにも向けた案内です。"
+
+msgid "What SciTeX is"
+msgstr "SciTeX とは"
+
+msgid "SciTeX is open-source software for research. It covers the way from data to a paper: literature, statistics, figures, the manuscript, and a record of where each number in it came from."
+msgstr "SciTeX は研究のためのオープンソースソフトウェアです。文献、統計、図、原稿、そして原稿の中の数値がどこから来たかの記録まで、データから論文までの道のりを扱います。"
+
+msgid "Python packages: they run on your own computer, and each one works alone."
+msgstr "Python パッケージ：ご自分のコンピューターで動き、それぞれ単独でも使えます。"
+
+msgid "SciTeX Hub, this website: the same tools in the browser, with projects and files."
+msgstr "SciTeX Hub（このサイト）：同じ道具をブラウザーで、プロジェクトとファイルとともに使えます。"
+
+msgid "Web API and MCP: programs and AI agents use the tools of SciTeX Hub."
+msgstr "Web API と MCP：プログラムや AI エージェントが SciTeX Hub の道具を使えます。"
+
+msgid "Without an account"
+msgstr "アカウントなしでできること"
+
+msgid "Read all documentation and skills. A skill is a set of short pages that tell an AI agent how to use a package."
+msgstr "すべてのドキュメントとスキルを読めます。スキルとは、パッケージの使い方を AI エージェントに伝える短いページのまとまりです。"
+
+msgid "Install a package:"
+msgstr "パッケージをインストールする："
+
+msgid "Download all skills in one file"
+msgstr "すべてのスキルを1つのファイルでダウンロード"
+
+msgid "Which package for what"
+msgstr "目的に合うパッケージ"
+
+msgid "Find literature and cite it"
+msgstr "文献を探して引用する"
+
+msgid "Choose and run a statistical test"
+msgstr "統計検定を選んで実行する"
+
+msgid "Make a figure for a paper"
+msgstr "論文の図を作る"
+
+msgid "Write a manuscript"
+msgstr "原稿を書く"
+
+msgid "Show where a number came from"
+msgstr "数値の出どころを示す"
+
+msgid "Read and save data files"
+msgstr "データファイルを読み書きする"
+
+msgid "All packages with skills"
+msgstr "スキルのあるパッケージ一覧"
+
+msgid "With an account"
+msgstr "アカウントがあるとできること"
+
+msgid "A person signs up and creates an API key in the account settings. An AI agent asks for the key, never for the password."
+msgstr "人がアカウントを登録し、アカウント設定で API キーを作成します。AI エージェントが尋ねてよいのはキーだけです。パスワードは決して尋ねません。"
+
+msgid "Programs: how to sign in, and every operation:"
+msgstr "プログラム：認証の方法とすべての操作："
+
+msgid "AI assistants: connect over MCP:"
+msgstr "AI アシスタント：MCP で接続する："
+
+msgid "Plain text for programs and AI agents"
+msgstr "プログラムと AI エージェントのためのテキスト"
+
+msgid "every page of the documentation"
+msgstr "ドキュメントの全ページ"
+
+msgid "every package with skills"
+msgstr "スキルのある全パッケージ"
+
+msgid "Any skill page as text: put <code>.md</code> in place of the last slash of its address."
+msgstr "スキルのどのページも、アドレスの最後のスラッシュを <code>.md</code> に替えるとテキストで読めます。"
+
+msgid "Download all skills (.zip)"
+msgstr "すべてのスキルをダウンロード（.zip）"
+
+msgid "This list as text (.md)"
+msgstr "この一覧をテキストで見る（.md）"
+
+msgid "Short pages that tell an AI agent how to use each SciTeX package. To read, as plain text, and as one file."
+msgstr "SciTeX の各パッケージの使い方を AI エージェントに伝える短いページ。そのまま読むことも、テキストや1つのファイルで受け取ることもできます。"
+
+msgid "A skill is a set of short pages that tell an AI agent how to use a package. People can read them too."
+msgstr "スキルとは、パッケージの使い方を AI エージェントに伝える短いページのまとまりです。人が読んでも役に立ちます。"
+
+msgid "New to SciTeX? Start here"
+msgstr "SciTeX が初めての方はこちら"
+
+msgid "Packages"
+msgstr "パッケージ"
+
+msgid "Pages"
+msgstr "ページ"
+
+msgid "Download this skill (.zip)"
+msgstr "このスキルをダウンロード（.zip）"
+
+msgid "All skills (.zip)"
+msgstr "すべてのスキル（.zip）"
+
+msgid "This page as text (.md)"
+msgstr "このページをテキストで見る（.md）"
+
+msgid "Whole skill as text (.md)"
+msgstr "スキル全体をテキストで見る（.md）"
+
+msgid "New to SciTeX, or an AI agent:"
+msgstr "SciTeX が初めての方、AI エージェント："
+
+msgid "Categories"
+msgstr "分類"
+
+msgid "Sections"
+msgstr "項目"
+
+msgid "On this page"
+msgstr "このページの内容"
+
+msgid "Copy Markdown"
+msgstr "Markdown をコピー"
+
+msgid "Copy failed"
+msgstr "コピーできませんでした"
+
+msgid "This page as .md"
+msgstr "このページ（.md）"
+
+msgid "This page as .html"
+msgstr "このページ（.html）"
+
+msgid "This page as .pdf"
+msgstr "このページ（.pdf）"
+
+msgid "All as .md"
+msgstr "すべてのページ（.md）"
+
+msgid "All as .pdf"
+msgstr "すべてのページ（.pdf）"
+
+msgid "Show filtered out"
+msgstr "絞り込みで外れた項目も表示"
+
+msgid "Loading documentation..."
+msgstr "ドキュメントを読み込んでいます..."
+
+msgid "Copy this page as Markdown"
+msgstr "このページを Markdown でコピー"
+
+msgid "Download this page as Markdown"
+msgstr "このページを Markdown でダウンロード"
+
+#: apps/infra/workspace_app/services/environment.py
+msgid "This server does not offer SciTeX Workspaces yet. Your files are safe and all other pages work."
+msgstr "このサーバーでは、まだ SciTeX ワークスペースを使えません。ファイルは無事で、ほかのページはそのまま使えます。"
+
+#: apps/workspace/docs_app/templates/docs_app/howto/howto_chat.html
+msgid "We do not use your data to train AI. For an AI you use with your own key, that company's terms apply."
+msgstr "当社は、利用者のデータを AI の学習に使いません。ご自分のキーで使う AI には、その会社の規約が適用されます。"
+msgid "Filter documents with keywords"
+msgstr "キーワードで絞り込む"
+
+msgid "{matched} of {total} documents match"
+msgstr "{total} 件中 {matched} 件が一致"
+
+msgid "The open page is outside the filter."
+msgstr "開いているページは絞り込みの対象外です。"
+msgid "This name is not available for an app. Choose another name."
+msgstr "この名前はアプリに使えません。別の名前を選んでください。"

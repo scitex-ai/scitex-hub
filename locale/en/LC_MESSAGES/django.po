@@ -75,3 +75,23 @@ msgstr "SciTeX Cloud usage-based pricing will be published separately after rate
 
 msgid "上記はいずれも目安です。ご予算や状況に合わせて調整できますので、気楽にご相談ください。"
 msgstr "These prices are guides; contact us to discuss adjustments for your budget and circumstances."
+
+#: apps/workspace/apps_app/services/user_app_page.py
+msgid "This app's page cannot be read."
+msgstr ""
+
+#: apps/workspace/apps_app/services/user_app_page.py
+msgid "This app has no approved page."
+msgstr ""
+
+#: apps/workspace/apps_app/services/user_app_page.py
+msgid "This app's page uses template tags ({% … %}). The Hub does not run them; use {{ name }} for values and a script for the rest."
+msgstr ""
+
+#: apps/workspace/apps_app/services/dev_app_runner.py
+msgid "This app needs your workspace. Start your workspace first."
+msgstr ""
+
+#: apps/infra/workspace_app/services/environment.py
+msgid "This server does not offer SciTeX Workspaces yet. Your files are safe and all other pages work."
+msgstr ""

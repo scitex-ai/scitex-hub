@@ -22,6 +22,8 @@ import shlex
 from dataclasses import dataclass
 from pathlib import Path
 
+from .bound_folder import first_command
+
 IDENTITY_MISMATCH_EXIT = 90
 CONTAINER_PROJECT = "/project"
 CONTAINER_DATASETS = "/datasets"
@@ -65,6 +67,7 @@ class JobSpec:
     uid: int
     gid: int
     project_dir: Path
+    project_folder: str  # its device:inode when the helper checked it
     dataset_root: Path
     session_dir: Path
     sif_path: Path
@@ -192,6 +195,7 @@ def render(spec: JobSpec) -> str:
                 ],
                 f"--env SCITEX_DATASETS={CONTAINER_DATASETS}",
                 q(str(spec.sif_path)),
+                first_command(CONTAINER_PROJECT, spec.project_folder),
                 *command,
             ]
         )

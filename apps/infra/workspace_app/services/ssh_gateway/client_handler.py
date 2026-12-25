@@ -126,6 +126,7 @@ def _start_shell_session(channel: paramiko.Channel, server: SSHGateway) -> None:
     from apps.infra.project_app.models import Project
     from apps.infra.spend_app.services import gate
     from apps.infra.spend_app.services.enforcement import require_terminal
+    from apps.workspace.console_app.services.console_switch import require_console
     from apps.workspace.console_app.views.terminal._runtime_preflight import (
         TerminalConfigurationError,
         validate_terminal_host_paths,
@@ -162,6 +163,7 @@ def _start_shell_session(channel: paramiko.Channel, server: SSHGateway) -> None:
     user_data_dir = owner_folder(USER_DATA_ROOT, username)
     project_dir = user_data_dir / "proj" / project.slug
     try:
+        require_console()
         validate_terminal_host_paths(SLURM_CONTAINER_PATH, str(SLURM_USER_DATA_ROOT))
         asyncio.run(ensure_workspace(user_data_dir, username, project.slug))
         select_container(user_data_dir, project_dir)

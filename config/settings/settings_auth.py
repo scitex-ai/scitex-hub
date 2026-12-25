@@ -83,6 +83,15 @@ SITE_ID = 1
 _SITE_URL = (os.getenv("SCITEX_HUB_SITE_URL", "") or os.getenv("SITE_URL", "")).strip()
 SITE_DOMAIN = urlparse(_SITE_URL).netloc.strip() if _SITE_URL else ""
 
+#: The status page that stands outside this Hub, so it answers when the Hub does
+#: not. Everybody but administrators is led there from /status/ and
+#: /server-status/. scitex.ai has one; another deployment names its own with
+#: SCITEX_HUB_STATUS_PAGE_URL, and without one keeps the pages of the Hub.
+STATUS_PAGE_URL = os.getenv(
+    "SCITEX_HUB_STATUS_PAGE_URL",
+    "https://status.scitex.ai/" if SITE_DOMAIN == "scitex.ai" else "",
+).strip()
+
 #: Human-readable label for the same Site row. Cosmetic, unlike SITE_DOMAIN.
 SITE_NAME = os.getenv("SCITEX_HUB_SITE_NAME", "SciTeX").strip()
 

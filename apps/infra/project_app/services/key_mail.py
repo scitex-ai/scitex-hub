@@ -73,7 +73,7 @@ def _paragraphs(project, findings: list[KeyFinding]) -> list[str]:
         _("The project is public, so everyone can read it.")
         if public
         else _(
-            "The change was saved. The project is private, so only its members can read it."
+            "The change was saved. The project is private, so it is not open to the public."
         ),
         _(
             "What to do: make a new key at the service, stop using this one, and "

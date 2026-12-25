@@ -4,13 +4,11 @@ Git operations for project filesystem.
 This module handles Git-related operations like cloning repositories.
 """
 
-import os
-import shutil
-import tempfile
 from pathlib import Path
 from typing import Tuple, Optional
 from ...git_source_safety import clone_tenant_source
 from ...models import Project
+from ..project_git import bring
 from .paths import get_project_root_path
 
 
@@ -35,7 +33,7 @@ def clone_from_git(
             return False, "Project directory not found"
 
         # Get SSH environment if available
-        env = os.environ.copy()
+        env = {}
         ssh_used = False
 
         if use_ssh:
@@ -47,32 +45,15 @@ def clone_from_git(
                 env = ssh_manager.get_ssh_env()
                 ssh_used = True
 
-        # Strategy: Clone to a temporary directory, then move contents
-        # This avoids the "destination path already exists and is not an empty directory" error
-
-        # Create a temporary directory for cloning
-        with tempfile.TemporaryDirectory() as temp_dir:
-            temp_clone_path = Path(temp_dir) / "repo"
-
-            # Validate the source and clone it into the temporary directory
-            ok, error_msg = clone_tenant_source(git_url, temp_clone_path, env=env)
+        with bring.beside(project_path) as folder:
+            prepared = folder / "repo"
+            ok, error_msg = clone_tenant_source(git_url, prepared, env=env)
             if not ok:
                 return False, error_msg
 
-            # Remove any existing files in the project directory (created during initialization)
-            for item in project_path.iterdir():
-                if item.is_file():
-                    item.unlink()
-                elif item.is_dir():
-                    shutil.rmtree(item)
-
-            # Move all contents from temp clone to project directory
-            for item in temp_clone_path.iterdir():
-                dest = project_path / item.name
-                if item.is_file():
-                    shutil.copy2(item, dest)
-                elif item.is_dir():
-                    shutil.copytree(item, dest)
+            # The files made at the creation of the project go, and all of the
+            # repository comes at once.
+            bring.put_in_place(prepared, project_path)
 
         # Mark SSH key as used if it was used
         if ssh_used:

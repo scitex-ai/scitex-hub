@@ -40,7 +40,7 @@ def _paragraphs(project, findings) -> list[str]:
         % {"project": project.name},
         "\n".join(files),
         _(
-            "Other people cannot open these files on the pages of SciTeX now. "
+            "The pages of SciTeX do not show these files to the public now. "
             "You and the other members of the project still can."
         ),
         *([on_git] if project.visibility == "public" else []),

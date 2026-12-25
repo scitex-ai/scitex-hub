@@ -48,7 +48,10 @@ def place(tmp_path, settings, db):
     """A repository in "Gitea" and the folder it is brought to."""
     from django.contrib.auth.models import User
 
+    from apps.infra.gitea_app.models import GitAccount
+
     owner = User.objects.create_user(username=OWNER, email="k@example.org")
+    GitAccount.objects.create(user=owner, account_id=1)
     work = tmp_path / "work"
     _git("init", "-q", "-b", "main", work)
     (work / "README.md").write_text("from the repository\n")

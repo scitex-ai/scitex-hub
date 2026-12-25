@@ -27,6 +27,7 @@ from django.shortcuts import render
 
 from config.django_db_threads import close_database_connections_after
 
+from .access import status_page_redirect
 from .health_checks import (
     check_api_services,
     check_database,
@@ -46,6 +47,18 @@ def _run_check_safe(fn, status_data):
         logger.warning("Public status check %s failed: %s", fn.__name__, e)
 
 
+#: All that an outsider reads about a service that is not well.
+PUBLIC_WORDS = {"operational": "", "degraded": "slow or incomplete", "down": "no answer"}
+
+
+def _public_row(name, status, found):
+    """One service for everybody. What was found goes to our log only: an error of a
+    database or a connection can name hosts, ports, paths and accounts."""
+    if status != "operational" and found:
+        logger.warning("Public status: %s is %s: %s", name, status, found)
+    return {"name": name, "status": status, "detail": PUBLIC_WORDS[status]}
+
+
 def _collect_services(status_data):
     """Flatten status_data into a list of service entries for public display."""
     services = []
@@ -58,61 +71,20 @@ def _collect_services(status_data):
         }
     )
 
-    # Database
-    db = status_data.get("database", {})
-    if db.get("is_running"):
-        services.append({"name": "Database", "status": "operational"})
-    else:
-        services.append(
-            {
-                "name": "Database",
-                "status": "down",
-                "detail": db.get("error", ""),
-            }
-        )
+    for name, key in (("Database", "database"), ("Redis", "redis")):
+        found = status_data.get(key, {})
+        up = "operational" if found.get("is_running") else "down"
+        services.append(_public_row(name, up, found.get("error")))
 
-    # Redis
-    redis_info = status_data.get("redis", {})
-    if redis_info.get("is_running"):
-        services.append({"name": "Redis", "status": "operational"})
-    else:
-        services.append(
-            {
-                "name": "Redis",
-                "status": "down",
-                "detail": redis_info.get("error", ""),
-            }
-        )
-
-    # SSH Services
     for svc in status_data.get("ssh_services", []):
-        if svc.get("is_running"):
-            status = "operational"
-        else:
-            status = "down"
-        services.append(
-            {
-                "name": svc["name"],
-                "status": status,
-                "detail": svc.get("error", ""),
-            }
-        )
+        up = "operational" if svc.get("is_running") else "down"
+        services.append(_public_row(svc["name"], up, svc.get("error")))
 
-    # API Services
+    states = {"healthy": "operational", "warning": "degraded"}
     for svc in status_data.get("api_services", []):
-        health = svc.get("health_class", "")
-        if health == "healthy":
-            status = "operational"
-        elif health == "warning":
-            status = "degraded"
-        else:
-            status = "down"
+        state = states.get(svc.get("health_class", ""), "down")
         services.append(
-            {
-                "name": svc["name"],
-                "status": status,
-                "detail": svc.get("details", svc.get("error", "")),
-            }
+            _public_row(svc["name"], state, svc.get("details") or svc.get("error"))
         )
 
     # 90-day uptime bars from RECORDED data only. The Web Application row is
@@ -279,6 +251,8 @@ def _get_status_data():
 
 def public_status_view(request):
     """Render the public status page. No authentication required."""
+    if elsewhere := status_page_redirect(request):
+        return elsewhere
     data = with_checked_at_datetime(_get_status_data())
     return render(request, "public_app/public_status.html", {"status": data})
 

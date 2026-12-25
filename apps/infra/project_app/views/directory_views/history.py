@@ -25,6 +25,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 
+from apps.infra.project_app.services import project_git
 from apps.infra.project_app.services.failed_answer import told
 
 from ...models import Project
@@ -122,7 +123,7 @@ def file_history_view(request, username, slug, branch, file_path):
         if author_filter:
             git_cmd.insert(3, f"--author={author_filter}")
 
-        result = subprocess.run(
+        result = project_git.run(
             git_cmd, cwd=project_path, capture_output=True, text=True, timeout=30
         )
 
@@ -146,7 +147,7 @@ def file_history_view(request, username, slug, branch, file_path):
                 ) = parts
 
                 # Get file-specific stats for this commit
-                stats_result = subprocess.run(
+                stats_result = project_git.run(
                     [
                         "git",
                         "show",
@@ -282,7 +283,7 @@ def commit_detail(request, username, slug, commit_hash):
 
     try:
         # Get commit metadata: author, email, date, message
-        result = subprocess.run(
+        result = project_git.run(
             [
                 "git",
                 "show",
@@ -318,7 +319,7 @@ def commit_detail(request, username, slug, commit_hash):
         }
 
         # Get list of changed files with stats
-        stats_result = subprocess.run(
+        stats_result = project_git.run(
             [
                 "git",
                 "diff-tree",
@@ -347,7 +348,7 @@ def commit_detail(request, username, slug, commit_hash):
                     filepath = parts[2]
 
                     # Get the actual diff for this file
-                    diff_result = subprocess.run(
+                    diff_result = project_git.run(
                         [
                             "git",
                             "show",
@@ -399,7 +400,7 @@ def commit_detail(request, username, slug, commit_hash):
                     )
 
         # Get current branch
-        branch_result = subprocess.run(
+        branch_result = project_git.run(
             ["git", "branch", "--show-current"],
             cwd=project_path,
             capture_output=True,

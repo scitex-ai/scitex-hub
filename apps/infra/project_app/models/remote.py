@@ -43,6 +43,12 @@ class RemoteCredential(models.Model):
     private_key_path = models.CharField(
         max_length=500, help_text="Path to private key file on server"
     )
+    host_key = models.TextField(
+        blank=True,
+        db_default="",
+        default="",
+        help_text="Key the remote system showed (type and key), compared at every connection",
+    )
 
     # Metadata
     created_at = models.DateTimeField(auto_now_add=True)
@@ -66,6 +72,13 @@ class RemoteCredential(models.Model):
         super().clean()
         validate_ssh_username(self.ssh_username)
         validate_ssh_host(self.ssh_host)
+
+    @property
+    def host_key_fingerprint(self) -> str:
+        """``SHA256:...`` of the computer's key, or empty when it is not known yet."""
+        from ..ssh_host_key import fingerprint
+
+        return fingerprint(self.host_key)
 
     def __str__(self):
         return (

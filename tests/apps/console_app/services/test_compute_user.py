@@ -181,6 +181,48 @@ class TestOwnHome:
         )
 
 
+class TestDotfilesOfTheOwnHome:
+    """The private home leads to ``~/proj/dotfiles``. Real bash runs the lines."""
+
+    @staticmethod
+    def _run(home):
+        import subprocess
+
+        from apps.workspace.console_app.services.compute_user import (
+            wrap_script_with_dirs,
+        )
+
+        script = wrap_script_with_dirs("#!/bin/bash\nset -e\necho started\n", [], home)
+        return subprocess.run(
+            ["/bin/bash", "-c", script], capture_output=True, text=True, check=False
+        )
+
+    def test_a_terminal_reads_the_bashrc_of_the_projects_folder(self, tmp_path):
+        # Arrange
+        (tmp_path / "proj/dotfiles").mkdir(parents=True)
+        (tmp_path / "proj/dotfiles/bashrc").write_text("export MINE=1\n")
+        # Act
+        self._run(tmp_path)
+        # Assert
+        assert (tmp_path / ".bashrc").read_text() == "export MINE=1\n"
+
+    def test_a_file_that_is_there_stays(self, tmp_path):
+        # Arrange
+        (tmp_path / ".bashrc").write_text("mine\n")
+        # Act
+        self._run(tmp_path)
+        # Assert
+        assert (tmp_path / ".bashrc").read_text() == "mine\n"
+
+    def test_a_link_that_cannot_be_made_does_not_stop_the_start(self, tmp_path):
+        # Arrange
+        nowhere = tmp_path / "missing"
+        # Act
+        ran = self._run(nowhere)
+        # Assert
+        assert ran.stdout == "started\n"
+
+
 class TestShellDrop:
     def test_the_srun_step_itself_runs_as_the_user(self):
         # Arrange

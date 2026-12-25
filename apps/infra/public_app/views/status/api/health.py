@@ -39,7 +39,9 @@ def healthz(request):
     """
     Lightweight health check endpoint for frontend status indicator.
 
-    Only checks critical services (DB + Redis) for fast response (<1s).
+    Only checks critical services (DB + Redis) for fast response (<1s), and
+    whether this process knows the confidential places of the installed apps
+    (kept after the first look; without them no material goes to an AI).
 
     "commit" is the full git sha this process loaded at startup ("" when
     unknown); scripts/deploy/check-deploy-lag.sh compares it with develop.
@@ -53,13 +55,27 @@ def healthz(request):
         db_healthy = status_data.get("database", {}).get("health_class") == "healthy"
         redis_healthy = status_data.get("redis", {}).get("health_class") == "healthy"
 
-        if db_healthy and redis_healthy:
+        from apps.infra.project_app.services.grades import places_known
+
+        known = places_known()
+        places = "known" if known else "unknown"
+        if db_healthy and redis_healthy and known:
             return JsonResponse(
-                {"status": "healthy", "color": "#22c55e", "commit": commit}
+                {
+                    "status": "healthy",
+                    "color": "#22c55e",
+                    "commit": commit,
+                    "app_places": places,
+                }
             )
         else:
             return JsonResponse(
-                {"status": "error", "color": "#ef4444", "commit": commit}
+                {
+                    "status": "error",
+                    "color": "#ef4444",
+                    "commit": commit,
+                    "app_places": places,
+                }
             )
     except Exception:
         logger.exception("Error in healthz")

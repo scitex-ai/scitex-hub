@@ -15,6 +15,7 @@ import pytest
 from django.contrib.auth.models import User
 
 from apps.infra.gitea_app.api_client import GiteaAPIError, GiteaClient
+from apps.infra.gitea_app.models import GitAccount
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.repository_health_service import (
     RepositoryHealthChecker,
@@ -44,6 +45,9 @@ class Forwarding:
                 length = int(self.headers.get("Content-Length") or 0)
                 body = json.loads(self.rfile.read(length) or b"{}")
                 parts = self.path.strip("/").split("/")  # api v1 repos ada <name> ...
+                if parts[2:] == ["users", "ada"]:
+                    ada = {"id": 1, "login": "ada", "is_admin": False}
+                    return self.answer(200, ada)
                 if parts[2] == "users":
                     listed = [outer.described(n) for n in outer.repositories]
                     return self.answer(200, listed)
@@ -143,7 +147,9 @@ def test_deleting_compares_the_id(server):
 
 @pytest.fixture
 def ada(db):
-    return User.objects.create_user("ada", "ada@example.org")
+    user = User.objects.create_user("ada", "ada@example.org")
+    GitAccount.objects.create(user=user, account_id=1)
+    return user
 
 
 def _project(ada, **fields):

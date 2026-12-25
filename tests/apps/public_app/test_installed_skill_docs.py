@@ -1,7 +1,6 @@
 """Real installed resources, exact owner admission, containment and HTML safety."""
 
 from importlib import metadata
-from pathlib import Path
 from urllib.parse import urlsplit
 import hashlib
 import json
@@ -53,7 +52,8 @@ def _skills_only_distribution():
 
 
 @pytest.fixture
-def guide_provider(tmp_path, monkeypatch):
+def guide_provider(tmp_path, monkeypatch, settings):
+    settings.PUBLIC_SKILL_PACKAGES = ("demo-guide", "archived-guide")
     info = tmp_path / "demo_guide-1.0.dist-info"
     info.mkdir()
     (info / "METADATA").write_text(
@@ -154,30 +154,14 @@ def test_escaping_skill_symlink_is_an_explicit_invalid_inventory(
     assert (result, marker.exists()) == ({"state": "invalid", "entries": []}, False)
 
 
-def test_leaf_guidance_is_escaped_as_documentation_not_executable_html(guide_provider):
+@pytest.mark.django_db
+def test_leaf_guidance_is_escaped_as_documentation_not_executable_html(
+    guide_provider, client
+):
     # Arrange
-    from django.template import Context, Engine
-
-    root = Path(__file__).resolve().parents[3]
-    template = Engine(
-        loaders=[
-            (
-                "django.template.loaders.locmem.Loader",
-                {"global_base.html": "{% block content %}{% endblock %}"},
-            ),
-            (
-                "django.template.loaders.filesystem.Loader",
-                [root / "apps/infra/public_app/templates"],
-            ),
-        ],
-        libraries={
-            "static": "django.templatetags.static",
-            "i18n": "django.templatetags.i18n",
-        },
-    ).get_template("public_app/pages/api_docs_skill.html")
-    skill = read_installed_skill("demo-guide", "demo-guide", "api")
+    address = "/docs/skills/demo-guide/demo-guide/api/"
     # Act
-    html = template.render(Context({"skill": skill}))
+    html = client.get(address).content.decode()
     # Assert
     assert (
         "&lt;script&gt;untrusted()&lt;/script&gt;" in html,
@@ -471,5 +455,5 @@ def test_the_kept_answers_do_not_grow_without_end(guide_provider, forgotten):
     forgotten.update({("other", str(n)): (float("inf"), n) for n in range(limit)})
     # Act
     installed_skill_guides("demo-guide")
-    # Assert
-    assert len(forgotten) == 1
+    # Assert: only the two new ones, the texts and the list of them.
+    assert {key[2] for key in forgotten} == {"texts", "guides"}

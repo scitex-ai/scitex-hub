@@ -161,6 +161,16 @@ class AppsModule(models.Model):
         "badge in production until re-certified)",
     )
     pinned_at = models.DateTimeField(null=True, blank=True)
+    # Unlike pinned_commit, which a new submission moves before anybody looked
+    # at it, this is written by an approval only (app_loader.pin_commit). The
+    # published page is read from it (services/user_app_page).
+    approved_commit = models.CharField(
+        max_length=40,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="SHA of the last approved commit; set by an approval only",
+    )
 
     # Registry fork URL (set on approval — canonical copy under scitex-apps org)
     registry_repo_url = models.URLField(

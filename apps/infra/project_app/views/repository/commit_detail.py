@@ -23,6 +23,7 @@ from django.utils.translation import gettext as _
 
 from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import project_git
 from apps.infra.project_app.services.git_ref_validation import (
     END_OF_OPTIONS,
     is_valid_git_ref,
@@ -90,7 +91,7 @@ def commit_detail(request, username, slug, commit_hash):
 
     try:
         # Get commit metadata: author, email, date, message
-        result = subprocess.run(
+        result = project_git.run(
             [
                 "git",
                 "show",
@@ -126,7 +127,7 @@ def commit_detail(request, username, slug, commit_hash):
         }
 
         # Get list of changed files with stats
-        stats_result = subprocess.run(
+        stats_result = project_git.run(
             [
                 "git",
                 "diff-tree",
@@ -153,7 +154,7 @@ def commit_detail(request, username, slug, commit_hash):
                     filepath = parts[2]
 
                     # Get the actual diff for this file
-                    diff_result = subprocess.run(
+                    diff_result = project_git.run(
                         [
                             "git",
                             "show",
@@ -201,7 +202,7 @@ def commit_detail(request, username, slug, commit_hash):
                     )
 
         # Get current branch
-        branch_result = subprocess.run(
+        branch_result = project_git.run(
             ["git", "branch", "--show-current"],
             cwd=project_path,
             capture_output=True,

@@ -42,6 +42,7 @@ class RepositoryOperationsMixin:
         license: str = "",
         readme: str = "Default",
         owner: str = None,
+        timeout: Optional[float] = None,
     ) -> Dict:
         """
         Create a new repository
@@ -55,6 +56,7 @@ class RepositoryOperationsMixin:
             license: License template (e.g., 'MIT')
             readme: README template (e.g., 'Default')
             owner: Username to create repo for (requires admin token, defaults to authenticated user)
+            timeout: Seconds to wait; the client's usual limit when not given
 
         Returns:
             Created repository object
@@ -79,7 +81,8 @@ class RepositoryOperationsMixin:
         else:
             endpoint = "/user/repos"
 
-        response = self._request("POST", endpoint, json=data)
+        limit = {} if timeout is None else {"timeout": timeout}
+        response = self._request("POST", endpoint, json=data, **limit)
         return response.json()
 
     def get_repository(self, owner: str, repo: str) -> Dict:
@@ -101,6 +104,17 @@ class RepositoryOperationsMixin:
         if full_name and full_name.lower() != f"{owner}/{repo}".lower():
             raise GiteaAPIError(f"{owner}/{repo} not found", status_code=404)
         return found
+
+    def has_work(self, owner: str, repo: Dict) -> bool:
+        """Whether a repository holds more than the first commit it is made with."""
+        if repo.get("empty"):
+            return False
+        commits = self._request(
+            "GET",
+            f"/repos/{path_segment(owner)}/{path_segment(repo['name'])}/commits",
+            params={"limit": 2},
+        ).json()
+        return len(commits) > 1
 
     def delete_repository(
         self, owner: str, repo: str, expected_id: Optional[int] = None

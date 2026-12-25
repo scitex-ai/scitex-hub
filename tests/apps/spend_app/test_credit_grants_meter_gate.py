@@ -143,6 +143,31 @@ def test_a_caller_paid_event_debits_the_catalog_compute_rate(
 
 
 @pytest.mark.django_db
+def test_a_free_call_without_an_account_leaves_no_address(credits_settings):
+    # Arrange
+    address = "203.0.113.7"
+    event = _event(None, "req-free", token_id=f"ip:{address}", payer="promotion")
+    # Act
+    entry = meter.record_event(event)
+    # Assert
+    stored = " ".join(str(getattr(entry, f.name)) for f in entry._meta.fields)
+    assert (address in stored, len(entry.detail["client"])) == (False, 16)
+
+
+@pytest.mark.django_db
+def test_a_call_with_an_account_still_names_its_key(
+    credits_settings, django_user_model
+):
+    # Arrange
+    user = _verified(django_user_model, "meter-key")
+    grants.ensure_monthly_grant(user)
+    # Act
+    entry = meter.record_event(_event(user, "req-key"))
+    # Assert
+    assert (entry.token_id, "client" in entry.detail) == ("key_meter", False)
+
+
+@pytest.mark.django_db
 def test_the_same_event_recorded_twice_debits_once(credits_settings, django_user_model):
     # Arrange
     user = _verified(django_user_model, "meter-twice")

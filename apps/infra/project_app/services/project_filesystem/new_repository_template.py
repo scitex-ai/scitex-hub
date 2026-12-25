@@ -1,10 +1,10 @@
 """Apply a scaffold to a new Gitea clone while retaining its Git identity."""
 
-import os
 import shutil
-import subprocess
 import tempfile
 from pathlib import Path
+
+from apps.infra.project_app.services import project_git
 
 
 def populate_new_repository(project_path: Path, populate) -> bool:
@@ -22,17 +22,12 @@ def populate_new_repository(project_path: Path, populate) -> bool:
             continue
         if entry.name not in initial_files or entry.is_symlink() or not entry.is_file():
             return False
-    status = subprocess.run(
+    status = project_git.run(
         ["git", "status", "--porcelain"],
         cwd=project_path,
         capture_output=True,
         text=True,
         timeout=10,
-        env={
-            key: os.environ[key]
-            for key in ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR")
-            if key in os.environ
-        },
     )
     if status.returncode or status.stdout.strip():
         return False

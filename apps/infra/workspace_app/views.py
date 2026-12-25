@@ -258,13 +258,18 @@ def workspace_module_content(request, module):
 
         return HttpResponseForbidden("Direct access not allowed")
 
-    # Dev-installed apps: resolve template from user's project dir
-    if module.startswith("dev__"):
-        return _serve_dev_module(request, module)
+    # A person's app, private or published: its page is that person's file, so it
+    # is shown in a frame of its own and never rendered here (user_app_page).
+    from apps.workspace.apps_app.services import user_app_page
 
     from .registry import get_module
 
-    mod_config = get_module(module)
+    mod_config = None if module.startswith("dev__") else get_module(module)
+    if module.startswith("dev__") or (
+        mod_config and user_app_page.is_user_app(mod_config)
+    ):
+        return _serve_user_app(request, module)
+
     if not mod_config or not mod_config.partial_template:
         from django.http import HttpResponseNotFound
 
@@ -284,94 +289,45 @@ def workspace_module_content(request, module):
     )
 
 
-def _serve_dev_module(request, module):
-    """Serve a dev-installed app's partial template with sandboxed context."""
+def _no_such_app(module):
+    """One answer for "not yours" and "not there": a difference would tell
+    which apps other people have."""
     from django.http import HttpResponseNotFound
-    from scitex_sdk.app.paths import parse_dev_module_name
 
-    from apps.workspace.apps_app.models import DevInstallation
-    from apps.workspace.apps_app.services.dev_app_loader import resolve_dev_template
-
-    # AUTHORISE BEFORE READING (card sec-dev-module-crosstenant-template-read-20260803).
-    # `module` comes straight off the URL, and dev apps are personal by contract —
-    # DevInstallation's own docstring: "only visible to the user who installed them".
-    # The ownership lookup below used to sit AFTER the template was resolved and
-    # gated only the context builder, so the read+render fell through for everyone:
-    # any logged-in user could render another tenant's index_partial.html.
-    #
-    # One parser, not two: this used to re-split with `split("__", 2)` while the
-    # package used `split("__")`, so the same name could parse two different ways.
-    parsed = parse_dev_module_name(module)
-    if not parsed:
-        return HttpResponseNotFound(
-            format_html("Dev module '{}' template not found", module)
-        )
-
-    owner, repo = parsed
-
-    # NOT wrapped in try/except: this must FAIL CLOSED. The previous code swallowed
-    # every exception, leaving dev_install None — which, before this change, still
-    # served the file. A lookup that cannot run must not degrade into "serve it".
-    dev_install = DevInstallation.objects.filter(
-        source_owner=owner,
-        source_repo=repo,
-        user=request.user,
-        is_enabled=True,
-    ).first()
-    if dev_install is None:
-        # Deliberately the SAME 404 as a missing template. A distinct "not yours"
-        # would turn this endpoint into an oracle for other users' installed apps.
-        return HttpResponseNotFound(
-            format_html("Dev module '{}' template not found", module)
-        )
-
-    template_path = resolve_dev_template(module)
-    if not template_path:
-        return HttpResponseNotFound(
-            format_html("Dev module '{}' template not found", module)
-        )
-
-    # Build context: run views.py context builder inside Apptainer (if available)
-    context = {"request": request}
-
-    from apps.infra.project_app.services.project_utils import get_current_project
-    from apps.workspace.apps_app.services.dev_app_runner import run_dev_context
-
-    current_project = None
-    try:
-        current_project = get_current_project(request)
-    except Exception:
-        pass
-
-    extra_ctx = run_dev_context(
-        dev_install=dev_install,
-        username=request.user.username,
-        project_id=current_project.id if current_project else None,
-        project_slug=current_project.slug if current_project else "",
-        get_params=dict(request.GET),
+    return HttpResponseNotFound(
+        format_html("Dev module '{}' template not found", module)
     )
-    context.update(extra_ctx)
-    context["current_project"] = current_project
-
-    return _render_dev_template(template_path, context, request, module)
 
 
-def _render_dev_template(template_path, context, request, module):
-    """Render an authorized template without reflecting diagnostic details."""
-    from django.http import HttpResponse, HttpResponseServerError
-    from django.template import engines
+def _serve_user_app(request, module):
+    """The frame of a person's app, in the Hub's page."""
+    from django.urls import reverse
 
+    from apps.workspace.apps_app.services import user_app_page
+
+    app = user_app_page.find_app(request.user, module)
+    if app is None:
+        return _no_such_app(module)
+    address = reverse("workspace_app:user_app_page", args=[module])
+    query = request.GET.urlencode()
+    return user_app_page.frame(app.label, f"{address}?{query}" if query else address)
+
+
+@login_required
+@require_GET
+def user_app_page_view(request, module):
+    """The page of a person's app: an answer without a part in the session."""
+    from apps.workspace.apps_app.services import dev_app_runner, user_app_page
+
+    app = user_app_page.find_app(request.user, module)
+    if app is None:
+        return _no_such_app(module)
     try:
-        raw = template_path.read_text(encoding="utf-8")
-        engine = engines["django"]
-        tpl = engine.from_string(raw)
-        html = tpl.render(context, request)
-        return HttpResponse(html)
-    except Exception:
-        logger.error("Developer module template rendering failed")
-        return HttpResponseServerError(
-            format_html("Dev module '{}' could not be rendered", module)
-        )
+        page = user_app_page.read_page(app)
+        values = dev_app_runner.values_for(request, app)
+        return user_app_page.page_response(user_app_page.fill(page, values))
+    except (user_app_page.PageUnavailable, dev_app_runner.WorkspaceNotRunning) as exc:
+        return user_app_page.message_response(str(exc))
 
 
 # EOF

@@ -12,7 +12,6 @@ Handles PR creation and branch comparison.
 from __future__ import annotations
 
 import logging
-import subprocess
 from datetime import datetime, timezone
 
 from django.shortcuts import render, redirect, get_object_or_404
@@ -27,6 +26,7 @@ from apps.infra.project_app.models import (
     PullRequest,
     PullRequestEvent,
 )
+from apps.infra.project_app.services import project_git
 from apps.infra.project_app.services.git_ref_validation import (
     END_OF_OPTIONS,
     is_valid_git_ref,
@@ -209,7 +209,7 @@ def get_project_branches(project):
             return []
 
         # Get branches from git
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "branch", "-a"],
             cwd=project_path,
             capture_output=True,
@@ -264,7 +264,7 @@ def compare_branches(project, base, head):
             return None
 
         # Get diff between branches
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "diff", "--stat", END_OF_OPTIONS, f"{base}...{head}"],
             cwd=project_path,
             capture_output=True,
@@ -276,7 +276,7 @@ def compare_branches(project, base, head):
             return None
 
         # Get commit count
-        commit_result = subprocess.run(
+        commit_result = project_git.run(
             ["git", "rev-list", "--count", END_OF_OPTIONS, f"{base}..{head}"],
             cwd=project_path,
             capture_output=True,
@@ -320,7 +320,7 @@ def sync_pr_commits(pr):
             return
 
         # Get commits between base and head
-        result = subprocess.run(
+        result = project_git.run(
             [
                 "git",
                 "log",
@@ -383,7 +383,7 @@ def check_pr_conflicts(pr):
             return
 
         # Try to merge (dry run)
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "merge-tree", END_OF_OPTIONS, pr.target_branch, pr.source_branch],
             cwd=project_path,
             capture_output=True,

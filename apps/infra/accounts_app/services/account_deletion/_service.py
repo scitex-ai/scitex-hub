@@ -40,9 +40,11 @@ def _release_compute(username: str):
 
 
 def _snapshot(user: User) -> dict:
+    from apps.infra.gitea_app.services.own_account import recorded_id
     from apps.infra.project_app.models import Project, ProjectStoreTenant
 
     return {
+        "git_account_id": recorded_id(user),
         "project_ids": list(
             Project.objects.filter(owner=user).values_list("pk", flat=True)
         ),
@@ -116,7 +118,11 @@ def _execute(
 ) -> AccountDeletion:
     record.attempts += 1
     record.status = AccountDeletion.Status.PENDING
-    record.save(update_fields=["attempts", "status", "updated_at"])
+    # What failed before is open again: the last steps run only when nothing
+    # has failed, and their own old failure would keep them from ever running.
+    for name in record.failed_steps():
+        del record.steps[name]
+    record.save(update_fields=["attempts", "status", "steps", "updated_at"])
     username, user_id = record.username, record.user_id
 
     if user is not None:
@@ -142,7 +148,13 @@ def _execute(
         )
     _run(record, "sessions", lambda: (OK, f"{_delete_sessions(user_id)} sessions"))
     _run(record, "compute", lambda: _release_compute(username))
-    _run(record, "gitea", lambda: _purge_gitea(username, gitea_client_factory))
+    _run(
+        record,
+        "gitea",
+        lambda: _purge_gitea(
+            username, gitea_client_factory, record.snapshot.get("git_account_id")
+        ),
+    )
     _run(
         record,
         "clew_store",

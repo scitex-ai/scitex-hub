@@ -12,7 +12,6 @@ Handles file viewing functionality with syntax highlighting.
 from __future__ import annotations
 
 import logging
-import subprocess
 
 from django.contrib import messages
 from django.contrib.auth.models import User
@@ -21,6 +20,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import project_git
 from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.services.filesystem.permissions import (
     resolve_repository_path,
@@ -110,7 +110,7 @@ def project_file_view(request, username, slug, file_path):
         git_info["current_branch"] = current_branch
 
         # Get all branches
-        all_branches_result = subprocess.run(
+        all_branches_result = project_git.run(
             ["git", "branch", "-a"],
             cwd=project_path,
             capture_output=True,
@@ -136,7 +136,7 @@ def project_file_view(request, username, slug, file_path):
             git_info["branches"] = [git_info["current_branch"]]
 
         # Get last commit info for this specific file
-        commit_result = subprocess.run(
+        commit_result = project_git.run(
             ["git", "log", "-1", "--format=%an|%ae|%ar|%at|%s|%h|%H", "--", file_path],
             cwd=project_path,
             capture_output=True,

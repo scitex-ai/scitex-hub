@@ -58,10 +58,14 @@ def _csv_setting(variable: str) -> tuple[str, ...]:
     return tuple(name.strip() for name in os.getenv(variable, "").split(",") if name.strip())
 
 
+#: Packages this deployment trusts besides our own. One named here without a
+#: wildcard has to be installed: without it nobody knows which materials it
+#: keeps confidential (project_app.services.app_registrations).
+SCITEX_HUB_API_NAMED_DISTRIBUTIONS = _csv_setting("SCITEX_HUB_API_TRUSTED_DISTRIBUTIONS")
 SCITEX_API_TRUSTED_DISTRIBUTIONS = (
     "scitex-*",
     "figrecipe",
-    *_csv_setting("SCITEX_HUB_API_TRUSTED_DISTRIBUTIONS"),
+    *SCITEX_HUB_API_NAMED_DISTRIBUTIONS,
 )
 SCITEX_HUB_CHAT_PROJECT_API_PACKAGES = _csv_setting(
     "SCITEX_HUB_CHAT_PROJECT_API_PACKAGES"

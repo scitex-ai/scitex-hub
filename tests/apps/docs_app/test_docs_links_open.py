@@ -61,8 +61,9 @@ def test_a_package_is_not_imported_to_look_for_its_pages(packages):
 
 
 @pytest.fixture
-def skill_declarations(installed_here):
+def skill_declarations(installed_here, settings):
     """``moved-kit``'s skills are declared by itself and by ``new-home``."""
+    settings.PUBLIC_SKILL_PACKAGES = ("moved-kit", "new-home")
     for owner, namespaces in (
         ("moved-kit", ["moved-kit"]),
         ("new-home", ["new-home", "moved-kit"]),

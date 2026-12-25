@@ -252,6 +252,17 @@ def web_search_key(request):
     return redirect("accounts_app:mcp_tools")
 
 
+def project_folders(proj_dir):
+    """A person's projects on disk; a name with a dot in front is the Hub's own."""
+    return [
+        folder
+        for folder in proj_dir.iterdir()
+        if folder.is_dir()
+        and folder.name != "dotfiles"
+        and not folder.name.startswith(".")
+    ]
+
+
 def _regenerate_claude_config(user):
     """Regenerate .mcp.json and .agents/agents.json with updated MCP preferences."""
     from apps.workspace.console_app.services.agents_config import (
@@ -272,19 +283,18 @@ def _regenerate_claude_config(user):
     proj_dir = user_data_dir / "proj"
     regenerated = False
     if proj_dir.exists():
-        for project_dir in proj_dir.iterdir():
-            if project_dir.is_dir() and project_dir.name != "dotfiles":
-                ensure_agents_config(
-                    project_dir, mcp_env=mcp_env, force=True, username=username
-                )
-                ensure_claude_config(
-                    user_data_dir,
-                    project_dir,
-                    mcp_env=mcp_env,
-                    force=True,
-                    username=username,
-                )
-                regenerated = True
+        for project_dir in project_folders(proj_dir):
+            ensure_agents_config(
+                project_dir, mcp_env=mcp_env, force=True, username=username
+            )
+            ensure_claude_config(
+                user_data_dir,
+                project_dir,
+                mcp_env=mcp_env,
+                force=True,
+                username=username,
+            )
+            regenerated = True
     return regenerated
 
 

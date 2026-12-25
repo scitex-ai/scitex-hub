@@ -4,13 +4,23 @@ Creates and manages user dotfiles repository with default configurations
 """
 
 import logging
-import os
-import subprocess as sp
 from pathlib import Path
+
+from apps.infra.project_app.services import project_git
+from apps.infra.project_app.services.project_git import bring
 
 from .ai_programs import install_step
 
 logger = logging.getLogger(__name__)
+
+#: The files of a home that lead into ``~/proj/dotfiles``.
+HOME_LINKS = {
+    ".bashrc": "bashrc",
+    ".bash_profile": "bash_profile",
+    ".vimrc": "vimrc",
+    ".gitconfig": "gitconfig",
+    ".screenrc": "screenrc",
+}
 
 
 def create_dotfiles_repo(dotfiles_dir: Path, username: str):
@@ -291,14 +301,13 @@ Thumbs.db
 
     # Initialize git repo
     try:
-        sp.run(["git", "init"], cwd=dotfiles_dir, capture_output=True)
-        sp.run(["git", "add", "-A"], cwd=dotfiles_dir, capture_output=True)
-        sp.run(
+        bring.create(dotfiles_dir)
+        project_git.run(["git", "add", "-A"], cwd=dotfiles_dir, capture_output=True)
+        project_git.run(
             ["git", "commit", "-m", "Initial dotfiles setup"],
             cwd=dotfiles_dir,
             capture_output=True,
             env={
-                **os.environ,
                 "GIT_AUTHOR_NAME": username,
                 "GIT_AUTHOR_EMAIL": f"{username}@scitex.ai",
                 "GIT_COMMITTER_NAME": username,
@@ -311,17 +320,8 @@ Thumbs.db
 
 def create_dotfiles_symlinks(user_data_dir: Path, dotfiles_dir: Path):
     """Create symlinks from ~/ to ~/proj/dotfiles/"""
-    symlinks = {
-        ".bashrc": "bashrc",
-        ".bash_profile": "bash_profile",
-        ".vimrc": "vimrc",
-        ".gitconfig": "gitconfig",
-        ".screenrc": "screenrc",
-    }
-
-    for target, source in symlinks.items():
+    for target, source in HOME_LINKS.items():
         target_path = user_data_dir / target
-        source_path = dotfiles_dir / source
 
         # Remove existing file/symlink
         if target_path.exists() or target_path.is_symlink():

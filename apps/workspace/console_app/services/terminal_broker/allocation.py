@@ -15,6 +15,7 @@ from typing import Optional
 
 from apps.workspace.console_app.services.user_process_env import user_process_env
 
+from ..console_switch import require_console, require_own_account
 from . import _alloc_workload as workload
 from . import _retiring
 from ._paths import alloc_script_dir
@@ -116,6 +117,8 @@ class Allocation:
         try:
             from ._alloc_identity import adopt_compute_identity
 
+            require_console()
+            self._require_own_account()
             adopt_compute_identity(self)
         except Exception as e:
             self.last_error = f"Compute identity unavailable: {e}"
@@ -176,6 +179,15 @@ class Allocation:
         )
         return True
 
+    def _require_own_account(self) -> None:
+        """A root broker submits as the person's compute account
+        (``_alloc_identity``); any other broker submits as itself."""
+        from ..compute_user import broker_is_root
+
+        require_own_account(
+            self.username, own=self.uid is not None or broker_is_root()
+        )
+
     def start(self) -> bool:
         """Submit sbatch job and wait for allocation + instance to be ready.
 
@@ -183,6 +195,9 @@ class Allocation:
         """
         self.state = AllocationState.STARTING
         try:
+            require_console()
+            self._require_own_account()
+
             # 0. Pre-flight: ensure SLURM node is ready
             from .slurm_health import ensure_node_ready
 

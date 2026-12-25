@@ -12,13 +12,14 @@ This module contains API endpoints for retrieving git status information.
 from __future__ import annotations
 
 import logging
-import os
 import subprocess
 
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
+
+from apps.infra.project_app.services import project_git
 
 from ....models import Project
 from ....services.filesystem.permissions import is_hidden_repository_path
@@ -29,7 +30,7 @@ from ....services.failed_answer import (
     TOOK_TOO_LONG,
     did_not_work,
 )
-from ....services.git_words import GIT_IN_ENGLISH, git_failed
+from ....services.git_words import git_failed
 from .permissions import check_project_read_access
 
 logger = logging.getLogger(__name__)
@@ -72,39 +73,37 @@ def _parse_git_file_status(status_code: str) -> tuple[str, bool]:
     return status, staged
 
 
-def _get_file_changes(filepath: str, project_path) -> int:
-    """
-    Get number of changes (additions + deletions) for a file.
-
-    Args:
-        filepath: Path to the file
-        project_path: Project root path
-
-    Returns:
-        Total number of changes (additions + deletions)
-    """
-    changes = 0
+def _changes_by_file(project_path) -> dict[str, int]:
+    """How many lines were added and removed in each file, asked once for all."""
     try:
-        diff_result = subprocess.run(
-            ["git", "diff", "--numstat", "--", filepath],
+        done = project_git.run(
+            ["git", "diff", "--numstat", "--no-renames", "-z"],
             cwd=project_path,
             capture_output=True,
             text=True,
-            timeout=5,
+            errors="replace",
+            timeout=10,
         )
-        if diff_result.returncode == 0 and diff_result.stdout.strip():
-            parts = diff_result.stdout.strip().split("\t")
-            if len(parts) >= 2:
-                try:
-                    additions = int(parts[0]) if parts[0] != "-" else 0
-                    deletions = int(parts[1]) if parts[1] != "-" else 0
-                    changes = additions + deletions
-                except ValueError:
-                    pass
     except subprocess.TimeoutExpired:
-        pass
-
+        return {}
+    changes = {}
+    for line in done.stdout.split("\0") if done.returncode == 0 else ():
+        added, _, rest = line.partition("\t")
+        removed, _, path = rest.partition("\t")
+        if path:  # "-" stands for a file that is not text
+            changes[path] = sum(int(n) for n in (added, removed) if n.isdigit())
     return changes
+
+
+def _changed_files(output: str):
+    """``(status code, path)`` of ``git status --porcelain -z``, names as they are."""
+    entries = iter(output.split("\0"))
+    for entry in entries:
+        if entry:
+            code, path = entry[:2], entry[3:]
+            if "R" in code or "C" in code:
+                path = f"{next(entries, '')} -> {path}"
+            yield code, path
 
 
 @require_http_methods(["GET"])
@@ -133,7 +132,7 @@ def api_git_status(request, username, slug):
 
     try:
         # Get current branch
-        branch_result = subprocess.run(
+        branch_result = project_git.run(
             ["git", "rev-parse", "--abbrev-ref", "HEAD"],
             cwd=project_path,
             capture_output=True,
@@ -148,7 +147,7 @@ def api_git_status(request, username, slug):
         ahead = 0
         behind = 0
         try:
-            ahead_behind_result = subprocess.run(
+            ahead_behind_result = project_git.run(
                 [
                     "git",
                     "rev-list",
@@ -170,12 +169,12 @@ def api_git_status(request, username, slug):
             pass
 
         # Get git status (porcelain format for easy parsing)
-        result = subprocess.run(
-            ["git", "status", "--porcelain"],
+        result = project_git.run(
+            ["git", "status", "--porcelain", "-z"],
             cwd=project_path,
-            env={**os.environ, **GIT_IN_ENGLISH},
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=10,
         )
 
@@ -191,36 +190,20 @@ def api_git_status(request, username, slug):
         # Parse git status output
         files = []
         hides = hides_from(request.user, project)
-        # Not stripped: the first line may start with a space that belongs to it.
-        for line in result.stdout.split("\n"):
-            if not line:
-                continue
-
-            # Git status porcelain format:
-            # XY filename
-            # X = index status, Y = working tree status
-            status_code = line[:2]
-            filepath = line[3:].strip()
-
-            # Remove quotes if present
-            if filepath.startswith('"') and filepath.endswith('"'):
-                filepath = filepath[1:-1]
-
+        lines = _changes_by_file(project_path)
+        for status_code, filepath in _changed_files(result.stdout):
             if hides and any(map(is_hidden_repository_path, filepath.split(" -> "))):
                 continue
 
             # Determine status
             status, staged = _parse_git_file_status(status_code)
 
-            # Get number of changes for this file (if it's a text file)
-            changes = _get_file_changes(filepath, project_path)
-
             files.append(
                 {
                     "path": filepath,
                     "status": status,
                     "staged": staged,
-                    "changes": changes,
+                    "changes": lines.get(filepath, 0),
                 }
             )
 

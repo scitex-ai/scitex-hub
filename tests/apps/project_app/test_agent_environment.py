@@ -14,6 +14,7 @@ import pytest
 import yaml
 from django.contrib.auth.models import User
 
+from apps.infra.gitea_app.models import GitAccount
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.agent_environment import (
     current_image,
@@ -74,6 +75,7 @@ def clone_settings(settings, tmp_path, sandbox_link):
 
 def _project(username: str, slug: str) -> Project:
     user = User.objects.create_user(username, password=PASSWORD)
+    GitAccount.objects.create(user=user, account_id=user.pk)
     return Project.objects.create(name=slug, slug=slug, description="", owner=user)
 
 
@@ -227,7 +229,8 @@ def test_post_save_clone_leaves_a_template_clone_untouched(clone_settings, tmp_p
 def test_clone_gitea_to_local_records_the_image(clone_settings, tmp_path):
     # Arrange
     project = _project("env-local", "env-local-made")
-    project.git_url = str(_origin(tmp_path / "origin" / "env-local-made"))
+    origin = _origin(tmp_path / "gitea" / "env-local" / "env-local-made.git")
+    project.git_url = str(origin)
     # Act
     ok, path = project.clone_gitea_to_local()
     # Assert

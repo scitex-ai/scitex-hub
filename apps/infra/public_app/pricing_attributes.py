@@ -63,7 +63,7 @@ def _overage_text(key: str) -> str:
 
 def _limit_set_by_text(key: str) -> str:
     if key == "user":
-        return coming_soon(_("Monthly spending cap set by the user"))
+        return _("Monthly spending cap set by the user")
     raise ValueError(f"unknown monthly_limit_set_by value {key!r}")
 
 
@@ -151,6 +151,35 @@ def _cancel_anytime_text(value: bool) -> str:
     return _("Cancel anytime")
 
 
+def terms_sentence(
+    *, card: bool, trial_days: int, cancel_anytime: bool, coming_soon: bool
+) -> str:
+    """Card, free time and cancelling of a monthly plan, from its catalogue row.
+
+    One sentence while the row holds all three; otherwise only what it holds.
+    """
+    month_free = trial_days >= 28
+    if card and month_free and cancel_anytime:
+        if coming_soon:
+            return _(
+                "When it starts: a card is needed, the first month is free, and you "
+                "can cancel anytime."
+            )
+        return _("A card is needed. The first month is free. You can cancel anytime.")
+    parts = []
+    if card:
+        parts.append(_("A card is required."))
+    if month_free:
+        parts.append(_("First month free."))
+    elif trial_days:
+        parts.append(_("First %(n)s days free.") % {"n": trial_days})
+    if cancel_anytime:
+        parts.append(_("Cancel anytime."))
+    if parts and coming_soon:
+        parts.insert(0, _("When it starts:"))
+    return " ".join(parts)
+
+
 def _workspace_limits_text(value: dict[str, Any]) -> str:
     gpu = _(", with GPU") if value.get("gpu") else _("")
     return _("%(cpu)s CPU, %(mem)s GB memory workspace%(gpu)s") % {
@@ -160,21 +189,11 @@ def _workspace_limits_text(value: dict[str, Any]) -> str:
     }
 
 
-def _idle_reclaim_text(value: dict[str, Any]) -> str:
-    return _(
-        "Idle workspaces pause after %(pause)s days and are removed after %(delete)s"
-    ) % {
-        "pause": value["pause_after_days"],
-        "delete": value["delete_after_days"],
-    }
-
-
 _ATTRIBUTE_TEXT = {
     "no_card_required": _no_card_required_text,
     "card_required": _card_required_text,
     "cancel_anytime": _cancel_anytime_text,
     "workspace_limits": _workspace_limits_text,
-    "idle_reclaim": _idle_reclaim_text,
     "free_trial": _trial_text,
     "included_storage": _storage_text,
     "included_compute_credit": _credit_text,

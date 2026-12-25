@@ -82,47 +82,12 @@ class SignupForm(forms.Form):
         if "--" in username:
             raise forms.ValidationError("Username cannot contain consecutive hyphens.")
 
-        # Reserved usernames (like GitHub)
-        reserved_usernames = [
-            "admin",
-            "administrator",
-            "api",
-            "auth",
-            "billing",
-            "blog",
-            "cloud",
-            "code",
-            "core",
-            "dashboard",
-            "dev",
-            "docs",
-            "help",
-            "login",
-            "logout",
-            "project",
-            "projects",
-            "scholar",
-            "signup",
-            "static",
-            "support",
-            "terms",
-            "privacy",
-            "about",
-            "contact",
-            "settings",
-            "user",
-            "users",
-            "viz",
-            "writer",
-            "root",
-            "system",
-            "scitex",
-        ]
-        # And every first path segment of the site: a user of that name would
+        # Reserved usernames (like GitHub),
+        # and every first path segment of the site: a user of that name would
         # have no reachable profile.
         from .validators import get_reserved_usernames
 
-        if username.lower() in {*reserved_usernames, *get_reserved_usernames()}:
+        if username.lower() in get_reserved_usernames():
             raise forms.ValidationError("This username is reserved.")
 
         # NO UNIQUENESS CHECK HERE, deliberately (hub auth lifecycle P0).

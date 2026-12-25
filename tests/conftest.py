@@ -21,6 +21,7 @@ import os
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -413,6 +414,10 @@ def pytest_configure(config):
 
     start_hang_watchdog()
     _import_litellm_once()
+    # Tests make their projects in temporary folders (config.data_roots).
+    from django.conf import settings
+
+    settings.PROJECTS_ALSO_IN = (tempfile.gettempdir(),)
     if not hasattr(config, "workerinput"):
         # Once, before any worker reads a language. Git holds no compiled
         # catalogs, and a process that reads one too early shows English for

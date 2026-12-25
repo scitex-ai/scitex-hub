@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Iterable, Optional, Sequence
 from urllib.parse import urlparse, urlunparse
 
+from .services.project_git._settings import PLAIN_ENVIRONMENT
 from .url_safety import _resolve_public_addresses, fetch_public_url
 
 DEFAULT_SSH_HOSTS = ("github.com", "gitlab.com", "bitbucket.org", "codeberg.org")
@@ -285,6 +286,8 @@ def git_clone_command(
         "-c",
         "submodule.recurse=false",
         "-c",
+        "init.templateDir=",
+        "-c",
         "http.followRedirects=false",
     ]
     if source.pin:
@@ -325,12 +328,12 @@ def run_git_clone(
     )
     allowed = tuple(protocols) if protocols is not None else (source.protocol,)
 
-    run_env = dict(env if env is not None else os.environ)
+    # The server's own environment stays here; the person's SSH key is the one
+    # thing a caller adds.
+    run_env = {**PLAIN_ENVIRONMENT, "GIT_SSH_COMMAND": "ssh"}
+    if env and env.get("GIT_SSH_COMMAND"):
+        run_env["GIT_SSH_COMMAND"] = env["GIT_SSH_COMMAND"]
     run_env["GIT_ALLOW_PROTOCOL"] = ":".join(allowed)
-    run_env["GIT_PROTOCOL_FROM_USER"] = "0"
-    run_env["GIT_TERMINAL_PROMPT"] = "0"
-    run_env.pop("GIT_CONFIG_PARAMETERS", None)
-    run_env.pop("GIT_CONFIG_COUNT", None)
 
     cmd = git_clone_command(source, dest, extra_args=extra_args, protocols=allowed)
     proc = subprocess.Popen(

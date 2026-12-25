@@ -80,6 +80,14 @@ def security_txt(request):
     return HttpResponse("\n".join(lines), content_type="text/plain; charset=utf-8")
 
 
+def _documentation_paths() -> list:
+    """The documentation as text, and the skills of every public package."""
+    from apps.infra.public_app.services.skill_library import public_packages
+    from apps.workspace.docs_app.docs_text import text_paths
+
+    return [*text_paths(), *(row["href"] for row in public_packages())]
+
+
 def sitemap_xml(request):
     base = f"https://{request.get_host()}"
     urls = []
@@ -88,6 +96,7 @@ def sitemap_xml(request):
             urls.append(base + reverse(name))
         except NoReverseMatch:
             logger.error("sitemap: URL name %s does not resolve", name)
+    urls += [base + path for path in _documentation_paths()]
     body = "\n".join(
         [
             '<?xml version="1.0" encoding="UTF-8"?>',

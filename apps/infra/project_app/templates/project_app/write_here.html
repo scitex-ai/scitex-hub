@@ -1,4 +1,4 @@
-{% load i18n repository_tags %}
+{% load i18n repository_tags static %}
 {% comment %}
 On a project's page: its paper with the last PDF, for everybody who may see the
 files, or one line that a paper can be written here, for who may write. Seen
@@ -18,7 +18,8 @@ beside a Word file.
                 {% if own.pdf %}
                     <span class="ws-tree-add__hint">
                         <a href="{{ own.pdf }}" data-paper-pdf>{% trans "PDF of the whole paper" %}</a>
-                        {{ own.made|date:"Y-m-d H:i" }}
+                        {% include "accounts_app/partials/local_time.html" with at=own.made %}
+                        <script src="{% static 'public_app/js/local-time.js' %}" defer></script>
                         {% if own.older %}<span data-paper-older>{% trans "(older than the text)" %}</span>{% endif %}
                     </span>
                 {% else %}

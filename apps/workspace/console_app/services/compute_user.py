@@ -157,8 +157,21 @@ def wrap_script_with_dirs(
     The compute account has no home of its own (``/nonexistent``), and
     apptainer keeps its instance state under ``$HOME``; it also refuses a bind
     whose source is missing. Only paths inside the private home are created.
+
+    That home has no dotfiles of its own: without the links a terminal there read
+    nothing of ``~/proj/dotfiles``, which the person edits and the Hub writes. A
+    file that is there stays, and a failed link never stops the start.
     """
-    lines = f"export HOME={shlex.quote(str(home))}\n" if home is not None else ""
+    lines = ""
+    if home is not None:
+        from ..views.terminal.dotfiles import HOME_LINKS
+
+        lines = f"export HOME={shlex.quote(str(home))}\n"
+        lines += "".join(
+            f'[ -e "$HOME/{name}" ] || [ -L "$HOME/{name}" ] || '
+            f'ln -s "proj/dotfiles/{source}" "$HOME/{name}" || true\n'
+            for name, source in HOME_LINKS.items()
+        )
     lines += "".join(f"mkdir -p -m 700 -- {shlex.quote(str(d))}\n" for d in dirs)
     return script.replace("set -e\n", "set -e\n" + lines, 1) if lines else script
 

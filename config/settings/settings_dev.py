@@ -77,14 +77,6 @@ APP_UNIX_OWNER = (
     os.getenv("SCITEX_HUB_APP_UNIX_OWNER") or f"{os.getuid()}:{os.getgid()}"
 )
 
-# ---------------------------------------
-# SciTeX Settings
-# ---------------------------------------
-# Use main branch for clean writer template (develop has dev artifacts)
-_wtb = os.getenv("SCITEX_WRITER_TEMPLATE_BRANCH", "main")
-SCITEX_WRITER_TEMPLATE_BRANCH = None if _wtb in ("", "null", "None") else _wtb
-_wtt = os.getenv("SCITEX_WRITER_TEMPLATE_TAG", "")
-SCITEX_WRITER_TEMPLATE_TAG = None if _wtt in ("", "null", "None") else _wtt
 # SECRET_KEY is deliberately NOT re-read here. settings_shared already resolves
 # it through getenv_with_legacy_alias() -- which honors the deprecated
 # SCITEX_CLOUD_DJANGO_SECRET_KEY name (ADR-0001) -- and raises if it is unset.
@@ -352,6 +344,15 @@ SCITEX_HUB_GITEA_URL = os.environ.get(
 )
 SCITEX_HUB_GIT_DOMAIN = os.environ.get("SCITEX_HUB_GIT_DOMAIN", "127.0.0.1")
 SCITEX_HUB_GITEA_SSH_PORT = require_env("SCITEX_HUB_GITEA_SSH_PORT_DEV")
+
+# The console is on in development; SCITEX_HUB_CONSOLE_ENABLED=false turns it off.
+SCITEX_HUB_CONSOLE_ENABLED = os.environ.get(
+    "SCITEX_HUB_CONSOLE_ENABLED", "true"
+).lower() in ("1", "true", "yes", "on")
+
+SCITEX_HUB_REMOTE_TERMINALS_ENABLED = os.environ.get(
+    "SCITEX_HUB_REMOTE_TERMINALS_ENABLED", "true"
+).lower() in ("1", "true", "yes", "on")
 
 # Development cache: the shared Redis cache whenever settings_shared reached
 # SCITEX_HUB_REDIS_URL; a local-memory cache only when Redis is unreachable.

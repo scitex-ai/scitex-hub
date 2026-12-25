@@ -188,10 +188,12 @@ def test_code_with_a_matplotlib_import_gets_its_findings_appended(way_pane):
     result = _written(template)
 
     # Assert
-    assert (
-        "scripts/plot.py:1 STX-I001 Use `stx.plt` instead of importing "
-        "matplotlib.pyplot directly"
-    ) in result.data["scitex_lint"]
+    # Which way it recommends is scitex-dev's to say, and changed with 0.74.
+    assert any(
+        line.startswith("scripts/plot.py:1 STX-I001 Use ")
+        and line.endswith("instead of importing matplotlib.pyplot directly")
+        for line in result.data["scitex_lint"]
+    )
 
 
 def test_the_findings_reach_the_model_with_the_result(way_pane):

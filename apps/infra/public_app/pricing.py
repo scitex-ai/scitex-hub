@@ -36,7 +36,6 @@ from .pricing_attributes import (  # noqa: F401 - re-exported
     _credit_text,
     _egress_text,
     _eligibility_text,
-    _idle_reclaim_text,
     _license_terms_text,
     _limit_set_by_text,
     _no_card_required_text,
@@ -48,6 +47,7 @@ from .pricing_attributes import (  # noqa: F401 - re-exported
     displayed_attributes,
     included_items,
     remarks_items,
+    terms_sentence,
     validate_spend_cap,
 )
 from .pricing_comparison import (  # noqa: F401 - re-exported
@@ -162,6 +162,19 @@ def _coming_soon(item: dict[str, Any]) -> bool:
     return not subscriptions_enabled()
 
 
+def _terms_note(item: dict[str, Any]) -> str:
+    """Card, first month and cancelling, for a plan that needs a card."""
+    attrs = item.get("attributes", {})
+    if not attrs.get("card_required"):
+        return ""
+    return terms_sentence(
+        card=True,
+        trial_days=int((attrs.get("free_trial") or {}).get("days") or 0),
+        cancel_anytime=bool(attrs.get("cancel_anytime")),
+        coming_soon=_coming_soon(item),
+    )
+
+
 def _published_price(item: dict[str, Any]) -> str:
     """Format a numeric price or an explicitly quoted offer; reject ambiguity."""
     status = item.get("price_status", "fixed")
@@ -231,6 +244,7 @@ def published_price_rows(today: date | None = None) -> list[dict[str, Any]]:
                 "is_from_price": bool(from_price),
                 "category": item.get("category", "service"),
                 "description": item.get("description", ""),
+                "terms_note": _terms_note(item),
                 "basis": basis,
                 "attributes": attrs,
                 "price_is_floor": bool(item.get("price_is_floor", False)),
