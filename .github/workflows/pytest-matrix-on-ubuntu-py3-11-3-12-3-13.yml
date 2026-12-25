@@ -409,11 +409,8 @@ jobs:
     needs: test
     if: always()
     timeout-minutes: 5
-    runs-on: >-
-      ${{ ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
-          || github.event_name == 'pull_request' && github.base_ref == 'develop' || github.event_name == 'push' && github.ref == 'refs/heads/develop')
-          && fromJSON('["ubuntu-latest"]')
-          || fromJSON('["scitex-docker"]') }}
+    # Five seconds, no secret and no checkout: it waits for no machine of ours.
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:

@@ -214,6 +214,15 @@ def test_the_gate_runs_also_when_a_part_was_cancelled():
     assert observed == ("test", "always()", {"PARTS": "${{ needs.test.result }}"})
 
 
+def test_the_gate_waits_for_no_machine_of_ours():
+    # Arrange
+    gate = _jobs(MATRIX_WORKFLOW)["suite"]
+    # Act
+    observed = gate["runs-on"]
+    # Assert
+    assert observed == "ubuntu-latest"
+
+
 def test_nothing_is_published_before_the_gate():
     # Arrange
     release = _jobs(WORKFLOWS / "pypi-publish-and-github-release-on-tag.yml")
