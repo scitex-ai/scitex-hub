@@ -18,7 +18,7 @@ from apps.infra.project_app.models import Project
 from apps.workspace.console_app.models import WorkloadSession
 from apps.workspace.console_app.services.terminal_broker.allocation import Allocation
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("one_persons_server")]
 
 
 @pytest.fixture

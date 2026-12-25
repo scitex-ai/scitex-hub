@@ -110,3 +110,12 @@ def fake_slurm(tmp_path):
     )
     yield fake
     fake.restore()
+
+
+@pytest.fixture
+def one_persons_server(settings, tmp_path):
+    """No other person's folder on this server. A broker that is not root (as in
+    these tests) starts nothing beside other people's (``console_switch``), and
+    other tests leave folders in the checkout's own data folder."""
+    settings.USER_DATA_ROOT = str(tmp_path / "one-persons-data" / "users")
+    settings.ORG_DATA_ROOT = str(tmp_path / "one-persons-data" / "organizations")

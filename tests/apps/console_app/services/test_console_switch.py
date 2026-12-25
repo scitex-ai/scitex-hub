@@ -270,6 +270,36 @@ def test_the_workspace_page_says_that_the_server_offers_none(
         environment.start_message(user, project)
 
 
+def _app_answer(tmp_path) -> str:
+    """What the author of an app reads while no Workspace runs."""
+    from apps.workspace.apps_app.services import dev_app_runner
+
+    (tmp_path / "data/users/alice/proj/app").mkdir(parents=True)
+    (tmp_path / "data/users/alice/proj/app/manifest.json").write_text("{}")
+    (tmp_path / "data/users/alice/proj/app/views.py").write_text("")
+    app = SimpleNamespace(source_owner="alice", source_repo="app", module_name="app")
+    try:
+        dev_app_runner.run_dev_context(app, "alice", None, "")
+    except dev_app_runner.WorkspaceNotRunning as exc:
+        return str(exc)
+    return "it ran"
+
+
+@pytest.mark.parametrize(
+    ("on", "words"), [(False, "does not offer SciTeX Workspaces"), (True, "Start your")]
+)
+def test_an_app_sends_nobody_to_a_workspace_the_server_does_not_offer(
+    settings, folders, tmp_path, fake_slurm, on, words
+):
+    # Arrange
+    settings.SCITEX_HUB_CONSOLE_ENABLED = on
+    settings.BASE_DIR = tmp_path
+    # Act
+    answer = _app_answer(tmp_path)
+    # Assert
+    assert words in answer
+
+
 # --- whose account ---------------------------------------------------------
 
 
