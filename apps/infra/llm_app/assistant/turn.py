@@ -424,7 +424,7 @@ async def assistant_events(
                     # Not the SciTeX way: nothing runs (scitex_way.py).
                     result, status, elapsed = blocked, "refused", 0
                     await _check(ctx, entry, SCITEX_WAY_BLOCK, "refused", blocked.data["rules"], name)  # fmt: skip
-                elif action.needs_confirmation and asked:
+                elif action.asks_first(arguments) and asked:
                     result = ActionResult(
                         {
                             "ok": False,
@@ -434,7 +434,7 @@ async def assistant_events(
                         }
                     )
                     status, elapsed = "needs_confirmation", 0
-                elif action.needs_confirmation:
+                elif action.asks_first(arguments):
                     asked = True
                     token = await _ask_confirmation(action, ctx, entry, arguments)
                     # Its own question may read the project (AssistantAction.question).

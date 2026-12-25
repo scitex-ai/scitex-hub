@@ -316,6 +316,8 @@ export function initChatPanel(
     if (!ownerUsername || !projectSlug) return;
     document.body.dataset.activeProjectKey = `${ownerUsername}/${projectSlug}`;
     document.body.dataset.activeProjectId = String(projectId ?? "");
+    const named = document.querySelector<HTMLElement>("[data-chat-scope] span");
+    if (named) named.textContent = `${ownerUsername}/${projectSlug}`;
     if (isOpen) setOpen(true);
     else if (frame.hasAttribute("src") && frameIsStale()) resetFrame();
   });

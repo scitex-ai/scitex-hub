@@ -33,6 +33,7 @@ def _mock_ok(json_data=None):
     """Create a mock response that passes raise_for_status."""
     resp = MagicMock()
     resp.raise_for_status = MagicMock()
+    resp.status_code = 200
     resp.json.return_value = json_data if json_data is not None else {}
     return resp
 

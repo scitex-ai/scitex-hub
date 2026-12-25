@@ -77,6 +77,8 @@ def _is_new(project_path, restore_said: str) -> bool:
     Only then may discarding delete it. A busy lock, a damaged repository or a
     missing Git fail as well, and say nothing about the file.
     """
+    if not (Path(project_path) / ".git").exists():
+        return False  # nobody could know it
     if "did not match any file" in restore_said:
         return True
     if "could not resolve" not in restore_said:

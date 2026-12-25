@@ -506,7 +506,8 @@ LANGUAGES = [
 ]
 # The language a visitor gets until they pick one in the footer (a Japanese
 # deployment sets "ja"); the browser's Accept-Language is never used, and an
-# explicit choice (the django_language cookie) always wins.
+# explicit choice (the django_language cookie) always wins. A link may carry the
+# language (?lang=ja): it holds until the browser is closed.
 SCITEX_HUB_DEFAULT_LANGUAGE = (
     _getenv_alias("SCITEX_HUB_DEFAULT_LANGUAGE", "en") or "en"
 ).split("-")[0]

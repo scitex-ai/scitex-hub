@@ -205,7 +205,11 @@ def api_project_create_jwt(request):
     The Django signal in project_signals.py will automatically create the
     corresponding Gitea repository when the Project record is saved.
     """
-    from apps.infra.accounts_app.services.api_scopes import key_allows
+    from apps.infra.accounts_app.services.api_scopes import (
+        key_allows,
+        key_has_full_rights,
+    )
+    from apps.infra.hub_api._full_rights import visibility_words
 
     if not key_allows(request, "hub:projects:write", ("api", "project:write")):
         return Response(
@@ -221,6 +225,8 @@ def api_project_create_jwt(request):
     name = request.data.get("name", "")
     description = request.data.get("description", "").strip()
     visibility = request.data.get("visibility", "private")
+    if visibility == "public" and not key_has_full_rights(request):
+        return Response({"success": False, "error": visibility_words()}, status=403)
     is_app = bool(request.data.get("is_app", False))
     app_category = (request.data.get("app_category") or "").strip()
 
