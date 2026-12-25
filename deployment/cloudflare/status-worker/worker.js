@@ -16,19 +16,28 @@
 // outside-in half of this page must keep rendering when the hub is unreachable,
 // which is the incident this page exists for.
 //
-// PRESENTATION: plain tables, not cards. English by default, Japanese via ?lang=ja.
-// The information set matches /server-status/ in full (operator, 2026-08-04:
-// "減らさないでください"); only the layout differs.
+// TWO PAGES. `/` is for people who use SciTeX: is it up, and how reliable was each
+// service. `/internal` has what `/server-status/` has, in full (operator,
+// 2026-08-04: "減らさないでください"); nothing links to it.
+// English by default, Japanese via ?lang=ja.
 
 import { renderInternals } from "./internals.js";
 import { T } from "./strings.js";
+import { SERVICES, SHOWN, isExpected } from "./services.js";
 import {
+  publicHistory,
+  publicIncidents,
   readHistory,
-  recordSample,
-  writeHistory,
-  renderTimeline,
-  TIMELINE_CSS,
+  record,
 } from "./history.js";
+import {
+  AVAILABILITY_CSS,
+  availability,
+  renderIncidents,
+  renderMethod,
+  renderServices,
+  serviceDays,
+} from "./availability.js";
 
 const UPSTREAM_API = "https://scitex.ai/api/status/";
 const PROBE_TIMEOUT_MS = 8000;
@@ -47,57 +56,6 @@ export const HUB_DEADLINE_MS = 8000;
 export const UPSTREAM_TIMEOUT_MS = HUB_DEADLINE_MS + 4000;
 
 const CACHE_SECONDS = 60;
-
-const GROUPS = [
-  {
-    id: "public",
-    en: "Public site",
-    ja: "公開サイト",
-    targets: [
-      { url: "https://scitex.ai/", en: "Home", ja: "トップ" },
-      { url: "https://scitex.ai/landing/", en: "Landing", ja: "ランディング" },
-      { url: "https://scitex.ai/pricing/", en: "Pricing", ja: "料金" },
-      { url: "https://scitex.ai/auth/login/", en: "Sign in", ja: "ログイン" },
-    ],
-  },
-  {
-    id: "apps",
-    en: "Applications",
-    ja: "アプリケーション",
-    targets: [
-      {
-        url: "https://scitex.ai/apps/store/",
-        en: "App store",
-        ja: "アプリストア",
-      },
-      { url: "https://scitex.ai/apps/cards/", en: "Cards", ja: "カード" },
-    ],
-  },
-  {
-    id: "dev",
-    en: "Developer services",
-    ja: "開発者向けサービス",
-    targets: [
-      {
-        url: "https://git.scitex.ai/",
-        en: "Git hosting",
-        ja: "Git ホスティング",
-      },
-      { url: "https://stag.scitex.ai/", en: "Staging", ja: "検証環境" },
-      { url: "https://umami.scitex.ai/", en: "Analytics", ja: "アクセス解析" },
-      // OpenAlex only. CrossRef has NO public hostname by design: it runs
-      // in-process inside django in "db mode" (settings read the mirror file
-      // directly), so there is no HTTP service to probe. crossref.scitex.ai
-      // pointed at a container that was never deployed and was removed
-      // 2026-08-03 rather than left as a permanently-red row.
-      {
-        url: "https://openalex.scitex.ai/health",
-        en: "OpenAlex local",
-        ja: "OpenAlex ローカル",
-      },
-    ],
-  },
-];
 
 function pickLang(request) {
   // English is the unconditional default; Japanese ONLY via an explicit ?lang=ja.
@@ -124,9 +82,7 @@ async function probe(target) {
     });
     return {
       ...target,
-      // A redirect landing on a real page is healthy, and a 4xx means the server
-      // answered. Only 5xx and transport failures count as down.
-      up: response.status < 500,
+      up: isExpected(target, response.status, response.url),
       status: response.status,
       ms: Date.now() - started,
       error: null,
@@ -137,9 +93,23 @@ async function probe(target) {
       up: false,
       status: 0,
       ms: Date.now() - started,
-      error: String(err && err.message ? err.message : err).slice(0, 120),
+      // A fixed word: the message of the platform may name what is behind.
+      error: err && err.name === "TimeoutError" ? "timeout" : "no answer",
     };
   }
+}
+
+// A check that was too slow is named in words, not by its function in the code.
+function plainNames(upstream) {
+  const data = upstream && upstream.status_data;
+  if (!data || !Array.isArray(data.unknown_checks)) return upstream;
+  return {
+    ...upstream,
+    status_data: {
+      ...data,
+      unknown_checks: data.unknown_checks.map((c) => ({ name: c.name || "a check" })),
+    },
+  };
 }
 
 async function fetchUpstream() {
@@ -149,7 +119,7 @@ async function fetchUpstream() {
       cf: { cacheTtl: 0, cacheEverything: false },
     });
     if (!r.ok) return null;
-    return await r.json();
+    return plainNames(await r.json());
   } catch {
     return null;
   }
@@ -169,55 +139,66 @@ function esc(v) {
   );
 }
 
-// One probe round, shared by the request path and the cron recorder. They MUST
-// measure the same thing: a timeline built from a different check than the table
-// above it would let the page contradict its own history.
+// One round of checks, shared by the request path and the cron recorder. They MUST
+// measure the same thing: a history built from a different check than the state
+// above it would let the page contradict itself.
 async function runProbes() {
-  return Promise.all(
-    GROUPS.map(async (g) => ({
-      ...g,
-      results: await Promise.all(g.targets.map(probe)),
-    })),
+  return Promise.all(SERVICES.map(probe));
+}
+
+function headline(shown, t) {
+  const down = shown.filter((r) => !r.up).length;
+  if (down === 0) return [t.allUp, "ok"];
+  return [down === shown.length ? t.allDown : t.someDown(down), "down"];
+}
+
+function mainPage(results, history, checkedAt, lang) {
+  const t = T[lang];
+  const shown = results.filter((r) => r.shown);
+  const today = checkedAt.slice(0, 10);
+  const [say, cls] = headline(shown, t);
+  return shell(
+    `<p class="headline ${cls}">${esc(say)}</p>
+  ${renderServices(shown, history, t, lang, today)}
+  ${renderMethod(history, t)}
+  ${renderIncidents(history, SHOWN, t, lang)}`,
+    checkedAt,
+    lang,
   );
 }
 
-function render(groups, upstream, checkedAt, lang, timelineHtml) {
+// For the people who run the site: every check with its answer, and the hub's own
+// readings.
+function internalPage(results, upstream, checkedAt, lang) {
   const t = T[lang];
-  const all = groups.flatMap((g) => g.results);
-  const downCount = all.filter((r) => !r.up).length;
-  const headline =
-    downCount === 0
-      ? t.allUp
-      : downCount === all.length
-        ? t.allDown
-        : t.someDown(downCount);
-  const cls = downCount === 0 ? "ok" : "down";
-  const otherLang = lang === "ja" ? "en" : "ja";
-
-  const sections = groups
+  const rows = results
     .map(
-      (g) => `
-    <h2>${esc(g[lang])}</h2>
-    <table>
+      (r) => `
+        <tr>
+          <th scope="row"><a href="${esc(r.url)}" rel="noopener">${esc(r[lang])}</a><span>${esc(r.url.replace(/^https:\/\//, ""))}</span></th>
+          <td class="state ${r.up ? "ok" : "down"}">${esc(r.up ? t.up : t.down)}</td>
+          <td class="num">${r.status ? "HTTP " + r.status : esc(t.unreachable)}</td>
+          <td class="num">${r.ms} ms</td>
+        </tr>`,
+    )
+    .join("");
+  return shell(
+    `<table>
       <thead><tr>
         <th scope="col">${esc(t.colService)}</th><th scope="col">${esc(t.colState)}</th>
         <th scope="col">${esc(t.colResponse)}</th><th scope="col">${esc(t.colTime)}</th>
       </tr></thead>
-      <tbody>${g.results
-        .map(
-          (r) => `
-        <tr>
-          <th scope="row"><a href="${esc(r.url)}" rel="noopener">${esc(r[lang])}</a><span>${esc(r.url.replace(/^https:\/\//, ""))}</span></th>
-          <td class="state ${r.up ? "ok" : "down"}">${r.up ? esc(t.up) : esc(t.down)}</td>
-          <td class="num">${r.status ? "HTTP " + r.status : esc(t.unreachable)}</td>
-          <td class="num">${r.ms} ms</td>
-        </tr>`,
-        )
-        .join("")}
-      </tbody>
-    </table>`,
-    )
-    .join("");
+      <tbody>${rows}</tbody>
+    </table>
+  ${renderInternals(upstream, t)}`,
+    checkedAt,
+    lang,
+  );
+}
+
+function shell(body, checkedAt, lang) {
+  const t = T[lang];
+  const otherLang = lang === "ja" ? "en" : "ja";
 
   return `<!doctype html>
 <html lang="${lang}">
@@ -229,7 +210,8 @@ function render(groups, upstream, checkedAt, lang, timelineHtml) {
 <style>
   :root{color-scheme:dark light;--bg:#0d1117;--fg:#e6edf3;--muted:#8b949e;--line:#30363d;
         --ok:#3fb950;--down:#f85149;--warn:#d29922}
-  @media (prefers-color-scheme:light){:root{--bg:#fff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0}}
+  @media (prefers-color-scheme:light){:root{--bg:#fff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;
+        --ok:#1a7f37;--down:#cf222e;--warn:#bf8700}}
   *{box-sizing:border-box}
   body{margin:0;padding:2rem 1rem;background:var(--bg);color:var(--fg);
        font:16px/1.5 system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif}
@@ -265,7 +247,7 @@ function render(groups, upstream, checkedAt, lang, timelineHtml) {
     body{padding:1.25rem .75rem}.headline{font-size:1.5rem}
     th,td{padding:.65rem .3rem}.num:last-child{display:none}
   }
-${TIMELINE_CSS}
+${AVAILABILITY_CSS}
 </style>
 </head>
 <body>
@@ -274,10 +256,7 @@ ${TIMELINE_CSS}
     <h1>${esc(t.title)}</h1>
     <a href="?lang=${otherLang}">${esc(t.other)}</a>
   </div>
-  <p class="headline ${cls}">${esc(headline)}</p>
-  ${sections}
-  ${renderInternals(upstream, t)}
-  ${timelineHtml}
+  ${body}
   <footer>
     <p>${esc(t.checked)} ${esc(checkedAt)} UTC · ${esc(t.recheck(CACHE_SECONDS))}</p>
     <p>${esc(t.edge)}</p>
@@ -302,18 +281,12 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(
       (async () => {
-        const groups = await runProbes();
-        const results = groups.flatMap((g) => g.results);
-        const read = await readHistory(env);
-        // A read that failed or came back in an unknown schema starts from an
-        // empty state rather than overwriting nothing — but it must never merge
-        // INTO a state it could not parse, which would silently discard history.
-        const next = recordSample(
-          read.state,
-          results,
+        const done = await record(
+          env,
+          runProbes,
           new Date().toISOString(),
         );
-        await writeHistory(env, next);
+        if (!done.written) console.error(`round not written: ${done.reason}`);
       })(),
     );
   },
@@ -322,24 +295,43 @@ export default {
     const url = new URL(request.url);
     const lang = pickLang(request);
 
-    const [groups, upstream, history] = await Promise.all([
+    // Reads the store and nothing else: no check is run for it.
+    if (/^\/api\/history\.json\/?$/.test(url.pathname)) {
+      const now = new Date().toISOString().replace("T", " ").slice(0, 19);
+      return new Response(
+        JSON.stringify(publicHistory(await readHistory(env), now)),
+        {
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            "cache-control": `public, max-age=${CACHE_SECONDS}`,
+            "access-control-allow-origin": "*",
+          },
+        },
+      );
+    }
+
+    const api = /^\/api\/status\/?$/.test(url.pathname);
+    const internal = /^\/internal\/?$/.test(url.pathname);
+
+    const [results, upstream, history] = await Promise.all([
       runProbes(),
-      fetchUpstream(),
-      readHistory(env),
+      api || internal ? fetchUpstream() : null,
+      internal ? null : readHistory(env),
     ]);
 
     const checkedAt = new Date().toISOString().replace("T", " ").slice(0, 19);
-    const all = groups.flatMap((g) => g.results);
-    const ok = all.every((r) => r.up);
+    const today = checkedAt.slice(0, 10);
+    // What people use decides, as on the page.
+    const ok = results.filter((r) => r.shown).every((r) => r.up);
 
-    if (url.pathname === "/api/status" || url.pathname === "/api/status/") {
+    if (api) {
       return new Response(
         JSON.stringify(
           {
             ok,
             checked_at: checkedAt,
             upstream_available: upstream !== null,
-            services: all.map(({ url: u, en, up, status, ms, error }) => ({
+            services: results.filter((r) => r.shown).map(({ url: u, en, up, status, ms, error }) => ({
               name: en,
               url: u,
               up,
@@ -348,12 +340,25 @@ export default {
               error,
             })),
             upstream,
+            // What the page shows for each service. The days behind it are at
+            // /api/history.json: whoever doubts a percentage can work it out again.
+            availability:
+              history.status === "ok"
+                ? SHOWN.map((s) => ({
+                    name: s.en,
+                    url: s.url,
+                    ...availability(serviceDays(history.state.days, s.url, today)),
+                  }))
+                : null,
             // The timeline, machine-readable. `history_status` is reported
             // alongside so a consumer can tell "no incidents recorded" from
             // "history could not be read" — collapsing those two into an empty
             // list would assert a clean record we do not have.
             history_status: history.status,
-            incidents: history.status === "ok" ? history.state.incidents : null,
+            incidents:
+              history.status === "ok"
+                ? publicIncidents(history.state.incidents)
+                : null,
           },
           null,
           2,
@@ -368,15 +373,10 @@ export default {
       );
     }
 
-    const timelineHtml = renderTimeline(
-      history,
-      T[lang],
-      GROUPS,
-      checkedAt.slice(0, 10),
-    );
-
     return new Response(
-      render(groups, upstream, checkedAt, lang, timelineHtml),
+      internal
+        ? internalPage(results, upstream, checkedAt, lang)
+        : mainPage(results, history, checkedAt, lang),
       {
         // Always 200: a monitoring page that itself returns an error status is
         // indistinguishable from the page being broken.
