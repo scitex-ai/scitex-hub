@@ -24,7 +24,10 @@ ALLOWED_DATA_ROOT = os.environ.get("SCITEX_PROJECT_DATA_ROOT", "/app/data/users"
 def _code_env() -> dict:
     """Environment for user code run by this tool: an allowlist, never the
     server's own environment (which carries platform credentials)."""
-    keep = ("PATH", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "TMPDIR")
+    keep = (
+        "PATH", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "TMPDIR",
+        "ORT_DISABLE_TELEMETRY",
+    )
     env = {k: os.environ[k] for k in keep if k in os.environ}
     env.setdefault("PATH", "/usr/local/bin:/usr/bin:/bin")
     env["PYTHONDONTWRITEBYTECODE"] = "1"

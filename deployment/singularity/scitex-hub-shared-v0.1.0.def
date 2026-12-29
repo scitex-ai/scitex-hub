@@ -140,6 +140,7 @@ AUTOCD
     # Python configuration
     export PYTHONUNBUFFERED=1
     export PYTHONDONTWRITEBYTECODE=1
+    export ORT_DISABLE_TELEMETRY=1
     export PYTHONPATH=/workspace:$PYTHONPATH
 
     # Path configuration (includes npm global bin for AI CLI tools)

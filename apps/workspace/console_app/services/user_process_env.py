@@ -35,6 +35,8 @@ PASSTHROUGH_NAMES = frozenset(
         "TZ",
         "TERM",
         "TMPDIR",
+        # Set in the image.
+        "ORT_DISABLE_TELEMETRY",
         # SLURM client configuration (location of slurm.conf), not a secret.
         "SLURM_CONF",
     }

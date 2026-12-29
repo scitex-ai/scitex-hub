@@ -202,6 +202,7 @@ def exec_slurm_shell(
         "PATH": "/usr/local/bin:/usr/bin:/bin",
         "LANG": "C.UTF-8",
         "LC_ALL": "C.UTF-8",
+        "ORT_DISABLE_TELEMETRY": "1",
     }
 
     logger.debug(

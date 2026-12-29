@@ -147,6 +147,7 @@ From: python:3.11-slim
     export LANG=en_US.UTF-8
     export PYTHONUNBUFFERED=1
     export PYTHONDONTWRITEBYTECODE=1
+    export ORT_DISABLE_TELEMETRY=1
     export PYTHONPATH=/workspace:$PYTHONPATH
     export PATH=/opt/whisper/bin:/usr/local/bin:$HOME/.npm-global/bin:$PATH
     export WORKSPACE=/workspace
