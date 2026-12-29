@@ -30,6 +30,7 @@ From: library/python@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924
 
 %environment
     export PYTHONNOUSERSITE=1
+    export ORT_DISABLE_TELEMETRY=1
 
 %test
     set -eu

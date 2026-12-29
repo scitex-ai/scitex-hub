@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   servers live with their operators. `docs/DEV_VS_NAS.md` is `docs/DEV_VS_PRODUCTION.md` now, and the
   SLURM cluster files are examples (`*.example`).
 - `make stop-all` stops a staging instance too. It reported it as stopped without looking.
+- The environment of user programs keeps the image's telemetry opt-out (`ORT_DISABLE_TELEMETRY=1`).
 
 ### Added
 

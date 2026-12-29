@@ -19,6 +19,23 @@ from apps.infra.project_app.services.filesystem.permissions import (
 logger = logging.getLogger(__name__)
 
 
+def _program_env(username, home, project_id, project_dir) -> dict:
+    """The whole environment of a user's script or command."""
+    return {
+        "HOME": str(home),
+        "USER": username,
+        "LOGNAME": username,
+        "PATH": "/usr/local/bin:/usr/bin:/bin",
+        "TERM": "xterm-256color",
+        # The same value as in the image.
+        "ORT_DISABLE_TELEMETRY": "1",
+        "SCITEX_HUB_CODE_WORKSPACE": "true",
+        "SCITEX_HUB_CODE_BACKEND": "inline",
+        "SCITEX_HUB_CODE_SESSION_ID": str(project_id),
+        "SCITEX_HUB_CODE_PROJECT_ROOT": str(project_dir),
+    }
+
+
 @login_required
 @require_http_methods(["POST"])
 def api_execute_script(request):
@@ -116,17 +133,7 @@ def api_execute_script(request):
         uid = get_unix_uid(request.user)
         username = request.user.username
 
-        env = {
-            "HOME": str(jail),
-            "USER": username,
-            "LOGNAME": username,
-            "PATH": "/usr/local/bin:/usr/bin:/bin",
-            "TERM": "xterm-256color",
-            "SCITEX_HUB_CODE_WORKSPACE": "true",
-            "SCITEX_HUB_CODE_BACKEND": "inline",
-            "SCITEX_HUB_CODE_SESSION_ID": str(project.id),
-            "SCITEX_HUB_CODE_PROJECT_ROOT": str(project_dir),
-        }
+        env = _program_env(username, jail, project.id, project_dir)
 
         try:
             result = subprocess.run(
@@ -230,17 +237,7 @@ def api_execute_command(request):
         uid = get_unix_uid(request.user)
         username = request.user.username
 
-        env = {
-            "HOME": str(jail),
-            "USER": username,
-            "LOGNAME": username,
-            "PATH": "/usr/local/bin:/usr/bin:/bin",
-            "TERM": "xterm-256color",
-            "SCITEX_HUB_CODE_WORKSPACE": "true",
-            "SCITEX_HUB_CODE_BACKEND": "inline",
-            "SCITEX_HUB_CODE_SESSION_ID": str(project.id),
-            "SCITEX_HUB_CODE_PROJECT_ROOT": str(project_dir),
-        }
+        env = _program_env(username, jail, project.id, project_dir)
 
         result = subprocess.run(
             [

@@ -311,6 +311,8 @@ services:
     image: scitex-writer-compile-worker:latest
     entrypoint: ["python3", "/scitex-writer/src/scitex_writer/_rest/_pool.py"]
     command: ["--spool", "/spool", "--pool", "public"]
+    environment:
+      - ORT_DISABLE_TELEMETRY=1
     depends_on:
       writer_compile_spool_init:
         condition: service_completed_successfully

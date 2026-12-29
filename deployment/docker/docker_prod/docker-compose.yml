@@ -889,6 +889,8 @@ services:
       dockerfile: scripts/containers/Dockerfile.compile-worker
     image: scitex-writer-compile-worker:2.52.9
     command: ["--spool", "/spool", "--pool", "public"]
+    environment:
+      - ORT_DISABLE_TELEMETRY=1
     # A reaper at PID 1 for TeX children orphaned when a job hits its limits.
     init: true
     depends_on:
