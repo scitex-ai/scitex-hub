@@ -106,6 +106,17 @@ function initMobileMenu(): void {
   }
 }
 
+/** True when focus is in a text field, a code editor or a terminal. */
+function isTypingTarget(el: Element | null): boolean {
+  if (!el) return false;
+  return (
+    (el as HTMLElement).isContentEditable === true ||
+    el.closest(
+      'input, textarea, select, [contenteditable]:not([contenteditable="false"]), .monaco-editor, .cm-editor, .CodeMirror, .xterm',
+    ) !== null
+  );
+}
+
 /**
  * Initialize module switcher keyboard shortcuts
  * Alt+S → Scholar, Alt+C → Code, Alt+V → Vis, Alt+W → Writer
@@ -142,6 +153,10 @@ function initModuleSwitcher(): void {
 
       // Alt+F → navigate to user profile (/<username>/)
       if (key === "f") {
+        // Editors and shells use Alt+F for word-right: leave the key to them.
+        if (isTypingTarget(document.activeElement)) {
+          return;
+        }
         const username = document.body.dataset.currentUsername;
         if (username) {
           const profilePath = `/${username}/`;

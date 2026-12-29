@@ -2839,6 +2839,24 @@ msgstr "挿入"
 msgid "Zen Mode"
 msgstr "Zen モード"
 
+msgid "Panes and AI chat"
+msgstr "ペインと AI チャット"
+
+msgid "Focus next pane"
+msgstr "次のペインへ移動"
+
+msgid "Focus previous pane"
+msgstr "前のペインへ移動"
+
+msgid "Collapse pane rightward"
+msgstr "右方向にペインを折りたたむ"
+
+msgid "Collapse pane leftward"
+msgstr "左方向にペインを折りたたむ"
+
+msgid "Upload files to AI chat"
+msgstr "AI チャットにファイルをアップロード"
+
 msgid "Open item"
 msgstr "アイテムを開く"
 
