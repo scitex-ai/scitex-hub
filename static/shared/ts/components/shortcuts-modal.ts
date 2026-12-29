@@ -38,6 +38,19 @@ const CONTEXT_SECTIONS: Record<AppContext, ShortcutSection[]> = {
         { keys: "Alt+W", description: "Writer" },
         { keys: "Alt+A", description: "SciTeX Cloud Agent" },
         { keys: "Alt+Z", description: "Zen Mode" },
+        { keys: "Ctrl+K", description: "Search" },
+      ],
+    },
+    {
+      title: "Panes and AI chat",
+      shortcuts: [
+        { keys: "Alt+T", description: "Focus next pane" },
+        { keys: "Alt+Shift+T", description: "Focus previous pane" },
+        { keys: "Alt+\u2192", description: "Focus next pane" },
+        { keys: "Alt+\u2190", description: "Focus previous pane" },
+        { keys: "Alt+Shift+\u2192", description: "Collapse pane rightward" },
+        { keys: "Alt+Shift+\u2190", description: "Collapse pane leftward" },
+        { keys: "Ctrl+U", description: "Upload files to AI chat" },
       ],
     },
     {

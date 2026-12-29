@@ -9,8 +9,6 @@
  * - Alt+Z: Toggle Zen Mode
  * - Alt+F: Go to Files Mode
  * - Alt+S: Go to Scholar Mode
- * - Alt+C: Go to Code Mode
- * - Alt+T: Go to Tools
  * - Alt+V: Go to Vis Mode
  * - Alt+W: Go to Writer Mode
  * - Alt+/: Show Keyboard Shortcuts Help
@@ -42,15 +40,6 @@ export const SHARED_SHORTCUTS: SharedShortcut[] = [
     action: "toggle-ai",
   },
   {
-    key: "t",
-    altKey: true,
-    ctrlKey: false,
-    shiftKey: false,
-    metaKey: false,
-    description: "Go to Tools",
-    action: "navigate-tools",
-  },
-  {
     key: "z",
     altKey: true,
     ctrlKey: false,
@@ -76,15 +65,6 @@ export const SHARED_SHORTCUTS: SharedShortcut[] = [
     metaKey: false,
     description: "Go to Scholar",
     action: "navigate-scholar",
-  },
-  {
-    key: "c",
-    altKey: true,
-    ctrlKey: false,
-    shiftKey: false,
-    metaKey: false,
-    description: "Go to Code",
-    action: "navigate-code",
   },
   {
     key: "v",

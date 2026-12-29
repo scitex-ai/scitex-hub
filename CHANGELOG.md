@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Alt+F no longer leaves the page while you type in a field, code editor or terminal. The shortcut help
+  now lists the pane keys, Ctrl+U and Ctrl+K, and no longer lists Alt+C or Alt+T to Tools, which did nothing.
+
 ### Changed
 
 - `deployment/docker/docker-compose.yml` has no database password of its own. Without
