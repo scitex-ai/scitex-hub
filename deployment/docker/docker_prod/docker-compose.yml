@@ -967,8 +967,6 @@ services:
     init: true
     entrypoint: ["python3", "-I", "-c", "import runpy, importlib.util as u; runpy.run_path(u.find_spec('scitex_writer').submodule_search_locations[0] + '/_compile/_slot_worker.py', run_name='__main__')"]
     command: ["--slot", "/slot"]
-    environment:
-      - ORT_DISABLE_TELEMETRY=1
     depends_on:
       writer_slot_init:
         condition: service_completed_successfully

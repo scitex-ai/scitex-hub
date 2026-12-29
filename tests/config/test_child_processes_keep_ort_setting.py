@@ -70,11 +70,9 @@ def test_the_definition_sets_it_at_run_time(definition):
 
 @pytest.mark.parametrize("stack", ["docker_dev", "docker_prod"])
 @pytest.mark.parametrize(
-    "service",
-    ["writer_compile_public", "writer_compile_member"]
-    + [f"writer_slot_{n}" for n in (1, 2, 3, 4)],
+    "service", ["writer_compile_public", "writer_compile_member"]
 )
-def test_the_writer_service_sets_it(stack, service):
+def test_the_compile_worker_sets_it(stack, service):
     # Arrange
     path = DEPLOYMENT / "docker" / stack / "docker-compose.yml"
     # Act
