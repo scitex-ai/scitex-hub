@@ -68,7 +68,7 @@
             {% if piece.kind == 'article' %}<div class="watch-article">{{ article }}</div>{% endif %}
         </main>
         <aside class="watch-next" aria-labelledby="watch-next-heading">
-            <h2 id="watch-next-heading">{% trans "Next" %}</h2>
+            <h2 id="watch-next-heading">{% trans "Watch next" %}</h2>
             {% for card in following %}
                 {% include "public_app/pages/watch_partials/card.html" %}
             {% endfor %}
