@@ -273,7 +273,11 @@ jobs:
           # database from pytest-django.
           .venv/bin/python -m pytest tests/ -n "$PYTEST_XDIST_WORKERS" --dist loadgroup --cov=src/scitex_hub --cov-report=xml --cov-report=term
       - name: Upload coverage to Codecov
-        if: always() && matrix.python-version == '3.12'
+        # Not for pull requests into main: those run on GitHub's machine (see
+        # runs-on above), and the upload token stays off that machine.
+        if: >-
+          always() && matrix.python-version == '3.12'
+          && !(github.event_name == 'pull_request' && github.base_ref == 'main')
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
