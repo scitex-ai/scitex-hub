@@ -19,7 +19,7 @@ export class GitOperations {
       console.log(`[GitOperations] Committing with message: ${message}`);
       console.log(`[GitOperations] Push to remote: ${push}`);
 
-      const response = await fetch(`/code/api/git-commit/`, {
+      const response = await fetch(`/apps/console/api/git-commit/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -54,7 +54,7 @@ export class GitOperations {
 
     try {
       const response = await fetch(
-        `/code/api/file-diff/${filePath}?project_id=${this.config.currentProject.id}`
+        `/apps/console/api/file-diff/${filePath}?project_id=${this.config.currentProject.id}`
       );
       const data = await response.json();
 
@@ -73,7 +73,7 @@ export class GitOperations {
 
     try {
       const response = await fetch(
-        `/code/api/git-status/?project_id=${this.config.currentProject.id}`
+        `/apps/console/api/git-status/?project_id=${this.config.currentProject.id}`
       );
       const data = await response.json();
 

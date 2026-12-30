@@ -1,4 +1,5 @@
-<!-- Single Commit Item -->
+{% load i18n %}
+{# Single Commit Item #}
 <div class="commit-item">
     <div class="commit-timeline">
         <div class="commit-dot"></div>
@@ -11,9 +12,8 @@
         </div>
         <div class="commit-meta">
             <a href="/{{ project.owner.username }}/{{ project.slug }}/commits/{{ branch }}/{{ file_path }}?author={{ commit.author_name }}"
-               class="commit-author"
-               title="{{ commit.author_email }}">{{ commit.author_name }}</a>
-            <span>committed {{ commit.relative_time }}</span>
+               class="commit-author">{{ commit.author_name }}</a>
+            <span>{% trans "committed" %} {{ commit.relative_time }}</span>
             <a href="/{{ project.owner.username }}/{{ project.slug }}/commit/{{ commit.hash }}"
                class="commit-hash"
                title="{{ commit.hash }}">{{ commit.short_hash }}</a>

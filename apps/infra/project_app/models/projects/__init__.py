@@ -8,10 +8,13 @@ from .collaboration import (
     ProjectFork,
     ProjectInvitation,
 )
+from .guest import GuestAccessEvent, GuestInvite
 
 __all__ = [
     "ProjectWatch",
     "ProjectStar",
     "ProjectFork",
     "ProjectInvitation",
+    "GuestInvite",
+    "GuestAccessEvent",
 ]

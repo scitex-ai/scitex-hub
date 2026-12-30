@@ -40,7 +40,7 @@ These tests verify critical user flows against a running server. They don't test
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SCITEX_BASE_URL` | `http://127.0.0.1:8000` | Server URL to test |
+| `SCITEX_BASE_URL` | none: without it these tests are skipped | Server URL to test |
 | `SCITEX_E2E_TEST_USER` | `test-e2e-user` | Test user username |
 | `SCITEX_E2E_TEST_PASS` | `TestE2E123!` | Test user password |
 | `SCITEX_E2E_TIMEOUT` | `30` | Request timeout (seconds) |

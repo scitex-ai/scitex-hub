@@ -11,6 +11,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 MODULE_PATH = REPO_ROOT / "apps" / "infra" / "public_app" / "views" / "demo_video_languages.py"
 
@@ -56,6 +58,7 @@ def test_published_guide_becomes_two_renditions_with_captions():
         "src": "/media/videos/demos/projects-2026-09-14.ja.mp4",
         "captions": "/media/videos/demos/projects-2026-09-14.ja.vtt",
         "captionCode": "ja",
+        "captionsBurnedIn": False,
         "note": "",
         "canonical": True,
     }
@@ -167,6 +170,27 @@ def test_a_language_without_captions_does_not_ask_for_a_missing_track():
     renditions = languages_for(entry)
     # Assert
     assert default_captions(renditions, "ja") == ""
+
+
+@pytest.mark.parametrize("site_language", ["en", "ja"])
+def test_captions_in_the_picture_are_not_also_shown_as_a_track(site_language):
+    # Arrange
+    entry = {**PUBLISHED_GUIDE, "captions_burned_in": True}
+    # Act
+    captions = default_captions(languages_for(entry), site_language)
+    # Assert
+    assert captions == ""
+
+
+def test_the_published_guides_say_that_their_captions_are_in_the_picture():
+    # Arrange: record.py burns the captions into every guide it renders.
+    from apps.infra.public_app.views.pages_data import VIDEO_CATALOG
+
+    guides = [video for video in VIDEO_CATALOG.values() if video.get("captions")]
+    # Act
+    burned_in = [video.get("captions_burned_in") for video in guides]
+    # Assert
+    assert burned_in == [True] * len(guides) != []
 
 
 def test_rendition_code_keeps_the_canonical_codes_short():

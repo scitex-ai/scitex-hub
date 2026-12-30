@@ -4,17 +4,37 @@ Git Operations Manager Module
 Handles Git repository cloning and integration with SSH key management.
 """
 
-import os
-import shutil
-import subprocess
-import tempfile
-from pathlib import Path
-from typing import Optional, Tuple
 import logging
+import re
+from typing import Optional, Tuple
 
+from django.utils.translation import gettext as _
+
+from ...git_source_safety import clone_tenant_source
 from ...models import Project
+from ..agent_environment import try_record_environment
+from ..failed_answer import PROJECT_FOLDER_NOT_FOUND, did_not_work, told
+from ..git_words import git_failed
+from ..project_git import bring
 
 logger = logging.getLogger(__name__)
+
+
+def _clone_words(why: str, project) -> str:
+    """The sentence for a repository that could not be brought in."""
+    words = git_failed(why, project, what="clone")
+    if why.startswith("Repository URL not accepted"):
+        return _("This address cannot be used. Give the https address of a repository.")
+    if "import size limit" in why:
+        return _("The repository is too large to be brought in.")
+    if re.search(r"repository .*not found|could not read username", why, re.I):
+        return _(
+            "The repository was not found, or it is private. Check the address, and "
+            "for a private repository your SSH key."
+        )
+    if re.search(r"could not resolve host|unable to access", why, re.I):
+        return _("The server of this repository cannot be reached now.")
+    return words
 
 
 class GitOperationsManager:
@@ -46,59 +66,41 @@ class GitOperationsManager:
         try:
             project_path = self.manager.get_project_root_path(project)
             if not project_path or not project_path.exists():
-                return False, "Project directory not found"
+                return False, str(PROJECT_FOLDER_NOT_FOUND)
 
-            env = os.environ.copy()
+            env = {}
             ssh_used = False
 
             if use_ssh:
                 ssh_env = self._get_ssh_environment()
                 if ssh_env:
-                    env = ssh_env
+                    env = dict(ssh_env)
                     ssh_used = True
 
-            with tempfile.TemporaryDirectory() as temp_dir:
-                temp_clone_path = Path(temp_dir) / "repo"
+            with bring.beside(project_path) as folder:
+                prepared = folder / "repo"
+                ok, error_msg = clone_tenant_source(git_url, prepared, env=env)
+                if not ok:
+                    return False, _clone_words(error_msg, project)
 
-                result = subprocess.run(
-                    ["git", "clone", git_url, str(temp_clone_path)],
-                    capture_output=True,
-                    text=True,
-                    timeout=300,
-                    env=env,
-                )
-
-                if result.returncode != 0:
-                    error_msg = result.stderr or result.stdout or "Unknown error"
-                    return False, error_msg
-
-                # Remove existing files
-                for item in project_path.iterdir():
-                    if item.is_file():
-                        item.unlink()
-                    elif item.is_dir():
-                        shutil.rmtree(item)
-
-                # Move cloned contents
-                for item in temp_clone_path.iterdir():
-                    dest = project_path / item.name
-                    if item.is_file():
-                        shutil.copy2(item, dest)
-                    elif item.is_dir():
-                        shutil.copytree(item, dest)
+                # The files made at the creation of the project go, and all of the
+                # repository comes at once.
+                bring.put_in_place(prepared, project_path)
 
             if ssh_used:
                 self._mark_ssh_key_used()
 
+            # The copy above replaced the folder, including any record made
+            # before it; an imported project's own record is kept.
+            try_record_environment(project_path)
             return True, None
 
-        except subprocess.TimeoutExpired:
-            return False, "Git clone operation timed out (max 5 minutes)"
         except FileNotFoundError:
-            return False, "Git command not found. Please ensure Git is installed."
+            logger.exception("git was not found")
+            return False, did_not_work()
         except Exception as e:
-            logger.error(f"Error cloning from git: {e}")
-            return False, str(e)
+            logger.exception("Error cloning from git")
+            return False, told(e)
 
     def _get_ssh_environment(self) -> Optional[dict]:
         """Get SSH environment if SSH key is available.

@@ -230,7 +230,7 @@
   font-weight: 700;
 }
 
-.landing-v2-alpha {
+.landing-v2-stage {
   max-width: 620px;
   margin: 1rem 0 0;
   padding-left: 0.75rem;
@@ -240,7 +240,7 @@
   line-height: 1.55;
 }
 
-.landing-v2-alpha a {
+.landing-v2-stage a {
   color: #ffffff;
 }
 

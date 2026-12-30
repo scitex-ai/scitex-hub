@@ -16,6 +16,9 @@ import type { UndoRedoHandler } from "./UndoRedoHandler";
 import type { FileActions } from "./FileActions";
 import type { GitActions } from "./GitActions";
 import { isWriteAction } from "../_ReadOnly";
+import { levelName } from "../../../utils/grade-levels";
+import { callGrade, gradeOfAction } from "../_FileGrade";
+import { FileUpload } from "./FileUpload";
 
 export interface ContextMenuActionCallbacks {
   isItemDirectory: (path: string) => boolean;
@@ -73,12 +76,35 @@ export class ContextMenuActionHandler {
     return [path];
   }
 
+  /** Grade every path of the operation; one message for the lot. */
+  private async grade(grade: string, path: string): Promise<void> {
+    const project = `${this.config.ownerUsername}/${this.config.projectSlug}`;
+    const paths = this.getPathsForOperation(path);
+    const failures: string[] = [];
+    for (const each of paths) {
+      const answer = await callGrade(project, each, grade);
+      if (!answer.ok) failures.push(`${each}: ${answer.detail}`);
+    }
+    if (failures.length) {
+      this.callbacks.showMessage(failures.join("\n"), "error");
+    } else {
+      const what = paths.length > 1 ? `${paths.length} items` : paths[0];
+      this.callbacks.showMessage(`Graded ${what}: ${levelName(grade)}`, "success");
+    }
+    await this.callbacks.refresh();
+  }
+
   /**
    * Handle a context menu action
    */
   async handle(action: string, path: string): Promise<void> {
     // Read-only tree: writes are never dispatched, whatever asked for them.
     if (this.config.readOnly && isWriteAction(action)) return;
+    const grade = gradeOfAction(action);
+    if (grade) {
+      await this.grade(grade, path);
+      return;
+    }
     switch (action) {
       case "cut":
         console.log("[ContextMenuAction] Cut:", path);
@@ -106,6 +132,21 @@ export class ContextMenuActionHandler {
       case "duplicate":
         await this.handleDuplicate(path);
         break;
+
+      case "add-files":
+      case "add-folder": {
+        const uploader = new FileUpload(
+          this.config,
+          this.callbacks.getCsrfToken,
+          this.callbacks.refresh,
+          this.callbacks.showMessage,
+        );
+        const into = this.callbacks.isItemDirectory(path)
+          ? path
+          : this.getParentPath(path);
+        await uploader.addFiles(into, action === "add-folder");
+        break;
+      }
 
       case "new-file": {
         const fileDir = this.callbacks.isItemDirectory(path)
@@ -241,7 +282,8 @@ export class ContextMenuActionHandler {
    */
   private async handleDelete(path: string): Promise<void> {
     const pathsToDelete = this.getPathsForOperation(path);
-    console.log("[ContextMenuAction] Delete:", pathsToDelete);
+    // One question for the whole selection, then delete without asking again.
+    if (!this.fileActions.confirmDelete(pathsToDelete)) return;
 
     // Record for undo before deleting
     for (const p of pathsToDelete) {
@@ -251,7 +293,7 @@ export class ContextMenuActionHandler {
         originalPath: p,
         isDirectory: this.callbacks.isItemDirectory(p),
       });
-      await this.fileActions.deleteFile(p);
+      await this.fileActions.deleteFile(p, true);
     }
   }
 

@@ -67,6 +67,8 @@ class SyncBrokerClient:
                 "container_path": container_path,
                 "project_slug": project_slug,
                 "screen_session": screen_session,
+                # An SSH login is the user's explicit start.
+                "start": True,
             }
         )
         resp = self.recv_message()

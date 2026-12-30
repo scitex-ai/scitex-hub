@@ -42,9 +42,9 @@ class CloudClient:
         base_url: Optional[str] = None,
     ):
         self.api_key = api_key or os.environ.get("SCITEX_HUB_API_KEY")
-        self.base_url = (
-            base_url or os.environ.get("SCITEX_HUB_URL") or "https://scitex.ai"
-        )
+        from ._config._url import hub_url
+
+        self.base_url = hub_url(base_url)
 
     def _request(
         self,
@@ -247,10 +247,15 @@ class CloudClient:
         dict
             Compilation result with PDF URL.
         """
+        from ._mcp_tools.api import writer_endpoint
+
+        # The Writer editor compile (async: {"status": "started"}; poll
+        # /apps/writer/api/compile/status?project=owner/slug). It renders the
+        # project's claims from that project's own claim store.
         return self._request(
             "POST",
-            "/writer/api/compile/",
-            data={"project_id": project_id, "document_type": document_type},
+            writer_endpoint("compile", project_id),
+            data={"doc_type": document_type},
         )
 
     def project_list_files(self, project_id: str, path: str = "") -> dict:
@@ -290,29 +295,10 @@ class CloudClient:
         """
         return self._request("GET", "/llm/api/context/", data={"page": page})
 
-    def eval_js(self, code: str, timeout: int = 10) -> dict:
-        """Evaluate JavaScript in the user's browser.
-
-        Parameters
-        ----------
-        code : str
-            JavaScript code to evaluate.
-        timeout : int, optional
-            Max seconds to wait for result.
-
-        Returns
-        -------
-        dict
-            Evaluation result from the browser.
-        """
-        return self._request(
-            "POST",
-            "/llm/api/eval-js/",
-            data={"code": code, "timeout": timeout},
-        )
-
     def ui_action(self, steps: list, delay_ms: int = 900) -> dict:
         """Drive browser UI actions via WebSocket relay.
+
+        The user is asked in the page before every click and fill.
 
         Parameters
         ----------
@@ -324,7 +310,7 @@ class CloudClient:
         Returns
         -------
         dict
-            Result with number of steps sent.
+            Result with number of steps sent (not of steps done).
         """
         return self._request(
             "POST",

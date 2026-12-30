@@ -1,0 +1,63 @@
+{% extends "global_base.html" %}
+{% load static i18n %}
+{% comment %}
+  /docs/skills/<dist>/ and /docs/skills/<dist>/<namespace>/<name>/: the packages,
+  the texts of one package, and the open text beside them. No script is needed.
+  Read from the installed package (services.skill_library); nothing is restated.
+{% endcomment %}
+{% block title %}{% if page %}{{ page.title }} - {% endif %}{{ current_distribution }} - {% trans "Skills" %} - SciTeX{% endblock %}
+{% block meta_description %}{% if page.summary %}{{ page.summary|truncatechars:300 }}{% else %}{% blocktrans with name=current_distribution %}Installed skills of {{ name }}.{% endblocktrans %}{% endif %}{% endblock %}
+{% block head_extra %}
+    {% if page %}<link rel="alternate" type="text/markdown" href="{{ page.text_url }}" />{% endif %}
+{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'public_app/css/skills.css' %}" />{% endblock %}
+{% block content %}
+    <div class="skills-reader">
+        <nav class="skills-crumbs" aria-label="{% trans 'Breadcrumb' %}">
+            <a href="{% url 'docs_app:index' %}">{% trans "Documentation" %}</a>
+            <span aria-hidden="true">/</span>
+            <a href="{% url 'public_app:skills_home' %}">{% trans "Skills" %}</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{{ current_distribution }}</span>
+        </nav>
+        <div class="skills-columns">
+            <nav class="skills-column skills-column-packages" aria-label="{% trans 'Packages' %}">
+                <h2>{% trans "Packages" %}</h2>
+                <ul>
+                    <li><a href="/docs/skills/{{ current_distribution }}/" aria-current="true">{{ current_distribution }}</a></li>
+                    {% for row in other_packages %}<li><a href="{{ row.href }}">{{ row.name }}</a></li>{% endfor %}
+                </ul>
+            </nav>
+            <nav class="skills-column skills-column-pages" aria-label="{% trans 'Pages' %}">
+                <h2>{% trans "Pages" %}</h2>
+                {% include "public_app/pages/skills_partials/pages.html" %}
+            </nav>
+            <main class="skills-text">
+                {% if page %}
+                    <details class="skills-phone-pages">
+                        <summary>{% trans "Pages" %}</summary>
+                        {% include "public_app/pages/skills_partials/pages.html" %}
+                    </details>
+                    <div class="skills-actions">
+                        <a class="btn btn-primary btn-sm" href="{{ skill.archive_url }}" download>{% trans "Download this skill (.zip)" %}</a>
+                        <a class="btn btn-outline-secondary btn-sm" href="{% url 'public_app:all_skills_archive' %}" download>{% trans "All skills (.zip)" %}</a>
+                        <a class="btn btn-outline-secondary btn-sm" href="{{ page.text_url }}">{% trans "This page as text (.md)" %}</a>
+                        <a class="btn btn-outline-secondary btn-sm" href="{{ skill.text_url }}">{% trans "Whole skill as text (.md)" %}</a>
+                    </div>
+                    {% if page.summary %}<p class="skills-summary">{{ page.summary }}</p>{% endif %}
+                    <article class="skills-body">{{ text_html }}</article>
+                    <footer class="skills-source">
+                        <p>
+                            <code>{{ text.namespace }}/{{ text.name }}.md</code> · <code>{{ text.owner }}</code> {{ text.version }}
+                            {% if api_path %} · <a href="{{ api_path }}">{% trans "Web API operations" %}</a>{% endif %}
+                        </p>
+                        <p>{% trans "Source-owned documentation, not proof of an enabled or responding API. No handler or model was called to render this resource." %}</p>
+                        <details><summary>{% trans "Resource fingerprint" %}</summary><code>{{ text.sha256 }}</code></details>
+                    </footer>
+                {% else %}
+                    <p>{% trans "This package has no installed skills." %}{% if api_path %} <a href="{{ api_path }}">{% trans "Web API operations" %}</a>{% endif %}</p>
+                {% endif %}
+            </main>
+        </div>
+    </div>
+{% endblock %}

@@ -5,6 +5,8 @@
  *
  * @module diff-display
  */
+import { safeLinkUrl } from "@/utils/safe-url";
+import { escapeHtml } from "@/utils/escape-html";
 import { updateElementHTML } from "./ui-utils";
 /**
  * Show BibTeX diff modal
@@ -29,12 +31,12 @@ export async function showBibtexDiff(jobId) {
             displayBibtexDiff(data.diff, data.stats, data.files);
         }
         else {
-            updateElementHTML("bibtexDiffContent", `<div style="color: var(--error-color);">Error: ${data.error || "Failed to generate diff"}</div>`);
+            updateElementHTML("bibtexDiffContent", `<div style="color: var(--error-color);">Error: ${escapeHtml(data.error || "Failed to generate diff")}</div>`);
         }
     }
     catch (error) {
         console.error("Error fetching diff:", error);
-        updateElementHTML("bibtexDiffContent", `<div style="color: var(--error-color);">Failed to load comparison: ${error.message}</div>`);
+        updateElementHTML("bibtexDiffContent", `<div style="color: var(--error-color);">Failed to load comparison: ${escapeHtml(error.message)}</div>`);
     }
 }
 /**
@@ -86,8 +88,8 @@ function buildFileComparisonSection(files) {
  * Build file link HTML
  */
 function buildFileLink(filename, url) {
-    if (!url) {
-        return `<div style="color: #24292e; font-family: monospace; font-size: 0.85rem;">${filename}</div>`;
+    if (!url || !safeLinkUrl(url)) {
+        return `<div style="color: #24292e; font-family: monospace; font-size: 0.85rem;">${escapeHtml(filename)}</div>`;
     }
     const isDownloadUrl = url.includes("/download/");
     const linkAttrs = isDownloadUrl ? "download" : 'target="_blank"';
@@ -95,8 +97,8 @@ function buildFileLink(filename, url) {
     const tooltip = isDownloadUrl
         ? "Download file"
         : "View in file browser";
-    return `<a href="${url}" ${linkAttrs} style="color: #0366d6; font-family: monospace; font-size: 0.85rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.3rem;" title="${tooltip}">
-    <i class="fas ${icon}" style="font-size: 0.75rem;"></i>${filename}
+    return `<a href="${escapeHtml(url)}" ${linkAttrs} style="color: #0366d6; font-family: monospace; font-size: 0.85rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.3rem;" title="${tooltip}">
+    <i class="fas ${icon}" style="font-size: 0.75rem;"></i>${escapeHtml(filename)}
   </a>`;
 }
 /**
@@ -126,8 +128,8 @@ function buildStatisticsSection(stats) {
  */
 function buildStatCard(label, value, color) {
     return `<div style="text-align: center;">
-    <div style="color: #586069; font-size: 0.85rem;">${label}</div>
-    <div style="color: ${color}; font-size: 1.8rem; font-weight: 700;">${value}</div>
+    <div style="color: #586069; font-size: 0.85rem;">${escapeHtml(label)}</div>
+    <div style="color: ${color}; font-size: 1.8rem; font-weight: 700;">${escapeHtml(value)}</div>
   </div>`;
 }
 /**
@@ -162,9 +164,9 @@ function buildFieldCard(fieldName, fieldData, totalEntries) {
     const color = rate >= 70 ? "#28a745" : rate >= 40 ? "#e67700" : "#d73a49";
     const acquired = fieldData?.acquired || 0;
     return `<div style="text-align: center; padding: 0.75rem; background: white; border-radius: 6px; border: 1px solid #e1e4e8;">
-    <div style="color: #586069; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">${fieldName}</div>
+    <div style="color: #586069; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">${escapeHtml(fieldName)}</div>
     <div style="color: ${color}; font-size: 1.6rem; font-weight: 700;">${rate}%</div>
-    <div style="color: #586069; font-size: 0.75rem;">${acquired}/${totalEntries}</div>
+    <div style="color: #586069; font-size: 0.75rem;">${escapeHtml(acquired)}/${escapeHtml(totalEntries)}</div>
   </div>`;
 }
 /**
@@ -184,7 +186,7 @@ function buildDiffEntries(diffData) {
     let html = "";
     diffData.forEach((entry) => {
         html += `<div style="margin-bottom: 1.5rem; border: 1px solid #d1d5da; border-radius: 6px; overflow: hidden;">`;
-        html += `<div style="background: #f6f8fa; padding: 0.5rem 1rem; font-family: monospace; font-weight: 600; color: #24292e;">@${entry.type}{${entry.key}}</div>`;
+        html += `<div style="background: #f6f8fa; padding: 0.5rem 1rem; font-family: monospace; font-weight: 600; color: #24292e;">@${escapeHtml(entry.type)}{${escapeHtml(entry.key)}}</div>`;
         // Show added fields
         if (entry.added_fields && entry.added_fields.length > 0) {
             html += buildAddedFields(entry.added_fields);
@@ -211,8 +213,8 @@ function buildAddedFields(fields) {
             ? field.value.substring(0, 100) + "..."
             : field.value;
         html += `<div style="margin-bottom: 0.5rem; font-family: monospace; font-size: 0.9rem;">`;
-        html += `<span style="color: #22863a; font-weight: 600;">+ ${field.name}</span> = `;
-        html += `<span style="color: #032f62;">{${fieldValue}}</span>`;
+        html += `<span style="color: #22863a; font-weight: 600;">+ ${escapeHtml(field.name)}</span> = `;
+        html += `<span style="color: #032f62;">{${escapeHtml(fieldValue)}}</span>`;
         html += `</div>`;
     });
     html += `</div>`;
@@ -231,8 +233,8 @@ function buildChangedFields(fields) {
             ? field.new_value.substring(0, 80) + "..."
             : field.new_value;
         html += `<div style="margin-bottom: 0.75rem; font-family: monospace; font-size: 0.9rem;">`;
-        html += `<div style="color: #b31d28; margin-bottom: 0.25rem;">- ${field.name} = {${oldValue}}</div>`;
-        html += `<div style="color: #22863a;">+ ${field.name} = {${newValue}}</div>`;
+        html += `<div style="color: #b31d28; margin-bottom: 0.25rem;">- ${escapeHtml(field.name)} = {${escapeHtml(oldValue)}}</div>`;
+        html += `<div style="color: #22863a;">+ ${escapeHtml(field.name)} = {${escapeHtml(newValue)}}</div>`;
         html += `</div>`;
     });
     html += `</div>`;

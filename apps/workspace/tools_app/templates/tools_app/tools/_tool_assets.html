@@ -1,0 +1,10 @@
+{% load static %}
+{% comment %}
+    Shared look for tool pages. Include at the END of the page's extra_css
+    block so it follows the page's own styles. Pass no_js=True to skip the
+    copy-feedback helper (the password page loads only its own script).
+{% endcomment %}
+<link rel="stylesheet" href="{% static 'tools_app/css/tool-page.css' %}" />
+{% if not no_js %}
+    <script src="{% static 'tools_app/js/tool-page.js' %}" defer></script>
+{% endif %}

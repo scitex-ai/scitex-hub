@@ -1,0 +1,17 @@
+# APT packages installed by both Hub application images and declared by
+# the supported Writer release. This is the coverage floor for the dispatcher.
+latexdiff
+latexmk
+parallel
+poppler-utils
+texlive-bibtex-extra
+texlive-extra-utils
+texlive-fonts-extra
+texlive-fonts-recommended
+texlive-latex-base
+texlive-latex-extra
+texlive-latex-recommended
+texlive-pictures
+texlive-plain-generic
+texlive-publishers
+texlive-science

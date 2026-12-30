@@ -92,7 +92,7 @@ def test_dev_file_failure_is_generic_and_logged(monkeypatch):
         def stat(self):
             return SimpleNamespace(st_size=1)
 
-        def read_text(self, **kwargs):
+        def read_bytes(self):
             raise OSError("/srv/private/credential.txt")
 
     monkeypatch.setattr(dev_project_files, "_get_project_dir", lambda *args: Path("/p"))
@@ -106,7 +106,7 @@ def test_dev_file_failure_is_generic_and_logged(monkeypatch):
 
     assert response.status_code == 500
     assert b"credential.txt" not in response.content
-    assert json.loads(response.content)["error"] == "Unable to read file."
+    assert json.loads(response.content)["error"] == "This file could not be read."
 
 
 def test_anonymous_auth_refusal_does_not_log_untrusted_project_id(caplog):
@@ -155,6 +155,7 @@ def test_upload_redirect_remains_local(monkeypatch, tmp_path):
             "files": [SimpleUploadedFile("paper.txt", b"content")],
         },
     )
+    request.user = AnonymousUser()
 
     response = add_file.project_upload_files(request, "alice", "p")
 

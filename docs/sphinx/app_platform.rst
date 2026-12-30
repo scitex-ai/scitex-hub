@@ -107,15 +107,11 @@ the browser without writing custom Django views.
 
    POST /platform/api/scitex/<module>/<function>/
 
-Example — load a CSV file:
-
-.. code-block:: text
-
-   POST /platform/api/scitex/io/load/
-   {"path": "experiment/results.csv"}
-
-Available modules mirror the ``scitex`` package namespaces: ``io``,
-``plt``, ``stats``, and so on.
+Disabled: the endpoint answers 404 unless the deployment sets
+``SCITEX_HUB_PLATFORM_SCITEX_BRIDGE_ENABLED=true``, and even then it runs only
+an explicit allowlist of pure functions (never ``io`` or ``session``). Run
+code that reads or writes files as a compute job: ``compute.jobs.create``
+(``POST /api/v1/compute/jobs``).
 
 ExternalAPI
 ~~~~~~~~~~~

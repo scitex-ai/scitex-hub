@@ -3,6 +3,8 @@
  * Integrates the shared FileTabManager with Writer-specific functionality
  */
 
+import { showToast } from "../../utils/index";
+
 // Types defined locally to avoid import path issues
 export interface OpenFile {
   path: string;
@@ -89,7 +91,7 @@ export class WriterTabManager {
     // Load file content from server
     try {
       const response = await fetch(
-        `/code/api/file-content/${encodeURIComponent(path)}?project_id=${this.options.projectId}`,
+        `/api/workspace/file-content/${encodeURIComponent(path)}?project_id=${this.options.projectId}`,
       );
       const data = await response.json();
 
@@ -184,7 +186,7 @@ export class WriterTabManager {
 
     // Create the file via API
     try {
-      const response = await fetch("/api/workspace/file-content/", {
+      const response = await fetch("/apps/console/api/create-file/", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -200,6 +202,9 @@ export class WriterTabManager {
       if (response.ok) {
         await this.openFile(fullPath, false);
         console.log("[WriterTabManager] New file created:", fullPath);
+      } else {
+        const answer = await response.json().catch(() => ({}));
+        showToast(answer.error || `Could not create ${fileName}`, "error");
       }
     } catch (error) {
       console.error("[WriterTabManager] Error creating file:", error);

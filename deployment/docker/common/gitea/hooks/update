@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Hands over to the hook of the same name that Gitea keeps in the repository:
+# with core.hooksPath set, Git looks only in this folder. post-receive and
+# proc-receive are links to this file.
+own="${GIT_DIR:-.}/hooks/$(basename "$0")"
+[ -x "$own" ] || exit 0
+exec "$own" "$@"

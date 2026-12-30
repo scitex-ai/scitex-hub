@@ -1,6 +1,6 @@
 {% extends 'global_base.html' %}
 
-{% load static vite i18n %}
+{% load static vite i18n passkeys push %}
 
 {% block title %}{% trans "Profile" %} - {% trans "Settings" %} - SciTeX Hub{% endblock %}
 {% block extra_css %}
@@ -12,17 +12,17 @@
 {% block content %}
     <div class="settings-page">
         <div class="settings-layout">
-            <!-- Left Navigation -->
+            {# Left Navigation #}
             <aside class="settings-nav">
                 {% include 'accounts_app/partials/settings_nav.html' with active='profile' %}
             </aside>
-            <!-- Right Content -->
+            {# Right Content #}
             <main class="settings-content">
                 <div class="settings-header">
                     <h1 class="settings-title">{% trans "Profile" %}</h1>
                     <p class="settings-subtitle">{% trans "Manage your public profile and account security settings." %}</p>
                 </div>
-                <!-- Messages -->
+                {# Messages #}
                 {% if messages %}
                     <div class="mb-4">
                         {% for message in messages %}
@@ -39,14 +39,14 @@
                         {% endfor %}
                     </div>
                 {% endif %}
-                <!-- Public profile -->
+                {# Public profile #}
                 <div class="settings-group-label">
                     <i class="fas fa-globe"></i> {% trans "Public profile" %}
                 </div>
-                <!-- Profile form -->
+                {# Profile form #}
                 <form method="post" enctype="multipart/form-data">
                     {% csrf_token %}
-                    <!-- Profile Picture -->
+                    {# Profile Picture #}
                     <details class="settings-details">
                         <summary class="settings-summary">
                             <i class="fas fa-user-circle"></i> {% trans "Profile picture" %}
@@ -73,7 +73,7 @@
                             </div>
                         </div>
                     </details>
-                    <!-- Basic Information -->
+                    {# Basic Information #}
                     <details class="settings-details">
                         <summary class="settings-summary">
                             <i class="fas fa-id-card"></i> {% trans "Basic information" %}
@@ -109,7 +109,7 @@
                             </div>
                         </div>
                     </details>
-                    <!-- Location & Institution -->
+                    {# Location & Institution #}
                     <details class="settings-details">
                         <summary class="settings-summary">
                             <i class="fas fa-map-marker-alt"></i> {% trans "Location & Affiliation" %}
@@ -144,7 +144,7 @@
                             </div>
                         </div>
                     </details>
-                    <!-- Links -->
+                    {# Links #}
                     <details class="settings-details">
                         <summary class="settings-summary">
                             <i class="fas fa-link"></i> {% trans "Links" %}
@@ -185,7 +185,7 @@
                             </div>
                         </div>
                     </details>
-                    <!-- Save profile -->
+                    {# Save profile #}
                     <div class="form-actions">
                         <button type="submit" class="btn-save">
                             <i class="fas fa-check"></i>
@@ -194,11 +194,25 @@
                         <a href="/{{ user.username }}/" class="btn-cancel">{% trans "Cancel" %}</a>
                     </div>
                 </form>
-                <!-- Private / Account security -->
+                {# Private / Account security #}
                 <div class="settings-group-label settings-group-label-private">
                     <i class="fas fa-lock"></i> {% trans "Private" %}
                 </div>
-                <!-- Change Email -->
+                {% if email_unverified %}
+                    {# Unproven address: one button mails a code to it (the change-email flow, same address). #}
+                    <form method="post" class="form-section settings-verify-email" id="verify-email">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="change_email" />
+                        <input type="hidden" name="new_email" value="{{ user.email }}" />
+                        <p class="current-email-text">
+                            {% blocktrans with email=user.email %}Your email {{ email }} is not verified yet. The assistant needs a verified address.{% endblocktrans %}
+                        </p>
+                        <button type="submit" class="btn-save" data-verify-email-send>
+                            <i class="fas fa-paper-plane"></i> {% trans "Send verification code" %}
+                        </button>
+                    </form>
+                {% endif %}
+                {# Change Email #}
                 <details class="settings-details">
                     <summary class="settings-summary">
                         <i class="fas fa-envelope"></i> {% trans "Change Email" %}
@@ -225,7 +239,7 @@
                         </button>
                     </form>
                 </details>
-                <!-- Change Password -->
+                {# Change Password #}
                 <details class="settings-details">
                     <summary class="settings-summary">
                         <i class="fas fa-lock"></i> {% trans "Change Password" %}
@@ -243,6 +257,7 @@
                                        required />
                                 <button class="btn btn-outline-secondary toggle-password"
                                         type="button"
+                                        aria-label="{% trans "Show password" %}"
                                         data-target="current_password">
                                     <i class="fas fa-eye"></i>
                                 </button>
@@ -259,6 +274,7 @@
                                        minlength="8" />
                                 <button class="btn btn-outline-secondary toggle-password"
                                         type="button"
+                                        aria-label="{% trans "Show password" %}"
                                         data-target="new_password">
                                     <i class="fas fa-eye"></i>
                                 </button>
@@ -275,6 +291,7 @@
                                        minlength="8" />
                                 <button class="btn btn-outline-secondary toggle-password"
                                         type="button"
+                                        aria-label="{% trans "Show password" %}"
                                         data-target="confirm_password">
                                     <i class="fas fa-eye"></i>
                                 </button>
@@ -306,7 +323,10 @@
                         </button>
                     </form>
                 </details>
-                <!-- Delete Account -->
+                {# Passkeys, authenticator app, recovery codes #}
+                {% sign_in_security %}
+                {% push_section %}
+                {# Delete Account #}
                 <details class="settings-details">
                     <summary class="settings-summary">
                         <i class="fas fa-trash"></i> {% trans "Delete Account" %}
@@ -321,7 +341,7 @@
             </main>
         </div>
     </div>
-    <!-- Delete Account Modal -->
+    {# Delete Account Modal #}
     <div id="deleteAccountModal" class="delete-account-modal">
         <div class="delete-account-modal-content">
             <div class="delete-account-modal-header">

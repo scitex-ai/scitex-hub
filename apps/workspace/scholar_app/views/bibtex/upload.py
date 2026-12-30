@@ -18,17 +18,20 @@ from django.core.files.storage import default_storage
 from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from apps.workspace.scholar_app.api_auth import api_key_optional
 
 from ...models import BibTeXEnrichmentJob
+from apps.infra.spend_app.decorators import storage_write
 
 logger = logging.getLogger(__name__)
 
 
 @require_http_methods(["POST"])
 @api_key_optional
+@storage_write
 def bibtex_upload(request):
     """Handle BibTeX file upload and start enrichment job (supports API key auth)."""
 
@@ -65,7 +68,7 @@ def bibtex_upload(request):
                 },
                 status=400,
             )
-        messages.error(request, "Please select a BibTeX file to upload.")
+        messages.error(request, _("Please select a BibTeX file to upload."))
         return redirect("scholar_app:bibtex_enrichment")
 
     bibtex_file = request.FILES["bibtex_file"]
@@ -75,7 +78,7 @@ def bibtex_upload(request):
 
     # Validate file extension
     if not bibtex_file.name.endswith(".bib"):
-        messages.error(request, "Please upload a .bib file.")
+        messages.error(request, _("Please upload a .bib file."))
         return redirect("scholar_app:bibtex_enrichment")
 
     # One authenticated user has one active job at a time; a new upload wins.
@@ -115,7 +118,7 @@ def bibtex_upload(request):
                 return JsonResponse(
                     {"success": False, "error": "Project not found"}, status=404
                 )
-            messages.error(request, "Selected project not found.")
+            messages.error(request, _("Selected project not found."))
             return redirect("scholar_app:bibtex_enrichment")
 
     user_identifier = str(user.id)
@@ -157,7 +160,7 @@ def bibtex_upload(request):
                 }
             )
         messages.info(
-            request, "This file was already enriched. Returning cached result."
+            request, _("This file was already enriched. Returning cached result.")
         )
         return redirect("scholar_app:bibtex_job_detail", job_id=existing_completed.id)
 
@@ -170,7 +173,6 @@ def bibtex_upload(request):
     if project and project.git_clone_path:
         try:
             from datetime import datetime
-
 
             # Create bib_files directory in project
             project_bib_dir = (

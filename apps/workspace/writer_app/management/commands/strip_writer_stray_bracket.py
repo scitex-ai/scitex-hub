@@ -5,20 +5,20 @@ Usage: python manage.py strip_writer_stray_bracket [--root /app/data/users] [--d
 
 from pathlib import Path
 
-from django.conf import settings
 from django.core.management.base import BaseCommand
 
 from apps.workspace.writer_app.services.template_stray_bracket import (
     strip_stray_bracket_text,
     strip_stray_brackets,
 )
+from config.data_roots import users_data_root
 
 
 class Command(BaseCommand):
     help = "Strip the stray template bracket from writer contents/*.tex files"
 
     def add_arguments(self, parser):
-        default_root = Path(getattr(settings, "BASE_DIR", ".")) / "data" / "users"
+        default_root = users_data_root()
         parser.add_argument("--root", default=str(default_root))
         parser.add_argument("--dry-run", action="store_true")
 

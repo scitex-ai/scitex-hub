@@ -18,8 +18,11 @@ import socket
 import struct
 import sys
 import threading
+import time
 from typing import Dict, Optional
 
+from ..console_switch import ConsoleOff, require_console
+from ._environment import HANDLERS as ENV_HANDLERS
 from .session import TerminalSession
 
 logger = logging.getLogger(__name__)
@@ -38,6 +41,10 @@ SHARED_ALLOCATION = os.environ.get(
 ).lower() in ("true", "1", "yes")
 
 
+#: What starts a program, or lets somebody into one that runs.
+STARTING_ACTIONS = frozenset({"spawn", "restart", "env_start", "env_restart"})
+
+
 class TerminalBroker:
     """Broker server managing PTY sessions outside Daphne's asyncio loop."""
 
@@ -50,13 +57,14 @@ class TerminalBroker:
         self.allocations: Dict[str, object] = {}  # alloc_id -> Allocation
         self.alloc_index: Dict[tuple, str] = {}  # (username, project_slug) -> alloc_id
         self.shells: Dict[str, object] = {}  # shell_id -> Shell
-        self.shell_index: Dict[tuple, str] = (
-            {}
-        )  # (username, screen_session) -> shell_id
+        self.shell_index: Dict[
+            tuple, str
+        ] = {}  # (username, screen_session) -> shell_id
         self.server_socket: Optional[socket.socket] = None
         self.running = False
         self.lock = threading.Lock()
         self._monitor = None
+        self._reaper = None
         signal.signal(signal.SIGCHLD, self._sigchld_handler)
 
     def _sigchld_handler(self, signum, frame):
@@ -92,6 +100,12 @@ class TerminalBroker:
 
             self._monitor = AllocationMonitor(self)
             self._monitor.start()
+
+        # Idle auto-stop + spend-cap stop, in both modes (idle_reaper.py).
+        from .idle_reaper import IdleReaper
+
+        self._reaper = IdleReaper(self)
+        self._reaper.start()
 
         logger.info(f"Terminal broker listening on {self.socket_path}")
 
@@ -172,6 +186,7 @@ class TerminalBroker:
                         spawned_pty_id
                     )
                 if owned is not None:
+                    self._detach(owned, client)
                     logger.info(f"PTY {owned.pty_id[:8]}: client detached")
                 else:
                     logger.info("Terminal client detached (PTY already closed)")
@@ -179,6 +194,18 @@ class TerminalBroker:
                 client.close()
             except Exception:
                 pass
+
+    def _detach(self, pty, client: socket.socket) -> None:
+        """The page of *pty* is gone (unless another page took it over).
+
+        A page being reloaded comes back within seconds, so its Workspace
+        counts as just used (``_environment._in_use``)."""
+        with self.lock:
+            if pty.client_socket is client:
+                pty.client_socket = None
+            alloc = self.allocations.get(getattr(pty, "allocation_id", ""))
+        if alloc is not None:
+            alloc.attached_at = time.time()
 
     def _send_message(self, sock: socket.socket, msg: dict):
         """Send a length-prefixed JSON message."""
@@ -188,6 +215,13 @@ class TerminalBroker:
     def _handle_message(self, msg: dict, client: socket.socket) -> Optional[dict]:
         """Route incoming message to the appropriate handler."""
         action = msg.get("action")
+
+        if action in STARTING_ACTIONS:
+            try:
+                require_console()
+            except ConsoleOff as exc:
+                logger.warning("Terminal broker: %s", exc)
+                return {"status": "error", "error": exc.user_message}
 
         if action == "spawn":
             return self._handle_spawn(msg, client)
@@ -201,6 +235,9 @@ class TerminalBroker:
             return self._handle_restart(msg, client)
         elif action == "stop_allocation":
             return self._handle_stop_allocation(msg)
+        elif action in ENV_HANDLERS:
+            # Workspace page: status/start/stop/delete of the user's environment
+            return ENV_HANDLERS[action](self, msg)
         else:
             return {"status": "error", "error": f"Unknown action: {action}"}
 
@@ -322,6 +359,9 @@ class TerminalBroker:
         if self._monitor:
             self._monitor.stop()
             self._monitor = None
+        if self._reaper:
+            self._reaper.stop()
+            self._reaper = None
 
         with self.lock:
             for session in list(self.sessions.values()):

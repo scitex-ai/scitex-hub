@@ -1,4 +1,4 @@
-<!-- Pinned Projects -->
+{# Pinned Projects #}
 {% if projects %}
     <div class="readme-section">
         <h2>📌 Featured Projects</h2>
@@ -22,7 +22,7 @@
         {% endif %}
     </div>
 {% endif %}
-<!-- Welcome Alert for Own Profile -->
+{# Welcome Alert for Own Profile #}
 {% if is_own_profile and not profile.bio and not profile.research_interests %}
     <div class="alert-banner alert-banner-success"
          style="margin-bottom: var(--spacing-md)">

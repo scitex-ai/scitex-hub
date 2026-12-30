@@ -7,8 +7,10 @@
  * shows a not-found / error state in place of the editor, never text in it.
  */
 
+import { decodeText, type DecodedText } from "../../utils/decode-text";
+
 export type TextLoad =
-  | { kind: "ok"; content: string }
+  | { kind: "ok"; content: string; encoding: DecodedText["encoding"] }
   | { kind: "not-found" }
   | { kind: "error"; message: string };
 
@@ -24,7 +26,8 @@ export async function fetchTextFile(
     if (response.status === 404) return { kind: "not-found" };
     if (!response.ok)
       return { kind: "error", message: `HTTP ${response.status}` };
-    return { kind: "ok", content: await response.text() };
+    const { text, encoding } = decodeText(await response.arrayBuffer());
+    return { kind: "ok", content: text, encoding };
   } catch (err) {
     return { kind: "error", message: String(err) };
   }

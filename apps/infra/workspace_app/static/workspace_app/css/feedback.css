@@ -1,0 +1,38 @@
+.workspace-feedback {
+  max-width: 45rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem 5rem;
+}
+
+.workspace-feedback form,
+.workspace-feedback section {
+  margin-block: 1.25rem;
+}
+
+.workspace-feedback label {
+  display: block;
+  margin-block: 1rem 0.35rem;
+}
+
+.workspace-feedback textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.workspace-feedback [type="submit"] {
+  margin-top: 1rem;
+}
+
+.workspace-feedback article {
+  border-block-start: 1px solid var(--border-default);
+  padding-block: 0.75rem;
+}
+
+.workspace-feedback article p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.workspace-feedback time {
+  color: var(--text-muted);
+}

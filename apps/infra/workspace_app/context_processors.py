@@ -16,6 +16,36 @@ from .registry import extract_module_from_path, get_all_modules, is_workspace_pa
 logger = logging.getLogger(__name__)
 
 
+def _named_in_the_path(request) -> str:
+    """``owner/name`` on a project's own pages (``/<owner>/<name>/...``), else ""."""
+    match = getattr(request, "resolver_match", None)
+    names = getattr(match, "kwargs", None) or {}
+    if names.get("username") and names.get("slug"):
+        return f"{names['username']}/{names['slug']}"
+    return ""
+
+
+def names_a_project(request) -> bool:
+    return bool(request.GET.get("project") or _named_in_the_path(request))
+
+
+def linked_project(request):
+    """The project the address names: ``?project=`` or a project's own page.
+
+    ``?project=`` is owner/name, name or number. Pages without side panes
+    (Writer, Scholar) do not select it, but the page still says which project it
+    shows, so that the chat beside it continues that project's conversation. The
+    same holds for ``/<owner>/<name>/review/``: beside it the chat showed the
+    project used last, and a question went there (operator, 2026-12-24).
+    """
+    key = request.GET.get("project") or _named_in_the_path(request)
+    if not key or not getattr(getattr(request, "user", None), "is_authenticated", False):
+        return None
+    from apps.infra.project_app.services.project_scope import find_accessible_project
+
+    return find_accessible_project(request.user, key)
+
+
 def workspace_context(request):
     """Provide workspace module info to all templates."""
     path = request.path
@@ -67,7 +97,10 @@ def workspace_context(request):
         ):
             has_panes = True
 
-    all_modules = get_all_modules()
+    from apps.workspace.apps_app.services.app_audience import hidden_app_names
+
+    hidden = hidden_app_names(getattr(request, "user", None))
+    all_modules = [m for m in get_all_modules() if m.name not in hidden]
     modules = _filter_modules_for_user(request, all_modules)
 
     for mod in modules:
@@ -85,22 +118,43 @@ def workspace_context(request):
         active_label = active_name.capitalize()
 
     # Expose current_project for the worktree pane and other global partials.
-    # Priority: request.project (set by @project_access_required), then fallback
-    # to get_current_project() which checks session/profile/first-owned project.
+    # Project-scoped apps can select a project in the URL without persisting
+    # it as the last visited project. The file tree must use the same scope.
     current_project = getattr(request, "project", None)
-    if current_project is None and has_panes and request.user.is_authenticated:
+    workspace_project = None
+    if has_panes and request.user.is_authenticated:
         try:
-            from apps.infra.project_app.services.project_utils import (
-                get_current_project,
-            )
+            project_key = request.GET.get("project")
+            if project_key:
+                from apps.infra.project_app.services.project_scope import (
+                    find_accessible_project,
+                )
 
-            current_project = get_current_project(request)
+                workspace_project = find_accessible_project(request.user, project_key)
+            else:
+                from apps.infra.project_app.services.project_utils import (
+                    get_current_project,
+                )
+
+                workspace_project = (
+                    current_project
+                    or linked_project(request)
+                    or get_current_project(request)
+                )
+            if workspace_project is not None:
+                current_project = workspace_project
         except Exception:
             pass
 
     return {
+        "page_project": current_project or linked_project(request),
         "is_workspace_page": is_ws,
         "workspace_has_panes": has_panes,
+        "stx_project_workspace_shell": (
+            "workspace_app/project_workspace_shell.html"
+            if workspace_project is not None
+            else ""
+        ),
         "workspace_modules": modules,
         "workspace_pinned_modules": _pinned_modules_for_user(request, modules),
         # The root-mounted panes this user may be OFFERED, label + route +
@@ -115,7 +169,16 @@ def workspace_context(request):
         "active_module": active_mod,
         "active_module_label": active_label,
         "current_project": current_project,
+        # The shell's "New project" entry: on an app page it carries
+        # ?next=<this app path>, so creation returns here with the project open.
+        "new_project_url": _new_project_url(request),
     }
+
+
+def _new_project_url(request) -> str:
+    from apps.infra.project_app.services.return_to_app import new_project_url
+
+    return new_project_url(request)
 
 
 def _is_user_profile_path(path: str) -> bool:
@@ -167,7 +230,6 @@ def _is_user_profile_path(path: str) -> bool:
         "api-keys",
         "api-docs",
         "server-status",
-
         "__reload__",
         # --- Public marketing / legal / auth routes -------------------------
         # Measured missing 2026-08-15 on production, signed in as test-user:
@@ -203,6 +265,8 @@ def _is_user_profile_path(path: str) -> bool:
         # not by hand — which is the point of deriving that test from the URL
         # conf rather than listing known-bad routes.
         "robots.txt",
+        "llms.txt",
+        "llms-full.txt",
     }
     return first not in _NON_USER_PREFIXES
 

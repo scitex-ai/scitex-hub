@@ -3,6 +3,9 @@
  * Renders .mmd / .mermaid files as Mermaid diagrams in the code workspace.
  */
 
+import { fileUrl } from "./file-url.js";
+import { errorText, escapeHtml } from "@/utils/escape-html";
+
 export class MermaidViewer {
   /**
    * Display a Mermaid diagram file.
@@ -31,7 +34,7 @@ export class MermaidViewer {
       // Fetch raw file text from the console API
       const projectData = document.getElementById("project-data");
       const projectId = projectData?.dataset.projectId || "";
-      const url = `/code/api/file-content/${filePath}?project_id=${projectId}`;
+      const url = fileUrl(filePath, projectId);
       const response = await fetch(url);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
@@ -51,7 +54,7 @@ export class MermaidViewer {
           document.documentElement.getAttribute("data-theme") === "dark"
             ? "dark"
             : "default",
-        securityLevel: "loose",
+        securityLevel: "strict",
       });
 
       const id = `mmd-${Date.now()}`;
@@ -68,7 +71,7 @@ export class MermaidViewer {
       content.innerHTML = `
         <div class="media-viewer-placeholder">
           <i class="fas fa-exclamation-triangle"></i>
-          <p>Failed to render: ${err instanceof Error ? err.message : String(err)}</p>
+          <p>Failed to render: ${escapeHtml(errorText(err))}</p>
         </div>
       `;
     }

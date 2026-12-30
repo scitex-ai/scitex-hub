@@ -3,23 +3,54 @@
  * Processes Server-Sent Events from /apps/llm/api/chat/stream/
  */
 
-import { setModelBadge } from "./model-badge";
-import { appendToolTags } from "./tool-tags";
+import { escapeHtml } from "@/utils/escape-html";
+import { clearWaiting, showWaiting } from "./waiting-note";
+import {
+  appendSubSteps,
+  appendToolTags,
+  markToolStatus,
+  settleSubSteps,
+  startToolClock,
+  type SubStep,
+  type ToolStep,
+} from "./tool-tags";
+import { dispatchStepDone } from "./step-events";
 import { StoredMessage, saveMessage } from "./storage";
 import { runUIActions, UIActionArgs } from "../ui-action/index";
 import { renderMedia, MediaRef } from "./media-renderer";
+import { type ChatErrorBody, renderErrorBody } from "./request-error";
 import {
   renderMarkdown,
   highlightCodeBlocks,
   fixExternalLinks,
+  guardLinks,
 } from "./markdown-render";
+import { appendReturnedFiles } from "./returned-files";
+import { asCutOff, type CutOff } from "./cut-off-note";
+import { showHint } from "./hint-note";
+import { showMessagesLeft } from "./messages-left";
+import { showUnavailable } from "./unavailable-note";
+import {
+  asContextUsage,
+  type ContextUsage,
+  showContextText,
+  showContextUsage,
+} from "./context-usage";
+import {
+  appendConfirmButton,
+  appendOpenLink,
+  appendRetryButton,
+} from "./message-actions";
 
 export interface StreamContext {
   messagesEl: HTMLElement;
   modelBadge: HTMLElement | null;
+  historyScope: string;
   speak: (text: string) => void;
   autoSpeak: boolean;
   scrollIfNeeded?: () => void;
+  /** The message this answer is for, sent again by a Retry button. */
+  prompt?: string;
 }
 
 const RENDER_DEBOUNCE_MS = 150;
@@ -41,13 +72,26 @@ function flushTextBuffer(
   return wrapper;
 }
 
+/** An answer as the stream ended it. */
+export interface StreamedAnswer {
+  answer: string;
+  succeeded: boolean;
+  openUrl: string | null;
+  steps: ToolStep[];
+  contextUsage?: ContextUsage;
+  /** The answer ended at the model's output limit: what the pane says so. */
+  cutOff?: CutOff;
+}
+
 /** Process SSE stream and render assistant response */
 export async function processStream(
   resp: Response,
   msgEl: HTMLElement,
   ctx: StreamContext,
-): Promise<void> {
+): Promise<StreamedAnswer> {
   const toolsUsed: string[] = [];
+  // Each step's tag as it ended, saved with the answer (opens after a reload).
+  const toolSteps: ToolStep[] = [];
   const mediaRefs: MediaRef[] = [];
   let contextUser = "";
   let contextSlug = "";
@@ -99,6 +143,13 @@ export async function processStream(
 
   // Track raw text for storage
   let fullText = "";
+  let failed = false;
+  let completed = false;
+  let hint: unknown;
+  let pendingOpen: string | null = null;
+  let contextUsage: ContextUsage | undefined;
+  let cutOff: CutOff | undefined;
+  const returnedUrls = new Set<string>();
 
   while (true) {
     const { value, done } = await reader.read();
@@ -110,7 +161,10 @@ export async function processStream(
     for (const line of lines) {
       if (!line.startsWith("data: ")) continue;
       const raw = line.slice(6).trim();
-      if (raw === "[DONE]") break;
+      if (raw === "[DONE]") {
+        completed = true;
+        break;
+      }
       let event: Record<string, unknown>;
       try {
         event = JSON.parse(raw);
@@ -118,18 +172,36 @@ export async function processStream(
         continue;
       }
 
-      if (event.type === "model") {
-        setModelBadge(ctx.modelBadge, event.name as string);
-      } else if (event.type === "chunk") {
+      // A wait on the provider's per-minute limit shows one line until the
+      // next event (rehearsal 4: no Retry button while it is waited out).
+      if (event.type === "waiting") {
+        showWaiting(msgEl, typeof event.text === "string" ? event.text : "");
+        continue;
+      }
+      clearWaiting(msgEl);
+      if (event.type === "chunk") {
         const chunk = event.text as string;
         textBuf += chunk;
         fullText += chunk;
+        schedulePreview();
+      } else if (event.type === "replace") {
+        // The server takes the streamed words back: this text is the answer on
+        // the screen, in the saved message and in the history of the next turn.
+        msgEl.querySelectorAll(".ai-md-segment").forEach((el) => el.remove());
+        previewEl = null;
+        textBuf = fullText = event.text as string;
         schedulePreview();
       } else if (event.type === "tool_start") {
         // Flush text before tool tag
         finalizeTextSegment();
         toolsUsed.push(event.name as string);
-        appendToolTags(msgEl, [event.name as string]);
+        toolSteps.push({ name: event.name as string });
+        appendToolTags(
+          msgEl,
+          [event.name as string],
+          typeof event.summary === "string" ? event.summary : undefined,
+        );
+        startToolClock(msgEl, event.name as string);
         if (event.name === "audio_speak" && event.args) {
           try {
             const a = JSON.parse(event.args as string) as Record<
@@ -142,12 +214,99 @@ export async function processStream(
           }
         }
         if (event.name === "ui_action" && event.args) {
-          try {
-            void runUIActions(JSON.parse(event.args as string) as UIActionArgs);
-          } catch {
-            /**/
-          }
+          void runPageSteps(msgEl, event.args as string);
         }
+      } else if (event.type === "tool_progress") {
+        // What the running step does now, under its tag.
+        if (Array.isArray(event.steps)) {
+          appendSubSteps(msgEl, String(event.name), event.steps as SubStep[]);
+        }
+      } else if (event.type === "tool_end") {
+        if (Array.isArray(event.urls)) {
+          for (const url of event.urls) if (typeof url === "string") returnedUrls.add(url);
+        }
+        // How the step ended, and a link to its result page when it has one.
+        if (typeof event.status === "string") {
+          const ended = endedStep(event);
+          markToolStatus(
+            msgEl,
+            ended.name,
+            event.status,
+            ended.duration_ms,
+            ended.note,
+            ended.image,
+            ended.detail,
+            ended.title,
+          );
+          const open = [...toolSteps]
+            .reverse()
+            .find((s) => s.name === ended.name && !s.status);
+          if (open) Object.assign(open, ended);
+        }
+        // A composite operation's own sub-steps, under the step's tag.
+        if (Array.isArray(event.steps)) {
+          appendSubSteps(msgEl, String(event.name), event.steps as SubStep[]);
+        } else {
+          settleSubSteps(msgEl, String(event.name), String(event.status ?? ""));
+        }
+        const resultUrl = event.url;
+        if (typeof resultUrl === "string" && resultUrl.startsWith("/apps/")) {
+          finalizeTextSegment();
+          appendOpenLink(msgEl, resultUrl, String(event.title || event.name));
+        }
+        // A finished app operation: let the app page beside the pane refresh.
+        if (event.status === "ok" && typeof event.operation === "string") {
+          dispatchStepDone({
+            package: String(event.package ?? ""),
+            operation: event.operation,
+            project: String(event.project ?? ""),
+            ...(typeof resultUrl === "string" && { url: resultUrl }),
+          });
+        }
+      } else if (event.type === "confirm") {
+        // A delete/overwrite the server did not run: the user decides.
+        if (typeof event.token === "string") {
+          finalizeTextSegment();
+          appendConfirmButton(
+            msgEl,
+            event.token,
+            String(event.name),
+            typeof event.question === "string" ? event.question : undefined,
+            typeof event.button === "string" ? event.button : undefined,
+            typeof event.cancel === "string" ? event.cancel : undefined,
+          );
+        }
+      } else if (event.type === "open") {
+        // The assistant ran an app action that opens a page for the user.
+        const url = event.url as string;
+        if (typeof url === "string" && url.startsWith("/apps/")) {
+          finalizeTextSegment();
+          appendOpenLink(msgEl, url, String(event.label ?? "page"));
+          pendingOpen = url;
+        }
+      } else if (event.type === "unavailable") {
+        // Tools left out of this turn, and why: one line, once per change.
+        showUnavailable(
+          ctx.messagesEl,
+          msgEl,
+          typeof event.text === "string" ? event.text : "",
+        );
+      } else if (event.type === "allowance") {
+        // The free messages left now: the line was written when the page opened.
+        showMessagesLeft(event);
+      } else if (event.type === "hint") {
+        // Not a part of the answer: added under it, once it is complete.
+        hint = event.text;
+      } else if (event.type === "cut_off") {
+        // Not a part of the answer: chat-mode.ts shows it under the bubble.
+        cutOff = asCutOff(event);
+      } else if (event.type === "context_usage") {
+        // How much context the turn uses, measured by the server.
+        contextUsage = asContextUsage(event) ?? contextUsage;
+        if (contextUsage) showContextUsage(contextUsage);
+      } else if (event.type === "context_text") {
+        // The text itself, for the user to read; kept in this page only.
+        showContextText(event.sections);
       } else if (event.type === "context") {
         contextUser = event.username as string;
         contextSlug = event.slug as string;
@@ -169,8 +328,8 @@ export async function processStream(
             const fname = parts.pop() || op.path;
             const dir = parts.length > 0 ? parts.join("/") + "/" : "";
             badge.innerHTML = dir
-              ? `<i class="fas ${icon}"></i> <span class="stx-shell-ai-file-op-dir">${dir}</span>${fname}`
-              : `<i class="fas ${icon}"></i> ${fname}`;
+              ? `<i class="fas ${icon}"></i> <span class="stx-shell-ai-file-op-dir">${escapeHtml(dir)}</span>${escapeHtml(fname)}`
+              : `<i class="fas ${icon}"></i> ${escapeHtml(fname)}`;
             msgEl.appendChild(badge);
           }
           if (ctx.scrollIfNeeded) ctx.scrollIfNeeded();
@@ -189,19 +348,35 @@ export async function processStream(
             });
         }
       } else if (event.type === "error") {
+        failed = true;
         finalizeTextSegment();
-        msgEl.remove();
+        // The steps that ran, and what they said, stay on the screen.
+        if (toolsUsed.length === 0 && !fullText) msgEl.remove();
         const errEl = document.createElement("div");
         errEl.className = "stx-shell-ai-msg error";
         ctx.messagesEl.appendChild(errEl);
-        errEl.textContent = `AI request failed: ${event.error as string}`;
-        saveMessage({ role: "error", text: errEl.textContent });
+        renderErrorBody(
+          errEl,
+          event as ChatErrorBody,
+          `AI request failed: ${event.error as string}`,
+        );
+        saveMessage({ role: "error", text: errEl.textContent ?? "" });
+        // The server's sentence is in the user's language; so is the label.
+        if (event.retry && ctx.prompt && typeof event.retry_label === "string") {
+          appendRetryButton(errEl, ctx.prompt, event.retry_label);
+        }
       }
     }
   }
 
   // Flush any remaining text
   finalizeTextSegment();
+  // Links to hosts no step returned are made-up: keep app paths, drop the rest.
+  if (guardLinks(msgEl, returnedUrls)) fixExternalLinks(msgEl);
+  // Files the steps made (a PDF) are linked under the answer when the answer
+  // text itself does not link them (rehearsal 6: 「記事の PDF」 was not a link).
+  appendReturnedFiles(msgEl, returnedUrls);
+  if (!failed) showHint(msgEl, hint);
 
   // Refresh file tree if AI wrote files
   const fileTools = [
@@ -229,10 +404,52 @@ export async function processStream(
     saveMessage({
       role: "assistant",
       text: fullText,
-      toolsUsed,
+      toolsUsed: toolSteps,
+      historyScope: completed && !failed ? ctx.historyScope : undefined,
       media: mediaRefs.length > 0 ? mediaRefs : undefined,
+      contextUsage,
     } as StoredMessage);
     if (fullText && ctx.autoSpeak && !toolsUsed.includes("audio_speak"))
       ctx.speak(fullText);
   }
+  if (cutOff) saveMessage({ role: "note", text: cutOff.text });
+  // The answer as written (markdown), so a reopened conversation renders it
+  // the same; the bubble's text content would lose its line breaks.
+  return {
+    answer: fullText,
+    succeeded: completed && !failed,
+    openUrl: pendingOpen,
+    steps: toolSteps,
+    contextUsage,
+    cutOff,
+  };
+}
+
+/** Run the AI's steps on this page; their tag says whether all of them ran. */
+async function runPageSteps(msgEl: HTMLElement, args: string): Promise<void> {
+  let steps: UIActionArgs;
+  try {
+    steps = JSON.parse(args) as UIActionArgs;
+  } catch {
+    markToolStatus(msgEl, "ui_action", "failed");
+    return;
+  }
+  const all = await runUIActions(steps, "ai");
+  markToolStatus(msgEl, "ui_action", all ? "ok" : "skipped");
+}
+
+/** A ``tool_end`` event as the tag it ends (``ToolStep``). */
+function endedStep(event: Record<string, unknown>): ToolStep {
+  const text = (v: unknown): string | undefined =>
+    typeof v === "string" && v ? v : undefined;
+  return {
+    name: String(event.name),
+    status: String(event.status),
+    duration_ms:
+      typeof event.duration_ms === "number" ? event.duration_ms : undefined,
+    note: text(event.note),
+    image: text(event.image),
+    detail: text(event.detail),
+    title: text(event.title),
+  };
 }

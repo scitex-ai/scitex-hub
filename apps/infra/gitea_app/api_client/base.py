@@ -146,6 +146,11 @@ class BaseGiteaClient:
         # A wedged Gitea must not hang callers forever; an explicit
         # caller timeout still wins over this default.
         kwargs.setdefault("timeout", 10)
+        # A renamed repository is forwarded from its old name. A question may
+        # follow that; a change must reach the name it was made for, or nothing.
+        changes = method.upper() not in ("GET", "HEAD")
+        if changes:
+            kwargs["allow_redirects"] = False
         # Resolved at call time so an injected transport wins and the
         # default stays the live requests.request.
         transport = self._transport if self._transport is not None else requests.request
@@ -153,6 +158,11 @@ class BaseGiteaClient:
         try:
             response = transport(method=method, url=url, headers=headers, **kwargs)
             response.raise_for_status()
+            if changes and 300 <= response.status_code < 400:
+                raise GiteaAPIError(
+                    "not found: the name now leads to another repository",
+                    status_code=404,
+                )
             return response
         except requests.HTTPError:
             # Parse error message from Gitea response

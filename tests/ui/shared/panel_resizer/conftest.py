@@ -28,6 +28,8 @@ pytest.importorskip(
 
 from playwright.sync_api import Page  # noqa: E402
 
+from tests import _live_site  # noqa: E402
+
 # Project paths
 PROJECT_ROOT = Path(__file__).parent.parent.parent.parent.parent
 ENV_FILE = PROJECT_ROOT / "SECRET" / ".env.dev"
@@ -41,7 +43,6 @@ if SCITEX_CODE_PATH.exists() and str(SCITEX_CODE_PATH) not in sys.path:
 # Load credentials from .env.dev (avoid shell env interference)
 TEST_USER_USERNAME = None
 TEST_USER_PASSWORD = None
-BASE_URL = "http://127.0.0.1:8000"
 
 if ENV_FILE.exists():
     with open(ENV_FILE) as f:
@@ -265,7 +266,7 @@ def browser_session(page: Page):
 
 @pytest.fixture(scope="session")
 def base_url():
-    return BASE_URL
+    return _live_site.required()
 
 
 @pytest.fixture(scope="session")

@@ -3,6 +3,7 @@
  * Handles rendering of table cards and UI elements
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { Table } from "./types";
 
 export class TableRenderer {
@@ -267,10 +268,10 @@ export class TableRenderer {
     details.className = "table-expanded-details";
 
     details.innerHTML = `
-      <div><strong>File:</strong> ${table.file_name}</div>
-      <div><strong>Path:</strong> ${table.file_path}</div>
-      ${table.file_size ? `<div><strong>Size:</strong> ${table.file_size}</div>` : ""}
-      ${table.dimensions ? `<div><strong>Dimensions:</strong> ${table.dimensions}</div>` : ""}
+      <div><strong>File:</strong> ${escapeHtml(table.file_name)}</div>
+      <div><strong>Path:</strong> ${escapeHtml(table.file_path)}</div>
+      ${table.file_size ? `<div><strong>Size:</strong> ${escapeHtml(table.file_size)}</div>` : ""}
+      ${table.dimensions ? `<div><strong>Dimensions:</strong> ${escapeHtml(table.dimensions)}</div>` : ""}
     `;
 
     expanded.appendChild(details);

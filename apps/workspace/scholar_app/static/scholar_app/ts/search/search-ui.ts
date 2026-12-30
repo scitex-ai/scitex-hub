@@ -9,6 +9,8 @@
  *
  * @module search/search-ui
  */
+import { safeLinkUrl } from "@/utils/safe-url";
+
 
 declare global {
   interface Window {
@@ -195,7 +197,7 @@ function openAllPaperUrls(): void {
   urls.forEach((url, index) => {
     // Add small delay to avoid browser blocking
     setTimeout(() => {
-      window.open(url, "_blank");
+      if (safeLinkUrl(url)) window.open(url, "_blank");
     }, index * 100);
   });
 }

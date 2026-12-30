@@ -1,0 +1,10 @@
+[Unit]
+Description=SciTeX JupyterLab helper: remove leftovers of ended sessions
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/libexec/scitex-jupyter-helper/scitex-jupyter-helper sweep
+ProtectSystem=strict
+ReadWritePaths=/var/lib/scitex-jupyter /var/lib/scitex-jupyter-helper
+ProtectHome=yes
+PrivateTmp=yes

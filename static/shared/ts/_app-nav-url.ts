@@ -3,9 +3,9 @@
  *
  * Pure so it can be tested without the history singleton.
  *
- * Module pages keep their module URL (/apps/<module>/ or
- * /apps/workspace/<module>/). A project page (/<owner>/<slug>/..., the file
- * tree Project UI) is NOT a module: opening a file there points the URL at
+ * Module pages retain their address and query within the same app. A switch
+ * to another app carries the explicit project selection. On a project page
+ * (/<owner>/<slug>/...), opening a file points the URL at
  * that file's /blob/ deep link, so the address bar is a shareable link to what
  * is on screen. It used to be rewritten to /apps/<owner>/ — the owner segment
  * mistaken for a module name — which dropped the project and the path (site
@@ -20,10 +20,11 @@ export interface NavUrlState {
 export interface NavUrlLocation {
   pathname: string;
   search: string;
+  hash?: string;
 }
 
 /**
- * @param loc          current location (pathname + search)
+ * @param loc          current location
  * @param state        navigation state being pushed/replaced
  * @param projectBase  "/<owner>/<slug>/" of the project whose tree is on the
  *                     page, or null when the page shows no project tree
@@ -33,16 +34,26 @@ export function buildNavUrl(
   state: NavUrlState,
   projectBase: string | null,
 ): string {
-  const { pathname, search } = loc;
-  if (pathname.startsWith("/apps/workspace/")) {
-    return `/apps/workspace/${state.module}/`;
-  }
-  if (pathname.startsWith("/apps/") || pathname.startsWith("/workspace/")) {
+  const { pathname, search, hash = "" } = loc;
+  const sourcePrefix = ["/apps/workspace/", "/apps/", "/workspace/"].find(
+    (prefix) => pathname.startsWith(prefix),
+  );
+  if (sourcePrefix) {
     const routeSlugs: Record<string, string> = {
       my_projects: "my-projects",
       public_projects: "public-projects",
     };
-    return `/apps/${routeSlugs[state.module] ?? state.module}/`;
+    const targetPrefix = sourcePrefix === "/apps/workspace/" ? sourcePrefix : "/apps/";
+    const targetSlug = routeSlugs[state.module] ?? state.module;
+    const sourceSlug = pathname.slice(sourcePrefix.length).split("/", 1)[0];
+    if (sourceSlug === targetSlug) return pathname + search + hash;
+
+    const selection = new URLSearchParams();
+    for (const project of new URLSearchParams(search).getAll("project")) {
+      selection.append("project", project);
+    }
+    const query = selection.toString();
+    return `${targetPrefix}${targetSlug}/${query ? `?${query}` : ""}`;
   }
   if (projectBase && pathname.startsWith(projectBase)) {
     if (!state.file) return pathname + search;

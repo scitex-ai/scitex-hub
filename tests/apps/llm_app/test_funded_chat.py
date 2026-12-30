@@ -298,7 +298,8 @@ def test_verified_user_gets_ten_atomic_reservations_and_idempotent_replay():
         "category": "quota_reached",
         "remaining": 0,
         "reset_at": "2026-09-18T00:00:00Z",
-        "model": "deepseek/deepseek-chat",
+        # Users see the allowance's name, never the provider/model id.
+        "model": "SciTeX AI",
         "total": 10,
         "state": "exhausted",
     }
@@ -576,6 +577,7 @@ def test_provider_adapter_uses_exact_configured_model_without_fallback(monkeypat
         result = litellm_provider_call(
             config,
             json.dumps({"messages": [{"role": "user", "content": "hi"}]}).encode(),
+            api_base="https://example.invalid/v1",
         )
 
     assert result.text == "answer"
@@ -613,6 +615,7 @@ def test_provider_adapter_refuses_a_call_above_the_reserved_cost(monkeypatch):
                 json.dumps(
                     {"messages": [{"role": "user", "content": "expensive"}]}
                 ).encode(),
+                api_base="https://example.invalid/v1",
             )
 
     assert calls == []
@@ -654,7 +657,9 @@ def test_provider_adapter_bounds_input_before_token_count_or_dispatch(monkeypatc
         ]
         for body in bad_bodies:
             with pytest.raises(ProviderPreDispatchError):
-                litellm_provider_call(config, body, "dispatch-id")
+                litellm_provider_call(
+                    config, body, "dispatch-id", api_base="https://example.invalid/v1"
+                )
 
     assert token_calls == []
     assert dispatch_calls == []
@@ -695,6 +700,7 @@ def test_provider_adapter_passes_bounded_timeout_without_fake_provider_idempoten
             load_funded_chat_config(),
             json.dumps({"messages": [{"role": "user", "content": "hi"}]}).encode(),
             "dispatch-id",
+            api_base="https://example.invalid/v1",
         )
 
     assert calls[0]["timeout"] == 17
@@ -702,66 +708,131 @@ def test_provider_adapter_passes_bounded_timeout_without_fake_provider_idempoten
     assert result.provider_cost_usd == Decimal("0.000001")
 
 
+class _LoopbackChatCompletionsProvider:
+    """An OpenAI-compatible chat-completions endpoint on 127.0.0.1.
+
+    It records every request it receives (method, path, headers, raw body) and
+    answers each with one fixed completion. Port 0 lets the OS pick a free port,
+    so parallel test workers never collide.
+    """
+
+    RESPONSE = {
+        "id": "chatcmpl-test",
+        "object": "chat.completion",
+        "created": 1,
+        "model": "deepseek-chat",
+        "choices": [
+            {
+                "index": 0,
+                "finish_reason": "stop",
+                "message": {"role": "assistant", "content": "ok"},
+            }
+        ],
+        "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+    }
+
+    def __init__(self):
+        import json
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        from types import SimpleNamespace
+
+        recorded = []
+        payload = json.dumps(self.RESPONSE).encode()
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length", "0"))
+                recorded.append(
+                    SimpleNamespace(
+                        method="POST",
+                        path=self.path,
+                        headers=dict(self.headers.items()),
+                        body=self.rfile.read(length),
+                    )
+                )
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *args):
+                pass
+
+        self.requests = recorded
+        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+        host, port = self._server.server_address[:2]
+        self.base_url = f"http://{host}:{port}/v1"
+
+    def __enter__(self):
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self._server.shutdown()
+        self._server.server_close()
+        self._thread.join(timeout=5)
+
+
 def test_provider_adapter_transport_never_leaks_internal_dispatch_identity(monkeypatch):
     import json
 
-    httpx = pytest.importorskip("httpx")
     litellm = pytest.importorskip("litellm")
 
     from apps.infra.llm_app.funded_chat.provider import litellm_provider_call
 
-    sent_requests = []
-
-    def fake_send(client, request, **kwargs):
-        sent_requests.append(request)
-        return httpx.Response(
-            200,
-            json={
-                "id": "chatcmpl-test",
-                "object": "chat.completion",
-                "created": 1,
-                "model": "deepseek-chat",
-                "choices": [
-                    {
-                        "index": 0,
-                        "finish_reason": "stop",
-                        "message": {"role": "assistant", "content": "ok"},
-                    }
-                ],
-                "usage": {
-                    "prompt_tokens": 1,
-                    "completion_tokens": 1,
-                    "total_tokens": 2,
-                },
-            },
-            request=request,
-        )
-
-    monkeypatch.setattr(httpx.Client, "send", fake_send)
+    # The provider is a real HTTP server bound to loopback, so the assertions
+    # below inspect the exact bytes LiteLLM put on the wire, and no request can
+    # leave the machine whatever transport LiteLLM picks internally.
+    for proxy_var in (
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "ALL_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "all_proxy",
+    ):
+        monkeypatch.delenv(proxy_var, raising=False)
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
+    monkeypatch.setenv("no_proxy", "127.0.0.1,localhost")
     monkeypatch.setattr(litellm, "token_counter", lambda **kw: 1)
     monkeypatch.setattr(litellm, "cost_per_token", lambda **kw: (0.001, 0.001))
     monkeypatch.setattr(litellm, "completion_cost", lambda **kw: 0.001)
-    with override_settings(
-        SCITEX_FUNDED_CHAT_ENABLED=True,
-        SCITEX_FUNDED_CHAT_PROVIDER="deepseek",
-        SCITEX_FUNDED_CHAT_MODEL="deepseek-chat",
-        SCITEX_FUNDED_CHAT_API_KEY="not-read-by-test",
-        SCITEX_FUNDED_CHAT_GLOBAL_DAILY_CAP_USD="5",
-        SCITEX_FUNDED_CHAT_PROVIDER_DAILY_CAP_USD="3",
-        SCITEX_FUNDED_CHAT_MAX_REQUEST_COST_USD="0.05",
+    provider = _LoopbackChatCompletionsProvider()
+    with (
+        provider,
+        override_settings(
+            SCITEX_FUNDED_CHAT_ENABLED=True,
+            SCITEX_FUNDED_CHAT_PROVIDER="deepseek",
+            SCITEX_FUNDED_CHAT_MODEL="deepseek-chat",
+            SCITEX_FUNDED_CHAT_API_KEY="not-read-by-test",
+            SCITEX_FUNDED_CHAT_GLOBAL_DAILY_CAP_USD="5",
+            SCITEX_FUNDED_CHAT_PROVIDER_DAILY_CAP_USD="3",
+            SCITEX_FUNDED_CHAT_MAX_REQUEST_COST_USD="0.05",
+        ),
     ):
         result = litellm_provider_call(
             load_funded_chat_config(),
             json.dumps({"messages": [{"role": "user", "content": "hi"}]}).encode(),
             "internal-dispatch-key-must-not-leak",
+            api_base=provider.base_url,
         )
 
     assert result.text == "ok"
-    assert len(sent_requests) == 1
-    outbound = sent_requests[0]
-    body = json.loads(outbound.content)
+    assert len(provider.requests) == 1
+    outbound = provider.requests[0]
+    assert outbound.method == "POST"
+    assert outbound.path.endswith("/chat/completions")
+    body = json.loads(outbound.body)
+    assert body["messages"] == [{"role": "user", "content": "hi"}]
     assert "idempotency_key" not in body
-    assert "internal-dispatch-key-must-not-leak" not in outbound.content.decode()
+    assert b"internal-dispatch-key-must-not-leak" not in outbound.body
+    assert all(
+        "internal-dispatch-key-must-not-leak" not in value
+        for value in outbound.headers.values()
+    )
     assert all(key.lower() != "idempotency-key" for key in outbound.headers)
 
 
@@ -801,6 +872,7 @@ def test_provider_adapter_rejects_invalid_actual_cost_after_dispatch(
                 load_funded_chat_config(),
                 json.dumps({"messages": [{"role": "user", "content": "hi"}]}).encode(),
                 "dispatch-id",
+                api_base="https://example.invalid/v1",
             )
 
 
@@ -882,18 +954,25 @@ def test_no_byok_chat_routes_have_no_legacy_campaign_bypass():
 def test_chat_endpoints_bound_request_body_before_json_decode():
     import inspect
 
-    from apps.infra.llm_app.views.chat import api_chat, api_chat_stream
+    from apps.infra.llm_app.views.chat import (
+        _parse_chat_request,
+        api_chat,
+        api_chat_stream,
+    )
 
+    parser = inspect.getsource(_parse_chat_request)
+    assert parser.index("len(request.body)") < parser.index("loads(request.body)")
     for endpoint in (api_chat, api_chat_stream):
         source = inspect.getsource(endpoint)
-        assert source.index("len(request.body)") < source.index("loads(request.body)")
+        assert "_parse_chat_request(request)" in source
+        assert "loads(request.body)" not in source
 
 
 def test_browser_chat_supplies_an_internal_durable_request_identity():
     from pathlib import Path
 
     source = Path(
-        "static/shared/ts/components/_global-ai-chat/chat-mode.ts"
+        "static/shared/ts/components/_global-ai-chat/chat-request.ts"
     ).read_text()
 
     assert '"Idempotency-Key"' in source

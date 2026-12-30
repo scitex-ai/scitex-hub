@@ -19,14 +19,22 @@ Helper views and shared functionality.
 
 import logging
 
-from django.shortcuts import render
 
 logger = logging.getLogger("scitex")
 
 
 def demo(request):
-    """Demo page."""
-    return render(request, "public_app/demo.html")
+    """``/demo/``: the guided read-only demo of the public showcase project.
+
+    Four public pages link here ("Watch Demo", "Try Demo", "Live Demo",
+    "Interactive Demo") and the landing page's primary button does too. When
+    no public showcase with a Live Paper is available, the visitor goes to the
+    demo video catalogue (``/demos/``), never to a dead end. See
+    ``guided_demo`` for what the page shows and why nothing on it executes.
+    """
+    from .guided_demo import guided_demo
+
+    return guided_demo(request)
 
 
 # EOF

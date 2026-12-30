@@ -3,6 +3,7 @@
  * Handles UI updates for sections including title labels, PDF preview, and compiled PDF display
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { getWriterConfig } from "../../_helpers";
 import {
   updateSectionTitleLabel,
@@ -128,7 +129,7 @@ export function loadCompiledPDF(sectionId: string): void {
                 <div class="pdf-preview-container">
                     <div class="pdf-preview-viewer" id="pdf-viewer-pane">
                         <iframe
-                            src="${cacheBustUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitW&zoom=page-width"
+                            src="${escapeHtml(cacheBustUrl)}#toolbar=0&navpanes=0&scrollbar=1&view=FitW&zoom=page-width"
                             type="application/pdf"
                             width="100%"
                             height="100%"

@@ -21,6 +21,8 @@ What the jail enforces (fail-closed, ``EgressDenied``):
   and ``//host`` forms. Docker DNS names / loopback are allowed here
   because the operator configures them — the guarantee is provenance
   (server-side), not publicity.
+- REDIRECTS (both): every hop is checked like the first address. A public one
+  stays on ``PUBLIC_EGRESS_HOSTS``, an internal one on its own host.
 - BOUNDS (both): timeout clamped to (0, ``MAX_TIMEOUT_S``] (default 60;
   the search views' 180s stays legal, anything above is clamped, never
   extended); response bodies capped at ``MAX_BODY_BYTES`` (8 MiB, same
@@ -65,7 +67,7 @@ from __future__ import annotations
 
 import io
 import ipaddress
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import requests
 
@@ -92,6 +94,9 @@ DEFAULT_TIMEOUT_S = 60
 MAX_BODY_BYTES = 8 * 1024 * 1024
 
 _CHUNK = 64 * 1024
+
+_MOVED = frozenset({301, 302, 303, 307, 308})
+_MAX_HOPS = 5
 
 
 class EgressDenied(requests.exceptions.RequestException):
@@ -215,17 +220,31 @@ def _read_capped(response: requests.Response, max_bytes: int) -> bytes:
 def _capped_get(
     url: str,
     *,
+    check_next,
     params=None,
     headers=None,
     timeout=None,
     max_bytes: int = MAX_BODY_BYTES,
 ) -> requests.Response:
+    """GET ``url``; ``check_next`` raises for an address a redirect may not name."""
     clamped = _clamp_timeout(timeout)
-    with requests.get(
-        url, params=params, headers=headers, timeout=clamped, stream=True
-    ) as response:
-        response._content = _read_capped(response, max_bytes)
-        return response
+    for _hop in range(_MAX_HOPS + 1):
+        with requests.get(
+            url,
+            params=params,
+            headers=headers,
+            timeout=clamped,
+            stream=True,
+            allow_redirects=False,
+        ) as response:
+            target = response.headers.get("Location")
+            if response.status_code not in _MOVED or not target:
+                response._content = _read_capped(response, max_bytes)
+                return response
+        # The new address carries its own query.
+        url, params = urljoin(response.url, target), None
+        check_next(url)
+    raise EgressDenied(f"refusing more than {_MAX_HOPS} redirects")
 
 
 def jailed_get(
@@ -239,7 +258,12 @@ def jailed_get(
     """GET a public paper-metadata URL behind the egress allowlist."""
     assert_public_url(url)
     return _capped_get(
-        url, params=params, headers=headers, timeout=timeout, max_bytes=max_bytes
+        url,
+        check_next=assert_public_url,
+        params=params,
+        headers=headers,
+        timeout=timeout,
+        max_bytes=max_bytes,
     )
 
 
@@ -262,8 +286,18 @@ def jailed_get_internal(
     host = _hostname(url)
     if not host:
         raise EgressDenied(f"refusing internal URL without host: {url!r}")
+
+    def same_host(moved: str) -> None:
+        if _hostname(moved) != host:
+            raise EgressDenied(f"internal redirect left its host: {moved!r}")
+
     return _capped_get(
-        url, params=params, headers=headers, timeout=timeout, max_bytes=max_bytes
+        url,
+        check_next=same_host,
+        params=params,
+        headers=headers,
+        timeout=timeout,
+        max_bytes=max_bytes,
     )
 
 

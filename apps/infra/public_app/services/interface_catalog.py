@@ -1,7 +1,10 @@
 """Public documentation projection of Dev/SDK provider metadata, never leaf code."""
 
-from collections import Counter
-from urllib.parse import quote, urlencode
+from collections import Counter, defaultdict
+from importlib.metadata import entry_points
+from importlib.util import find_spec
+from pathlib import Path
+from urllib.parse import quote
 
 from packaging.utils import canonicalize_name
 
@@ -20,9 +23,11 @@ def _distribution_name(value):
 
 
 def api_docs_url(package):
-    """Normalize an explicit registered distribution into the host docs route."""
-    name = _distribution_name(package)
-    return "/docs/web-api/?" + urlencode({"package": name})
+    """Where a registered distribution is documented (never an empty page):
+    its API section when it provides operations, else its skills."""
+    from .api_catalog import docs_url_for
+
+    return docs_url_for(_distribution_name(package))
 
 
 def documentation_providers():
@@ -38,6 +43,40 @@ def documentation_providers():
         return discover(), "available"
     except (ValueError, OSError):
         return (), "invalid"
+
+
+def documentation_is_built(target):
+    """Whether the installed package ``target`` ships its built pages.
+
+    Many packages register documentation and ship none; a link to those pages
+    is a 404. The top-level module is located, never imported.
+    """
+    top, *rest = target.split(".")
+    spec = find_spec(top)
+    roots = (spec.submodule_search_locations if spec else None) or ()
+    return any(
+        Path(root, *rest, "_sphinx_html", "index.html").is_file() for root in roots
+    )
+
+
+def distributions_with_skills():
+    """Public distributions whose skills page opens, from their entry points alone.
+
+    A namespace named like a distribution but declared by another one too
+    (scitex-app's skills moved into scitex-sdk) has no single owner: the skill
+    reader refuses it and the page is a 404.
+    """
+    from .installed_skill_docs import is_public_package
+
+    declared_by = defaultdict(set)
+    for entry in entry_points(group="scitex_dev.skills"):
+        declared_by[entry.name].add(_distribution_name(entry.dist.name))
+    owners = set().union(*declared_by.values())
+    return {
+        owner
+        for owner in owners
+        if declared_by.get(owner, {owner}) == {owner} and is_public_package(owner)
+    }
 
 
 def _api_providers():
@@ -65,6 +104,8 @@ def build_interface_catalog(
     """
     from scitex_sdk.app.api_mount import AdmissionDenied, read_inert_descriptor
 
+    from .api_catalog import served_distributions
+
     selected = _distribution_name(package) if package else ""
     docs, docs_state = (
         documentation_providers() if docs is None else (docs, "available")
@@ -72,6 +113,7 @@ def build_interface_catalog(
     apis, api_state = _api_providers() if apis is None else (apis, "available")
     read_descriptor = descriptor_reader or read_inert_descriptor
     duplicates = Counter(row.name for row in docs)
+    with_docs_page = served_distributions() | distributions_with_skills()
     packages = {}
 
     def owner(name):
@@ -84,7 +126,9 @@ def build_interface_catalog(
                 "summary": "",
                 "docs": [],
                 "web_apis": [],
-                "api_docs_url": api_docs_url(canonical),
+                "api_docs_url": (
+                    api_docs_url(canonical) if canonical in with_docs_page else ""
+                ),
                 "skills_command": f"scitex-dev dev skills list --package {canonical} --json",
                 "mcp_setup": "not_inspected",
             },
@@ -109,7 +153,7 @@ def build_interface_catalog(
             valid_name = False
         link = (
             ""
-            if ambiguous or not valid_name
+            if ambiguous or not valid_name or not documentation_is_built(row.target)
             else "/apps/docs/sphinx/" + quote(row.name, safe="") + "/index.html"
         )
         item["docs"].append(

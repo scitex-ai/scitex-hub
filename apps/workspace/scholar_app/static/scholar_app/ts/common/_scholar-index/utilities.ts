@@ -3,6 +3,8 @@
  * Helper functions for CSRF tokens, cookies, and toast notifications
  */
 
+import { escapeHtml } from "@/utils/escape-html";
+
 export function getCsrfToken(): string {
   const token = getCookie("csrftoken");
   if (!token) {
@@ -33,7 +35,7 @@ export function showToast(message: string, type: string = "info"): void {
   toast.style.cssText =
     "top: 20px; right: 20px; z-index: 1050; min-width: 300px;";
   toast.innerHTML = `
-    ${message}
+    ${escapeHtml(message)}
     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
   `;
 

@@ -1,125 +1,94 @@
-# Runbook — Backup and Restore
+# Backup and restore
 
-**Status: procedures are MANUAL. No scheduled backup exists in this repo
-today.** Two backup scripts exist, but neither is wired to run
-automatically — that is why the conclusion stands:
-- `scripts/deployment/backup_database.sh` — manual `pg_dump` wrapper
-  (dumps `scitex_hub_dev`/`scitex_hub_prod` to `data/db/backups/`,
-  gitignored; skips unless `pg_dump` and a live Postgres (`pg_isready`)
-  are present; deletes `*.gz` older than 7 days). Nothing invokes it: no
-  crontab/systemd-timer/beat entry references it anywhere. The only other
-  `pg_dump` mentions are manual-operator helpers — a one-line hint echoed
-  by `deployment/docker/common/monitoring/postgres_check_status.sh:173`,
-  `make db-backup` targets (`Makefile:855-860`,
-  `deployment/docker/docker_prod/Makefile:188-195`) — plus test fixtures
-  using the word "snapshot".
-- `scripts/deployment/backup_workspaces.sh` — rsync snapshotter (source
-  default `/app/data/users`, destination default
-  `/app/backups/snapshots`, keeps the 288 most recent generations). Its
-  header says "Runs every 5 minutes via cron", but the cron line is a
-  commented example inside the script, and the only crontab file in the
-  repo (`deployment/docker/common/cron/workspace-backups`) is an
-  uninstalled template (`sudo cp ... /etc/cron.d/` by hand). No compose
-  file mounts `SCITEX_BACKUP_ROOT`/`/app/backups`, no compose service or
-  entrypoint calls either script, and no `CELERY_BEAT_SCHEDULE` entry
-  (`config/settings/settings_celery.py`) references them — the deprecated
-  `auto_sync_workspaces.py` management command only names the script in a
-  help string and does nothing.
-The only other `backup*` settings in the codebase are log-rotation
-`backupCount` values (`config/settings/settings_logging.py`,
-`settings_dev.py`, `settings_prod.py`, `settings_staging.py`) — they rotate
-log files, they do not back up data. Treat everything below as operator-run
-commands, and the §5 gap list as the infra asks required before any
-"backups are automatic" claim may be made.
+For the operator of a Hub instance. The repository has the commands. When they
+run, how long copies are kept and where the second copy lies are your decisions:
+schedule them on your host (cron or a systemd timer) and rehearse a restore.
 
-## 1. Durable-state inventory (what must be backed up)
+Two scripts help. Neither schedules itself:
 
-| # | State | Mechanism / location | Evidence |
-|---|-------|---------------------|----------|
-| 1 | Hub PostgreSQL (users, projects, JWT/session rows, celery-beat schedule) | `postgres:15-alpine` container, data in named volume `postgres_data:/var/lib/postgresql/data` | `deployment/docker/docker-compose.yml:36-54,182-183`; engine pinned by `config/settings/settings_shared.py:351` + per-env overrides (`settings_prod.py:146,216`, `settings_staging.py:127`, `settings_dev.py:272`); Postgres-only rule in `docs/adr/0004-postgresql-is-the-only-database-engine.md` |
-| 2 | Gitea git repos + metadata | Named volume `gitea_data:/data`; Gitea stores its metadata **in the same Postgres** (`GITEA__database__DB_TYPE: postgres`, host `postgres:5432`) | `deployment/docker/docker-compose.yml:121-152` |
-| 3 | User project files | Host directory bind-mounted at `/app/data/users`, default host path `${SCITEX_SLURM_USER_DATA_ROOT:-/opt/scitex/data/users}` | `deployment/docker/docker-compose.prod.yml:64`, `docker-compose.staging.yml:52`; jail root default `/app/data/users` in `src/scitex_hub/project/_mcp/handlers.py:21` |
-| 4 | Uploaded media | Named volume `media_volume:/app/media` (`MEDIA_ROOT = base_dir / "media"`, `FileSystemStorage`) | `deployment/docker/docker-compose.yml:188-190`; `config/settings/settings_static.py:71-76,106` |
-| 5 | Collected static | Named volume `static_volume:/app/staticfiles` — **rebuildable** via `collectstatic`, back up only to speed restore | compose files; hashing backend `config/storage.py` via `settings_static.py:76` |
-| 6 | `.scitex` / `.apps` config + sibling checkouts | Named volumes `scitex_config_volume:/app/.scitex`, `apps_volume:/app/.apps` — **rebuildable** (re-clone/re-install), low value | `docker-compose.prod.yml:56-57,414-417` |
-| 7 | Redis | `redis:7-alpine`, `redis_data:/data`, `--appendonly yes` — AOF is crash durability, **not a backup**; sessions/cache only | `docker-compose.yml:109-114`, `docker-compose.prod.yml:135-136` |
+- `scripts/deployment/backup_database.sh`: a dump of the database.
+- `scripts/deployment/backup_workspaces.sh`: snapshots of the users' files with
+  `rsync`. `deployment/docker/common/cron/workspace-backups` is a template for
+  cron.
 
-Out of scope for this runbook: NAS-side storage (`docs/deployment/storage-canary-runbook.md`
-is a stage-1 plan, not live data), external CrossRef/OpenAlex SQLite files
-(mounted read-only from the host), Cloudflare tunnel state (recreatable).
+## 1. What must be kept
 
-## 2. Manual backup (operator-run, today)
+| # | What | Where |
+|---|---|---|
+| 1 | Database of the Hub: accounts, projects, schedules | volume `postgres_data` |
+| 2 | Git repositories | volume `gitea_data`; Gitea keeps its own data in the same database |
+| 3 | Files of the users | the host folder `SCITEX_SLURM_USER_DATA_ROOT` (default `/opt/scitex/data/users`), `/app/data/users` in the containers |
+| 4 | Uploads | volume `media_volume` |
+| 5 | Settings file and secrets | `deployment/docker/envs/`, kept apart from the data |
 
-Run from the deployment host, in `deployment/docker/`:
+Can be rebuilt: `static_volume`, `scitex_config_volume`, `apps_volume`. Redis
+holds sessions and caches; its log protects against a crash and is no backup.
+
+## 2. Backup
+
+On the host, in `deployment/docker/docker_prod/`, with a folder `/backup` that
+only the operator can read:
 
 ```bash
-# 2a. Database — consistent logical dump through the compose network.
-# DB/user names come from ./envs/.env.prod (or .env.staging); the service
-# name below must match the compose project in use.
-docker compose -f docker-compose.yml -f docker-compose.prod.yml \
-  exec -T postgres pg_dump -U "$SCITEX_HUB_POSTGRES_USER" \
-  "$SCITEX_HUB_POSTGRES_DB" | gzip > "/backup/scitex-hub-db-$(date +%F).sql.gz"
+COMPOSE="docker compose --env-file $(realpath ../envs/.env.prod)"
 
-# 2b. Named volumes (gitea_data, media_volume). Stop writers first
-# (django + gitea) to avoid torn copies; postgres_data is covered by 2a
-# while the DB is running — do NOT copy its data dir live.
-docker compose -f docker-compose.yml -f docker-compose.prod.yml stop django gitea
+# 2a. Database. Names and user come from the settings file.
+$COMPOSE exec -T postgres \
+  sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' \
+  | gzip > "/backup/hub-db-$(date +%F).sql.gz"
+
+# 2b. Volumes. Stop what writes first. Never copy the files of a running database.
+$COMPOSE stop django gitea
 docker run --rm \
-  -v scitex-hub-prod_gitea_data:/src/gitea:ro \
-  -v scitex-hub-prod_media_volume:/src/media:ro \
+  -v <project>_gitea_data:/src/gitea:ro \
+  -v <project>_media_volume:/src/media:ro \
   -v /backup:/dst alpine \
-  tar -czf "/dst/scitex-hub-volumes-$(date +%F).tar.gz" -C /src .
-docker compose -f docker-compose.yml -f docker-compose.prod.yml start django gitea
+  tar -czf "/dst/hub-volumes-$(date +%F).tar.gz" -C /src .
+$COMPOSE start django gitea
 
-# 2c. User files — host bind-mount, copy with any host tool (example rsync).
-rsync -a --delete "${SCITEX_SLURM_USER_DATA_ROOT:-/opt/scitex/data/users}/" \
-  /backup/scitex-users-$(date +%F)/
+# 2c. Files of the users.
+rsync -a "${SCITEX_SLURM_USER_DATA_ROOT:-/opt/scitex/data/users}/" \
+  "/backup/hub-users-$(date +%F)/"
 ```
 
-Verify each artifact before trusting it: `gzip -t` the dump and
-`pg_restore --list` (or `psql` trial restore on staging), `tar -tzf` the
-archive, and record byte sizes + sha256 in the ops log. An unverified
-backup is not a backup.
+`docker volume ls` shows the name to write for `<project>`.
+
+Check every copy: `gzip -t` for the dump, `tar -tzf` for the archive, and note
+size and SHA-256. Bring one copy to another host. A copy that was never checked
+is no backup.
 
 ## 3. Restore
 
+Keep a copy of the present state first: this replaces it.
+
 ```bash
-# 3a. Database. Point of no return — snapshot the live volume first.
-docker compose -f docker-compose.yml -f docker-compose.prod.yml stop django celery_worker celery_beat gitea
-gunzip -c /backup/scitex-hub-db-YYYY-MM-DD.sql.gz | \
-  docker compose -f docker-compose.yml -f docker-compose.prod.yml \
-  exec -T postgres psql -U "$SCITEX_HUB_POSTGRES_USER" "$SCITEX_HUB_POSTGRES_DB"
+# 3a. Database, into an EMPTY one and before Django starts.
+$COMPOSE stop django celery_worker celery_beat gitea
+gunzip -c /backup/hub-db-YYYY-MM-DD.sql.gz \
+  | $COMPOSE exec -T postgres sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"'
 
 # 3b. Volumes.
 docker run --rm \
-  -v scitex-hub-prod_gitea_data:/dst/gitea \
-  -v scitex-hub-prod_media_volume:/dst/media \
+  -v <project>_gitea_data:/dst/gitea \
+  -v <project>_media_volume:/dst/media \
   -v /backup:/src:ro alpine \
-  sh -c 'tar -xzf /src/scitex-hub-volumes-YYYY-MM-DD.tar.gz -C /dst'
+  sh -c 'tar -xzf /src/hub-volumes-YYYY-MM-DD.tar.gz -C /dst'
 
-# 3c. User files — reverse the rsync, then restart and probe.
-rsync -a /backup/scitex-users-YYYY-MM-DD/ "${SCITEX_SLURM_USER_DATA_ROOT:-/opt/scitex/data/users}/"
-docker compose -f docker-compose.yml -f docker-compose.prod.yml start django celery_worker celery_beat gitea
-curl -f http://localhost:8000/healthz/   # same probe as the compose healthcheck
+# 3c. Files of the users, then start again.
+rsync -a /backup/hub-users-YYYY-MM-DD/ \
+  "${SCITEX_SLURM_USER_DATA_ROOT:-/opt/scitex/data/users}/"
+$COMPOSE start django celery_worker celery_beat gitea
 ```
 
-Practice restores belong on **staging** (`docs/runbooks/local-staging-orochi-cloud.md`),
-never on prod. A restore procedure that has never been rehearsed is a draft.
+Rehearse this on a staging instance
+(`docs/runbooks/local-staging-orochi-cloud.md`), never on production.
 
-## 4. What "done" looks like per incident
+## 4. When a restore is done
 
-1. Which artifact (date + sha256) was restored, and why that generation.
-2. `healthz` green + login + one project page render (Django + DB + static agree).
-3. Gitea reachable and one clone works (git data + DB metadata agree).
-4. One user-file read through the hub (bind-mount + jail agree).
+1. Which copy was restored (date and SHA-256), and why that one.
+2. The health check answers, somebody can sign in, and a project page opens.
+3. Gitea answers and one repository can be cloned.
+4. One file of a user can be opened in the Hub.
 
-## 5. Gap statement — required infra asks (nothing here exists yet)
-
-1. **Scheduled `pg_dump`** (nightly cron/systemd timer on the NAS host, retention ≥ 30 d, off-host copy). Today: §2a by hand.
-2. **Volume snapshots** for `gitea_data` / `media_volume` (filesystem or scheduled `tar`). Today: §2b by hand.
-3. **User-data replication** (no wired/mounted second copy — `scripts/deployment/backup_workspaces.sh` sketches one: source default `/app/data/users`, destination default `/app/backups/snapshots`, 288 generations — but nothing schedules it and no compose file mounts the destination; see intro). Today: §2c by hand.
-4. **Restore rehearsal record** (dated staging-restore log). Today: none.
-5. **PITR/WAL archiving** if RPO < 24 h is ever required (would need a `postgres -c archive_command` change + WAL store; current prod command at `docker-compose.prod.yml:124` sets only `max_connections`/`shared_buffers`).
-
-Until these land, service copy must say "operator-run backups" and never
-"automated backup".
+Write these down with the date. For less than a day of possible loss, archive
+the database's write-ahead log as well (PostgreSQL's `archive_command`).

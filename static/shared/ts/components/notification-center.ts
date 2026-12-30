@@ -6,6 +6,7 @@
  * Polls /api/server-health/ every 60s and captures window errors.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { API_URLS } from "../utils/api-urls";
 
 interface HealthIssue {
@@ -159,7 +160,7 @@ function updateUI(): void {
           ? '<i class="fas fa-exclamation-circle" style="color: #ef4444"></i>'
           : '<i class="fas fa-exclamation-triangle" style="color: #eab308"></i>';
       return (
-        `<div class="notification-item notification-${issue.level}">` +
+        `<div class="notification-item notification-${escapeHtml(issue.level)}">` +
         `<span class="notification-icon">${icon}</span>` +
         `<span class="notification-service">${escapeHtml(issue.service)}</span>` +
         `<span class="notification-message">${escapeHtml(issue.message)}</span>` +
@@ -167,12 +168,6 @@ function updateUI(): void {
       );
     })
     .join("");
-}
-
-function escapeHtml(str: string): string {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
 }
 
 /**

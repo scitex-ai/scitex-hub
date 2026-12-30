@@ -45,6 +45,10 @@ def project_health_catalog() -> dict[str, str]:
         "type.orphaned_in_gitea": gettext("Orphaned in Gitea"),
         "type.missing_in_gitea": gettext("Repository missing"),
         "type.missing_directory": gettext("Local directory missing"),
+        "type.history_not_opened": gettext("History cannot be opened"),
+        "message.history_not_opened": gettext(
+            "The Hub cannot open the history in this project's folder. Sync fetches the one of the Git server. Your files stay as they are, and the old history is kept."
+        ),
         "message.healthy": gettext("Project healthy and in sync"),
         "message.orphaned_in_gitea": gettext(
             "Repository exists in Gitea but no project found"
@@ -63,7 +67,7 @@ def project_health_catalog() -> dict[str, str]:
         "dialog.note_label": gettext("Note:"),
         "dialog.sync.question": gettext("Sync this project with Gitea?"),
         "dialog.sync.detail": gettext(
-            "This will re-clone the repository from Gitea if the local directory is missing."
+            "This fetches the history from the Git server when the project has none here, or one that the Hub cannot open. Your files stay as they are."
         ),
         "dialog.delete.question": gettext(
             "Are you sure you want to delete this orphaned repository?"

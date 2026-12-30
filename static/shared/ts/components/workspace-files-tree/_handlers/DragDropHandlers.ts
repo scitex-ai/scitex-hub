@@ -232,7 +232,10 @@ export class DragDropHandlers {
           // External file upload to specific folder (or root if no folder)
           const targetPath = dropTarget?.getAttribute("data-path") || "";
           console.log("[DragDrop] External file upload to:", targetPath);
-          await this.fileUpload.uploadFiles(files, targetPath);
+          await this.fileUpload.uploadDrop(
+            dragEvent.dataTransfer,
+            targetPath,
+          );
         } else if (dropTarget && isInternal) {
           // Internal operation - supports multiple files
           const sourceData = dragEvent.dataTransfer.getData("text/plain");
@@ -336,7 +339,7 @@ export class DragDropHandlers {
         // Handle file drop
         if (files.length > 0 && !isInternal) {
           if (!dropTarget) {
-            await this.fileUpload.uploadFiles(files, "");
+            await this.fileUpload.uploadDrop(dragEvent.dataTransfer, "");
           }
           return;
         }

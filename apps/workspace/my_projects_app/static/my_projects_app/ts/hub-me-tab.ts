@@ -1,6 +1,7 @@
 /**
  * Hub Me Tab — project selector dropdown with fuzzy search.
  */
+import { escapeHtml } from "@/utils/escape-html";
 
 const HIDDEN = "hub-hidden";
 
@@ -29,28 +30,20 @@ function fuzzyScore(needle: string, haystack: string): number {
 
 /** Wrap matched characters in <mark> tags for highlight display. */
 function fuzzyHighlight(needle: string, text: string): string {
-  if (!needle) return escHtml(text);
+  if (!needle) return escapeHtml(text);
   const n = needle.toLowerCase();
   const t = text.toLowerCase();
   let result = "";
   let ni = 0;
   for (let i = 0; i < text.length; i++) {
     if (ni < n.length && n[ni] === t[i]) {
-      result += `<mark>${escHtml(text[i])}</mark>`;
+      result += `<mark>${escapeHtml(text[i])}</mark>`;
       ni++;
     } else {
-      result += escHtml(text[i]);
+      result += escapeHtml(text[i]);
     }
   }
   return result;
-}
-
-function escHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 /** Filter and highlight project items by fuzzy query. */
@@ -68,7 +61,7 @@ function filterProjects(menu: HTMLElement, query: string): void {
       item.classList.remove(HIDDEN);
       const nameEl = item.querySelector<HTMLElement>(".project-item-name");
       if (nameEl) {
-        nameEl.innerHTML = query ? fuzzyHighlight(query, name) : escHtml(name);
+        nameEl.innerHTML = query ? fuzzyHighlight(query, name) : escapeHtml(name);
       }
       visibleCount++;
     } else {
@@ -252,7 +245,7 @@ export function filterRepoCards(query: string): void {
       card.classList.remove(HIDDEN);
       const nameEl = card.querySelector<HTMLElement>(".hub-project-name-link");
       if (nameEl) {
-        nameEl.innerHTML = query ? fuzzyHighlight(query, name) : escHtml(name);
+        nameEl.innerHTML = query ? fuzzyHighlight(query, name) : escapeHtml(name);
       }
       visible++;
     } else {

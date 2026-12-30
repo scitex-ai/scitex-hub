@@ -184,3 +184,16 @@
   width: 16px;
   font-size: 0.75rem;
 }
+
+/* =========================
+   Fields and buttons in one line
+   ========================= */
+
+/* .form-control and .btn carry a margin on every side. As full-width parts of
+   a narrow form they were pushed to the right by it, each by its own amount,
+   and stood out of the card; a field inside an .input-group was not. */
+.fields-in-line .form-control,
+.fields-in-line .btn {
+  margin-left: 0;
+  margin-right: 0;
+}

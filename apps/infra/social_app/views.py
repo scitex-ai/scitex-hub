@@ -4,7 +4,11 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from django.contrib.auth.models import User
 from django.db.models import Count
+from django.utils.translation import gettext
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.models.repository.project_managers import (
+    public_project_count,
+)
 from .models import UserFollow, RepositoryStar, Activity
 
 
@@ -17,13 +21,15 @@ def follow_user(request, username):
     # Can't follow yourself
     if request.user == target_user:
         return JsonResponse(
-            {"success": False, "error": "You cannot follow yourself"}, status=400
+            {"success": False, "error": gettext("You cannot follow yourself.")},
+            status=400,
         )
 
     # Check if already following
     if UserFollow.is_following(request.user, target_user):
         return JsonResponse(
-            {"success": False, "error": "Already following this user"}, status=400
+            {"success": False, "error": gettext("You follow this person already.")},
+            status=400,
         )
 
     # Create follow relationship
@@ -55,7 +61,8 @@ def unfollow_user(request, username):
 
     if deleted_count == 0:
         return JsonResponse(
-            {"success": False, "error": "Not following this user"}, status=400
+            {"success": False, "error": gettext("You do not follow this person.")},
+            status=400,
         )
 
     return JsonResponse(
@@ -68,17 +75,25 @@ def unfollow_user(request, username):
     )
 
 
+def _project_or_404(request, username, slug):
+    """The project, if this viewer can open it. Otherwise the same 404 as for a
+    project that is not there."""
+    return get_object_or_404(
+        Project.objects.for_user(request.user), slug=slug, owner__username=username
+    )
+
+
 @login_required
 @require_http_methods(["POST"])
 def star_repository(request, username, slug):
     """Star a repository"""
-    owner = get_object_or_404(User, username=username)
-    project = get_object_or_404(Project, slug=slug, owner=owner)
+    project = _project_or_404(request, username, slug)
 
     # Check if already starred
     if RepositoryStar.is_starred(request.user, project):
         return JsonResponse(
-            {"success": False, "error": "Already starred this repository"}, status=400
+            {"success": False, "error": gettext("You have starred this already.")},
+            status=400,
         )
 
     # Create star
@@ -100,8 +115,7 @@ def star_repository(request, username, slug):
 @require_http_methods(["POST"])
 def unstar_repository(request, username, slug):
     """Unstar a repository"""
-    owner = get_object_or_404(User, username=username)
-    project = get_object_or_404(Project, slug=slug, owner=owner)
+    project = _project_or_404(request, username, slug)
 
     # Delete star
     deleted_count, _ = RepositoryStar.objects.filter(
@@ -110,7 +124,8 @@ def unstar_repository(request, username, slug):
 
     if deleted_count == 0:
         return JsonResponse(
-            {"success": False, "error": "Not starred this repository"}, status=400
+            {"success": False, "error": gettext("You have not starred this.")},
+            status=400,
         )
 
     return JsonResponse(
@@ -177,8 +192,7 @@ def following_list(request, username):
 @require_http_methods(["GET"])
 def stargazers_list(request, username, slug):
     """List users who starred a repository"""
-    owner = get_object_or_404(User, username=username)
-    project = get_object_or_404(Project, slug=slug, owner=owner)
+    project = _project_or_404(request, username, slug)
 
     stars = RepositoryStar.objects.filter(project=project).select_related(
         "user__profile"
@@ -231,8 +245,8 @@ def explore(request):
             User.objects.filter(is_active=True)
             .exclude(username__startswith="visitor-")
             .annotate(
-                repo_count=Count("project_app_owned_projects"),
-                follower_count=Count("followers"),
+                repo_count=public_project_count(),
+                follower_count=Count("followers", distinct=True),
             )
             .order_by("-follower_count", "-repo_count")[:20]
         )

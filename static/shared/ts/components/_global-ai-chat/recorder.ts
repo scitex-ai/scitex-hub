@@ -27,6 +27,7 @@ export class VoiceRecorder {
     onTranscript: (text: string) => void,
     getModel?: () => string,
     onDenied?: () => void,
+    onUnavailable?: () => void,
   ): Promise<void> {
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -37,17 +38,23 @@ export class VoiceRecorder {
     }
 
     this.audioChunks = [];
-    this.mediaRecorder = new MediaRecorder(this.stream);
-
-    this.mediaRecorder.addEventListener("dataavailable", (e: BlobEvent) => {
-      if (e.data.size > 0) this.audioChunks.push(e.data);
-    });
-
-    this.mediaRecorder.addEventListener("stop", () => {
-      void this._transcribe(getCsrf(), onTranscript, getModel?.());
-    });
-
-    this.mediaRecorder.start();
+    let recording: MediaRecorder;
+    try {
+      recording = new MediaRecorder(this.stream);
+      this.mediaRecorder = recording;
+      recording.addEventListener("dataavailable", (e: BlobEvent) => {
+        if (e.data.size > 0) this.audioChunks.push(e.data);
+      });
+      recording.addEventListener("stop", () => {
+        void this._transcribe(getCsrf(), onTranscript, getModel?.(), onUnavailable);
+      });
+      recording.start();
+    } catch {
+      this._stopVisualizer();
+      this.mediaRecorder = null;
+      onUnavailable?.();
+      return;
+    }
     this._isRecording = true;
     this.micBtn?.classList.add("recording");
     this._startVisualizer();
@@ -62,7 +69,7 @@ export class VoiceRecorder {
   }
 
   private _startVisualizer(): void {
-    if (!this.stream) return;
+    if (!this.stream || this.volBars.length === 0 || typeof AudioContext === "undefined") return;
     const ctx = new AudioContext();
     const source = ctx.createMediaStreamSource(this.stream);
     this.analyser = ctx.createAnalyser();
@@ -106,8 +113,9 @@ export class VoiceRecorder {
     csrf: string,
     onTranscript: (text: string) => void,
     model?: string,
+    onUnavailable?: () => void,
   ): Promise<void> {
-    const blob = new Blob(this.audioChunks, { type: "audio/webm" });
+    const blob = new Blob(this.audioChunks, { type: this.mediaRecorder?.mimeType || "audio/webm" });
     const form = new FormData();
     form.append("audio", blob, "recording.webm");
     if (model) form.append("model", model);
@@ -122,13 +130,13 @@ export class VoiceRecorder {
         error?: string;
         model?: string;
       };
-      if (data.error) {
-        console.error("[STT] Server error:", data.error);
+      if (!resp.ok || data.error) {
+        onUnavailable?.();
       } else if (data.text) {
         onTranscript(data.text);
       }
-    } catch (err) {
-      console.error("[STT] Request failed:", err);
+    } catch {
+      onUnavailable?.();
     } finally {
       this.micBtn?.classList.remove("transcribing");
     }

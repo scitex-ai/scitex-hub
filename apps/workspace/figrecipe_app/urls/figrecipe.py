@@ -83,6 +83,7 @@ from django.urls import path
 from figrecipe._django.views import api_dispatch as _raw_api_dispatch
 from figrecipe._django.views import editor_page as _raw_editor_page
 
+from apps.diagram_guard import withhold_active_diagrams
 from apps.infra.project_app.services.working_dir_resolver import (
     WorkingDirScopedView,
     resolve_user_working_dir,
@@ -372,6 +373,7 @@ def editor_page(request):
     return inject_scope_meta(response, "figrecipe")
 
 
+@withhold_active_diagrams
 @login_required
 def api_dispatch_with_context(request, endpoint):
     """Wrap figrecipe._django.views.api_dispatch with project context."""

@@ -1,0 +1,72 @@
+# The Hub with the newest published packages, once a day.
+#
+# Pull requests test with the fixed versions of .github/ci/constraints.txt, so
+# a release of a package cannot turn them red. This run is where such a release
+# is seen: it installs whatever is newest, runs the full matrix and the
+# project-creation test on develop, and keeps ONE issue up to date with the
+# failing tests and the packages that differ. It closes the issue when the run
+# is green again. It never runs on, and never blocks, a pull request.
+#
+# To take the new versions into CI: `make ci-versions RAISE=...`
+# (docs/development/ci-package-versions.md).
+name: newest-packages
+
+on:
+  schedule:
+    - cron: "0 17 * * *"  # 17:00 UTC (~02:00 JST), off-peak
+  workflow_dispatch:
+
+# The called workflows key their group on this workflow's name and ref. This
+# group must differ from theirs, or the run would wait for itself.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-daily
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    uses: ./.github/workflows/pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml
+    with:
+      newest_packages: true
+
+  project-create:
+    # After the matrix: both called workflows share one concurrency group.
+    needs: matrix
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/project-create-every-template.yml
+    with:
+      newest_packages: true
+
+  report:
+    needs: [matrix, project-create]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'develop' || github.sha }}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true  # nothing was uploaded if no install succeeded
+        with:
+          pattern: newest-packages-py*
+          path: newest
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          MATRIX: ${{ needs.matrix.result }}
+          PROJECT_CREATE: ${{ needs.project-create.result }}
+        run: >-
+          uv run --no-project --with packaging python .github/ci/newest_packages_issue.py
+          --artifacts newest --run-url "$RUN_URL"
+          --result "pytest matrix=$MATRIX" --result "project creation=$PROJECT_CREATE"

@@ -1,8 +1,11 @@
 {% extends "global_base.html" %}
+{% load i18n repository_tags %}
+{# body.browse-page: container-header.css page scrolling (no body:has()) #}
+{% block body_class %}browse-page{% endblock %}
 
-{% load static %}
+{% load static vite %}
 
-{% block title %}Upload files - {{ project.name }}{% endblock %}
+{% block title %}{% trans "Upload files" %} - {{ project.name }}{% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'project_app/css/project_app.css' %}" />
     <link rel="stylesheet" href="{% static 'project_app/css/shared/buttons.css' %}" />
@@ -18,30 +21,67 @@
                 <span class="repo-header-separator">/</span>
                 <a href="/{{ project.owner.username }}/{{ project.slug }}/" class="repo-title">{{ project.name }}</a>
                 <span class="repo-header-separator">/</span>
-                <span class="repo-breadcrumb-current">Upload files</span>
+                <span class="repo-breadcrumb-current">{% trans "Upload files" %}</span>
             </div>
         </div>
         <div class="file-editor-container">
-            <form method="post" action="" enctype="multipart/form-data">
+            <form method="post"
+                  action=""
+                  enctype="multipart/form-data"
+                  data-upload-form
+                  data-owner="{{ project.owner.username }}"
+                  data-slug="{{ project.slug }}">
                 {% csrf_token %}
                 <div class="editor-header">
-                    <label for="directory">Folder</label>
+                    <label for="directory">{% trans "Folder" %}</label>
                     <input type="text"
                            id="directory"
                            name="directory"
                            value="{{ directory }}"
-                           placeholder="(project root)" />
+                           placeholder="{% trans '(project root)' %}" />
                 </div>
                 {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+                <div data-upload-status role="status" hidden></div>
                 <div class="editor-body">
+                    {% paper_files as paper %}
+                    <p class="upload-paper" data-which-files>
+                        {% include "project_app/projects/create_partials/which_files_become_a_paper.html" %}
+                        <a class="btn btn-secondary btn-sm"
+                           href="/apps/writer/?project={{ project.owner.username }}/{{ project.slug }}">
+                            {% if paper.word or paper.zip %}{% trans "Take over this manuscript" %}{% else %}{% trans "Open Writer" %}{% endif %}</a>
+                    </p>
+                    <label for="files">{% trans "Files" %}</label>
                     <input type="file" id="files" name="files" multiple required />
+                    <p class="upload-confidential" data-confidential-note>{% include "public_app/pricing_partials/confidential_note.html" %}</p>
+                    <p class="upload-more" data-upload-more hidden>
+                        <button type="button" class="btn btn-secondary" data-upload-folder>
+                            <i class="fas fa-folder-open" aria-hidden="true"></i> {% trans "Add a folder" %}
+                        </button>
+                        <span>{% trans "or drop files and folders anywhere on this page" %}</span>
+                    </p>
+                    {% if ask %}
+                        <fieldset>
+                            <legend>{% trans "Choose the files again, and what to do with the same names" %}</legend>
+                            <label>
+                                <input type="radio" name="on_conflict" value="keep_both" checked />
+                                {% trans "Keep both" %}
+                            </label>
+                            <label>
+                                <input type="radio" name="on_conflict" value="replace" />
+                                {% trans "Replace" %}
+                            </label>
+                        </fieldset>
+                    {% endif %}
                 </div>
                 <div class="editor-footer">
                     <a href="/{{ project.owner.username }}/{{ project.slug }}/"
-                       class="btn btn-secondary">Cancel</a>
-                    <button type="submit" class="btn btn-success">Upload</button>
+                       class="btn btn-secondary">{% trans "Cancel" %}</a>
+                    <button type="submit" class="btn btn-success">{% trans "Upload" %}</button>
                 </div>
             </form>
         </div>
     </div>
+{% endblock %}
+{% block extra_js %}
+    {% vite_script 'project_app/repository/upload_files' %}
 {% endblock %}

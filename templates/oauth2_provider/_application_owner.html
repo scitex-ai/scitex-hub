@@ -1,0 +1,14 @@
+{% load i18n oauth_consent %}
+{% comment %}
+Who registered the application asking for access: "SciTeX" for an application
+staff registered, the member's username otherwise. Included by authorize.html.
+{% endcomment %}
+{% with owner=application|oauth_owner_label %}
+    <p class="oauth-consent-owner" data-testid="oauth-consent-owner">
+        {% if owner %}
+            {% trans "Registered by" %} <strong>{{ owner }}</strong>
+        {% else %}
+            {% trans "Registered by" %} <strong>{% trans "an unknown party (not SciTeX)" %}</strong>
+        {% endif %}
+    </p>
+{% endwith %}

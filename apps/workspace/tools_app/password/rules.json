@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "length": {"default": 32, "min": 8, "max": 128},
+  "count": {"default": 1, "min": 1, "max": 10},
+  "classes": [
+    {"name": "lower", "alphabet": "abcdefghijklmnopqrstuvwxyz", "default": true, "editable": false},
+    {"name": "upper", "alphabet": "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "default": true, "editable": false},
+    {"name": "digits", "alphabet": "0123456789", "default": true, "editable": false},
+    {"name": "symbols", "alphabet": "!@.?_", "default": true, "editable": true}
+  ],
+  "symbols_allowed": "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~",
+  "look_alike": {"characters": "0Oo1lI|", "default": false},
+  "guarantee": "At least one character from each enabled class.",
+  "sampling": "Each character is drawn uniformly from the union of the enabled classes by rejection sampling (no modulo bias). A candidate that misses an enabled class is discarded and redrawn whole, so every valid password is equally likely.",
+  "random_source": {"javascript": "crypto.getRandomValues", "python": "secrets"}
+}

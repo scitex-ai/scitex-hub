@@ -54,6 +54,10 @@ git push origin feature/my-change
 pytest tests/ -x -q
 ```
 
+CI tests with fixed package versions. After changing a dependency, run
+`make ci-versions` and commit the result; see
+[Package versions in CI](docs/development/ci-package-versions.md).
+
 ## Pull Request Process
 
 1. Ensure your branch is up to date with `develop`.

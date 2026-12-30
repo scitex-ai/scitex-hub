@@ -3,9 +3,9 @@
 # File: tests/scitex_hub/account/test_whoami.py
 """Unit tests for ``scitex_hub.account.whoami``.
 
-Same hand-rolled fake-transport pattern as ``test_token.py`` — no
-``monkeypatch``, env vars handled via ``yield``-based fixtures in
-``conftest.py`` (``env_token``, ``env_no_token_and_homeless``). One
+``whoami`` reads the v1 ``hub.users.get`` (``user_id="me"``) answer. The
+transport is the hand-rolled fake call function below (no ``monkeypatch``);
+the real HTTP path is covered in ``tests/scitex_hub/test_v1_client.py``. One
 assertion per test, AAA-marker comments mandatory.
 """
 
@@ -14,132 +14,95 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+ME = {
+    "id": "6f1c0000-0000-0000-0000-000000000000",
+    "username": "ywatanabe",
+    "full_name": "Y W",
+    "email": "ywatanabe@scitex.ai",
+    "plan": "free",
+    "is_staff": False,
+    "created_at": "2026-01-01T00:00:00Z",
+    "credential": {"via": "token", "scopes": ["*"], "token_id": "sk_ab12"},
+}
+
 
 @dataclass
-class _FakeGet:
-    """Hand-rolled stand-in for ``whoami._default_get``."""
+class _FakeCall:
+    """Hand-rolled stand-in for ``scitex_hub._v1.call_data``."""
 
-    response: dict[str, Any] = field(
-        default_factory=lambda: {
-            "status_code": 200,
-            "json": {
-                "username": "ywatanabe",
-                "email": "ywatanabe@scitex.ai",
-            },
-            "text": "",
-        }
-    )
-    calls: list[tuple[str, dict[str, str]]] = field(default_factory=list)
+    response: dict[str, Any] = field(default_factory=lambda: dict(ME))
+    calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
 
-    def __call__(self, url: str, headers: dict[str, str]) -> dict[str, Any]:
-        self.calls.append((url, headers))
+    def __call__(self, operation_id: str, **params: Any) -> dict[str, Any]:
+        self.calls.append((operation_id, params))
         return self.response
 
-    @property
-    def last_url(self) -> str:
-        return self.calls[-1][0]
 
-    @property
-    def last_headers(self) -> dict[str, str]:
-        return self.calls[-1][1]
-
-
-def test_whoami_unauthenticated_raises_runtime_error(env_no_token_and_homeless):
+def test_whoami_calls_the_v1_users_me_operation():
     # Arrange
-    from scitex_hub.account import whoami as whoami_mod
+    from scitex_hub.account.whoami import whoami
 
-    raised: Exception | None = None
+    fake = _FakeCall()
 
     # Act
-    try:
-        whoami_mod.whoami()
-    except RuntimeError as exc:
-        raised = exc
+    whoami(call_fn=fake)
 
     # Assert
-    assert raised is not None and "not logged in" in str(raised)
+    assert fake.calls[-1][:1] == ("hub.users.get",)
 
 
-def test_whoami_hits_me_endpoint(env_token):
+def test_whoami_asks_for_me():
     # Arrange
-    from scitex_hub.account import whoami as whoami_mod
+    from scitex_hub.account.whoami import whoami
 
-    fake = _FakeGet()
+    fake = _FakeCall()
 
     # Act
-    whoami_mod.whoami(server="https://hub.test.example", request_fn=fake)
+    whoami(call_fn=fake)
 
     # Assert
-    assert fake.last_url == "https://hub.test.example/api/me/"
+    assert fake.calls[-1][1]["user_id"] == "me"
 
 
-def test_whoami_sends_bearer_header(env_token):
+def test_whoami_returns_email():
     # Arrange
-    from scitex_hub.account import whoami as whoami_mod
-
-    fake = _FakeGet()
+    from scitex_hub.account.whoami import whoami
 
     # Act
-    whoami_mod.whoami(server="https://hub.test.example", request_fn=fake)
-
-    # Assert
-    assert fake.last_headers["Authorization"] == "Bearer scitex_test_token"
-
-
-def test_whoami_returns_username(env_token):
-    # Arrange
-    from scitex_hub.account import whoami as whoami_mod
-
-    fake = _FakeGet()
-
-    # Act
-    out = whoami_mod.whoami(server="https://hub.test.example", request_fn=fake)
-
-    # Assert
-    assert out["username"] == "ywatanabe"
-
-
-def test_whoami_returns_email(env_token):
-    # Arrange
-    from scitex_hub.account import whoami as whoami_mod
-
-    fake = _FakeGet()
-
-    # Act
-    out = whoami_mod.whoami(server="https://hub.test.example", request_fn=fake)
+    out = whoami(call_fn=_FakeCall())
 
     # Assert
     assert out["email"] == "ywatanabe@scitex.ai"
 
 
-def test_whoami_401_raises_token_expired(env_token):
+def test_whoami_passes_the_server_override():
     # Arrange
-    from scitex_hub.account import whoami as whoami_mod
+    from scitex_hub.account.whoami import whoami
 
-    fake = _FakeGet(response={"status_code": 401, "json": {}, "text": "unauthorized"})
-    raised: Exception | None = None
+    fake = _FakeCall()
 
     # Act
-    try:
-        whoami_mod.whoami(server="https://hub.test.example", request_fn=fake)
-    except RuntimeError as exc:
-        raised = exc
+    whoami(server="https://override.example", call_fn=fake)
 
     # Assert
-    assert raised is not None and "expired" in str(raised).lower()
+    assert fake.calls[-1][1]["server"] == "https://override.example"
 
 
-def test_whoami_server_override_takes_precedence(env_token, env_url):
+def test_cli_whoami_json_carries_the_email_from_the_v1_shape(v1_server_me):
     # Arrange
-    from scitex_hub.account import whoami as whoami_mod
+    import os
+    import subprocess
+    import sys
 
-    fake = _FakeGet()
+    argv = [sys.executable, "-m", "scitex_hub", "account", "whoami", "--json"]
 
     # Act
-    whoami_mod.whoami(server="https://override.example", request_fn=fake)
+    result = subprocess.run(
+        argv, capture_output=True, text=True, timeout=60, env=dict(os.environ)
+    )
 
     # Assert
-    assert fake.last_url == "https://override.example/api/me/"
+    assert "alice@example.org" in result.stdout + result.stderr
 
 
 # EOF

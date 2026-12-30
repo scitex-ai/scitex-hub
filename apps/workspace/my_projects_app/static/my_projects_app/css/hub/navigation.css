@@ -5,6 +5,7 @@
 /* Hub breadcrumb navigation */
 .hub-breadcrumb {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   padding: 6px 0;
@@ -14,6 +15,7 @@
 }
 
 .hub-breadcrumb-link {
+  overflow-wrap: anywhere;
   color: var(--app-accent-hub);
   text-decoration: none;
   cursor: pointer;

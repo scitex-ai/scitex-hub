@@ -10,12 +10,16 @@ import {
   attachRightClickHandler,
 } from "./_pty-input-handlers";
 import { handleCaptureRequest } from "./_on-site-capture";
-import { classifyCloseCode } from "./_close-codes";
+import {
+  classifyCloseCode,
+  WORKSPACE_STOPPED_CLOSE_CODE,
+} from "./_close-codes";
 import {
   getTerminalThemeFromCSS,
   hideTerminalOverlay,
   showTerminalReconnectPrompt,
   showTerminalRestartOverlay,
+  showTerminalStartPrompt,
 } from "./_pty-ui-helpers";
 import { handleSessionStateMessage } from "./_pty-session-state";
 
@@ -264,7 +268,21 @@ export class PTYTerminal {
     });
   }
 
-  private connect(): void {
+  /**
+   * The workspace is stopped (idle stop, Stop, Delete). The terminal never
+   * starts it by itself: a page load or a reconnect would restart a billed
+   * environment. Only this button does.
+   */
+  private showStartPrompt(): void {
+    this.ws = null;
+    showTerminalStartPrompt(this.containerEl, () => {
+      this._reconnectAttempt = 0;
+      this.connect(true);
+    });
+  }
+
+  /** ``start``: the user pressed Start; otherwise attach to a running one. */
+  private connect(start: boolean = false): void {
     // connect() writes to the terminal (spinner, close/error messages) —
     // it must never run before initXterm() has created `this.term`.
     this.requireTerm();
@@ -272,7 +290,8 @@ export class PTYTerminal {
     const providerParam = this.provider
       ? `&provider=${encodeURIComponent(this.provider)}`
       : "";
-    const wsUrl = `${protocol}//${window.location.host}/ws/console/terminal/?project_id=${this.projectId}&tmux_session=${this.tmuxSession}${providerParam}`;
+    const startParam = start ? "&start=1" : "";
+    const wsUrl = `${protocol}//${window.location.host}/ws/console/terminal/?project_id=${this.projectId}&tmux_session=${this.tmuxSession}${providerParam}${startParam}`;
 
     console.log("[PTY] Connecting to:", wsUrl);
     this.startSpinner();
@@ -322,6 +341,10 @@ export class PTYTerminal {
     this.ws.onclose = (event: CloseEvent) => {
       this.stopSpinner();
       console.log("[PTY] WebSocket closed:", event.code, event.reason);
+      if (event.code === WORKSPACE_STOPPED_CLOSE_CODE) {
+        this.showStartPrompt();
+        return;
+      }
 
       const { message, reconnect } = classifyCloseCode(event);
       this.term.write(`\r\n\x1b[1;33m Disconnected: ${message}\x1b[0m\r\n`);
@@ -355,8 +378,9 @@ export class PTYTerminal {
       console.log("[PTY] Sending restart command");
       this.ws.send("restart:");
     } else {
-      console.log("[PTY] WebSocket not connected, reconnecting...");
-      this.connect();
+      // The Restart button is the user's explicit start.
+      console.log("[PTY] WebSocket not connected, starting...");
+      this.connect(true);
     }
   }
 

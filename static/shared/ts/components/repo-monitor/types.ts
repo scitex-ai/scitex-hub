@@ -8,6 +8,26 @@ export interface FsEvent {
   event: "create" | "modify" | "delete" | "move";
   path: string;
   timestamp: string;
+  /** Who made the change, when the Hub announced it (file_changes.py):
+   *  "agent" (the AI pane, an API/MCP agent) or "user". Absent for changes
+   *  only the filesystem watcher saw. */
+  actor?: "agent" | "user" | "";
+  /** How: "assistant" (the AI pane), "api", "mcp". */
+  source?: string;
+  /** Part of the recent-files list sent on connect, not a new change. */
+  initial?: boolean;
+}
+
+/**
+ * Dispatched on `document` with `detail: { changes: FsEvent[] }` each time
+ * the files tree takes in a batch of live changes (workspace-files-tree/
+ * auto-init.ts), so other panes can follow them: the viewer closes a file
+ * that was deleted or moved away and reloads one that was modified.
+ */
+export const FILES_CHANGED_EVENT = "workspace-files-changed";
+
+export interface FilesChangedDetail {
+  changes: FsEvent[];
 }
 
 export interface FilterConfig {

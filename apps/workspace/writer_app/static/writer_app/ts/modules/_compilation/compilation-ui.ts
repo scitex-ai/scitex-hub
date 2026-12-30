@@ -4,6 +4,7 @@
  * All output goes to the Details panel.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { CompilationResult } from "./types";
 
 export class CompilationUI {
@@ -72,7 +73,7 @@ export class CompilationUI {
         // Plain text log - convert to HTML
         const logLines = result.log.split("\n");
         logLines.forEach((line: string) => {
-          logHtml += `<div>${line || " "}</div>`;
+          logHtml += `<div>${escapeHtml(line || " ")}</div>`;
         });
       }
     }
@@ -96,14 +97,14 @@ export class CompilationUI {
   appendSuccessMessage(
     message: string = "Preview compilation completed successfully",
   ): string {
-    return `<div style="color: var(--color-success-fg); margin-top: 0.5rem;">\u2713 ${message}</div>`;
+    return `<div style="color: var(--color-success-fg); margin-top: 0.5rem;">\u2713 ${escapeHtml(message)}</div>`;
   }
 
   /**
    * Append error message to log
    */
   appendErrorMessage(message: string): string {
-    return `<div style="color: var(--color-danger-fg); margin-top: 0.5rem; font-weight: bold;">\u2717 ${message}</div>`;
+    return `<div style="color: var(--color-danger-fg); margin-top: 0.5rem; font-weight: bold;">\u2717 ${escapeHtml(message)}</div>`;
   }
 
   /**

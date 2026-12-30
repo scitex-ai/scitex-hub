@@ -23,11 +23,13 @@ returned — missing config is not an error.
 
 Schema (all keys optional)::
 
+    hub:
+      url: https://scitex.ai
     workspace:
-      url: https://scitex-hub.com
+      url: https://scitex.ai
       user: <username>
     gitea:
-      url: https://gitea.scitex-hub.com
+      url: https://git.scitex.ai
       user: <username>
       token: <api-token>
     env: dev | prod | staging

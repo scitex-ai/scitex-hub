@@ -68,11 +68,14 @@ curl -H "X-SCITEX-API-KEY: your-api-key" \
   "{{ api_base_url }}/api/v1/scholar/search/?q=neural+networks"
 ```
 
-Or via query parameter:
+Or as a bearer token:
 
 ```bash
-curl "{{ api_base_url }}/api/v1/scholar/search/?q=neural+networks&api_key=your-key"
+curl -H "Authorization: Bearer your-api-key" \
+  "{{ api_base_url }}/api/v1/scholar/search/?q=neural+networks"
 ```
+
+A key in the URL (`?api_key=`) is refused with 400, because URLs end up in logs.
 
 ## Response Formats
 

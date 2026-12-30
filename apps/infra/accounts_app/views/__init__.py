@@ -9,7 +9,12 @@ from .api_keys_views import api_keys
 from .billing_views import billing_settings
 
 # MCP settings views
-from .mcp_settings_views import auto_response_prefs_api, mcp_settings, mcp_settings_api
+from .mcp_settings_views import (
+    auto_response_prefs_api,
+    mcp_settings,
+    mcp_settings_api,
+    web_search_key,
+)
 from .profile_views import (
     appearance_settings,
     privacy_settings,
@@ -65,4 +70,5 @@ __all__ = [
     "mcp_settings",
     "mcp_settings_api",
     "auto_response_prefs_api",
+    "web_search_key",
 ]

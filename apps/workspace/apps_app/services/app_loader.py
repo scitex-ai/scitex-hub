@@ -214,7 +214,10 @@ def pin_commit(app_module):
 
             app_module.pinned_commit = commits[0].get("sha", "")[:40]
             app_module.pinned_at = timezone.now()
-            app_module.save(update_fields=["pinned_commit", "pinned_at"])
+            app_module.approved_commit = app_module.pinned_commit
+            app_module.save(
+                update_fields=["pinned_commit", "pinned_at", "approved_commit"]
+            )
             logger.info(
                 "[app_loader] Pinned commit %s for %r",
                 app_module.pinned_commit[:8],

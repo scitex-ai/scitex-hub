@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="{% static 'dev_app/styles/tests.css' %}" />
 {% endblock %}
 {% block content %}
-    <!-- Hero Section -->
+    {# Hero Section #}
     <section class="tests-hero">
         <div class="container">
             <div class="d-flex align-items-center justify-content-between">
@@ -50,10 +50,10 @@
             </div>
         </div>
     </section>
-    <!-- Main Content with Sidebar -->
+    {# Main Content with Sidebar #}
     <div class="container py-4">
         <div class="tests-layout">
-            <!-- Sidebar Navigation -->
+            {# Sidebar Navigation #}
             <aside class="tests-sidebar">
                 <nav class="tests-nav">
                     <a href="{% url 'dev_app:tests' %}"
@@ -78,7 +78,7 @@
                     {% endfor %}
                 </nav>
             </aside>
-            <!-- Main Content -->
+            {# Main Content #}
             <main class="tests-main">
                 <div id="status-banner"></div>
                 {% for cat in display_categories %}

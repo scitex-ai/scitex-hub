@@ -16,7 +16,6 @@ ENTRYPOINTS = (
     "deployment/docker/docker_dev/entrypoint.sh",
     "deployment/docker/common/scripts/entrypoint-dev.sh",
     "deployment/docker/common/scripts/entrypoint-prod.sh",
-    "deployment/docker/docker_prod/entrypoint.sh",
 )
 OLD_CLEANUP = """
 if command -v scancel &>/dev/null; then

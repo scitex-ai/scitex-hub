@@ -1,0 +1,4 @@
+<a href="#"
+   class="hub-breadcrumb-link"
+   data-hub-path=""
+   title="/home/{{ project.owner.username }}/proj/{{ project.slug }}">{% if request.user.pk == project.owner_id %}~/proj/{{ project.slug }}{% else %}/home/{{ project.owner.username }}/proj/{{ project.slug }}{% endif %}</a>

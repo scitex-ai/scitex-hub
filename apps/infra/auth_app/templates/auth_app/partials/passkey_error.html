@@ -1,0 +1,9 @@
+{% load i18n %}
+{# passkeys.ts shows this element with one of the three texts. #}
+<p class="passkey-error"
+   role="alert"
+   data-passkey-error
+   data-cancelled="{% trans "The passkey was not used. You can try again." %}"
+   data-exists="{% trans "This device already has a passkey for your account." %}"
+   data-failed="{% trans "The passkey did not work. Check your connection and try again." %}"
+   hidden></p>

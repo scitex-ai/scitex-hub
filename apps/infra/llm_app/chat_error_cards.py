@@ -27,12 +27,16 @@ from typing import Any, Dict, Optional
 
 from django.utils.translation import gettext_lazy as _
 
+from .chat_allowance import BYOK_URL
+
 # Who has to act for each category — named so the user is not left guessing.
 ACTOR_USER = "user"
 ACTOR_SCITEX = "scitex"
 ACTOR_PROVIDER = "provider"
 
 SUPPORT_URL = "/contact/"
+#: The profile page's email section, opened on its "verify this address" form.
+VERIFY_EMAIL_URL = "/accounts/settings/profile/#verify-email"
 
 #: category -> card. One primary action each, chosen as the shortest path that
 #: actually unblocks the person reading it.
@@ -41,7 +45,9 @@ CARD_SPECS: Dict[str, Dict[str, Any]] = {
         "title": _("SciTeX could not reach the AI provider"),
         # SciTeX funds these messages, so the shortfall is ours to fix, not the
         # reader's — do not push them at a payment page for our account.
-        "detail": _("This one is on us: our provider account needs attention. Nothing is wrong with your account or your project."),
+        "detail": _(
+            "This one is on us: our provider account needs attention. Nothing is wrong with your account or your project."
+        ),
         "actor": ACTOR_SCITEX,
         "action_label": _("Tell us"),
         "action_url": SUPPORT_URL,
@@ -49,15 +55,40 @@ CARD_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "quota_reached": {
         "title": _("You have used today's free messages"),
-        "detail": _("Your draft is saved. You can connect your own AI provider, or add a paid allowance to keep going now."),
+        "detail": _(
+            "Your draft is saved. With your own API key you can go on right away."
+        ),
         "actor": ACTOR_USER,
-        "action_label": _("See paid allowance"),
-        "action_url": "/pricing/",
+        "action_label": _("Go on with your own API key"),
+        "action_url": BYOK_URL,
+        "action_key": "",
+    },
+    # The free messages of everybody together have reached the provider's limit.
+    "free_busy": {
+        "title": _("Many people are using the free AI right now. Please try again later."),
+        "detail": _(
+            "Your draft is saved. With your own API key you can go on right away."
+        ),
+        "actor": ACTOR_PROVIDER,
+        "action_label": _("Go on with your own API key"),
+        "action_url": BYOK_URL,
+        "action_key": "",
+    },
+    # Not an allowance used up: an unproven address has none yet. The action is
+    # the profile page's existing email form, which mails a 6-digit code.
+    "email_unverified": {
+        "title": _("Verify your email to use the assistant"),
+        "detail": _("Your draft is kept. We send a 6-digit code to your address."),
+        "actor": ACTOR_USER,
+        "action_label": _("Send verification code"),
+        "action_url": VERIFY_EMAIL_URL,
         "action_key": "",
     },
     "provider_auth": {
         "title": _("The AI provider rejected our credentials"),
-        "detail": _("This is a SciTeX-side configuration problem, not something you can fix from here."),
+        "detail": _(
+            "This is a SciTeX-side configuration problem, not something you can fix from here."
+        ),
         "actor": ACTOR_SCITEX,
         "action_label": _("Tell us"),
         "action_url": SUPPORT_URL,
@@ -65,7 +96,9 @@ CARD_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "rate_limit": {
         "title": _("The provider is rate-limiting requests"),
-        "detail": _("Your message was kept. Waiting a moment before retrying usually clears it."),
+        "detail": _(
+            "Your message was kept. Waiting a moment before retrying usually clears it."
+        ),
         "actor": ACTOR_PROVIDER,
         "action_label": _("Retry"),
         "action_url": "",
@@ -81,7 +114,9 @@ CARD_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "timeout": {
         "title": _("The provider took too long to answer"),
-        "detail": _("Your message was kept. Retrying checks the same request without sending it twice."),
+        "detail": _(
+            "Your message was kept. Retrying checks the same request without sending it twice."
+        ),
         "actor": ACTOR_PROVIDER,
         "action_label": _("Retry"),
         "action_url": "",
@@ -89,7 +124,9 @@ CARD_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "provider_outage": {
         "title": _("The AI provider is having an outage"),
-        "detail": _("We are tracking it. Your message was kept. Retrying checks the same request without sending it twice."),
+        "detail": _(
+            "We are tracking it. Your message was kept. Retrying checks the same request without sending it twice."
+        ),
         "actor": ACTOR_PROVIDER,
         "action_label": _("Retry"),
         "action_url": "",
@@ -101,7 +138,9 @@ CARD_SPECS: Dict[str, Dict[str, Any]] = {
 #: acts and still offers a way forward — an unknown failure is not a blank screen.
 GENERIC_CARD: Dict[str, Any] = {
     "title": _("Something went wrong talking to the AI provider"),
-    "detail": _("Your message was kept. The technical details are recorded with the support id below, so you do not have to copy an error."),
+    "detail": _(
+        "Your message was kept. The technical details are recorded with the support id below, so you do not have to copy an error."
+    ),
     "actor": ACTOR_SCITEX,
     "action_label": _("Tell us"),
     "action_url": SUPPORT_URL,

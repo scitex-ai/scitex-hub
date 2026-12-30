@@ -28,8 +28,10 @@ validity checks (active + non-expired).
 from __future__ import annotations
 
 from rest_framework import authentication, exceptions
+from rest_framework.permissions import SAFE_METHODS
 
 from .auth import authenticate_api_key
+from .services.api_scopes import key_may_write
 
 
 class APIKeyAuthentication(authentication.BaseAuthentication):
@@ -48,9 +50,10 @@ class APIKeyAuthentication(authentication.BaseAuthentication):
       is the APIKey's owner. ``request.auth`` then carries the APIKey
       instance for views that want scope or last-used metadata.
 
-    Scope semantics are NOT enforced here — they live in the
-    permission class that the view's ``permission_classes`` declares.
-    This class only proves identity. Same separation DRF uses elsewhere.
+    Per-route scopes live in the view (``key_allows``). This class adds
+    one floor for every route: a key with no write grant at all is
+    refused (403) on unsafe methods, so a read-only key cannot change
+    data through a view that forgot to check.
     """
 
     keyword_prefix = "Bearer scitex_"
@@ -68,6 +71,16 @@ class APIKeyAuthentication(authentication.BaseAuthentication):
             # actual problem rather than a misleading "no auth" 401 from
             # whichever class last ran.
             raise exceptions.AuthenticationFailed("Invalid or expired scitex_ API key.")
+
+        if request.method not in SAFE_METHODS and not key_may_write(api_key):
+            # A read-only key (the default ``*:read``) must stay read-only on
+            # every legacy DRF route, including the ones whose view declares
+            # no scope of its own. Routes that do (``key_allows``) narrow
+            # further.
+            raise exceptions.PermissionDenied(
+                "This API key is read-only. Create a key with a write scope "
+                "to change data."
+            )
 
         return (api_key.user, api_key)
 

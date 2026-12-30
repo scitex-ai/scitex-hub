@@ -1,0 +1,7 @@
+{
+    "n_doses": 8,
+    "dose_mg_min": 0.0,
+    "dose_mg_max": 7.0,
+    "response_min": 0.8,
+    "response_max": 7.9
+}

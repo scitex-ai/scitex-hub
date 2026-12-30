@@ -17,10 +17,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 
+from apps.infra.project_app.services.failed_answer import told
 from ...models import Notebook, CodeExecutionJob
 from ...services.jupyter import (
     NotebookManager,
-    NotebookExecutor,
     NotebookConverter,
     NotebookTemplates,
     NotebookValidator,
@@ -74,4 +74,4 @@ class NotebookTemplatesAPI(NotebookAPIView):
 
         except Exception as e:
             logger.error(f"Error getting templates: {e}")
-            return JsonResponse({"status": "error", "message": str(e)}, status=500)
+            return JsonResponse({"status": "error", "message": told(e)}, status=500)

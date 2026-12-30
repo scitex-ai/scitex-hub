@@ -4,6 +4,7 @@
  * Provides a file list and a Monaco-based side-by-side diff display.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { MonacoDiffEditor } from "scitex-ui/ts/app/monaco-editor/index";
 import type { GitDiff } from "./types";
 
@@ -44,10 +45,10 @@ export class GitDiffViewer {
                   border:1px solid var(--color-border-default);border-radius:6px;
                   transition:all 0.15s ease;${index === 0 ? "border-color:var(--color-accent-emphasis);background:var(--color-accent-subtle);" : ""}">
         <i class="fas fa-file-code" style="opacity:0.6;"></i>
-        <span style="flex:1;font-size:13px;font-weight:500;">${this.escapeHtml(file.path)}</span>
-        <span class="badge bg-secondary" style="font-size:10px;">${file.change_type}</span>
-        ${file.insertions > 0 ? `<span class="badge bg-success" style="font-size:10px;">+${file.insertions}</span>` : ""}
-        ${file.deletions > 0 ? `<span class="badge bg-danger" style="font-size:10px;">-${file.deletions}</span>` : ""}
+        <span style="flex:1;font-size:13px;font-weight:500;">${escapeHtml(file.path)}</span>
+        <span class="badge bg-secondary" style="font-size:10px;">${escapeHtml(file.change_type)}</span>
+        ${file.insertions > 0 ? `<span class="badge bg-success" style="font-size:10px;">+${escapeHtml(file.insertions)}</span>` : ""}
+        ${file.deletions > 0 ? `<span class="badge bg-danger" style="font-size:10px;">-${escapeHtml(file.deletions)}</span>` : ""}
       </div>
     `,
       )
@@ -157,14 +158,9 @@ export class GitDiffViewer {
           <i class="fas fa-exclamation-triangle me-2"></i>
           Could not initialize diff editor. Showing raw diff instead.
         </div>
-        <pre style="padding:12px;font-size:12px;overflow:auto;">${this.escapeHtml(file.diff)}</pre>
+        <pre style="padding:12px;font-size:12px;overflow:auto;">${escapeHtml(file.diff)}</pre>
       `;
     }
   }
 
-  private escapeHtml(text: string): string {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
-  }
 }

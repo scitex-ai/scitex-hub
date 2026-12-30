@@ -4,6 +4,7 @@
  * Displays real-time collaborator presence, online/offline status,
  * cursor positions, and section-lock state. Fed by WriterWSClient events.
  */
+import { escapeHtml } from "@/utils/escape-html";
 
 interface Collaborator {
   user_id: number;
@@ -75,24 +76,24 @@ function renderCollaborators(): void {
       // Show lock info if user has locked sections
       const lockInfo =
         collab.lockedSections.length > 0
-          ? `<div style="font-size: 10px; color: ${avatarColor}; margin-top: 2px;"><i class="fas fa-lock" style="font-size: 9px; margin-right: 3px;"></i>${collab.lockedSections.join(", ")}</div>`
+          ? `<div style="font-size: 10px; color: ${avatarColor}; margin-top: 2px;"><i class="fas fa-lock" style="font-size: 9px; margin-right: 3px;"></i>${escapeHtml(collab.lockedSections.join(", "))}</div>`
           : "";
 
       return `
       <div class="collaborator-card" style="background: var(--workspace-bg-secondary); border: 1px solid var(--workspace-border-default); border-radius: 6px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; transition: all 0.2s ease; opacity: ${cardOpacity};">
-        <div class="user-avatar" style="width: 36px; height: 36px; border-radius: 50%; background: ${avatarColor}; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 14px; flex-shrink: 0; position: relative;" title="${collab.username}">
-          ${collab.username.substring(0, 2).toUpperCase()}
+        <div class="user-avatar" style="width: 36px; height: 36px; border-radius: 50%; background: ${avatarColor}; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 14px; flex-shrink: 0; position: relative;" title="${escapeHtml(collab.username)}">
+          ${escapeHtml(collab.username.substring(0, 2).toUpperCase())}
           <div style="position: absolute; bottom: -2px; right: -2px; width: 12px; height: 12px; background: ${statusColor}; border: 2px solid var(--workspace-bg-secondary); border-radius: 50%;" title="${statusTooltip}"></div>
         </div>
         <div style="flex: 1; min-width: 0;">
           <div style="font-size: 13px; font-weight: 600; color: var(--workspace-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-            ${collab.username}${ownerBadge}
+            ${escapeHtml(collab.username)}${ownerBadge}
           </div>
           ${
             collab.isOnline && collab.currentAction
               ? `
             <div class="user-current-action" style="font-size: 11px; color: var(--workspace-text-secondary); margin-top: 4px;">
-              <i class="fas fa-edit" style="font-size: 9px; margin-right: 4px;"></i>${collab.currentAction}
+              <i class="fas fa-edit" style="font-size: 9px; margin-right: 4px;"></i>${escapeHtml(collab.currentAction)}
             </div>
           `
               : ""

@@ -18,7 +18,6 @@ MEDIA_URL = "/media/"
 STATICFILES_FINDERS = [
     "django.contrib.staticfiles.finders.FileSystemFinder",
     "django.contrib.staticfiles.finders.AppDirectoriesFinder",
-    "apps.workspace.apps_app.finders.DevAppStaticFinder",
 ]
 
 # CONTENT-HASH THE STATIC URLS. This is not an optimisation — it is a

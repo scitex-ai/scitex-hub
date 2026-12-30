@@ -4,15 +4,15 @@
 
 {% block meta_description %}Advanced semantic search for scientific literature{% endblock %}
 {% block extra_css %}
-    <!-- Workspace colors CSS for consistent theming -->
+    {# Workspace colors CSS for consistent theming #}
     <link rel="stylesheet" href="{% static 'shared/css/primitives/variables.css' %}" />
-    <!-- Hero gradients CSS -->
+    {# Hero gradients CSS #}
     <link rel="stylesheet" href="{% static 'shared/css/components/hero.css' %}" />
-    <!-- Shell CSS: now loaded globally via scitex-ui Vite imports -->
-    <!-- LED health indicators CSS (always visible in pane header) -->
+    {# Shell CSS: now loaded globally via scitex-ui Vite imports #}
+    {# LED health indicators CSS (always visible in pane header) #}
     <link rel="stylesheet"
           href="{% static 'scholar_app/css/search/search-controls-sources.css' %}" />
-    <!-- App-specific CSS - Modular common styles -->
+    {# App-specific CSS - Modular common styles #}
     <link rel="stylesheet"
           href="{% static 'scholar_app/css/common/01-workspace-colors.css' %}?v=1764328804" />
     <link rel="stylesheet"
@@ -29,13 +29,13 @@
           href="{% static 'scholar_app/css/common/07-stx-shell-layout.css' %}?v=1764328804" />
     <link rel="stylesheet"
           href="{% static 'scholar_app/css/common/07b-tab-split-layout.css' %}?v=1764328804" />
-    <!-- Scholar workspace colors are in 01-workspace-colors.css -->
+    {# Scholar workspace colors are in 01-workspace-colors.css #}
 {% endblock %}
 {% block content %}
-    <!-- Three-panel layout always active for workspace consistency -->
+    {# Three-panel layout always active for workspace consistency #}
     <div class="scholar-workspace">
-        <!-- Sidebar removed: unified workspace provides the file tree via ws-worktree-pane -->
-        <!-- Main content area -->
+        {# Sidebar removed: unified workspace provides the file tree via ws-worktree-pane #}
+        {# Main content area #}
         <section class="scholar-main">
             <div class="pane-header" data-pane-type="module">
                 <nav class="scholar-tabs">
@@ -59,7 +59,7 @@
                         </span>
                     {% endif %}
                 </nav>
-                <!-- Health Status LEDs - always visible (synced with Sources panel LEDs via data-source) -->
+                {# Health Status LEDs - always visible (synced with Sources panel LEDs via data-source) #}
                 <div class="search-status-leds" id="scholar-health-leds">
                     <span class="search-led"
                           data-source="crossref_local"
@@ -103,7 +103,7 @@
                 {% block search_content %}{% endblock %}
             </div>
         </section>
-        <!-- Properties resizer (auto-initialized via data attributes) -->
+        {# Properties resizer (auto-initialized via data attributes) #}
         <div class="panel-resizer"
              id="main-resizer"
              data-panel-resizer
@@ -115,7 +115,7 @@
              data-storage-key="properties-width"
              data-collapse-key="scholar-properties-collapsed"
              data-toggle-btn="properties-toggle"></div>
-        <!-- Right details panel -->
+        {# Right details panel #}
         <aside class="scholar-properties" id="scholar-properties">
             <div class="properties-header">
                 <h5>
@@ -127,13 +127,13 @@
             </div>
             <div class="properties-content" id="scholar-details-panel">
                 {% block details_content %}
-                    <!-- Default details content - can be overridden -->
+                    {# Default details content - can be overridden #}
                     <p class="text-muted">Details information</p>
                 {% endblock %}
             </div>
         </aside>
     </div>
-    <!-- Keyboard Shortcuts Modal -->
+    {# Keyboard Shortcuts Modal #}
     <div id="scholar-shortcuts-modal"
          class="modal scholar-shortcuts-modal"
          tabindex="-1">
@@ -150,7 +150,7 @@
                             id="scholar-shortcuts-close"></button>
                 </div>
                 <div class="modal-body">
-                    <!-- Global Navigation -->
+                    {# Global Navigation #}
                     <div class="scholar-shortcuts-nav-section">
                         <h6>
                             <i class="fas fa-globe me-2"></i>Global Navigation (Always Active)
@@ -237,19 +237,19 @@
 {% endblock %}
 {% block extra_js %}
     {{ block.super }}
-    <!-- Keyboard shortcuts modal handler -->
+    {# Keyboard shortcuts modal handler #}
     {% vite_script 'scholar_app/scholar-shortcuts' %}
-    <!-- Source health check (LED indicators in pane header) -->
+    {# Source health check (LED indicators in pane header) #}
     {% vite_script 'scholar_app/search/source-health-check' %}
     {% if current_project %}
-        <!-- Standardized project config for shared tree init -->
+        {# Standardized project config for shared tree init #}
         <div id="workspace-project-config"
              class="hidden"
              data-project-id="{{ current_project.id }}"
              data-username="{{ current_project.owner.username }}"
              data-project-slug="{{ current_project.slug }}"
              data-mode="scholar"></div>
-        <!-- File viewing handled by shared workspace-viewer (document-level file-select listener) -->
+        {# File viewing handled by shared workspace-viewer (document-level file-select listener) #}
         {% tree_preseed_script current_project %}
         {% vite_script 'shared/workspace-tree-init' %}
         {% vite_script 'scholar_app/scholar-workspace-init' %}

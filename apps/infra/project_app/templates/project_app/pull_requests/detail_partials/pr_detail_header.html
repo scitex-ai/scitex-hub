@@ -1,4 +1,4 @@
-<!-- PR Header -->
+{# PR Header #}
 <div class="pr-header">
     <div class="d-flex align-items-start justify-content-between">
         <div class="flex-grow-1">
@@ -6,7 +6,7 @@
                 {{ pr.title }}
                 <span class="text-muted">#{{ pr.number }}</span>
             </h2>
-            <!-- PR State -->
+            {# PR State #}
             <div class="d-flex align-items-center gap-2">
                 {% if pr.state == 'open' %}
                     <span class="btn btn-sm btn-success" style="pointer-events: none">
@@ -31,7 +31,7 @@
                 </span>
             </div>
         </div>
-        <!-- Action Buttons -->
+        {# Action Buttons #}
         {% if can_edit %}
             <div class="btn-group">
                 {% if pr.is_open %}

@@ -8,6 +8,8 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 
+from apps.infra.project_app.services.failed_answer import APP_NOT_FOUND
+
 from ..models import PlannedAppInterest
 from ..planned_apps import PLANNED_BY_ID
 
@@ -27,7 +29,7 @@ def record_planned_app_interest(user, app_id: str, kind: str) -> bool:
 def api_planned_interest(request, app_id: str):
     kind = request.POST.get("kind", "notify")
     if app_id not in PLANNED_BY_ID or kind not in _KINDS:
-        return JsonResponse({"success": False, "error": "Unknown app or kind."}, status=404)
+        return JsonResponse({"success": False, "error": APP_NOT_FOUND}, status=404)
     created = record_planned_app_interest(request.user, app_id, kind)
     return JsonResponse({"success": True, "created": created})
 

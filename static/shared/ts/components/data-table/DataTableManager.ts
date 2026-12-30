@@ -228,8 +228,8 @@ export class DataTableManager {
     /**
      * Export current data to CSV string
      */
-    public exportToCSV(): string {
-        return this.tableData.exportToCSV();
+    public exportToCSV(delimiter = ','): string {
+        return this.tableData.exportToCSV(delimiter);
     }
 
     // ========================================

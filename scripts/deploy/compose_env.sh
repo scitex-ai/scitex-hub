@@ -35,9 +35,7 @@ resolve_compose_env() {
         ;;
     prod)
         # --env-file feeds SCITEX_HUB_*_PROD vars at compose-time (cloudflared
-        # token, ports). Symmetric with staging. Closes RC-6's compose-time-
-        # substitution sibling gap surfaced in the 2026-06-06 cutover
-        # (docs/incidents/2026-06-06-prod-cutover-cloud-to-hub.md).
+        # token, ports). Symmetric with staging.
         #
         # ABSOLUTE path (not the old cwd-relative ../envs/.env.prod): compose
         # resolves --env-file relative to the CALLER's cwd, so a relative path
@@ -50,6 +48,10 @@ resolve_compose_env() {
         # any manual `compose.sh` call resolve the same env-file every time.
         DOCKER_DIR="$project_root/deployment/docker/docker_prod"
         COMPOSE_CMD="docker compose --env-file $project_root/deployment/docker/envs/.env.prod"
+        # JupyterLab, prod window only (docker-compose.jupyter.yml, review N4).
+        if [ "${JUPYTER:-}" = 1 ]; then
+            COMPOSE_CMD="$COMPOSE_CMD -f docker-compose.yml -f docker-compose.jupyter.yml --profile jupyter"
+        fi
         ;;
     dev)
         DOCKER_DIR="$project_root/deployment/docker/docker_dev"

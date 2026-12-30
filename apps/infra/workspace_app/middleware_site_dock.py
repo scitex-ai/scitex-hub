@@ -19,7 +19,9 @@ It stays out of the way of:
   * anonymous requests (every dock target requires sign-in);
   * fragments and embeds: XHR / htmx requests, ``Sec-Fetch-Dest: iframe``, and
     any document without ``</body>``;
-  * the Django admin.
+  * the Django admin;
+  * the account security pages (``/auth/``: password again, codes, recovery
+    codes, passkeys). They hold secrets and one task each.
 """
 
 from __future__ import annotations
@@ -27,15 +29,14 @@ from __future__ import annotations
 import logging
 
 from asgiref.sync import iscoroutinefunction, markcoroutinefunction, sync_to_async
+from django.templatetags.static import static
 
 from .site_dock import DOCK_MARKER, should_render_dock
 
 logger = logging.getLogger(__name__)
 
-_FONT_AWESOME = (
-    '<link rel="stylesheet" '
-    'href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />'
-)
+#: Our own copy (static/vendor/font-awesome-6.0.0/README.md).
+_FONT_AWESOME = "vendor/font-awesome-6.0.0/css/all.min.css"
 
 
 def wants_dock(request, response) -> bool:
@@ -46,7 +47,7 @@ def wants_dock(request, response) -> bool:
         return False
     if "text/html" not in response.get("Content-Type", "").lower():
         return False
-    if request.path.startswith("/admin/"):
+    if request.path.startswith(("/admin/", "/auth/")):
         return False
     headers = request.headers
     if headers.get("X-Requested-With") == "XMLHttpRequest" or headers.get("HX-Request"):
@@ -78,7 +79,7 @@ def inject_dock(request, response) -> None:
     snippet = render_to_string("global_base_partials/site_dock.html", context)
     if "font-awesome" not in body:
         # The dock's glyphs are Font Awesome; a leaf page may not load it.
-        snippet = _FONT_AWESOME + snippet
+        snippet = f'<link rel="stylesheet" href="{static(_FONT_AWESOME)}" />' + snippet
     data = (body[:idx] + snippet + body[idx:]).encode(charset)
     response.content = data
     if response.get("Content-Length") is not None:

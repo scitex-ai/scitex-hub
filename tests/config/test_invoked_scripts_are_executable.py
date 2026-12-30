@@ -40,9 +40,6 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 
-#: Paths whose contents are historical and not run from this tree.
-_IGNORED_PREFIXES = ("deployment/.archive/",)
-
 #: Files worth scanning for call sites. Deliberately not the whole tree: these
 #: are where a `./path` invocation is an instruction rather than prose.
 _CALLER_GLOBS = ("Makefile", "*.sh", "*.yml", "*.yaml")
@@ -64,8 +61,7 @@ def _tracked_shell_scripts() -> dict[str, str]:
             continue
         meta, _, path = line.partition("\t")
         mode = meta.split()[0]
-        if not path.startswith(_IGNORED_PREFIXES):
-            scripts[path] = mode
+        scripts[path] = mode
     return scripts
 
 

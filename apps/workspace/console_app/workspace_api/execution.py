@@ -19,6 +19,23 @@ from apps.infra.project_app.services.filesystem.permissions import (
 logger = logging.getLogger(__name__)
 
 
+def _program_env(username, home, project_id, project_dir) -> dict:
+    """The whole environment of a user's script or command."""
+    return {
+        "HOME": str(home),
+        "USER": username,
+        "LOGNAME": username,
+        "PATH": "/usr/local/bin:/usr/bin:/bin",
+        "TERM": "xterm-256color",
+        # The same value as in the image.
+        "ORT_DISABLE_TELEMETRY": "1",
+        "SCITEX_HUB_CODE_WORKSPACE": "true",
+        "SCITEX_HUB_CODE_BACKEND": "inline",
+        "SCITEX_HUB_CODE_SESSION_ID": str(project_id),
+        "SCITEX_HUB_CODE_PROJECT_ROOT": str(project_dir),
+    }
+
+
 @login_required
 @require_http_methods(["POST"])
 def api_execute_script(request):
@@ -40,23 +57,19 @@ def api_execute_script(request):
         if not project_id or not file_path:
             return JsonResponse({"error": "Missing required fields"}, status=400)
 
+        project = Project.objects.select_related("owner").get(id=project_id)
+
+        # Running takes the right to edit; asked before anything else is read.
+        # NOTE: the jail check below additionally requires the project directory
+        # to live under the REQUESTING user's data root, so today only the owner
+        # can actually reach execution. Same shape as api_execute_command.
+        if not project.can_edit(request.user):
+            return JsonResponse({"error": "Unauthorized"}, status=403)
+
         # ``args`` is spliced into argv — a bare string would be iterated
         # character-by-character into separate arguments. Reject it loudly.
         if not isinstance(args, list):
             return JsonResponse({"error": "'args' must be a list"}, status=400)
-
-        project = Project.objects.select_related("owner").get(id=project_id)
-
-        # Permission: must be owner or collaborator.
-        # NOTE: the jail check below additionally requires the project directory
-        # to live under the REQUESTING user's data root, so today only the owner
-        # can actually reach execution. Same shape as api_execute_command.
-        has_access = (
-            request.user == project.owner
-            or request.user in project.collaborators.all()
-        )
-        if not has_access:
-            return JsonResponse({"error": "Unauthorized"}, status=403)
 
         from apps.infra.accounts_app.services.unix_user import (
             ensure_linux_account,
@@ -120,17 +133,7 @@ def api_execute_script(request):
         uid = get_unix_uid(request.user)
         username = request.user.username
 
-        env = {
-            "HOME": str(jail),
-            "USER": username,
-            "LOGNAME": username,
-            "PATH": "/usr/local/bin:/usr/bin:/bin",
-            "TERM": "xterm-256color",
-            "SCITEX_HUB_CODE_WORKSPACE": "true",
-            "SCITEX_HUB_CODE_BACKEND": "inline",
-            "SCITEX_HUB_CODE_SESSION_ID": str(project.id),
-            "SCITEX_HUB_CODE_PROJECT_ROOT": str(project_dir),
-        }
+        env = _program_env(username, jail, project.id, project_dir)
 
         try:
             result = subprocess.run(
@@ -198,11 +201,8 @@ def api_execute_command(request):
 
         project = Project.objects.select_related("owner").get(id=project_id)
 
-        # Permission: must be owner or collaborator
-        has_access = (
-            request.user == project.owner or request.user in project.collaborators.all()
-        )
-        if not has_access:
+        # Running takes the right to edit; asked before anything else is read.
+        if not project.can_edit(request.user):
             return JsonResponse({"error": "Unauthorized"}, status=403)
 
         from apps.infra.accounts_app.services.unix_user import (
@@ -237,17 +237,7 @@ def api_execute_command(request):
         uid = get_unix_uid(request.user)
         username = request.user.username
 
-        env = {
-            "HOME": str(jail),
-            "USER": username,
-            "LOGNAME": username,
-            "PATH": "/usr/local/bin:/usr/bin:/bin",
-            "TERM": "xterm-256color",
-            "SCITEX_HUB_CODE_WORKSPACE": "true",
-            "SCITEX_HUB_CODE_BACKEND": "inline",
-            "SCITEX_HUB_CODE_SESSION_ID": str(project.id),
-            "SCITEX_HUB_CODE_PROJECT_ROOT": str(project_dir),
-        }
+        env = _program_env(username, jail, project.id, project_dir)
 
         result = subprocess.run(
             [

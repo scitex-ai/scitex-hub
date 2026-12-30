@@ -8,6 +8,8 @@
  * - Export BibTeX
  * - Ctrl+C to copy BibTeX
  */
+import { safeLinkUrl } from "@/utils/safe-url";
+
 /**
  * Get data from selected paper cards
  */
@@ -259,7 +261,7 @@ function initOpenUrls() {
         return;
     }
     papers.forEach((paper, i) => {
-      if (paper.url && paper.url !== "#") {
+      if (safeLinkUrl(paper.url) && paper.url !== "#") {
         setTimeout(() => window.open(paper.url, "_blank"), i * 100);
       }
     });

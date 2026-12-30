@@ -12,6 +12,10 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
 
 from apps.infra.project_app.models import Project, PullRequest, PullRequestEvent
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    NO_PERMISSION,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +33,7 @@ def pr_merge(request, username, slug, pr_number):
 
     # Check permissions
     if not project.can_edit(request.user):
-        return JsonResponse({"error": "Permission denied"}, status=403)
+        return JsonResponse({"error": NO_PERMISSION}, status=403)
 
     # Get merge strategy
     strategy = request.POST.get("strategy", "merge")  # merge, squash, rebase
@@ -37,7 +41,7 @@ def pr_merge(request, username, slug, pr_number):
 
     # Validate strategy
     if strategy not in ["merge", "squash", "rebase"]:
-        return JsonResponse({"error": "Invalid merge strategy"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     # Attempt merge
     success, message = pr.merge(

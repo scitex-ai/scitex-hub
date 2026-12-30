@@ -9,22 +9,17 @@
         <title>
             {% block title %}{% page_title %}{% endblock %}
         </title>
-        <!-- Fonts -->
-        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-              rel="stylesheet" />
-        <!-- Font Awesome -->
-        <link rel="stylesheet"
-              href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
-              crossorigin="visitor"
-              referrerpolicy="no-referrer" />
-        <!-- Design tokens (CSS variables for theme consistency).
+        {# Fonts and icons: our own copies (static/vendor/*/README.md) #}
+        <link rel="stylesheet" href="{% static 'vendor/jetbrains-mono/jetbrains-mono.css' %}" />
+        <link rel="stylesheet" href="{% static 'vendor/font-awesome-6.0.0/css/all.min.css' %}" />
+        {% comment %} Design tokens (CSS variables for theme consistency).
              variables.css, NOT colors.css: hub no longer ships its own
              colors.css -- it imports scitex-ui's primitives, and variables.css
              is the entry point that pulls the whole chain (colour, typography,
              spacing, z-index). Linking a single primitive file directly would
              load one quarter of the tokens this page's :root aliases below
              expand to, and a missing custom property renders as nothing rather
-             than erroring, so the page would look subtly wrong and pass. -->
+             than erroring, so the page would look subtly wrong and pass. {% endcomment %}
         <link rel="stylesheet" href="{% static 'shared/css/primitives/variables.css' %}" />
         <link rel="stylesheet" href="{% static 'shared/css/common.css' %}" />
         <style>
@@ -44,7 +39,7 @@
                 --border-color: var(--workspace-border-default);
             }
         </style>
-        <!-- Detect theme from parent page or localStorage -->
+        {# Detect theme from parent page or localStorage #}
         <script>
             (function() {
                 // Canonical key "stx-theme" (converged with scitex-ui);
@@ -66,7 +61,7 @@
                  font-family: 'JetBrains Mono', monospace">
         {% block content %}{% endblock %}
         {% block extra_js %}{% endblock %}
-        <!-- Listen for theme changes from parent -->
+        {# Listen for theme changes from parent #}
         <script>
             window.addEventListener('storage', function(e) {
                 if (e.key === 'stx-theme' || e.key === 'scitex-theme-preference') {
@@ -78,7 +73,7 @@
                 if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
                     e.preventDefault();
                     if (window.parent !== window) {
-                        window.parent.postMessage({ type: 'scitex-ctrl-k' }, '*');
+                        window.parent.postMessage({ type: 'scitex-ctrl-k' }, window.location.origin);
                     }
                 }
             });
@@ -89,6 +84,7 @@
             //     // Populate your input fields with file paths
             //   });
             window.addEventListener('message', function(e) {
+                if (e.origin !== window.location.origin) return;
                 if (e.data?.type === 'scitex-file-drop') {
                     // Dispatch a custom event that individual tools can listen for
                     const event = new CustomEvent('scitex-file-drop', {

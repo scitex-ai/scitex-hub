@@ -43,6 +43,15 @@ normal control; only faithful resize/compression followed the privacy filter.
 This records actual interface state, not complete backend feature health or
 production availability.
 
+### Agent Container slide removed (2026-12-16)
+
+The Agent Container capture showed the cached agent roster, whose names are
+internal. It is no longer published on the public landing: its entry was removed
+from `product-captures-eleven-apps-20261103.json` (which now indexes ten
+applications and thirty renditions; the file name is kept for stable
+references) and the `agent-container-20261102-*` renditions were deleted. The
+historical manifests below still describe the capture as it was taken.
+
 ## Nine leaf application capture set
 
 `product-captures-nine-apps-20261103.json` indexes the nine leaf applications:
@@ -54,7 +63,7 @@ The manifest task date is 2026-11-03; new image filenames and per-image timestam
 use the capture host's observed UTC date, 2026-11-02, rather than forcing that date.
 
 The new four images are actual authenticated development views at
-<https://compute-03-net.scitex.ai/>, captured at 1440 × 900, device scale 1:
+the development site, captured at 1440 × 900, device scale 1:
 
 - `agent-container-20261102-*`: cached fleet inventory and controls, with 21
   roster rows. The visible stale-cache banner is preserved. Liveness badges are
@@ -94,7 +103,7 @@ verification or production availability.
 `product-captures-20261102.json` records the actual capture times, original PNG
 hashes, privacy-masked PNG hashes, responsive rendition hashes and dimensions.
 The six new capture sets were taken from the running development site at
-<https://compute-03-net.scitex.ai/> with a 1440 × 900 viewport and device scale 1.
+the development site with a 1440 × 900 viewport and device scale 1.
 The date comes from the capture host's observed UTC clock.
 
 - `hub-20261102-*`: current application launcher. The account/project label is

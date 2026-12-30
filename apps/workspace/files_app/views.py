@@ -18,7 +18,11 @@ from django.utils.translation import gettext as _
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_GET, require_POST
 
+from apps.infra.project_app.services.failed_answer import PATH_NOT_ALLOWED
 from .services import workspace_fs as fs
+from apps.infra.project_app.services.keys_in_changes import KeysInChange
+from apps.infra.spend_app.decorators import storage_write
+from apps.user_content import harden_user_file_headers
 
 # Served inline for the preview pane; anything else downloads as a file.
 _INLINE_TYPES = ("image/", "video/", "audio/", "application/pdf")
@@ -35,8 +39,10 @@ def _api(view):
     def wrapped(request, *args, **kwargs):
         try:
             return view(request, fs.user_root(request.user), *args, **kwargs)
+        except KeysInChange as stopped:
+            return stopped.as_json()
         except fs.WorkspacePathError:
-            return JsonResponse({"error": "Invalid workspace path."}, status=400)
+            return JsonResponse({"error": PATH_NOT_ALLOWED}, status=400)
         except FileNotFoundError:
             return JsonResponse({"error": "not found"}, status=404)
         except FileExistsError:
@@ -144,11 +150,7 @@ def _file_response(root, rel: str, *, inline: bool):
         filename=target.name,
         content_type=content_type,
     )
-    response["X-Content-Type-Options"] = "nosniff"
-    # Chrome's PDF viewer does not render under a sandbox CSP.
-    if content_type != "application/pdf":
-        response["Content-Security-Policy"] = "sandbox; default-src 'none'"
-    return response
+    return harden_user_file_headers(response)
 
 
 @require_GET
@@ -172,6 +174,7 @@ def raw(request, root):
 
 @require_POST
 @_api
+@storage_write
 def api_upload(request, root):
     folder = request.POST.get("path", "")
     files = request.FILES.getlist("files")
@@ -183,6 +186,7 @@ def api_upload(request, root):
 
 @require_POST
 @_api
+@storage_write
 def api_mkdir(request, root):
     data = _body(request)
     created = fs.make_dir(root, data.get("path", ""), data.get("name", ""))
@@ -191,6 +195,7 @@ def api_mkdir(request, root):
 
 @require_POST
 @_api
+@storage_write
 def api_rename(request, root):
     data = _body(request)
     renamed = fs.rename(root, data.get("path", ""), data.get("name", ""))
@@ -199,6 +204,7 @@ def api_rename(request, root):
 
 @require_POST
 @_api
+@storage_write
 def api_move(request, root):
     data = _body(request)
     moved = fs.move(root, data.get("path", ""), data.get("dest", ""))

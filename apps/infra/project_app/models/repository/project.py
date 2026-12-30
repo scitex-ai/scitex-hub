@@ -3,8 +3,11 @@ Repository Project Models
 Contains: Project, ProjectMembership
 """
 
+import uuid
+
 from django.contrib.auth.models import User
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 # Import Organization models from dedicated app
 from apps.infra.organizations_app.models import Organization, ResearchGroup
@@ -21,17 +24,28 @@ class ProjectMembership(models.Model):
     """Enhanced membership model for project collaboration"""
 
     ROLE_CHOICES = [
-        ("owner", "Owner"),
-        ("admin", "Administrator"),
-        ("collaborator", "Collaborator"),
-        ("viewer", "Viewer"),
+        ("owner", _("Owner")),
+        ("admin", _("Administrator")),
+        ("collaborator", _("Collaborator")),
+        ("commenter", _("Commenter")),
+        ("viewer", _("Viewer")),
     ]
 
+    #: From the least to the most: each level may do what the ones before it may.
     PERMISSION_CHOICES = [
-        ("read", "Read Only"),
-        ("write", "Read/Write"),
-        ("admin", "Full Admin"),
+        ("read", _("Read Only")),
+        ("comment", _("Read and comment")),
+        ("write", _("Read/Write")),
+        ("admin", _("Full Admin")),
     ]
+
+    #: The one place that says which level the role of a member gives.
+    LEVEL_OF_ROLE = {
+        "viewer": "read",
+        "commenter": "comment",
+        "collaborator": "write",
+        "admin": "admin",
+    }
 
     project = models.ForeignKey(
         "Project", on_delete=models.CASCADE, related_name="memberships"
@@ -51,12 +65,42 @@ class ProjectMembership(models.Model):
         blank=True,
         related_name="project_invitations_sent",
     )
+    # Time-boxed access (guest invitations). NULL = no end date. An expired
+    # row grants nothing (see active_membership_q) and is deleted lazily by
+    # project_app.services.guest_access.expire_due_access.
+    expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
     class Meta:
         unique_together = ("project", "user")
 
     def __str__(self):
         return f"{self.user.username} - {self.project.name} ({self.role})"
+
+
+def active_membership_q(prefix: str = ""):
+    """``Q`` matching memberships that still grant access (not expired).
+
+    ``prefix`` is the lookup path to the membership, e.g. ``"memberships__"``
+    when filtering projects.
+    """
+    from django.db.models import Q
+    from django.utils import timezone
+
+    return Q(**{f"{prefix}expires_at__isnull": True}) | Q(
+        **{f"{prefix}expires_at__gt": timezone.now()}
+    )
+
+
+def member_of_q(user, prefix: str = ""):
+    """``Q`` matching projects ``user`` is a member of now, for one ``filter()``.
+
+    ``prefix`` is the lookup path to the project, e.g. ``"project__"``. The one
+    rule for lists: ``collaborators=user`` also finds memberships that expired.
+    """
+    from django.db.models import Q
+
+    path = f"{prefix}memberships__"
+    return Q(**{f"{path}user": user}) & active_membership_q(path)
 
 
 class Project(
@@ -86,8 +130,19 @@ class Project(
     ]
 
     # Basic Information
+    # The identifier: owner/name, part of the URL, GitHub repository-name
+    # rules (scitex_hub.project.validate_project_name). Never free text.
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, default="project")
+    # Optional human-readable label ("Record Forward, Verify Backward").
+    # Free text belongs here, never in ``name``.
+    title = models.CharField(
+        max_length=200,
+        blank=True,
+        db_default="",
+        default="",
+        help_text="Optional readable title; the name stays the identifier",
+    )
     description = models.TextField()
     owner = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="project_app_owned_projects"
@@ -223,6 +278,22 @@ class Project(
     last_activity = models.DateTimeField(
         auto_now=True, help_text="Last activity in project directory"
     )
+    # True from the first save of a /new/ creation until its last step (the
+    # template, the starter run, the claims) has finished. The row is visible
+    # to other requests from its first save, so apps opened in that window
+    # are shown a "Preparing your project" page instead of a half-made
+    # workspace (services.project_readiness). db_default keeps code that does
+    # not know the column able to insert rows.
+    preparing = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text="The project is still being created",
+    )
+
+    # Immutable public identity (API contract v1, decision 2): the handle
+    # owner/slug can be renamed, this cannot. Exposed as ``prj_<hex>``.
+    # Added by migrations 0045-0047 (nullable -> per-row backfill -> unique).
+    uid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
 
     # SciTeX Integration (scitex.project package)
     scitex_project_id = models.CharField(
@@ -372,13 +443,51 @@ class Project(
     def __str__(self):
         return self.name
 
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        # Remember the stored name so save() checks only a new or changed one:
+        # a row created before the rule can still be saved for other edits.
+        instance._stored_name = instance.__dict__.get("name")
+        instance._stored_visibility = instance.__dict__.get("visibility")
+        return instance
+
     def save(self, *args, **kwargs):
+        if self._state.adding or (
+            "name" in self.__dict__
+            and self.name != getattr(self, "_stored_name", self.name)
+        ):
+            from django.core.exceptions import ValidationError
+
+            from scitex_hub.project import validate_project_name
+
+            valid, error = validate_project_name(self.name)
+            if not valid:
+                raise ValidationError({"name": error})
         if not self.slug:
             self.slug = self.generate_unique_slug(self.name, owner=self.owner)
         # Home project is always private
         if self.is_home:
             self.visibility = "private"
+        if self._becomes_public():
+            from apps.infra.project_app.services.publish_check import (
+                check_before_public,
+            )
+
+            check_before_public(self)
         super().save(*args, **kwargs)
+        if "name" in self.__dict__:
+            self._stored_name = self.name
+        if "visibility" in self.__dict__:
+            self._stored_visibility = self.visibility
+
+    def _becomes_public(self) -> bool:
+        """Whether this save opens files that only members could read before."""
+        return (
+            not self._state.adding
+            and self.__dict__.get("visibility") == "public"
+            and getattr(self, "_stored_visibility", None) != "public"
+        )
 
     def delete(self, *args, **kwargs):
         if self.is_home:

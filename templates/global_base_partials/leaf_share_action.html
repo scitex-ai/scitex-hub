@@ -1,0 +1,7 @@
+{% load vite %}
+{% comment %}
+Owner-only "Share" action for a mounted app's SDK AppHeader (Writer, Live
+Paper). The target is on <body data-stx-share-url>; see
+apps/infra/project_app/services/share_action.py.
+{% endcomment %}
+{% vite_script 'shared/utils/leaf-share-action' %}

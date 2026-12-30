@@ -1,0 +1,38 @@
+@media (min-width: 769px) {
+  #workspace-content:has(> #pane-module.active [data-project-app-files]) {
+    display: flex;
+  }
+
+  #workspace-content:has(> #pane-module.active [data-project-app-files]) > #pane-module {
+    flex: 1;
+    min-width: 0;
+  }
+
+  #workspace-content:has(> #pane-module.active [data-project-app-files]) > #pane-editor {
+    display: flex;
+    flex: 0 0 280px;
+    border-inline-end: 1px solid var(--border-default);
+  }
+
+  #pane-editor:not(.active) .editor-split-layout {
+    flex-direction: column !important;
+  }
+
+  #pane-editor:not(.active) .editor-split-left {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    border: 0;
+  }
+
+  #pane-editor:not(.active) .editor-split-right {
+    display: none;
+  }
+
+  #pane-editor:not(.active) .editor-split-right:has([data-ai-viewer-active]:not([data-ai-viewer-active=""])) {
+    display: block;
+    flex: 1;
+    min-height: 0;
+    border-block-start: 1px solid var(--border-default);
+  }
+}

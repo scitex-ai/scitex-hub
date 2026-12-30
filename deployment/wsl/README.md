@@ -74,7 +74,7 @@ After setup, access local dev from iPhone:
 http://<Windows-LAN-IP>:8000
 ```
 
-The script prints the correct URL. Typically `http://192.168.0.67:8000`.
+The script prints the correct URL. Typically `http://192.0.2.10:8000`.
 
 ## Troubleshooting
 

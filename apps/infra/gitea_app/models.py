@@ -8,6 +8,21 @@ Extracted from workspace_app to resolve model duplication and properly organize 
 from django.db import models
 
 
+class GitAccount(models.Model):
+    """The account the Hub made for a person on the Git server (services/own_account.py)."""
+
+    user = models.OneToOneField(
+        "auth.User", on_delete=models.CASCADE, related_name="git_account"
+    )
+    account_id = models.BigIntegerField(unique=True)
+    #: Somebody of the operation confirmed that this administrator is this person.
+    administrator_confirmed = models.BooleanField(default=False)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.user_id} -> {self.account_id}"
+
+
 class GitFileStatus(models.Model):
     """Model for tracking Git file status within projects"""
 

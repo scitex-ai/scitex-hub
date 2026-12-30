@@ -1,7 +1,9 @@
-# The FULL pytest suite, across Python 3.11 / 3.12 / 3.13. This workflow
-# carries the three required status checks on main and develop
-# (pytest-matrix-on-ubuntu-py3.11/3.12/3.13) -- those come from the JOB name
-# below, never from this `name:`.
+# The FULL pytest suite, across Python 3.11 / 3.12 / 3.13 (pull requests into
+# develop run 3.12 only -- see `strategy` below). The job `test` runs it, in two
+# parts for develop and whole for main and releases. The job `suite` passes only
+# when every part passed, and carries the required status checks:
+# pytest-matrix-on-ubuntu-py3.11/3.12/3.13 on main, py3.12 on develop -- those
+# come from its JOB name, never from this `name:`.
 #
 # Named `pytest-matrix`, not `tests`: tests.yml is a DIFFERENT workflow and was
 # called `Tests`, differing from this one only by case. GitHub folds
@@ -21,8 +23,6 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
-  schedule:
-    - cron: "0 17 * * *"  # nightly 17:00 UTC (~02:00 JST), off-peak
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -31,6 +31,11 @@ on:
         required: false
         default: ""
         type: string
+      newest_packages:
+        description: Install the newest published packages instead of .github/ci/constraints.txt
+        required: false
+        default: false
+        type: boolean
 
 # Supersede a pull request's own earlier runs, which nobody will read once a
 # newer commit exists. Keyed per workflow per ref, so different PRs never
@@ -47,24 +52,45 @@ concurrency:
 
 jobs:
   test:
-    name: pytest-matrix-on-ubuntu-py${{ matrix.python-version }}
-    # Same-repo runs: scitex-docker runners (scitex-compute-03/04), inside a
-    # throwaway job container so the suite never sees the runner host's $HOME
-    # or fleet credentials, and postgres is reached by service name (no host
-    # port, so parallel jobs on one host cannot collide). Fork PRs: hosted VM,
-    # no container, postgres on a random localhost port.
+    # An honest run takes 11-23 min (pytest itself ~15). The old 90 let a
+    # pytest-xdist process that never exits hold a scarce runner for 90 min
+    # with no trace (card hub-ci-audit-test-70min-timeout-20261206). Now
+    # tests/conftest.py's hang watchdog dumps every thread's stack and fails
+    # a worker after 30 min of pytest; this limit is only the backstop above it.
+    # The watchdog ends a hang after 68 min. GitHub's machines have 4 cores
+    # instead of 8 and took 50 min for the whole job on 2026-12-24.
+    # Before the first test a busy machine of ours needed 20 min on 2026-12-25,
+    # so 100 = 20 + 68 + the watchdog's grace and the steps after the tests.
+    timeout-minutes: 100
+    name: py${{ matrix.python-version }} part ${{ matrix.part }}
+    # A pull request into develop and a merge into it: a machine of GitHub,
+    # which is new for every job, so no container, and postgres on a random
+    # localhost port. The
+    # variable CI_CHECKS_RUNS_ON sends it elsewhere; a fork never follows it.
+    # Everything else: scitex-docker runners, inside a throwaway job container
+    # so the suite never sees the runner host's $HOME or fleet credentials, and
+    # postgres is reached by service name (no host port, so parallel jobs on
+    # one host cannot collide).
     runs-on: >-
       ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
           && fromJSON('["ubuntu-latest"]')
+          || (github.event_name == 'pull_request' && github.base_ref == 'develop' || github.event_name == 'push' && github.ref == 'refs/heads/develop')
+          && fromJSON(vars.CI_CHECKS_RUNS_ON || '["ubuntu-latest"]')
           || fromJSON('["scitex-docker"]') }}
     container:
       image: >-
-        ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
-            && '' || 'buildpack-deps:noble' }}
+        ${{ !((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+             || (github.event_name == 'pull_request' && github.base_ref == 'develop' || github.event_name == 'push' && github.ref == 'refs/heads/develop')
+                && contains(vars.CI_CHECKS_RUNS_ON || 'ubuntu-latest', 'ubuntu-latest'))
+            && 'buildpack-deps:noble' || '' }}
       # uid 1000 = the runner user on both hosts (and `ubuntu` in the image), so
       # workspace files stay removable by the runner and root-bypass of file
       # permissions cannot mask a test.
-      options: --user 1000:1000 --cpus 8 --memory 16g
+      # /tmp in memory: thousands of tests create and delete files there, on a
+      # disk the hosts share with Docker itself (scitex-compute-02,
+      # 2026-12-23: three jobs kept it 100 % busy and containers did not
+      # start for minutes). exec: tests run scripts from there.
+      options: --user 1000:1000 --cpus 8 --memory 16g --memory-swap 16g --tmpfs /tmp:rw,exec,nosuid,nodev,size=4g,mode=1777
       # The docker CLI only, read-only and WITHOUT the daemon socket: the
       # compose tests run `docker compose config`, which needs no daemon.
       volumes:
@@ -76,8 +102,23 @@ jobs:
         shell: bash
     strategy:
       fail-fast: false
+      # Which Python versions run depends on the event (2026-11-27 ruling:
+      # PRs waited hours for the 7 scitex-docker runners, and every PR held
+      # three of them for the same suite):
+      #   * pull_request into develop -> 3.12 only. That one job is the
+      #     required check on develop (pytest-matrix-on-ubuntu-py3.12).
+      #   * everything else -> 3.11 / 3.12 / 3.13: pushes to develop and main
+      #     (each merge), workflow_dispatch, the release gate (workflow_call
+      #     from a tag push), the daily run with the newest packages
+      #     (workflow_call from newest-packages.yml) and PRs into main (the
+      #     release PR, gated by all three required checks on main).
+      # A version-specific break therefore surfaces on develop within one
+      # merge, never later than the next release PR, and never reaches main.
+      # tests/config/test_container_python_runtime.py pins both lists.
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ${{ fromJSON((github.event_name == 'pull_request' && github.base_ref == 'develop') && '["3.12"]' || '["3.11", "3.12", "3.13"]') }}
+        # Two parts for develop, about 20 min each on GitHub's machines.
+        part: ${{ fromJSON((github.event_name == 'pull_request' && github.base_ref == 'develop' || github.event_name == 'push' && github.ref == 'refs/heads/develop') && '["1/2", "2/2"]' || '["1/1"]') }}
     # PostgreSQL is the only engine Django supports here now. This matrix used
     # to run with no database service at all and set a flag that swapped the
     # ENGINE for a local file-backed one -- so the required status checks were
@@ -87,7 +128,10 @@ jobs:
     # e2e-mobile.yml and screenshots.yml, which already do this.
     services:
       postgres:
-        image: postgres:16
+        # Official image via Google's Docker Hub mirror: pulls need no Docker Hub
+        # login (hosted-runner pulls from Docker Hub failed with an auth error,
+        # 2026-12-16).
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_DB: scitex_test
           POSTGRES_USER: scitex
@@ -95,11 +139,23 @@ jobs:
         # Random host port: only the hosted (no-container) path uses it.
         ports:
           - 5432
+        # A loaded self-hosted runner (scitex-compute-04, 2026-12-04) needed
+        # more than the 50 s retry budget just for initdb, so the job failed
+        # before any test ran. The start period does not count those probes.
+        # --tmpfs: the data directory (the image's PGDATA) lives in memory.
+        # This database is created and dropped inside the job, so durability
+        # buys nothing, while fsync to a loaded runner host's disk cost
+        # 660-880 ms per write (2026-12-04) and pushed the suite into the job
+        # limit. .github/ci/postgres_nondurable.py also turns fsync,
+        # full_page_writes and synchronous_commit off and fails the job if
+        # they do not read back "off".
         options: >-
+          --tmpfs /var/lib/postgresql/data:rw,size=4g
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+          --health-start-period 120s
     steps:
       # Backstop for the runs-on predicate: never check out fork code on our hardware.
       - name: Refuse to run fork-authored code on self-hosted infrastructure
@@ -113,7 +169,7 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.release_tag || github.sha }}
+          ref: ${{ inputs.release_tag || (inputs.newest_packages && github.event_name == 'schedule' && 'develop') || github.sha }}
           fetch-depth: 0
       - name: Verify release tag and checkout
         if: inputs.release_tag != ''
@@ -139,9 +195,12 @@ jobs:
       # fetches a missing interpreter instead of failing.
       - uses: astral-sh/setup-uv@v7
         with:
-          cache-dependency-glob: pyproject.toml
+          cache-dependency-glob: |
+            pyproject.toml
+            .github/ci/constraints.txt
       - name: Install dependencies (py${{ matrix.python-version }})
         env:
+          UV_CONSTRAINT: ${{ !inputs.newest_packages && '.github/ci/constraints.txt' || '' }}
           # A pooled runner's discoverable Python may be incomplete or point
           # outside this job container. Own the entire runtime per attempt;
           # never repair or delete a shared host interpreter in place.
@@ -161,6 +220,11 @@ jobs:
           .venv/bin/python -c "import sysconfig; sysconfig.get_config_vars(); print('managed Python sysconfig OK')"
           # Qualify the declared full cohort; a reduced install cannot verify it.
           uv pip install --python .venv/bin/python -e ".[all,dev]"
+      - name: Record the installed versions
+        if: inputs.newest_packages
+        run: |
+          mkdir -p .ci/newest
+          uv pip freeze --python .venv/bin/python --exclude-editable > .ci/newest/versions.txt
       - name: Setup Node.js (for Vite build below)
         uses: actions/setup-node@v4
         with:
@@ -211,7 +275,8 @@ jobs:
         # (measured 2026-10-15: base-red family F1).
         run: |
           set -euo pipefail
-          npm install
+          # Exactly package-lock.json; fails if package.json disagrees.
+          npm ci --no-audit --no-fund
           npm run build
           # Same staging as screenshots.yml: DEBUG serving reads FINDERS
           # (STATICFILES_DIRS + app dirs), never STATIC_ROOT where the build
@@ -224,6 +289,7 @@ jobs:
         # if SCITEX_HUB_DJANGO_SECRET_KEY is unset. CI doesn't need a real
         # secret, so we set an obviously-fake one for the test process only.
         env:
+          TEST_PART: ${{ matrix.part }}
           SCITEX_WRITER_SOURCE: ${{ github.workspace }}/.ci/scitex-writer
           SCITEX_HUB_DJANGO_SECRET_KEY: ci-test-secret-do-not-use-in-prod  # pragma: allowlist secret
           # settings_dev.py: require_env("SCITEX_HUB_GITEA_SSH_PORT_DEV")
@@ -240,34 +306,246 @@ jobs:
           SCITEX_HUB_DB_USER_DEV: scitex
           SCITEX_HUB_DB_PASSWORD_DEV: scitex_test_pass  # pragma: allowlist secret
           SCITEX_HUB_DB_HOST_DEV: ${{ job.container.id && 'postgres' || 'localhost' }}
+          # This job's service container is the run's throwaway server
+          # (tests/_test_postgres.py); test databases get per-run names.
+          SCITEX_HUB_TEST_POSTGRES: external
           SCITEX_HUB_DB_PORT_DEV: ${{ job.container.id && '5432' || job.services.postgres.ports['5432'] }}
           # Ledger/status fixtures must share this job's disposable PostgreSQL,
           # never the library's implicit fleet-primary target.
           SCITEX_STORE_DSN: postgresql://scitex:scitex_test_pass@${{ job.container.id && 'postgres' || 'localhost' }}:${{ job.container.id && '5432' || job.services.postgres.ports['5432'] }}/scitex_test?connect_timeout=5  # pragma: allowlist secret
-          # Matches --cpus 8 in the container; hosted VMs have 4 vCPUs.
-          PYTEST_XDIST_WORKERS: ${{ job.container.id && '8' || 'auto' }}
+          # Matches --cpus 8 in the container; GitHub's machines have 4 cores.
+          PYTEST_XDIST_WORKERS: ${{ job.container.id && '8' || '4' }}
           # No Redis broker in this job, so .delay() would raise
           # kombu.exceptions.OperationalError. Run tasks inline instead
           # (settings_celery.py). This is now purely a Celery switch -- it no
           # longer doubles as a database selector.
           SCITEX_HUB_TEST_MODE: "1"
+          # The controller's stdout is a pipe, so Python block-buffers it and
+          # the log's timestamps lie: lines arrive in 8 KiB bursts, and the
+          # last burst only at exit -- or at a cancel, which made a hang at
+          # session end look like a 70-minute test (2026-12-05).
+          PYTHONUNBUFFERED: "1"
+          # tests/conftest.py: a pytest process (xdist worker or controller)
+          # still alive after this many seconds prints its threads, children
+          # and stacks, then exits 70. Below timeout-minutes (100) with the
+          # controller's 120 s grace. 2026-12-17: the full suite took 1837 s
+          # on a loaded scitex-docker-03 (13467 passed) and the 1800 s limit
+          # killed a worker mid-test, reading as an unexplained stall; the
+          # --durations report below names what grew.
+          # 2026-12-25: the 2400 s that followed were reached by a sound suite
+          # (stopped at 2423 s on scitex-ci-04-03 with 19357 passed, and 2366 s
+          # on scitex-ci-03-02), so every run has the time that pull requests
+          # into develop have.
+          SCITEX_HUB_TEST_WATCHDOG_SECONDS: "4080"
+          # In how many parts the suite runs: a part in which too few tests passed
+          # is red (tests/_enough_passed.py holds the number).
+          SCITEX_HUB_TEST_SUITE_PARTS: ${{ endsWith(matrix.part, '/2') && '2' || '1' }}
+          SCITEX_HUB_TEST_WATCHDOG_DIR: ${{ github.workspace }}/.ci/pytest-hang-dumps
         run: |
           set -euo pipefail
           # .venv/bin on PATH so any tool the suite shells out to (e.g. the
           # audit gate's scitex-dev subcommands) resolves to THIS venv rather
           # than to whatever the shared runner happens to have installed.
           export PATH="$PWD/.venv/bin:$PATH"
+          # Throwaway database: no fsync (see the service's comment above).
+          .venv/bin/python .github/ci/postgres_nondurable.py
           # loadgroup with tests/conftest.py's groups: one per file (intra-file
           # order unchanged), visitor_pool as one. Each worker gets its own test
           # database from pytest-django.
-          .venv/bin/python -m pytest tests/ -n "$PYTEST_XDIST_WORKERS" --dist loadgroup --cov=src/scitex_hub --cov-report=xml --cov-report=term
+          # --max-worker-restart=0: a worker that dies ends the run red at
+          # once, naming the test it was running. Replacing it is not safe
+          # under loadgroup: on 2026-12-05 every leg that replaced a crashed
+          # worker stalled with all workers idle until the job timeout, and
+          # one raised INTERNALERROR KeyError in the scheduler.
+          # --durations=25: the slowest tests in every run, so a suite that
+          # creeps towards the watchdog shows where the time went.
+          # The planner puts every test file into exactly one part, or fails.
+          tests=(tests/)
+          if [ "$TEST_PART" != 1/1 ]; then
+            .venv/bin/python scripts/ci/pytest_shards.py --repo-root . --test-root tests \
+              --shards "${TEST_PART#*/}" > .ci/parts.json
+            .venv/bin/python -c 'import json, sys; print(*json.load(sys.stdin)["shards"][int(sys.argv[1]) - 1]["files"], sep="\n")' \
+              "${TEST_PART%/*}" < .ci/parts.json > .ci/part.txt
+            mapfile -t tests < .ci/part.txt
+          fi
+          .venv/bin/python -m pytest "${tests[@]}" -n "$PYTEST_XDIST_WORKERS" --dist loadgroup --max-worker-restart=0 --durations=25 --cov=src/scitex_hub --cov-report=xml --cov-report=term --junitxml=.ci/newest/junit.xml
+      - name: Print hang watchdog dumps
+        # Written by tests/hang_watchdog.py before it exits a hung pytest
+        # process. Printed from a fresh step because the hung process may have
+        # been unable to write to its own stdout/stderr.
+        if: always()
+        run: |
+          shopt -s nullglob
+          for f in .ci/pytest-hang-dumps/*.txt; do
+            echo "::group::$f"; cat "$f"; echo "::endgroup::"
+          done
+      - name: Upload the versions and results for the daily report
+        if: always() && inputs.newest_packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: newest-packages-py${{ matrix.python-version }}
+          path: .ci/newest/
+          include-hidden-files: true
       - name: Upload coverage to Codecov
-        if: always() && matrix.python-version == '3.12'
+        if: always() && matrix.python-version == '3.12' && !inputs.newest_packages
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./coverage.xml
           fail_ci_if_error: false
+
+      - name: Restore workspace ownership (self-hosted cleanup guard)
+        # Persistent runners reuse the work dir: any root-owned leftover
+        # breaks the NEXT job's checkout cleanup with EACCES. Best-effort
+        # chown via the helper (always exits 0, never reds this job).
+        if: always()
+        run: bash scripts/maintenance/normalize_workspace_ownership.sh
+
+  suite:
+    # The required checks. `always()`: without it this job would be skipped when a
+    # part was cancelled, and a skipped check counts as passed for a pull request
+    # and for the release that calls this workflow. Only "success" passes.
+    name: pytest-matrix-on-ubuntu-py${{ matrix.python-version }}
+    needs: test
+    if: always()
+    timeout-minutes: 5
+    # Five seconds, no secret and no checkout: it waits for no machine of ours.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ${{ fromJSON((github.event_name == 'pull_request' && github.base_ref == 'develop') && '["3.12"]' || '["3.11", "3.12", "3.13"]') }}
+    steps:
+      - name: Every part passed
+        env:
+          PARTS: ${{ needs.test.result }}
+        run: |
+          echo "the parts of the suite: ${PARTS:-no result}"
+          [ "$PARTS" = success ]
+
+  prod-runtime-mail:
+    # The tests take 6 min. On a busy machine of ours the packages took 16 and the
+    # containers 5, and the job was cancelled at 30 with every test green
+    # (scitex-compute-04, 2026-12-25).
+    timeout-minutes: 60
+    # The mail tests on the PRODUCTION interpreter, on every pull request.
+    #
+    # Pull requests into develop run the full suite on Python 3.12 only, and
+    # `.[all,dev]` resolves the newest Django there. Production ran Python 3.11
+    # until 2026-12-16, where the same pyproject resolved Django 5.2.x. Code
+    # written against the Django 6 mail API passed CI and raised TypeError for
+    # every recipient of a production broadcast (EmailMessage.message() takes
+    # no `policy` on 5.2 and returns a SafeMIMEMultipart, not a stdlib
+    # EmailMessage).
+    #
+    # This leg reads the production interpreter (`FROM python:X.Y... AS
+    # runtime`) and the exact Django pin from
+    # deployment/docker/docker_prod/Dockerfile.prod at run time, installs
+    # `.[all,dev]` plus that Django on that Python, and runs every test file that
+    # touches django.core.mail. The file list is found at run time, so a new
+    # mail test is covered without editing this job.
+    # tests/config/test_prod_runtime_ci_leg.py pins the Python version to the
+    # production Dockerfile and the selection to the mail API.
+    name: pytest-prod-runtime-mail
+    # The same machines as the suite above (its comment says why).
+    runs-on: >-
+      ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+          && fromJSON('["ubuntu-latest"]')
+          || (github.event_name == 'pull_request' && github.base_ref == 'develop')
+          && fromJSON(vars.CI_CHECKS_RUNS_ON || '["ubuntu-latest"]')
+          || fromJSON('["scitex-docker"]') }}
+    container:
+      image: >-
+        ${{ !((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+             || github.event_name == 'pull_request' && github.base_ref == 'develop'
+                && contains(vars.CI_CHECKS_RUNS_ON || 'ubuntu-latest', 'ubuntu-latest'))
+            && 'buildpack-deps:noble' || '' }}
+      options: --user 1000:1000 --cpus 4 --memory 8g --memory-swap 8g
+    defaults:
+      run:
+        shell: bash
+    services:
+      postgres:
+        # Official image via Google's Docker Hub mirror: pulls need no Docker Hub
+        # login (hosted-runner pulls from Docker Hub failed with an auth error,
+        # 2026-12-16).
+        image: mirror.gcr.io/library/postgres:16
+        env:
+          POSTGRES_DB: scitex_test
+          POSTGRES_USER: scitex
+          POSTGRES_PASSWORD: scitex_test_pass  # pragma: allowlist secret
+        ports:
+          - 5432
+        options: >-
+          --tmpfs /var/lib/postgresql/data:rw,size=4g
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+          --health-start-period 120s
+    steps:
+      # Backstop for the runs-on predicate: never check out fork code on our hardware.
+      - name: Refuse to run fork-authored code on self-hosted infrastructure
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name != github.repository &&
+          runner.environment == 'self-hosted'
+        run: |
+          echo "::error::Fork-authored code is not run on self-hosted runners."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || (inputs.newest_packages && github.event_name == 'schedule' && 'develop') || github.sha }}
+      - uses: astral-sh/setup-uv@v7
+        with:
+          cache-dependency-glob: |
+            pyproject.toml
+            .github/ci/constraints.txt
+      - name: Install dependencies (production Python)
+        env:
+          UV_CONSTRAINT: ${{ !inputs.newest_packages && '.github/ci/constraints.txt' || '' }}
+          UV_PYTHON_INSTALL_DIR: ${{ runner.temp }}/hub-managed-python-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
+        run: |
+          set -euo pipefail
+          dockerfile=deployment/docker/docker_prod/Dockerfile.prod
+          prod_python=$(sed -nE 's/^FROM python:([0-9]+\.[0-9]+)[^ ]* AS runtime$/\1/p' "$dockerfile")
+          prod_django=$(sed -nE 's/^ *"Django==([0-9][0-9a-z.]*)" \\$/\1/p' "$dockerfile")
+          echo "production image: python ${prod_python:-?}, Django ${prod_django:-?}"
+          test -n "$prod_python"
+          test -n "$prod_django"
+          uv venv --seed --managed-python --python "$prod_python" .venv
+          .venv/bin/python -c "import sysconfig; sysconfig.get_config_vars(); print('managed Python sysconfig OK')"
+          uv pip install --python .venv/bin/python -e ".[all,dev]" "Django==$prod_django"
+          .venv/bin/python -c "import sys, django; print(f'python {sys.version.split()[0]}, django {django.__version__}')"
+      - name: Run the mail tests
+        env:
+          SCITEX_HUB_DJANGO_SECRET_KEY: ci-test-secret-do-not-use-in-prod  # pragma: allowlist secret
+          SCITEX_HUB_GITEA_SSH_PORT_DEV: "2222"
+          SCITEX_HUB_DB_NAME_DEV: scitex_test
+          SCITEX_HUB_DB_USER_DEV: scitex
+          SCITEX_HUB_DB_PASSWORD_DEV: scitex_test_pass  # pragma: allowlist secret
+          SCITEX_HUB_DB_HOST_DEV: ${{ job.container.id && 'postgres' || 'localhost' }}
+          # This job's service container is the run's throwaway server
+          # (tests/_test_postgres.py); test databases get per-run names.
+          SCITEX_HUB_TEST_POSTGRES: external
+          SCITEX_HUB_DB_PORT_DEV: ${{ job.container.id && '5432' || job.services.postgres.ports['5432'] }}
+          SCITEX_HUB_TEST_MODE: "1"
+          PYTHONUNBUFFERED: "1"
+        run: |
+          set -euo pipefail
+          export PATH="$PWD/.venv/bin:$PATH"
+          .venv/bin/python .github/ci/postgres_nondurable.py
+          mapfile -t files < <(grep -rlE --include='test_*.py' \
+            'django\.core\.mail|from django\.core import mail|mail\.outbox' tests | sort)
+          echo "mail test files: ${#files[@]}"
+          printf '  %s\n' "${files[@]}"
+          if [ "${#files[@]}" -lt 10 ]; then
+            echo "::error::found only ${#files[@]} mail test files; the selection is broken"
+            exit 1
+          fi
+          .venv/bin/python -m pytest "${files[@]}" -n 4 --dist loadgroup --max-worker-restart=0 \
+            -p no:playwright -o "addopts=" --tb=short -q
 
       - name: Restore workspace ownership (self-hosted cleanup guard)
         # Persistent runners reuse the work dir: any root-owned leftover

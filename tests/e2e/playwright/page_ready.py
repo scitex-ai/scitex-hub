@@ -29,11 +29,14 @@ WHAT IS USED INSTEAD, in order:
    SDK standalone pages instead require their direct SDK shell, a visible
    nonempty module and the actual SDK JavaScript-mounted app header. A missing
    bundle or an empty shell cannot satisfy that branch.
-3. A short fixed settle, for renders that paint just after hydration.
+3. The agent panel's conversation. It is a document of its own that starts
+   after the page is ready, and took 1.2 to 5.7 s more on 2026-12-25 (longest
+   on /apps/figrecipe/), so a fixed settle photographed its loading line.
+4. A short fixed settle, for renders that paint just after hydration.
    Measured 2026-08-16: reading a page mid-hydration produced four false
    "this is broken" reports in one session.
 
-No step here swallows a failure. Step 2 is the loud one; screenshot callers
+No step here swallows a failure. Steps 2 and 3 are the loud ones; screenshot callers
 also retain their HTTP status, session-role, rendered-content, and image
 assertions before accepting the page.
 """
@@ -41,12 +44,22 @@ assertions before accepting the page.
 from __future__ import annotations
 
 import os
+import time
 
 #: How long to wait for the product's hydration signal before failing.
 APP_READY_TIMEOUT_MS = int(os.getenv("SCITEX_E2E_APP_READY_MS", "15000"))
 
 #: Quiet time after hydration, for anything that paints a beat later.
 SETTLE_MS = int(os.getenv("SCITEX_E2E_SETTLE_MS", "1500"))
+
+#: How long the agent panel's conversation may take after the page is ready.
+CHAT_READY_TIMEOUT_MS = int(os.getenv("SCITEX_E2E_CHAT_READY_MS", "30000"))
+
+#: True while the panel is open and still says "Loading the assistant…".
+CHAT_LOADING_JS = """() => {
+    const line = document.querySelector('[data-dock-chat-loading]');
+    return !!line && line.getClientRects().length > 0;
+}"""
 
 APP_READY_JS = """() => {
     if (document.body?.classList.contains('app-ready')) return true;
@@ -59,6 +72,23 @@ APP_READY_JS = """() => {
     const content = (module.innerText || '').replace(header.innerText || '', '').trim();
     return content.length > 0;
 }"""
+
+
+class ChatStillLoading(AssertionError):
+    """The agent panel said "Loading the assistant…" for too long."""
+
+
+def wait_for_chat_panel(page, limit_ms: int = CHAT_READY_TIMEOUT_MS) -> None:
+    """Wait until the panel's conversation is there; a closed panel is fine."""
+    began = time.monotonic()
+    while page.evaluate(CHAT_LOADING_JS):
+        waited = time.monotonic() - began
+        if waited * 1000 >= limit_ms:
+            raise ChatStillLoading(
+                f"the agent panel still says that it is loading after {waited:.1f} s "
+                f"(limit {limit_ms / 1000:g} s, counted from the page's own readiness)"
+            )
+        page.wait_for_timeout(100)
 
 
 def wait_for_page_ready(
@@ -88,9 +118,12 @@ def wait_for_page_ready(
         page.wait_for_load_state("load")
     if hydration_signal:
         page.wait_for_function(APP_READY_JS, timeout=APP_READY_TIMEOUT_MS)
+        wait_for_chat_panel(page)
     elif not wait_for_load:
         page.wait_for_selector("body", state="attached", timeout=APP_READY_TIMEOUT_MS)
     page.wait_for_timeout(SETTLE_MS)
+    if hydration_signal:
+        wait_for_chat_panel(page)  # opened during the settle
 
 
 # EOF

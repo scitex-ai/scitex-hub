@@ -15,11 +15,12 @@ from pathlib import Path
 
 import pytest
 
+from tests import _live_site
+
 # =============================================================================
 # Configuration
 # =============================================================================
 
-BASE_URL = os.getenv("SCITEX_BASE_URL", "http://127.0.0.1:8000")
 TEST_USER = os.getenv("SCITEX_E2E_TEST_USER", "test-user")
 # No literal default — see tests/develop/test_no_usable_credential_defaults.py.
 TEST_PASS = os.getenv("SCITEX_E2E_TEST_PASS", "")
@@ -75,7 +76,7 @@ def setup_directories():
 @pytest.fixture(scope="session")
 def pw_base_url():
     """Base URL for the running server."""
-    return BASE_URL.rstrip("/")
+    return _live_site.required()
 
 
 # =============================================================================

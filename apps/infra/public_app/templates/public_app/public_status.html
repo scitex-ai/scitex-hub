@@ -14,7 +14,7 @@
     </head>
     <body data-status-api-url="{% url 'public_app:public-status-api' %}">
         <div class="status-container">
-            <!-- Header -->
+            {# Header #}
             <header class="status-header">
                 <div class="status-header-left">
                     <a href="/" class="status-logo-link">
@@ -23,18 +23,18 @@
                     <h1 class="status-title">{% trans "Status" %}</h1>
                 </div>
             </header>
-            <!-- Overall Status Banner -->
+            {# Overall Status Banner #}
             <div class="status-banner status-banner--{{ status.overall }}"
                  id="overall-banner"
-                 data-label-operational="{% trans "All Systems Operational" %}"
+                 data-label-operational="{% trans "All systems are working right now" %}"
                  data-label-degraded="{% trans "Degraded performance" %}"
                  data-label-partial-outage="{% trans "Partial System Outage" %}"
                  data-label-down="{% trans "Major System Outage" %}">
                 {% include "public_app/server_status_partials/overall_label.html" with overall=status.overall %}
             </div>
-            <!-- Uptime header -->
-            <div class="status-uptime-header">{% trans "Uptime over the past 90 days." %}</div>
-            <!-- Services with 90-day uptime bars -->
+            {# Uptime header #}
+            <div class="status-uptime-header">{% trans "How much of the time the site could be reached, checked once a minute. Grey days were not measured." %}</div>
+            {# Services with 90-day uptime bars #}
             <section class="status-services" id="services-section">
                 {% for svc in status.services %}
                     <div class="status-service-row">
@@ -58,18 +58,18 @@
                         </div>
                         <div class="status-uptime-labels">
                             <span>{% trans "90 days ago" %}</span>
-                            <span>{% blocktrans with pct=svc.uptime_pct %}{{ pct }}% uptime{% endblocktrans %}</span>
+                            <span>{% if svc.uptime_pct %}{% blocktrans with pct=svc.uptime_pct days=svc.uptime_measured_days %}Reachable {{ pct }}% of the time (days measured: {{ days }}){% endblocktrans %}{% else %}{% trans "No history recorded yet" %}{% endif %}</span>
                             <span>{% trans "Today" %}</span>
                         </div>
                     </div>
                 {% endfor %}
             </section>
-            <!-- Past Incidents -->
+            {# Past Incidents #}
             <section class="status-incidents">
                 <h2 class="status-section-title">{% trans "Past Incidents" %}</h2>
-                <p class="status-incidents-empty">{% trans "No incidents reported." %}</p>
+                <p class="status-incidents-empty">{% trans "There is no list of incidents yet. The bars above show every measured day, the bad ones too." %}</p>
             </section>
-            <!-- Footer -->
+            {# Footer #}
             <footer class="status-footer">
                 <span>{% trans "Last checked:" %}
                     {% include "public_app/server_status_partials/checked_at.html" %}

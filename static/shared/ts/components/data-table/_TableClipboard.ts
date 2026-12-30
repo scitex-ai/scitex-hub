@@ -8,6 +8,7 @@
  * - Tab-separated value formatting
  */
 
+import { cellValue } from "./_cell-value";
 import { Dataset, DataRow, TABLE_CONSTANTS } from './types';
 
 export class TableClipboard {
@@ -180,8 +181,7 @@ export class TableClipboard {
 
                 const colName = currentData.columns[targetCol];
                 const value = rows[r][c]?.trim() || '';
-                const numValue = parseFloat(value);
-                currentData.rows[targetRow][colName] = isNaN(numValue) || value === '' ? value : numValue;
+                currentData.rows[targetRow][colName] = cellValue(value);
             }
         }
 
@@ -210,12 +210,9 @@ export class TableClipboard {
         const dataRows: DataRow[] = [];
         for (let i = startRow; i < startRow + maxDataRows; i++) {
             if (i >= rows.length) break;
-            const row: DataRow = {};
-            columns.forEach((col, colIndex) => {
-                const value = rows[i][colIndex]?.trim() || '';
-                const numValue = parseFloat(value);
-                row[col] = isNaN(numValue) || value === '' ? value : numValue;
-            });
+            const row: DataRow = Object.fromEntries(
+                columns.map((col, colIndex) => [col, cellValue(rows[i][colIndex]?.trim() || '')]),
+            );
             dataRows.push(row);
         }
 

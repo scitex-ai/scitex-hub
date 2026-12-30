@@ -1,0 +1,20 @@
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+<meta charset="utf-8">
+<title>{{ subject }}</title>
+</head>
+<body style="font-family: Arial, sans-serif; color: #1a2a40; margin: 0; padding: 20px;">
+<div style="max-width: 480px; margin: 0 auto;">
+<p><img src="{{ icon }}" alt="SciTeX" width="48" height="48"></p>
+<p>{{ use_code }}</p>
+<p style="font-size: 28px; font-weight: bold; letter-spacing: 4px;">{{ code }}</p>
+{% if link %}<p><a href="{{ link }}">{% trans "Open the verification page" %}</a></p>
+{% endif %}<ul>
+{% for note in notes %}<li>{{ note }}</li>
+{% endfor %}</ul>
+<p>{{ ignore }}</p>
+<p>SciTeX</p>
+</div>
+</body>
+</html>

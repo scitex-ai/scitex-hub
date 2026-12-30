@@ -1,0 +1,42 @@
+{% extends "global_base.html" %}
+{% load i18n %}
+{% load static %}
+
+{% block title %}{% trans "Watch SciTeX" %}{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'public_app/css/demos/watch.css' %}?v=20261230b" />
+{% endblock %}
+{% block content %}
+    <div class="watch-page">
+        <h1 class="watch-heading">{% trans "Watch SciTeX" %}</h1>
+        <p class="watch-version">
+            {% blocktrans with version=page_version.version date=page_version.date %}{{ version }} · {{ date }}{% endblocktrans %}
+        </p>
+        {% if problems %}
+            <div class="watch-problems" role="status">
+                <p>{% trans "These pieces could not be shown:" %}</p>
+                <ul>
+                    {% for problem in problems %}<li>{{ problem }}</li>{% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+        <nav class="watch-filter" aria-label="{% trans 'Category' %}">
+            <a href="{% url 'public_app:watch_grid' %}"
+               {% if not chosen %}aria-current="page"{% endif %}>{% trans "All" %} <span class="watch-count">{{ total }}</span></a>
+            {% for key, item in filters.items %}
+                <a href="{% url 'public_app:watch_grid' %}?category={{ key|urlencode }}"
+                   {% if chosen == key %}aria-current="page"{% endif %}>{{ item.label }} <span class="watch-count">{{ item.count }}</span></a>
+            {% endfor %}
+        </nav>
+        {% if chosen_filter %}
+            <p class="watch-shown">
+                {% blocktrans with category=chosen_filter.label number=chosen_filter.count %}{{ category }}: {{ number }} of {{ total }}{% endblocktrans %}
+            </p>
+        {% endif %}
+        <div class="watch-grid">
+            {% for card in cards %}
+                {% include "public_app/pages/watch_partials/card.html" %}
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

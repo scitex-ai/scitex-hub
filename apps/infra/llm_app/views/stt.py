@@ -10,12 +10,16 @@ baked into hub's container image and differ from the package's own search paths;
 resolved binary and model are handed to the package as explicit overrides.
 """
 
+import logging
 import os
 import tempfile
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.utils.translation import gettext
 from django.views.decorators.http import require_http_methods
+
+logger = logging.getLogger(__name__)
 
 # Paths match the baked-in Dockerfile location (same across dev/staging/production)
 _WHISPER_CLI = "/opt/whisper/bin/whisper-cli"
@@ -125,7 +129,7 @@ def api_stt(request):
     cli = _whisper_cli()
     if not os.path.isfile(cli):
         return JsonResponse(
-            {"error": "Speech-to-text unavailable (whisper-cli not installed)"},
+            {"error": gettext("Voice input does not work at the moment.")},
             status=503,
         )
 
@@ -133,7 +137,7 @@ def api_stt(request):
     model_path = _resolve_model(requested_model)
     if not model_path:
         return JsonResponse(
-            {"error": "Speech-to-text unavailable (no whisper model found)"},
+            {"error": gettext("Voice input does not work at the moment.")},
             status=503,
         )
 
@@ -141,7 +145,9 @@ def api_stt(request):
 
     audio_file = request.FILES.get("audio")
     if not audio_file:
-        return JsonResponse({"error": "audio file required"}, status=400)
+        return JsonResponse(
+            {"error": gettext("No recording arrived. Please try again.")}, status=400
+        )
 
     language = request.POST.get("language") or _DEFAULT_LANGUAGE
 
@@ -161,8 +167,14 @@ def api_stt(request):
         )
 
     if not result.get("success"):
+        logger.warning("Speech-to-text failed: %s", result.get("error"))
         return JsonResponse(
-            {"error": result.get("error") or "Transcription failed"}, status=500
+            {
+                "error": gettext(
+                    "The recording could not be turned into text. Please try again."
+                )
+            },
+            status=500,
         )
 
     return JsonResponse(

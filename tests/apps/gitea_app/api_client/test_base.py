@@ -132,6 +132,7 @@ class TestRequest:
     def test_constructs_correct_url(self, mock_request, client):
         mock_response = MagicMock()
         mock_response.raise_for_status = MagicMock()
+        mock_response.status_code = 200
         mock_request.return_value = mock_response
 
         client._request("GET", "/user")
@@ -145,6 +146,7 @@ class TestRequest:
     def test_passes_auth_headers(self, mock_request, client):
         mock_response = MagicMock()
         mock_response.raise_for_status = MagicMock()
+        mock_response.status_code = 200
         mock_request.return_value = mock_response
 
         client._request("GET", "/user")
@@ -157,6 +159,7 @@ class TestRequest:
     def test_returns_response_on_success(self, mock_request, client):
         mock_response = MagicMock()
         mock_response.raise_for_status = MagicMock()
+        mock_response.status_code = 200
         mock_request.return_value = mock_response
 
         result = client._request("GET", "/user")
@@ -166,6 +169,7 @@ class TestRequest:
     def test_passes_extra_kwargs(self, mock_request, client):
         mock_response = MagicMock()
         mock_response.raise_for_status = MagicMock()
+        mock_response.status_code = 200
         mock_request.return_value = mock_response
 
         client._request("POST", "/user/repos", json={"name": "test"})

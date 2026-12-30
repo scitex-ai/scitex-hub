@@ -21,6 +21,8 @@ shell shows for a request:
 - ``project_tree_can_write`` -> write actions (new file, upload, rename,
                                 delete) are offered. The server already refuses
                                 writes; this only stops offering them.
+- ``file_findings``          -> what the virus scan found, for members only.
+- ``files_not_scanned``      -> how many files are too large for it, likewise.
 - ``project_tree_is_empty``  -> the "No files yet" empty state.
 - ``tree_focus_path`` / ``tree_open_file`` -> /tree/ and /blob/ deep links.
 
@@ -33,6 +35,12 @@ from __future__ import annotations
 
 import logging
 
+from django.conf import settings
+
+from apps.infra.project_app.models.repository.project import (
+    active_membership_q,
+    member_of_q,
+)
 from apps.security import safe_log_field
 
 logger = logging.getLogger(__name__)
@@ -73,12 +81,9 @@ def project_is_empty(project) -> bool:
     if not root or not root.exists():
         return True
     try:
-        from .filesystem.permissions import VCS_METADATA_COMPONENTS
+        from .filesystem.permissions import is_vcs_metadata
 
-        return not any(
-            entry.name.casefold() not in VCS_METADATA_COMPONENTS
-            for entry in root.iterdir()
-        )
+        return all(is_vcs_metadata(entry) for entry in root.iterdir())
     except OSError:
         return False
 
@@ -93,7 +98,7 @@ def is_my_project(user, project) -> bool:
         return False
     if project.owner_id == user.pk:
         return True
-    return project.memberships.filter(user=user).exists()
+    return project.memberships.filter(active_membership_q(), user=user).exists()
 
 
 def nav_projects(request):
@@ -108,9 +113,7 @@ def nav_projects(request):
     from apps.infra.project_app.models import Project
 
     return list(
-        Project.objects.filter(
-            Q(owner=request.user) | Q(memberships__user=request.user)
-        )
+        Project.objects.filter(Q(owner=request.user) | member_of_q(request.user))
         .distinct()
         .select_related("owner")
         .order_by("-updated_at")[:MAX_NAV_PROJECTS]
@@ -181,6 +184,12 @@ def build_project_tree_context(
     repository_view_url: str = "",
 ) -> dict:
     """Template context that switches the worktree pane to the Project UI."""
+    from apps.workspace.apps_app.services.look_only import results_to_look_at
+
+    from .file_findings import findings_of, too_large_to_scan
+    from .filesystem.permissions import is_project_member
+    from .hidden_files import keeps_files
+
     user = request.user
     can_write = bool(current_project is not None and current_project.can_edit(user))
     if current_project is not None and not repository_view_url:
@@ -188,6 +197,7 @@ def build_project_tree_context(
             f"/{current_project.owner.username}/{current_project.slug}/"
             f"?view={REPOSITORY_VIEW}"
         )
+    is_member = current_project is not None and is_project_member(user, current_project)
     my_projects = nav_projects(request)
     pane_projects, pane_is_public = tree_projects(request, current_project, my_projects)
     return {
@@ -199,9 +209,16 @@ def build_project_tree_context(
         "project_tree_projects": pane_projects,
         "project_tree_public_read": pane_is_public,
         "project_tree_can_write": can_write,
+        "project_tree_keeps_files": not is_member and keeps_files(current_project),
+        # Pages of apps an invited reader may look at (their own list of apps
+        # does not have them).
+        "project_results": results_to_look_at(user, current_project),
         "project_tree_is_empty": (
             project_is_empty(current_project) if current_project is not None else False
         ),
+        "file_findings": findings_of(current_project) if is_member else [],
+        "files_not_scanned": too_large_to_scan(current_project) if is_member else 0,
+        "file_scan_max_mb": settings.SCITEX_HUB_FILE_SCAN_MAX_MB,
         "tree_focus_path": focus_path.strip("/"),
         "tree_open_file": open_file.strip("/"),
         "repository_view_url": repository_view_url,

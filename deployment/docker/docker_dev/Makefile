@@ -197,6 +197,7 @@ docker-check-health:
 migrate: docker-check-health
 	@echo -e "$(CYAN)🔄 Running migrations...$(NC)"
 	$(COMPOSE) exec -T django python manage.py migrate
+	$(COMPOSE) exec -T django python manage.py migrate_tenant_stores
 	@echo -e "$(GREEN)✅ Migrations applied$(NC)"
 
 makemigrations: docker-check-health

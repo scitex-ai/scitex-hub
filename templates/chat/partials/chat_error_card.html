@@ -32,11 +32,6 @@
                     data-error-action-primary="true"
                     data-error-action="{{ card.action_key }}">{{ card.action_label }}</button>
         {% endif %}
-        {% if card.category == 'quota_reached' %}
-            <a class="chat-error-card-action"
-               href="/ai-setup/"
-               data-error-action-secondary="byok">{% trans "Connect your own provider" %}</a>
-        {% endif %}
     </div>
     {% if card.support_id %}
         <details class="chat-error-card-technical">

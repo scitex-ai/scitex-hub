@@ -9,7 +9,6 @@ Repository Feature Views
 Exports all repository-related view functions.
 """
 
-from .browse import project_directory_dynamic, project_directory
 from .file_view import project_file_view
 from .file_edit import project_file_edit
 from .file_history import file_history_view
@@ -27,9 +26,6 @@ from .api import (
 )
 
 __all__ = [
-    # Browse
-    "project_directory_dynamic",
-    "project_directory",
     # File operations
     "project_file_view",
     "project_file_edit",

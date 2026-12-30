@@ -4,6 +4,8 @@ import requests
 import json
 from django.core.exceptions import ValidationError
 from django.utils import timezone
+from apps.infra.project_app.services.failed_answer import told
+
 from ..models import IntegrationConnection, SlackWebhook, IntegrationLog
 from .webhook_security import validate_slack_webhook_url
 
@@ -189,7 +191,7 @@ class SlackService:
             return {
                 "success": False,
                 "webhook_id": webhook.id,
-                "error": str(e),
+                "error": told(e),
             }
 
     def _build_message(self, event_type, data):

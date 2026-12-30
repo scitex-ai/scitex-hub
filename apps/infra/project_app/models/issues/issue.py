@@ -6,7 +6,7 @@ IssueComment - Issue comments
 """
 
 from django.contrib.auth.models import User
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 
@@ -118,12 +118,17 @@ class Issue(models.Model):
 
     def save(self, *args, **kwargs):
         # Auto-increment issue number per project
-        if not self.number:
+        if self.number:
+            super().save(*args, **kwargs)
+            return
+        with transaction.atomic():
+            # One at a time for a project: two at once took the same number.
+            type(self.project).objects.select_for_update().get(pk=self.project_id)
             last_issue = (
                 Issue.objects.filter(project=self.project).order_by("-number").first()
             )
             self.number = (last_issue.number + 1) if last_issue else 1
-        super().save(*args, **kwargs)
+            super().save(*args, **kwargs)
 
     @property
     def is_open(self):
@@ -180,15 +185,23 @@ class Issue(models.Model):
         """Check if user can edit this issue"""
         if not user.is_authenticated:
             return False
+        # Who may no longer see the project may not change its issues either,
+        # also not their own: the form shows the text.
+        if not self.project.can_view(user):
+            return False
+        # Their own words are an opinion too: that takes the right to comment.
+        own = user == self.author and self.project.can_comment(user)
+        # A finding of a review keeps the reviewer's words.
+        from ...services.review_tickets import is_ticket
+
+        if is_ticket(self):
+            return own
         # Author or project owner/editor can edit
-        return user == self.author or self.project.can_edit(user)
+        return own or self.project.can_edit(user)
 
     def can_comment(self, user):
         """Check if user can comment on this issue"""
-        if not user.is_authenticated:
-            return False
-        # Anyone who can view the project can comment
-        return self.project.can_view(user)
+        return self.project.can_comment(user)
 
     def get_comment_count(self):
         """Get number of comments"""

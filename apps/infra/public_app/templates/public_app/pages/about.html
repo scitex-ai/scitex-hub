@@ -1,5 +1,5 @@
 {% extends "global_base.html" %}
-{% load i18n %}
+{% load i18n branding_tags %}
 
 {% block title %}{% trans "About SciTeX - Tools for Research Automation and Verification" %}{% endblock %}
 {% block meta_description %}
@@ -9,7 +9,7 @@
     {% load static %}
 
     <link rel="stylesheet" href="{% static 'public_app/css/about/00-about.css' %}" />
-    <link rel="stylesheet" href="{% static 'public_app/css/about/01-alpha-notice.css' %}" />
+    <link rel="stylesheet" href="{% static 'public_app/css/about/01-stage-notice.css' %}" />
     <link rel="stylesheet" href="{% static 'public_app/css/about/02-context.css' %}" />
     <link rel="stylesheet"
           href="{% static 'public_app/css/about/07-section-styling.css' %}" />
@@ -18,16 +18,19 @@
 {% endblock %}
 {% block content %}
     <div class="about-container">
-        <!-- Alpha Notice -->
-        <div class="about-alpha-notice">
-            <i class="fas fa-flask"></i>
-            <span>{% trans "Alpha Release: Active development. Expect breaking changes." %}</span>
-        </div>
-        <!-- Hero Section -->
+        {# Stage copy comes from config.release_stage (SCITEX_HUB_RELEASE_STAGE). #}
+        {% hub_release_stage as release_stage %}
+        {% if release_stage.about_notice %}
+            <div class="about-stage-notice" data-release-stage="{{ release_stage.stage }}">
+                <i class="fas fa-flask"></i>
+                <span>{{ release_stage.about_notice }}</span>
+            </div>
+        {% endif %}
+        {# Hero Section #}
         <header class="minimal-hero">
             <h1 class="minimal-hero-title">{% trans "About SciTeX" %}</h1>
         </header>
-        <!-- Narrative Content -->
+        {# Narrative Content #}
         <article class="about-narrative">
             <section class="about-section">
                 <h2>{% trans "Philosophy" %}</h2>
@@ -70,7 +73,7 @@
                     <strong>{% trans "End-to-end pipeline from data to paper." %}</strong> {% trans "Analysis code, figures, and manuscripts are connected in a single workflow. Numbers in the manuscript reference analysis outputs directly—no manual transcription. Figures can be regenerated from source data." %}
                 </p>
                 <p>
-                    <strong>{% trans "Automated verification." %}</strong> {% trans 'Checks whether code runs, outputs match, and results are reproducible. Maintains a state of "reproduced," not just "reproducible."' %}
+                    <strong>{% trans "Automated verification." %}</strong> {% trans "Compares data, code and results with the hashes recorded when they were made, and shows which numbers no longer match. Results stay traceable to their sources; this alone does not reproduce them." %}
                 </p>
                 <p>
                     <strong>{% trans "Human-AI interoperability." %}</strong> {% trans "Code written by humans is readable by AI. Actions taken by AI are recorded as code. Both work in the same format." %}
@@ -83,38 +86,15 @@
                 </p>
             </section>
             <section class="about-section">
-                <h2>{% trans "Philosophy" %}</h2>
-                <p>
-                    <strong>{% trans "Make research more fun." %}</strong> {% trans "What SciTeX stands for: our vision and values." %}
-                </p>
-                <p>
-                    <strong>{% trans "Vision." %}</strong>
-                </p>
-                <ol>
-                    <li>{% trans "Connect researchers, data, compute, tools, and projects." %}</li>
-                    <li>{% trans "Make data provenance scientifically verifiable." %}</li>
-                    <li>{% trans "Offer the SciTeX research platform as open source." %}</li>
-                    <li>{% trans "Remain a research institution ourselves." %}</li>
-                </ol>
-                <p>
-                    <strong>{% trans "Values." %}</strong>
-                </p>
-                <ul>
-                    <li>{% trans "Curiosity and inquiry" %}</li>
-                    <li>{% trans "Imagination and creation" %}</li>
-                    <li>{% trans "Visualization and automation" %}</li>
-                </ul>
-            </section>
-            <section class="about-section">
                 <h2>{% trans "License" %}</h2>
                 <p>{% trans "AGPL-3.0 for users' freedom. Outputs belong to you." %}</p>
             </section>
-            <section class="about-section">
-                <h2>{% trans "Status" %}</h2>
-                <p>
-                    {% trans "Alpha. Core workflow is functional, but the verification pipeline is still in development. Expect breaking changes." %}
-                </p>
-            </section>
+            {% if release_stage.about_status %}
+                <section class="about-section">
+                    <h2>{% trans "Status" %}</h2>
+                    <p>{{ release_stage.about_status }}</p>
+                </section>
+            {% endif %}
         </article>
     </div>
 {% endblock %}

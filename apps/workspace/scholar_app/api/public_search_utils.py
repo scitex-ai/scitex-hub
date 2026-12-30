@@ -5,13 +5,17 @@
 
 from __future__ import annotations
 
+import hmac
 import logging
+import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from functools import wraps
 from typing import Callable
 
 from django.core.cache import cache
 from django.http import HttpRequest, HttpResponse, JsonResponse
+
+from apps.client_ip import get_client_ip
 
 from ..services.network_jail import jailed_get
 
@@ -24,48 +28,71 @@ RATE_LIMIT_USER = 100  # requests per minute (per-user key)
 RATE_LIMIT_WINDOW = 60  # seconds
 
 
-def get_client_ip(request: HttpRequest) -> str:
-    """Get client IP address from request."""
-    x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
-    if x_forwarded_for:
-        return x_forwarded_for.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR", "unknown")
+#: Query parameter that used to carry a key. A key in a URL ends up in access
+#: logs, proxy logs and browser history, so it is refused, never read.
+URL_KEY_PARAM = "api_key"
+
+URL_KEY_REFUSAL = (
+    "Send the API key in the X-SciTeX-API-Key header (or as "
+    "'Authorization: Bearer <key>'), not in the URL. Keys in URLs are "
+    "refused because URLs are logged."
+)
+
+
+def problem(status: int, code: str, detail: str, **extra) -> JsonResponse:
+    """An RFC 9457 problem+json error, the API contract's error shape.
+
+    ``error`` repeats ``detail`` for clients written against the older
+    ``{"error": ...}`` body of this endpoint.
+    """
+    from scitex_sdk.app.api_exec import ApiProblem
+
+    request_id = uuid.uuid4().hex
+    body = ApiProblem(status, code, detail, extra={"error": detail, **extra}).body(
+        request_id
+    )
+    response = JsonResponse(
+        body, status=status, content_type="application/problem+json"
+    )
+    response["X-Request-Id"] = request_id
+    return response
 
 
 def get_api_key(request: HttpRequest) -> str | None:
-    """Extract API key from request (header or query param)."""
+    """Extract the API key from a request header, never from the URL."""
     api_key = request.META.get("HTTP_X_SCITEX_API_KEY")
     if api_key:
         return api_key
-    return request.GET.get("api_key")
+    auth = request.META.get("HTTP_AUTHORIZATION", "")
+    # Only a Hub key; a Bearer JWT belongs to the session middleware.
+    if auth.startswith("Bearer scitex_"):
+        return auth[7:].strip()
+    return None
 
 
-def validate_api_key(api_key: str) -> tuple[bool, str]:
+def validate_api_key(api_key: str, client_ip: str | None = None) -> tuple[bool, str]:
     """Validate API key against database or environment."""
     from django.conf import settings
 
     campaign_key = getattr(settings, "SCITEX_HUB_CAMPAIGN_API_KEY", None)
-    if campaign_key and api_key == campaign_key:
+    if campaign_key and hmac.compare_digest(
+        api_key.encode("utf-8"), str(campaign_key).encode("utf-8")
+    ):
         return True, "campaign"
 
-    try:
-        from apps.infra.accounts_app.models import APIKey
+    from django.utils import timezone
 
-        key_obj = APIKey.objects.filter(
-            key_hash=APIKey.hash_key(api_key),
-            is_active=True,
-        ).first()
+    from apps.infra.accounts_app.auth import resolve_api_key
+    from apps.infra.accounts_app.models import APIKey
 
-        if key_obj:
-            from django.utils import timezone
-
-            key_obj.last_used_at = timezone.now()
-            key_obj.save(update_fields=["last_used_at"])
-            return True, "user"
-    except Exception as e:
-        logger.warning(f"API key validation error: {e}")
-
-    return False, "invalid"
+    # The Hub's one validator: revoked, expired and deactivated-owner keys
+    # are refused here exactly as on every other API surface. A database
+    # error propagates instead of turning into "invalid key".
+    key_obj, _reason = resolve_api_key(api_key, client_ip)
+    if key_obj is None:
+        return False, "invalid"
+    APIKey.objects.filter(pk=key_obj.pk).update(last_used_at=timezone.now())
+    return True, "user"
 
 
 def rate_limit(func: Callable) -> Callable:
@@ -73,13 +100,15 @@ def rate_limit(func: Callable) -> Callable:
 
     @wraps(func)
     def wrapper(request: HttpRequest, *args, **kwargs) -> HttpResponse:
+        if URL_KEY_PARAM in request.GET:
+            return problem(400, "scholar.key_in_url", URL_KEY_REFUSAL)
         api_key = get_api_key(request)
         key_type = "anonymous"
 
         if api_key:
-            is_valid, key_type = validate_api_key(api_key)
+            is_valid, key_type = validate_api_key(api_key, get_client_ip(request))
             if not is_valid:
-                return JsonResponse({"error": "Invalid API key"}, status=401)
+                return problem(401, "auth.invalid_key", "Invalid API key")
 
         if key_type == "user":
             limit = RATE_LIMIT_USER
@@ -96,19 +125,18 @@ def rate_limit(func: Callable) -> Callable:
         current = cache.get(cache_key, 0)
 
         if current >= limit:
-            return JsonResponse(
-                {
-                    "error": "Rate limit exceeded",
-                    "limit": limit,
-                    "window": f"{RATE_LIMIT_WINDOW} seconds",
-                    "key_type": key_type,
-                    "hint": (
-                        "Register for an API key for higher limits"
-                        if key_type != "user"
-                        else None
-                    ),
-                },
-                status=429,
+            return problem(
+                429,
+                "rate_limited",
+                "Rate limit exceeded",
+                limit=limit,
+                window=f"{RATE_LIMIT_WINDOW} seconds",
+                key_type=key_type,
+                hint=(
+                    "Register for an API key for higher limits"
+                    if key_type != "user"
+                    else None
+                ),
             )
 
         cache.set(cache_key, current + 1, RATE_LIMIT_WINDOW)

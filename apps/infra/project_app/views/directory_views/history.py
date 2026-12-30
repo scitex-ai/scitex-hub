@@ -15,16 +15,24 @@ from __future__ import annotations
 
 import logging
 import subprocess
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
-from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
-from django.core.paginator import Paginator
 from django.contrib.auth.models import User
+from django.core.paginator import Paginator
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
+
+from apps.infra.project_app.services import project_git
+from apps.infra.project_app.services.failed_answer import told
 
 from ...models import Project
+from ...services.file_findings import KEPT_MESSAGE, kept_from
 from ...services.git_ref_validation import END_OF_OPTIONS, is_valid_git_ref
+from ...services.hidden_files import closed_to, hidden_left_out
+from ...services.project_history import has_history
 
 logger = logging.getLogger(__name__)
 
@@ -48,13 +56,15 @@ def file_history_view(request, username, slug, branch, file_path):
     # Check access
     has_access = (
         project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists()
+        or project.has_member(request.user)
         or getattr(project, "visibility", None) == "public"
     )
 
     if not has_access:
-        messages.error(request, "You don't have permission to access this file.")
+        messages.error(request, _("You don't have permission to access this file."))
         return redirect("project_app:detail", username=username, slug=slug)
+    if closed_to(request.user, project, file_path):
+        raise Http404("File not found")
 
     # Get project path
     from apps.infra.project_app.services.project_filesystem import (
@@ -65,7 +75,7 @@ def file_history_view(request, username, slug, branch, file_path):
     project_path = manager.get_project_root_path(project)
 
     if not project_path or not project_path.exists():
-        messages.error(request, "Project directory not found.")
+        messages.error(request, _("Project directory not found."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Build breadcrumb
@@ -96,6 +106,7 @@ def file_history_view(request, username, slug, branch, file_path):
 
     # Get file history using git log --follow
     commits = []
+    kept_history = has_history(project_path)
     try:
         # Build git log command
         # Format: hash|author_name|author_email|timestamp|relative_time|subject
@@ -112,11 +123,12 @@ def file_history_view(request, username, slug, branch, file_path):
         if author_filter:
             git_cmd.insert(3, f"--author={author_filter}")
 
-        result = subprocess.run(
+        result = project_git.run(
             git_cmd, cwd=project_path, capture_output=True, text=True, timeout=30
         )
 
-        if result.returncode == 0 and result.stdout.strip():
+        # Without its own history git answers with that of a folder above it.
+        if kept_history and result.returncode == 0 and result.stdout.strip():
             for line in result.stdout.strip().split("\n"):
                 if not line:
                     continue
@@ -135,7 +147,7 @@ def file_history_view(request, username, slug, branch, file_path):
                 ) = parts
 
                 # Get file-specific stats for this commit
-                stats_result = subprocess.run(
+                stats_result = project_git.run(
                     [
                         "git",
                         "show",
@@ -183,17 +195,17 @@ def file_history_view(request, username, slug, branch, file_path):
 
     except subprocess.TimeoutExpired:
         logger.error(f"Git log timeout for {file_path} in {project.slug}")
-        messages.error(request, "Timeout while fetching file history.")
+        messages.error(request, _("Timeout while fetching file history."))
     except Exception as e:
         logger.error(f"Error getting file history for {file_path}: {e}")
-        messages.error(request, f"Error fetching file history: {str(e)}")
+        messages.error(request, told(e))
 
     # Pagination
     paginator = Paginator(commits, 30)
     commits_page = paginator.get_page(page_number)
 
     # Get unique authors for filter dropdown
-    unique_authors = sorted(set(c["author_name"] for c in commits))
+    unique_authors = sorted({c["author_name"] for c in commits})
 
     context = {
         "project": project,
@@ -205,6 +217,7 @@ def file_history_view(request, username, slug, branch, file_path):
         "unique_authors": unique_authors,
         "author_filter": author_filter,
         "total_commits": len(commits),
+        "has_history": kept_history,
     }
 
     return render(request, "project_app/repository/file_history.html", context)
@@ -227,7 +240,7 @@ def commit_detail(request, username, slug, commit_hash):
     # Check access permissions
     has_access = (
         project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists()
+        or project.has_member(request.user)
         or getattr(project, "visibility", None) == "public"
     )
 
@@ -237,7 +250,9 @@ def commit_detail(request, username, slug, commit_hash):
 
             return redirect_to_login(request.get_full_path())
         else:
-            messages.error(request, "You don't have permission to access this project.")
+            messages.error(
+                request, _("You don't have permission to access this project.")
+            )
             return redirect("project_app:detail", username=username, slug=slug)
 
     # Get project path
@@ -249,7 +264,7 @@ def commit_detail(request, username, slug, commit_hash):
     project_path = manager.get_project_root_path(project)
 
     if not project_path or not project_path.exists():
-        messages.error(request, "Project directory not found.")
+        messages.error(request, _("Project directory not found."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # ``commit_hash`` comes straight from the URL (``<str:commit_hash>`` =
@@ -257,17 +272,18 @@ def commit_detail(request, username, slug, commit_hash):
     # ``git diff-tree`` in a rev position. A value such as
     # ``--output=/abs/path`` would be parsed by git as an option and truncate
     # an arbitrary host file. Reject anything that is not a plain revision.
-    if not is_valid_git_ref(commit_hash):
-        messages.error(request, "Invalid commit reference.")
+    if not has_history(project_path) or not is_valid_git_ref(commit_hash):
+        messages.error(request, _("Invalid commit reference."))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Fetch commit information using git
     commit_info = {}
     changed_files = []
+    kept = {finding.path for finding in kept_from(request.user, project)}
 
     try:
         # Get commit metadata: author, email, date, message
-        result = subprocess.run(
+        result = project_git.run(
             [
                 "git",
                 "show",
@@ -283,7 +299,9 @@ def commit_detail(request, username, slug, commit_hash):
         )
 
         if result.returncode != 0:
-            messages.error(request, f"Commit {commit_hash} not found.")
+            messages.error(
+                request, _("Commit %(commit)s not found.") % {"commit": commit_hash}
+            )
             return redirect("project_app:detail", username=username, slug=slug)
 
         parts = result.stdout.strip().split("|", 6)
@@ -301,7 +319,7 @@ def commit_detail(request, username, slug, commit_hash):
         }
 
         # Get list of changed files with stats
-        stats_result = subprocess.run(
+        stats_result = project_git.run(
             [
                 "git",
                 "diff-tree",
@@ -310,6 +328,8 @@ def commit_detail(request, username, slug, commit_hash):
                 "-r",
                 END_OF_OPTIONS,
                 commit_hash,
+                "--",
+                *hidden_left_out(request.user, project),
             ],
             cwd=project_path,
             capture_output=True,
@@ -328,7 +348,7 @@ def commit_detail(request, username, slug, commit_hash):
                     filepath = parts[2]
 
                     # Get the actual diff for this file
-                    diff_result = subprocess.run(
+                    diff_result = project_git.run(
                         [
                             "git",
                             "show",
@@ -346,7 +366,11 @@ def commit_detail(request, username, slug, commit_hash):
 
                     # Parse unified diff to get line-by-line changes
                     diff_lines = []
-                    if diff_result.returncode == 0 and diff_result.stdout:
+                    if filepath in kept:
+                        diff_lines.append(
+                            {"content": str(KEPT_MESSAGE), "type": "context"}
+                        )
+                    elif diff_result.returncode == 0 and diff_result.stdout:
                         for diff_line in diff_result.stdout.split("\n"):
                             line_type = "context"
                             if diff_line.startswith("+++") or diff_line.startswith(
@@ -376,7 +400,7 @@ def commit_detail(request, username, slug, commit_hash):
                     )
 
         # Get current branch
-        branch_result = subprocess.run(
+        branch_result = project_git.run(
             ["git", "branch", "--show-current"],
             cwd=project_path,
             capture_output=True,
@@ -389,11 +413,11 @@ def commit_detail(request, username, slug, commit_hash):
             commit_info["current_branch"] = "main"
 
     except subprocess.TimeoutExpired:
-        messages.error(request, "Git command timed out.")
+        messages.error(request, _("Git command timed out."))
         return redirect("project_app:detail", username=username, slug=slug)
     except Exception as e:
         logger.error(f"Error fetching commit details: {e}")
-        messages.error(request, f"Error fetching commit details: {e}")
+        messages.error(request, told(e))
         return redirect("project_app:detail", username=username, slug=slug)
 
     context = {

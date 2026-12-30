@@ -157,7 +157,10 @@ def _get_sif_metadata():
     sif_path = sing_dir / _SIF_FILENAME
     hash_path = sing_dir / _HASH_FILENAME
 
-    meta = {}
+    from apps.infra.project_app.services.agent_environment import current_image
+
+    # The version the shared link points at: what a new project runs on.
+    meta = {"image_id": current_image()["version"]}
 
     # Detect container type (sandbox preferred over SIF)
     if sandbox_path.is_dir():

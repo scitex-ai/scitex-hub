@@ -14,24 +14,29 @@ def api_search_users(request):
     Used for collaborator autocomplete.
 
     Query params:
-        q: Search query (username or email)
+        q: Search query (username)
 
     Returns:
-        JSON response with matching users
+        JSON response with matching users: names, never an address
     """
+    if not getattr(request.user, "is_authenticated", False):
+        from apps.infra.accounts_app.auth import authenticate_api_key
+
+        if authenticate_api_key(request) is None:
+            return JsonResponse({"error": "authentication required"}, status=401)
+
     query = request.GET.get("q", "").strip()
 
     if len(query) < 2:
         return JsonResponse({"users": []})
 
     # Search by username (case-insensitive, contains)
-    users = User.objects.filter(username__icontains=query)[:10]  # Limit to 10 results
+    users = User.objects.filter(is_active=True, username__icontains=query)[:10]
 
     users_data = [
         {
             "id": u.id,
             "username": u.username,
-            "email": u.email if u.email else None,
             "full_name": u.get_full_name() or u.username,
         }
         for u in users

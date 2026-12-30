@@ -442,3 +442,16 @@ def test_telemetry_escalates_when_the_DATABASE_is_above_the_threshold(
         "exhaustion would arrive unannounced"
     )
     connections.close_all()
+
+
+@pytest.mark.django_db
+def test_a_task_run_inside_its_caller_leaves_the_callers_connection_open():
+    # Arrange
+    from config.celery_app import app
+
+    task = app.task(name="tests.inside_its_caller")(_use_the_database)
+    before = _use_the_database()
+    # Act
+    task.apply()
+    # Assert
+    assert _use_the_database() == before

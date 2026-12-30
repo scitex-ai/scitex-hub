@@ -5,11 +5,15 @@ from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.integrations_app.models import IntegrationConnection
+from apps.infra.llm_app.assistant.chat_only import chat_only, set_chat_only
 from apps.infra.llm_app.models import LLMConnection
 from apps.infra.llm_app.utils import ALL_LLM_SERVICE_IDS, LLM_PROVIDERS
+from apps.infra.project_app.services.failed_answer import UNREADABLE_REQUEST
 
 
 def _mask_key(key):
@@ -26,12 +30,12 @@ def _handle_create(request):
     default_model = request.POST.get("default_model", "").strip()
 
     if not service or service not in ALL_LLM_SERVICE_IDS:
-        messages.error(request, "Please select a valid provider.")
+        messages.error(request, _("Please select a valid provider."))
         return
 
     needs_key = LLM_PROVIDERS.get(service, {}).get("needs_key", True)
     if not api_key and needs_key:
-        messages.error(request, "API key is required.")
+        messages.error(request, _("API key is required."))
         return
 
     existing = IntegrationConnection.objects.filter(
@@ -40,7 +44,8 @@ def _handle_create(request):
     if existing:
         messages.error(
             request,
-            f"{existing.get_service_display()} is already connected. Delete it first.",
+            _("%(name)s is already connected. Delete it first.")
+            % {"name": existing.get_service_display()},
         )
         return
 
@@ -58,7 +63,9 @@ def _handle_create(request):
         default_model=default_model,
     )
     messages.success(
-        request, f"{connection.get_service_display()} connected successfully!"
+        request,
+        _("%(name)s connected successfully!")
+        % {"name": connection.get_service_display()},
     )
 
 
@@ -76,12 +83,12 @@ def _handle_update_limits(request):
         try:
             llm.daily_cost_limit_usd = Decimal(cost_str) if cost_str else None
         except InvalidOperation:
-            messages.error(request, "Invalid cost value.")
+            messages.error(request, _("Invalid cost value."))
             return
         llm.save(update_fields=["daily_cost_limit_usd"])
-        messages.success(request, "Rate limits updated.")
+        messages.success(request, _("Rate limits updated."))
     except IntegrationConnection.DoesNotExist:
-        messages.error(request, "Provider not found.")
+        messages.error(request, _("Provider not found."))
 
 
 def _handle_delete(request):
@@ -95,9 +102,19 @@ def _handle_delete(request):
         )
         name = connection.get_service_display()
         connection.delete()
-        messages.success(request, f"{name} disconnected.")
+        messages.success(request, _("%(name)s disconnected.") % {"name": name})
     except IntegrationConnection.DoesNotExist:
-        messages.error(request, "Provider not found.")
+        messages.error(request, _("Provider not found."))
+
+
+def _handle_chat_only(request):
+    """Save the opt-in "chat only" switch of the Hub assistant."""
+    on = request.POST.get("chat_only") == "on"
+    set_chat_only(request.user, on)
+    if on:
+        messages.success(request, _("The AI assistant now only chats."))
+    else:
+        messages.success(request, _("The AI assistant can act for you again."))
 
 
 @login_required
@@ -111,6 +128,8 @@ def ai_providers(request):
             _handle_update_limits(request)
         elif action == "delete":
             _handle_delete(request)
+        elif action == "chat_only":
+            _handle_chat_only(request)
         return redirect("accounts_app:ai_providers")
 
     connections = (
@@ -162,6 +181,7 @@ def ai_providers(request):
         {
             "providers": providers,
             "available_providers_json": json.dumps(available_providers),
+            "chat_only": chat_only(request.user),
         },
     )
 
@@ -220,7 +240,7 @@ def ai_limits_api(request):
     try:
         data = json.loads(request.body)
     except (json.JSONDecodeError, ValueError):
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": UNREADABLE_REQUEST}, status=400)
 
     update_fields = []
 
@@ -237,7 +257,9 @@ def ai_limits_api(request):
                 Decimal(str(val)) if val not in (None, "", "null") else None
             )
         except InvalidOperation:
-            return JsonResponse({"error": "Invalid cost value"}, status=400)
+            return JsonResponse(
+                {"error": gettext("Enter a number for the limit.")}, status=400
+            )
         update_fields.append("daily_cost_limit_usd")
 
     if update_fields:

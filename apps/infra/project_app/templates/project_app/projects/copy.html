@@ -1,0 +1,31 @@
+{% extends "global_base.html" %}
+{% load i18n static %}
+{% block title %}{% blocktrans with name=project.name %}Copy {{ name }}{% endblocktrans %}{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'project_app/css/project-copy.css' %}?v={{ build_id }}" />
+{% endblock %}
+{% block content %}
+    <main class="project-copy">
+        <p class="project-copy-crumb">
+            <a href="{{ project.get_absolute_url }}">{{ project.owner.username }}/{{ project.name }}</a>
+        </p>
+        <h1>{% trans "Copy this project" %}</h1>
+        <p class="project-copy-lede">
+            {% trans "The copy is a new private project owned by the account you name: every file, the data and the full history. This project is not changed, and no one is added to it." %}
+        </p>
+        {% if error %}<p class="project-copy-error" role="alert">{{ error }}</p>{% endif %}
+        <form method="post" class="project-copy-form" autocomplete="off">
+            {% csrf_token %}
+            <label>{% trans "To account" %}
+                <input name="target" value="{{ target }}" required autocapitalize="none" spellcheck="false" />
+            </label>
+            <p class="project-copy-lede">
+                {% blocktrans with name=project.slug %}The copy is named {{ name }} in another account, or {{ name }}-copy in yours (a number is added if that name is taken).{% endblocktrans %}
+            </p>
+            <div class="project-copy-actions">
+                <button type="submit" class="project-copy-primary">{% trans "Copy" %}</button>
+                <a href="{% url 'project_app:settings' username=project.owner.username slug=project.slug %}">{% trans "Cancel" %}</a>
+            </div>
+        </form>
+    </main>
+{% endblock %}

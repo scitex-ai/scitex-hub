@@ -12,7 +12,6 @@ import requests
 
 from ._flags import (
     confirm_or_abort,
-    dry_run_flag,
     emit_json,
     json_flag,
     mutating_flags,
@@ -328,7 +327,7 @@ def status(json_output):
     help="SciTeX API key (or set SCITEX_HUB_API_KEY)",
 )
 @click.option("--no-cache", is_flag=True, help="Disable cache")
-@click.option("--url", default="https://scitex.ai", help="SciTeX Hub URL")
+@click.option("--url", envvar="SCITEX_HUB_URL", default=None, help="SciTeX Hub URL")
 def enrich(input_file, output_file, api_key, no_cache, url):
     """Enrich BibTeX file with metadata.
 
@@ -340,6 +339,9 @@ def enrich(input_file, output_file, api_key, no_cache, url):
         click.echo("Error: API key required", err=True)
         click.echo("Set SCITEX_HUB_API_KEY or use --api-key", err=True)
         sys.exit(1)
+    from .._config._url import hub_url
+
+    url = hub_url(url)
     click.echo(f"Enriching: {input_file}")
     with open(input_file, "rb") as f:
         files = {"bibtex_file": f}
@@ -349,7 +351,11 @@ def enrich(input_file, output_file, api_key, no_cache, url):
             "X-Requested-With": "XMLHttpRequest",
         }
         response = requests.post(
-            f"{url}/scholar/bibtex/upload/", headers=headers, files=files, data=data
+            f"{url}/scholar/bibtex/upload/",
+            headers=headers,
+            files=files,
+            data=data,
+            timeout=120,
         )
     if response.status_code != 200:
         click.echo(f"Error: Upload failed ({response.status_code})", err=True)
@@ -363,7 +369,9 @@ def enrich(input_file, output_file, api_key, no_cache, url):
     click.echo("Processing", nl=False)
     while True:
         response = requests.get(
-            f"{url}/scholar/api/bibtex/job/{job_id}/status/", headers=headers
+            f"{url}/scholar/api/bibtex/job/{job_id}/status/",
+            headers=headers,
+            timeout=30,
         )
         data = response.json()
         job_status = data["status"]
@@ -376,7 +384,9 @@ def enrich(input_file, output_file, api_key, no_cache, url):
         click.echo(".", nl=False)
         time.sleep(2)
     response = requests.get(
-        f"{url}/scholar/api/bibtex/job/{job_id}/download/", headers=headers
+        f"{url}/scholar/api/bibtex/job/{job_id}/download/",
+        headers=headers,
+        timeout=120,
     )
     if response.status_code == 200:
         with open(output_file, "wb") as f:

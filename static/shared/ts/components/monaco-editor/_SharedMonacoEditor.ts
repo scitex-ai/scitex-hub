@@ -222,6 +222,13 @@ export class SharedMonacoEditor {
         return;
       }
 
+      // Monaco is no longer loaded on every page as a side effect of the
+      // global workspace viewer (UX audit 2026-12-04, M7), so request it here;
+      // the import sets window.monaco and fires "monaco-ready".
+      void import("@/_lib/monaco-init").catch((error) =>
+        console.error("[SharedMonacoEditor] failed to load Monaco", error),
+      );
+
       let attempts = 0;
       const maxAttempts = 100;
       const checkInterval = 100;

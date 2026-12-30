@@ -100,18 +100,22 @@ class ToolExecuteView(APIView):
                 status=400,
             )
 
-        # Execute the tool function
+        # Execute the tool function, naming the caller for store-bound tools
+        # (store_bound.ProjectStoreForTools resolves their project store).
+        from .store_bound import PROJECT_HEADER, caller_scope
+
         start = time.monotonic()
         try:
-            if inspect.iscoroutinefunction(tool_info.fn):
-                # Run async tool function
-                loop = asyncio.new_event_loop()
-                try:
-                    result = loop.run_until_complete(tool_info.fn(**params))
-                finally:
-                    loop.close()
-            else:
-                result = tool_info.fn(**params)
+            with caller_scope(request.user, request.headers.get(PROJECT_HEADER)):
+                if inspect.iscoroutinefunction(tool_info.fn):
+                    # Run async tool function
+                    loop = asyncio.new_event_loop()
+                    try:
+                        result = loop.run_until_complete(tool_info.fn(**params))
+                    finally:
+                        loop.close()
+                else:
+                    result = tool_info.fn(**params)
 
             elapsed_ms = int((time.monotonic() - start) * 1000)
 

@@ -1,0 +1,12 @@
+{% extends "mfa/webauthn/base.html" %}
+{% load i18n %}
+{% block head_title %}{% trans "Remove the passkey" %}{% endblock %}
+{% block content %}
+<h1>{% trans "Remove the passkey" %}</h1>
+<p><strong>{{ authenticator }}</strong></p>
+<p>{% trans "It can no longer sign in to your account. Your device may still list it; delete it there too." %}</p>
+<form method="post">
+{% csrf_token %}
+<button type="submit">{% trans "Remove" %}</button>
+</form>
+{% endblock %}

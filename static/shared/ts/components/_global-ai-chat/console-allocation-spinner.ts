@@ -5,7 +5,7 @@ export function showAllocationSpinner(el: HTMLElement): void {
   const o = document.createElement("div");
   o.className = "scitex-allocation-overlay";
   o.innerHTML =
-    '<div class="scitex-allocation-spinner"><i class="fas fa-circle-notch fa-spin"></i><span>Starting computing environment...</span></div>';
+    '<div class="scitex-allocation-spinner"><i class="fas fa-circle-notch fa-spin"></i><span>Starting SciTeX Workspace...</span></div>';
   el.style.position = "relative";
   el.appendChild(o);
 }

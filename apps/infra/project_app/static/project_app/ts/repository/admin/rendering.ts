@@ -151,6 +151,18 @@ function issueColumns(issue: RepositoryIssue): IssueColumns {
     columns.typeLabel = t("type.missing_directory", "Local directory missing");
     const text = t("message.missing_directory", "Local git directory missing");
     columns.message = issue.detail ? `${text}: ${issue.detail}` : text;
+  } else if (issue.issue_type === "history_not_opened") {
+    columns.local = ABSENT + local;
+    columns.project = PRESENT + project;
+    columns.repository = PRESENT + repository;
+    columns.typeLabel = t(
+      "type.history_not_opened",
+      "History cannot be opened",
+    );
+    columns.message = t(
+      "message.history_not_opened",
+      "The Hub cannot open the history in this project's folder. Sync fetches the one of the Git server. Your files stay as they are, and the old history is kept.",
+    );
   }
   return columns;
 }
@@ -208,7 +220,8 @@ export function renderIssue(issue: RepositoryIssue): HTMLElement {
     );
   } else if (
     issue.issue_type === "missing_in_gitea" ||
-    issue.issue_type === "missing_directory"
+    issue.issue_type === "missing_directory" ||
+    issue.issue_type === "history_not_opened"
   ) {
     actions.appendChild(
       actionButton(

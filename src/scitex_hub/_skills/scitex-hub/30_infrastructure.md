@@ -113,8 +113,7 @@ docker.ps()
 | Tool | What it does |
 |------|-------------|
 | `cloud_onsite_capture_page` | Screenshot current page |
-| `cloud_onsite_eval_js` | Execute JavaScript in browser |
-| `cloud_onsite_ui_action` | Drive UI actions (click, fill, navigate, scroll) |
+| `cloud_onsite_ui_action` | Drive UI actions (navigate, highlight, scroll; click and fill after the user agrees in the page) |
 | `cloud_onsite_get_context` | Get page context for AI agents |
 | `cloud_onsite_check_permission` | Check API permissions |
 | `cloud_onsite_get_dev_app_url` | Get dev server URL for app |

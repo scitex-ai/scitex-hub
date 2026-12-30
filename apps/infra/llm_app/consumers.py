@@ -1,28 +1,24 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # File: apps/llm_app/consumers.py
-"""WebSocket consumers for LLM app.
-
-Handles JS eval relay and UI action forwarding between
-Django API endpoints and the user's browser.
-"""
+"""WebSocket consumer that brings page steps to the user's browser."""
 
 import json
 
 from channels.generic.websocket import AsyncWebsocketConsumer
 
 
-class EvalJSConsumer(AsyncWebsocketConsumer):
-    """WebSocket relay for JS evaluation in the user's browser.
+class PageStepsConsumer(AsyncWebsocketConsumer):
+    """Relay of page steps from the user's own agents to the user's browser.
 
     Flow:
         1. Browser connects → joins the group from relay_groups.relay_group_for
-           (keyed on the visitor LEASE, not the username — see that module)
-        2. MCP tool calls POST /llm/api/eval-js/
-        3. Django view sends eval_js message to group
-        4. This consumer forwards to browser WebSocket
-        5. Browser evaluates JS, sends result back
-        6. Consumer stores result in cache for the polling view
+        2. MCP tool calls POST /llm/api/ui-action/
+        3. Django view sends the steps to the group
+        4. This consumer forwards them to the browser, which asks the user
+           before a click or a fill (static/shared/ts/components/ui-action)
+
+    The browser sends nothing back.
     """
 
     async def connect(self):
@@ -40,46 +36,14 @@ class EvalJSConsumer(AsyncWebsocketConsumer):
         from .relay_groups import relay_group_for
 
         self.username = user.username
-        self.eval_group = relay_group_for(user)
+        self.steps_group = relay_group_for(user)
 
-        await self.channel_layer.group_add(self.eval_group, self.channel_name)
+        await self.channel_layer.group_add(self.steps_group, self.channel_name)
         await self.accept()
 
     async def disconnect(self, code):
-        if hasattr(self, "eval_group"):
-            await self.channel_layer.group_discard(self.eval_group, self.channel_name)
-
-    async def receive(self, text_data=None, bytes_data=None):
-        """Receive JS eval result from browser."""
-        if not text_data:
-            return
-
-        try:
-            data = json.loads(text_data)
-        except json.JSONDecodeError:
-            return
-
-        msg_type = data.get("type")
-        if msg_type == "eval_js_result":
-            request_id = data.get("request_id")
-            result = data.get("result")
-            if request_id:
-                from django.core.cache import cache
-
-                cache_key = f"eval_js_result_{request_id}"
-                cache.set(cache_key, result, timeout=60)
-
-    async def eval_js(self, event):
-        """Forward eval_js request to browser."""
-        await self.send(
-            text_data=json.dumps(
-                {
-                    "type": "eval_js",
-                    "code": event["code"],
-                    "request_id": event["request_id"],
-                }
-            )
-        )
+        if hasattr(self, "steps_group"):
+            await self.channel_layer.group_discard(self.steps_group, self.channel_name)
 
     async def ui_action(self, event):
         """Forward UI action request to browser."""

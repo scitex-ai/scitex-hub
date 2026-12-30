@@ -1,0 +1,12 @@
+{% extends "project_app/guest/_base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Not available" %}{% endblock %}
+{% block card %}
+<div data-guest-denied="true">
+    <h1>{% trans "Not available for guests" %}</h1>
+    <p>{% trans "Guest accounts can only use the projects shared with them." %}</p>
+    <div class="actions">
+        <a class="btn btn-primary" href="{% url 'guest_home' %}">{% trans "Your shared projects" %}</a>
+    </div>
+</div>
+{% endblock %}

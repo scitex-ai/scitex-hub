@@ -1,0 +1,83 @@
+{% extends "auth_app/auth_base.html" %}
+{% load i18n %}
+{% comment %}
+The consent screen of /oauth/authorize/ (django-oauth-toolkit). It names the
+client, the host the person is sent back to, who registered it
+(_application_owner.html), whether SciTeX reviewed it (a remote MCP connector
+registered itself, auth_app.oauth_connectors; another member's app is not
+reviewed either), and what it may do.
+{% endcomment %}
+{% block title %}{% trans "Allow access" %} - SciTeX{% endblock %}
+{% block auth_extra_css %}
+    <style>
+        .consent-card {
+            max-width: 520px;
+            margin: 3rem auto;
+            padding: 2rem;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-default);
+            border-radius: 8px;
+        }
+        .consent-card h1 { font-size: 1.35rem; margin-bottom: 1rem; }
+        .consent-facts { margin: 0 0 1rem; padding: 0; list-style: none; }
+        .consent-facts li { margin-bottom: .35rem; }
+        .consent-warning {
+            border-left: 4px solid var(--status-warning, #d97706);
+            padding: .6rem .8rem;
+            margin-bottom: 1rem;
+            background: var(--bg-subtle, transparent);
+        }
+        .consent-scopes { max-height: 16rem; overflow: auto; margin-bottom: 1rem; }
+        .consent-actions { display: flex; gap: .75rem; justify-content: flex-end; }
+    </style>
+{% endblock %}
+{% block auth_content %}
+    <div class="consent-card" data-testid="oauth-consent">
+        {% if not error %}
+            <form id="authorizationForm" method="post">
+                {% csrf_token %}
+                {% for field in form %}
+                    {% if field.is_hidden %}{{ field }}{% endif %}
+                {% endfor %}
+                <h1>
+                    {% blocktrans with name=application.name host=redirect_host %}Allow “{{ name }}” at {{ host }} to use SciTeX as you?{% endblocktrans %}
+                </h1>
+                {% include "oauth2_provider/_application_owner.html" %}
+                <ul class="consent-facts">
+                    <li>
+                        {% trans "Signed in as" %} <strong>{{ request.user.username }}</strong>
+                    </li>
+                    <li>
+                        {% trans "After you decide, you go back to" %} <strong data-testid="oauth-consent-redirect-host">{{ redirect_host }}</strong>
+                    </li>
+                </ul>
+                {% if is_connector %}
+                    <p class="consent-warning" data-testid="oauth-consent-unreviewed">
+                        {% blocktrans with host=redirect_host %}This app is not reviewed by SciTeX for access to your account. Allow it only if you added it yourself just now and you recognise {{ host }}.{% endblocktrans %}
+                    </p>
+                {% endif %}
+                <p>{% trans "It will be able to:" %}</p>
+                <ul class="consent-scopes">
+                    {% for scope in scopes_descriptions %}<li>{{ scope }}</li>{% endfor %}
+                </ul>
+                <p>
+                    {% trans "Only projects you can open are reachable." %}
+                    {% url 'oauth2_provider:authorized-token-list' as revoke_url %}
+                    {% blocktrans %}You can revoke this access any time at <a href="{{ revoke_url }}">Authorized apps</a>.{% endblocktrans %}
+                </p>
+                {{ form.errors }}
+                {{ form.non_field_errors }}
+                <div class="consent-actions">
+                    <input type="submit" class="btn btn-outline-secondary" value="{% trans 'Cancel' %}" />
+                    <input type="submit"
+                           class="btn btn-primary"
+                           name="allow"
+                           value="{% trans 'Allow' %}" />
+                </div>
+            </form>
+        {% else %}
+            <h1>{% trans "This request cannot be completed" %}</h1>
+            <p>{{ error.error }}: {{ error.description }}</p>
+        {% endif %}
+    </div>
+{% endblock %}

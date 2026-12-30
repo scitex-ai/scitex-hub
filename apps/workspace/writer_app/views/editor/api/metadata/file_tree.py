@@ -45,7 +45,7 @@ def file_tree_view(request, project_id=None):
             request.user.is_authenticated
             and (
                 project.owner == request.user
-                or project.collaborators.filter(id=request.user.id).exists()
+                or project.has_member(request.user)
             )
         )
 

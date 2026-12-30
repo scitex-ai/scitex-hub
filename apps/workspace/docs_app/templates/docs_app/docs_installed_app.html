@@ -1,0 +1,9 @@
+{% extends base_template|default:"global_base.html" %}
+{% load i18n %}
+{% block content %}
+<div class="container py-2" data-installed-app-docs="{{ app_doc_distribution }}">
+    <h1>{{ app_doc_label }}</h1>
+    <p>{% blocktrans %}Documentation and skills of the package <code>{{ app_doc_distribution }}</code>.{% endblocktrans %}</p>
+    {% include "docs_app/partials/interface_provider_catalog.html" %}
+</div>
+{% endblock %}

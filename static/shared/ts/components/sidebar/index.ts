@@ -163,6 +163,26 @@ class WorkspaceSidebar {
       handleSidebarKeyDown(e, (p, h) => this.switchPane(p, h)),
     );
 
+    // Path-based pane switches do not fire hashchange.
+    let chatDraft: HTMLTextAreaElement | null = null;
+    window.addEventListener("popstate", (event) => {
+      const pane = event.state?.pane;
+      if (!this.isCorePaneId(pane) || pane === this.currentPane) return;
+      if (!Array.from(this.panes ?? []).some((el) => el.dataset.pane === pane)) return;
+      const active = document.activeElement;
+      if (this.currentPane === "chat") {
+        chatDraft = active instanceof HTMLTextAreaElement &&
+          active.closest('.workspace-pane[data-pane="chat"]') ? active : null;
+        chatDraft?.blur();
+      }
+      this.switchPane(pane, false);
+      // Restore the previous caret before the first keystroke on Forward.
+      if (pane === "chat" && chatDraft?.isConnected &&
+          !document.body.classList.contains("search-modal-open")) {
+        chatDraft.focus({ preventScroll: true });
+      }
+    });
+
     // Hash change (browser back/forward)
     window.addEventListener("hashchange", () => {
       const hash = window.location.hash.replace("#", "");
@@ -299,6 +319,7 @@ class WorkspaceSidebar {
   private switchPane(paneId: PaneId, persist: boolean): void {
     if (!this.panes) return;
 
+    const previousPane = this.currentPane;
     this.currentPane = paneId;
 
     // Hide all panes, show selected
@@ -334,6 +355,9 @@ class WorkspaceSidebar {
         editor: "/files/",
       };
       const targetUrl = paneUrls[paneId] || `/#${paneId}`;
+      // Mode changes can replace the current entry. Preserve its navigation
+      // metadata and remember which pane Back should reveal.
+      history.replaceState({ ...history.state, pane: previousPane }, "");
       history.pushState({ pane: paneId }, "", targetUrl);
     }
 

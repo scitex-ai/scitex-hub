@@ -16,6 +16,18 @@ import logging
 logger = logging.getLogger(__name__)
 
 
+def _person(client, login: str):
+    """The Hub's person whose own account this is, or ``None``: by id, not by name."""
+    from django.contrib.auth.models import User
+
+    from .own_account import found
+
+    account = found(client, login)
+    if account is None:
+        return None
+    return User.objects.filter(git_account__account_id=account.get("id")).first()
+
+
 # ---------------------------------------------------------------------------
 # Gitea → Django
 # ---------------------------------------------------------------------------
@@ -49,7 +61,7 @@ def sync_org_from_gitea(org_name: str) -> None:
 
 def sync_org_member_added(org_name: str, username: str) -> None:
     """Add a Gitea org member to the Django Organization."""
-    from django.contrib.auth.models import User
+    from apps.infra.gitea_app.api_client import GiteaClient
 
     from apps.infra.organizations_app.models import Organization, OrganizationMembership
 
@@ -61,7 +73,7 @@ def sync_org_member_added(org_name: str, username: str) -> None:
         logger.warning("[org_sync] Org not found after sync: %s", org_name)
         return
 
-    user = User.objects.filter(username=username).first()
+    user = _person(GiteaClient(), username)
     if not user:
         logger.warning("[org_sync] User not found: %s", username)
         return
@@ -77,12 +89,12 @@ def sync_org_member_added(org_name: str, username: str) -> None:
 
 def sync_org_member_removed(org_name: str, username: str) -> None:
     """Remove a Gitea org member from the Django Organization."""
-    from django.contrib.auth.models import User
+    from apps.infra.gitea_app.api_client import GiteaClient
 
     from apps.infra.organizations_app.models import Organization, OrganizationMembership
 
     org = Organization.objects.filter(slug=org_name).first()
-    user = User.objects.filter(username=username).first()
+    user = _person(GiteaClient(), username)
     if not org or not user:
         return
 
@@ -99,8 +111,6 @@ def full_sync_org_members(org_name: str) -> None:
     Adds members present in Gitea but not Django.
     Removes members present in Django but not Gitea (except admins).
     """
-    from django.contrib.auth.models import User
-
     from apps.infra.gitea_app.api_client import GiteaAPIError, GiteaClient
     from apps.infra.organizations_app.models import Organization, OrganizationMembership
 
@@ -122,7 +132,7 @@ def full_sync_org_members(org_name: str) -> None:
 
     # Add missing
     for uname in gitea_usernames:
-        user = User.objects.filter(username=uname).first()
+        user = _person(client, uname)
         if user:
             OrganizationMembership.objects.get_or_create(
                 user=user, organization=org, defaults={"role": "member"}
@@ -149,7 +159,15 @@ def push_org_member_to_gitea(org_name: str, username: str) -> None:
     """Add a Django org member to the corresponding Gitea organization."""
     from apps.infra.gitea_app.api_client import GiteaAPIError, GiteaClient
 
+    from django.contrib.auth.models import User
+
+    from .own_account import is_own
+
     client = GiteaClient()
+    user = User.objects.filter(username=username).first()
+    if user is None or not is_own(user, client):
+        logger.warning("[org_sync] %s has no own Git account; not added", username)
+        return
     try:
         client.add_org_member(org_name, username)
         logger.info(

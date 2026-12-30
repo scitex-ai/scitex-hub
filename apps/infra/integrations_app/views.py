@@ -1,13 +1,19 @@
+import logging
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse, HttpResponse
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
+from django.utils.translation import gettext
 import secrets
 
+from apps.infra.project_app.services.failed_answer import told
 from .models import IntegrationConnection, ORCIDProfile
 from .services import ORCIDService, BibExportService, SlackService
 from apps.infra.project_app.models import Project
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
@@ -59,14 +65,16 @@ def orcid_callback(request):
     stored_state = request.session.pop("orcid_oauth_state", None)
 
     if not state or state != stored_state:
-        messages.error(request, "Invalid OAuth state. Please try again.")
+        messages.error(request, _("Invalid OAuth state. Please try again."))
         return redirect("integrations_app:dashboard")
 
     # Get authorization code
     code = request.GET.get("code")
-    if not console:
-        error = request.GET.get("error", "Unknown error")
-        messages.error(request, f"ORCID authorization failed: {error}")
+    if not code:
+        error = request.GET.get("error", _("Unknown error"))
+        messages.error(
+            request, _("ORCID authorization failed: %(error)s") % {"error": error}
+        )
         return redirect("integrations_app:dashboard")
 
     try:
@@ -78,10 +86,11 @@ def orcid_callback(request):
         # Connect user account
         service.connect_user(token_data)
 
-        messages.success(request, "Successfully connected your ORCID account!")
+        messages.success(request, _("Successfully connected your ORCID account!"))
 
     except Exception as e:
-        messages.error(request, f"Failed to connect ORCID: {str(e)}")
+        logger.exception("orcid_callback failed")
+        messages.error(request, told(e))
 
     return redirect("integrations_app:dashboard")
 
@@ -96,10 +105,10 @@ def orcid_disconnect(request):
         service = ORCIDService(user=request.user, connection=connection)
         service.disconnect()
 
-        messages.success(request, "ORCID account disconnected.")
+        messages.success(request, _("ORCID account disconnected."))
 
     except IntegrationConnection.DoesNotExist:
-        messages.error(request, "No ORCID connection found.")
+        messages.error(request, _("No ORCID connection found."))
 
     return redirect("integrations_app:dashboard")
 
@@ -114,12 +123,13 @@ def orcid_sync(request):
         service = ORCIDService(user=request.user, connection=connection)
         service.fetch_profile()
 
-        messages.success(request, "ORCID profile synced successfully.")
+        messages.success(request, _("ORCID profile synced successfully."))
 
     except IntegrationConnection.DoesNotExist:
-        messages.error(request, "No active ORCID connection found.")
+        messages.error(request, _("No active ORCID connection found."))
     except Exception as e:
-        messages.error(request, f"Failed to sync ORCID profile: {str(e)}")
+        logger.exception("orcid_sync failed")
+        messages.error(request, told(e))
 
     return redirect("integrations_app:dashboard")
 
@@ -148,7 +158,8 @@ def export_project_bib(request, project_id):
         return response
 
     except Exception as e:
-        messages.error(request, f"Failed to export bibliography: {str(e)}")
+        logger.exception("export_project_bib failed")
+        messages.error(request, told(e))
         return redirect(
             "project_app:detail", username=project.owner.username, slug=project.slug
         )
@@ -166,7 +177,7 @@ def slack_configure(request):
         enabled_events = request.POST.getlist("enabled_events")
 
         if not webhook_url:
-            messages.error(request, "Webhook URL is required.")
+            messages.error(request, _("Webhook URL is required."))
             return redirect("integrations_app:slack_configure")
 
         try:
@@ -175,11 +186,15 @@ def slack_configure(request):
                 webhook_url=webhook_url, channel=channel, enabled_events=enabled_events
             )
 
-            messages.success(request, "Slack webhook configured successfully!")
+            messages.success(request, _("Slack webhook configured successfully!"))
             return redirect("integrations_app:dashboard")
 
         except Exception as e:
-            messages.error(request, f"Failed to configure Slack webhook: {str(e)}")
+            logger.exception("slack_configure failed")
+            messages.error(
+                request,
+                told(e),
+            )
 
     # GET request - show configuration form
     available_events = [
@@ -204,11 +219,12 @@ def slack_test(request, webhook_id):
     result = service.test_webhook(webhook_id)
 
     if result["success"]:
-        messages.success(request, "Test notification sent successfully!")
+        messages.success(request, _("Test notification sent successfully!"))
     else:
         messages.error(
             request,
-            f"Failed to send test notification: {result.get('error', 'Unknown error')}",
+            _("Failed to send test notification: %(error)s")
+            % {"error": result.get("error", _("Unknown error"))},
         )
 
     return redirect("integrations_app:dashboard")
@@ -221,10 +237,12 @@ def slack_delete(request, webhook_id):
     result = service.delete_webhook(webhook_id)
 
     if result["success"]:
-        messages.success(request, "Slack webhook deleted.")
+        messages.success(request, _("Slack webhook deleted."))
     else:
         messages.error(
-            request, f"Failed to delete webhook: {result.get('error', 'Unknown error')}"
+            request,
+            _("Failed to delete webhook: %(error)s")
+            % {"error": result.get("error", _("Unknown error"))},
         )
 
     return redirect("integrations_app:dashboard")
@@ -279,5 +297,6 @@ def api_orcid_profile(request):
 
     except (IntegrationConnection.DoesNotExist, ORCIDProfile.DoesNotExist):
         return JsonResponse(
-            {"success": False, "error": "ORCID profile not found"}, status=404
+            {"success": False, "error": gettext("No ORCID profile is connected.")},
+            status=404,
         )

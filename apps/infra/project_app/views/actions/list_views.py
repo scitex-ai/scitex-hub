@@ -8,15 +8,7 @@ from django.db.models import Count, Avg
 from django.core.paginator import Paginator
 import logging
 
-from apps.infra.project_app.models import Project
-
-# TODO: Uncomment when workflow models are available
-# from apps.infra.project_app.models import (
-#     Workflow,
-#     WorkflowRun,
-#     WorkflowJob,
-#     WorkflowStep,
-# )
+from apps.infra.project_app.models import Project, Workflow, WorkflowJob, WorkflowRun
 
 logger = logging.getLogger(__name__)
 

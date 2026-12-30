@@ -1,0 +1,39 @@
+{% extends "global_base.html" %}
+{% load i18n static %}
+{% block title %}{% trans "Keys found in this project" %}{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'project_app/css/project-copy.css' %}?v={{ build_id }}" />
+{% endblock %}
+{% block content %}
+    <main class="project-copy">
+        <h1>{% trans "Keys found in this project" %}</h1>
+        <p class="project-copy-lede">
+            <a href="{% url 'project_app:settings' username=project.owner.username slug=project.slug %}">{{ project.owner.username }}/{{ project.slug }}</a>
+        </p>
+        {% if messages %}
+            {# the page's frame shows the others #}
+            {% for message in messages %}{% if message.level_tag == "success" %}<p role="status">{{ message }}</p>{% endif %}{% endfor %}
+        {% endif %}
+        {% if findings %}
+            <p>{% trans "A real key: make a new one at the service, stop using this one, and take it out of the project, from earlier versions too." %}</p>
+            <p>{% trans "A test or an example: tick it below. We do not stop it again at that place." %}</p>
+            <form method="post">
+                {% csrf_token %}
+                <ul style="list-style: none; padding: 0">
+                    {% for finding in findings %}
+                        <li>
+                            <label>
+                                <input type="checkbox" name="finding" value="{{ finding.pk }}" />
+                                <code>{{ finding.path }}</code>
+                                {% blocktrans with line=finding.line kind=finding.kind %}line {{ line }}: {{ kind }}{% endblocktrans %}
+                            </label>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <button type="submit" class="btn btn-sm">{% trans "The ticked ones are not real keys" %}</button>
+            </form>
+        {% else %}
+            <p>{% trans "Nothing to answer here." %}</p>
+        {% endif %}
+    </main>
+{% endblock %}

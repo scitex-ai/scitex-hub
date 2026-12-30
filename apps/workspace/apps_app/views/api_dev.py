@@ -12,7 +12,17 @@ import logging
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.utils.translation import gettext
 from django.views.decorators.http import require_POST
+
+from apps.infra.project_app.services import project_git
+from apps.infra.project_app.services.failed_answer import (
+    APP_NOT_FOUND,
+    INCOMPLETE_REQUEST,
+    PROJECT_FOLDER_NOT_FOUND,
+    UNREADABLE_REQUEST,
+    told,
+)
 
 from ..models import DevInstallation
 from ..services.dev_app_loader import (
@@ -39,15 +49,13 @@ def api_dev_install(request):
     try:
         data = json.loads(request.body)
     except (json.JSONDecodeError, ValueError):
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
 
     owner = data.get("owner", "").strip()
     repo = data.get("repo", "").strip()
 
     if not owner or not repo:
-        return JsonResponse(
-            {"success": False, "error": "owner and repo are required"}, status=400
-        )
+        return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
 
     # Check if already installed (possibly disabled)
     existing = DevInstallation.objects.filter(
@@ -56,7 +64,8 @@ def api_dev_install(request):
     if existing:
         if existing.is_enabled:
             return JsonResponse(
-                {"success": False, "error": "Already installed as dev app"}, status=409
+                {"success": False, "error": gettext("This app is installed already.")},
+                status=409,
             )
         # Re-enable previously uninstalled dev app
         existing.is_enabled = True
@@ -74,14 +83,18 @@ def api_dev_install(request):
     try:
         if not _can_access_repo(request.user, owner, repo):
             return JsonResponse(
-                {"success": False, "error": "Repository not accessible"}, status=403
+                {
+                    "success": False,
+                    "error": gettext("You cannot open this repository."),
+                },
+                status=403,
             )
     except Exception as e:
         logger.error(
             "[api_dev] Gitea error checking repo access %s/%s: %s", owner, repo, e
         )
         return JsonResponse(
-            {"success": False, "error": f"Cannot verify repository access: {e}"},
+            {"success": False, "error": told(e)},
             status=503,
         )
 
@@ -135,9 +148,7 @@ def api_dev_uninstall(request, owner, repo):
     ).first()
 
     if not dev_install:
-        return JsonResponse(
-            {"success": False, "error": "Dev app not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": APP_NOT_FOUND}, status=404)
 
     dev_install.is_enabled = False
     dev_install.save(update_fields=["is_enabled"])
@@ -164,9 +175,7 @@ def api_dev_reinstall(request, owner, repo):
     ).first()
 
     if not dev_install:
-        return JsonResponse(
-            {"success": False, "error": "Dev app not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": APP_NOT_FOUND}, status=404)
 
     dev_install.is_enabled = True
     dev_install.save(update_fields=["is_enabled"])
@@ -190,9 +199,7 @@ def api_dev_app_url(request):
     """
     project_id = request.GET.get("project_id", "").strip()
     if not project_id:
-        return JsonResponse(
-            {"success": False, "error": "project_id required"}, status=400
-        )
+        return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
 
     dev_install = DevInstallation.objects.filter(
         user=request.user,
@@ -201,7 +208,7 @@ def api_dev_app_url(request):
 
     if not dev_install:
         return JsonResponse(
-            {"success": False, "error": "No dev installation for this project"},
+            {"success": False, "error": gettext("This app is not installed.")},
             status=404,
         )
 
@@ -225,37 +232,53 @@ def api_submit_dev_app(request, owner, repo):
     POST /apps/store/api/dev/<owner>/<repo>/submit/
     Validates the app, creates an AppsModule record, opens a PR on scitex/apps.
     """
-    import subprocess
 
     from apps.infra.project_app.models import Project
 
-    from ..models import AppsModule, ModuleSubmission
+    from ..models import ModuleSubmission
 
     # 1. Verify user owns this dev installation
     dev_install = DevInstallation.objects.filter(
         user=request.user, source_owner=owner, source_repo=repo
     ).first()
     if not dev_install:
-        return JsonResponse(
-            {"success": False, "error": "Dev app not found"}, status=404
-        )
+        return JsonResponse({"success": False, "error": APP_NOT_FOUND}, status=404)
 
     # 2. Resolve project directory
     project_dir = resolve_dev_project_dir(owner, repo)
     if not project_dir or not project_dir.exists():
         return JsonResponse(
-            {"success": False, "error": "Project directory not found"}, status=404
+            {"success": False, "error": PROJECT_FOLDER_NOT_FOUND}, status=404
         )
 
     # 3. Read and validate manifest
     manifest = read_manifest(project_dir)
     if not manifest:
         return JsonResponse(
-            {"success": False, "error": "manifest.json not found or invalid"},
+            {
+                "success": False,
+                "error": gettext("The app has no manifest.json that can be read."),
+            },
             status=400,
         )
 
-    # 4. Run validation
+    # 4. Look up Django Project record
+    project = Project.objects.filter(owner__username=owner, slug=repo).first()
+    if not project:
+        return JsonResponse(
+            {"success": False, "error": f"Project '{owner}/{repo}' not found"},
+            status=404,
+        )
+    if not project.can_manage(request.user):
+        return JsonResponse(
+            {
+                "success": False,
+                "error": gettext("Only who manages the project may do this."),
+            },
+            status=403,
+        )
+
+    # 5. Run validation
     try:
         from scitex_hub.appmaker import validate
 
@@ -263,27 +286,23 @@ def api_submit_dev_app(request, owner, repo):
     except ImportError as e:
         logger.error("[api_dev] scitex_hub.appmaker unavailable: %s", e)
         return JsonResponse(
-            {"success": False, "error": f"Validation module unavailable: {e}"},
+            {"success": False, "error": told(e)},
             status=500,
         )
     except Exception as e:
         logger.error("[api_dev] Validation crashed: %s", e)
         return JsonResponse(
-            {"success": False, "error": f"Validation error: {e}"},
+            {"success": False, "error": told(e)},
             status=500,
         )
     if errors:
         return JsonResponse(
-            {"success": False, "error": "Validation failed", "errors": errors},
+            {
+                "success": False,
+                "error": gettext("The app did not pass the check."),
+                "errors": errors,
+            },
             status=400,
-        )
-
-    # 5. Look up Django Project record
-    project = Project.objects.filter(owner__username=owner, slug=repo).first()
-    if not project:
-        return JsonResponse(
-            {"success": False, "error": f"Project '{owner}/{repo}' not found"},
-            status=404,
         )
 
     # 6. Create or update AppsModule record
@@ -302,31 +321,33 @@ def api_submit_dev_app(request, owner, repo):
     if requested_visibility not in VALID_VISIBILITIES:
         requested_visibility = "private"
 
+    from ..services.entries import NotAvailable, entry_for
+
     try:
-        app_module, created = AppsModule.objects.update_or_create(
-            project=project,
-            defaults={
-                "module_name": module_name,
-                "author": request.user,
-                "short_description": manifest.get("description", ""),
-                "category": manifest.get("category", "other"),
-                "visibility": requested_visibility,
-                "repository_url": project.gitea_repo_url or "",
-                # Display metadata from the manifest (SSoT); missing keys
-                # stay blank — the launcher's prettified fallback applies.
-                **manifest_display_fields(manifest),
-            },
-        )
+        app_module = entry_for(project, module_name)
+        for field, value in {
+            "short_description": manifest.get("description", ""),
+            "category": manifest.get("category", "other"),
+            "visibility": requested_visibility,
+            "repository_url": project.gitea_repo_url or "",
+            # Display metadata from the manifest (SSoT); missing keys
+            # stay blank — the launcher's prettified fallback applies.
+            **manifest_display_fields(manifest),
+        }.items():
+            setattr(app_module, field, value)
+        app_module.save()
+    except NotAvailable as refused:
+        return JsonResponse({"success": False, "error": str(refused)}, status=409)
     except Exception as e:
         logger.error("[api_dev] Failed to create/update AppsModule: %s", e)
         return JsonResponse(
-            {"success": False, "error": f"Failed to register app module: {e}"},
+            {"success": False, "error": told(e)},
             status=500,
         )
 
     # 7. Get pinned commit
     try:
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "rev-parse", "HEAD"],
             cwd=str(project_dir),
             capture_output=True,
@@ -334,13 +355,17 @@ def api_submit_dev_app(request, owner, repo):
             timeout=10,
         )
     except Exception as e:
+        logger.exception("api_submit_dev_app failed")
         return JsonResponse(
-            {"success": False, "error": f"Failed to run git in project directory: {e}"},
+            {"success": False, "error": told(e)},
             status=500,
         )
     if result.returncode != 0:
         return JsonResponse(
-            {"success": False, "error": "Failed to read commit SHA from project"},
+            {
+                "success": False,
+                "error": gettext("There is no commit in this project yet."),
+            },
             status=500,
         )
     pinned_commit = result.stdout.strip()
@@ -365,7 +390,7 @@ def api_submit_dev_app(request, owner, repo):
         return JsonResponse(
             {
                 "success": False,
-                "error": f"Failed to create registry repo in scitex-apps: {e}",
+                "error": told(e),
             },
             status=500,
         )
@@ -399,7 +424,7 @@ def api_submit_dev_app(request, owner, repo):
                 return JsonResponse({"success": True, "pr_url": existing_pr_url})
         logger.error("[api_dev] Failed to open app PR: %s", e)
         return JsonResponse(
-            {"success": False, "error": f"Failed to open app PR: {e}"},
+            {"success": False, "error": told(e)},
             status=500,
         )
 
@@ -450,7 +475,11 @@ def _can_access_repo(user, owner, repo) -> bool:
     if not repo_info.get("private", True):
         return True
 
-    # Owner can always access
+    # Private: by the person's own account on the Git server, never by the name
+    from apps.infra.gitea_app.services.own_account import is_own
+
+    if not is_own(user, client):
+        return False
     if owner == user.username:
         return True
 

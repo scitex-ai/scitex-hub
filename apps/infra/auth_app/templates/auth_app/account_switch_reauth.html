@@ -1,0 +1,26 @@
+{% extends "global_base.html" %}
+{% load i18n static %}
+{% block title %}{% trans "Confirm switch" %}{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'auth_app/css/linked-accounts.css' %}?v={{ build_id }}" />
+{% endblock %}
+{% block content %}
+    <main class="linked-accounts">
+        <h1>{% blocktrans with name=target.username %}Switch to @{{ name }}{% endblocktrans %}</h1>
+        <p class="linked-accounts-lede">{% trans "This is an administrator account. Enter its password to continue." %}</p>
+        <form method="post" action="{% url 'auth_app:switch_account' %}" class="linked-accounts-form">
+            {% csrf_token %}
+            <input type="hidden" name="account" value="{{ target.pk }}" />
+            <label>{% trans "Password" %}
+                <input name="password" type="password" required autocomplete="current-password" autofocus />
+            </label>
+            {% if needs_code %}
+                <label>{% trans "2FA code" %}
+                    <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required />
+                </label>
+            {% endif %}
+            <button type="submit" class="linked-accounts-primary">{% trans "Switch" %}</button>
+            <a href="{% url 'auth_app:linked_accounts' %}" class="linked-accounts-quiet">{% trans "Cancel" %}</a>
+        </form>
+    </main>
+{% endblock %}

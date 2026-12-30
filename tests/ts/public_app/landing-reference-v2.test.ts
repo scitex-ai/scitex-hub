@@ -225,35 +225,35 @@ describe("landing V2 product carousel", () => {
 });
 
 
-describe("current eleven-application template", () => {
-  it("keeps all eleven actual slides reachable by keyboard, swipe and dots", () => {
+describe("current ten-application template", () => {
+  it("keeps all ten actual slides reachable by keyboard, swipe and dots", () => {
     document.body.innerHTML = actualGalleryMarkup();
     const carousel = document.querySelector<HTMLElement>("[data-landing-carousel]")!;
     const slides = [...carousel.querySelectorAll<HTMLElement>("[data-carousel-slide]")];
     const dots = [...carousel.querySelectorAll<HTMLButtonElement>("[data-carousel-dot]")];
     expect(slides.map(s => s.querySelector("strong")?.textContent)).toEqual([
-      "Hub", "SDK", "Agent Container", "Cards", "Storage", "Scholar", "Stats", "FigRecipe", "Writer", "Live Paper", "Agentic Journal",
+      "Hub", "SDK", "Cards", "Storage", "Scholar", "Stats", "FigRecipe", "Writer", "Live Paper", "Agentic Journal",
     ]);
-    expect(dots).toHaveLength(11);
+    expect(dots).toHaveLength(10);
     initLandingCarousels();
     const status = () => carousel.querySelector("[data-carousel-status]")?.textContent;
-    expect(status()).toBe("1 / 11");
+    expect(status()).toBe("1 / 10");
     dots[0].focus();
     dots[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
-    expect(status()).toBe("2 / 11");
+    expect(status()).toBe("2 / 10");
     expect(document.activeElement).toBe(dots[1]);
-    expect(slides.map(s => s.hidden)).toEqual([true, false, true, true, true, true, true, true, true, true, true]);
+    expect(slides.map(s => s.hidden)).toEqual([true, false, true, true, true, true, true, true, true, true]);
     dots[1].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-    expect(status()).toBe("1 / 11");
+    expect(status()).toBe("1 / 10");
     const track = carousel.querySelector<HTMLElement>("[data-carousel-track]")!;
     track.dispatchEvent(pointer("pointerdown", 280));
     track.dispatchEvent(pointer("pointerup", 180));
-    expect(status()).toBe("2 / 11");
+    expect(status()).toBe("2 / 10");
     document.querySelector<HTMLButtonElement>('[data-carousel-category-tab="infrastructure"]')!.click();
     dots[3].click();
-    expect(status()).toBe("4 / 11");
+    expect(status()).toBe("4 / 10");
     expect(slides[3].hidden).toBe(false);
-    expect(dots.map(d => d.tabIndex)).toEqual([-1, -1, -1, 0, -1, -1, -1, -1, -1, -1, -1]);
+    expect(dots.map(d => d.tabIndex)).toEqual([-1, -1, -1, 0, -1, -1, -1, -1, -1, -1]);
     expect(slides.filter(s => s.getAttribute("aria-hidden") === "false")).toHaveLength(1);
   });
 });
@@ -270,62 +270,62 @@ describe("two-level screenshot categories", () => {
     expect(visibleGroup()).toEqual(["platform"]);
     dot(1).click();
     category("research").click();
-    expect(status()).toBe("6 / 11");
+    expect(status()).toBe("5 / 10");
     expect(visibleGroup()).toEqual(["research"]);
-    dot(8).click();
+    dot(7).click();
     category("platform").click();
-    expect(status()).toBe("2 / 11");
+    expect(status()).toBe("2 / 10");
     category("research").click();
-    expect(status()).toBe("9 / 11");
+    expect(status()).toBe("8 / 10");
   });
 
   it("keeps app arrows and Home/End within their group", () => {
     category("research").click();
-    dot(5).focus();
-    dot(5).dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowLeft", bubbles: true}));
-    expect(status()).toBe("9 / 11");
-    expect(document.activeElement).toBe(dot(8));
-    dot(8).dispatchEvent(new KeyboardEvent("keydown", {key: "Home", bubbles: true}));
-    expect(status()).toBe("6 / 11");
-    dot(5).dispatchEvent(new KeyboardEvent("keydown", {key: "End", bubbles: true}));
-    expect(status()).toBe("9 / 11");
+    dot(4).focus();
+    dot(4).dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowLeft", bubbles: true}));
+    expect(status()).toBe("8 / 10");
+    expect(document.activeElement).toBe(dot(7));
+    dot(7).dispatchEvent(new KeyboardEvent("keydown", {key: "Home", bubbles: true}));
+    expect(status()).toBe("5 / 10");
+    dot(4).dispatchEvent(new KeyboardEvent("keydown", {key: "End", bubbles: true}));
+    expect(status()).toBe("8 / 10");
   });
 
   it("navigates the category row without handing focus to an app tab", () => {
     category("platform").focus();
     category("platform").dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowLeft", bubbles: true}));
     expect(visibleGroup()).toEqual(["publication"]);
-    expect(status()).toBe("10 / 11");
+    expect(status()).toBe("9 / 10");
     expect(document.activeElement).toBe(category("publication"));
   });
 
   it("synchronizes categories when global manual controls and swipe cross groups", () => {
     dot(1).click();
     document.querySelector<HTMLElement>("[data-carousel-next]")!.click();
-    expect(status()).toBe("3 / 11");
+    expect(status()).toBe("3 / 10");
     expect(visibleGroup()).toEqual(["infrastructure"]);
     category("research").click();
-    dot(8).click();
+    dot(7).click();
     const track = document.querySelector<HTMLElement>("[data-carousel-track]")!;
     track.dispatchEvent(pointer("pointerdown", 280));track.dispatchEvent(pointer("pointerup", 180));
-    expect(status()).toBe("10 / 11");
+    expect(status()).toBe("9 / 10");
     expect(visibleGroup()).toEqual(["publication"]);
     expect(category("publication").getAttribute("aria-selected")).toBe("true");
   });
 
-  it("preserves autoplay across category boundaries and wraps all eleven slides", () => {
+  it("preserves autoplay across category boundaries and wraps all ten slides", () => {
     dot(1).click();
     vi.advanceTimersByTime(6000);
-    expect(status()).toBe("3 / 11");expect(visibleGroup()).toEqual(["infrastructure"]);
-    category("publication").click();dot(10).click();vi.advanceTimersByTime(6000);
-    expect(status()).toBe("1 / 11");expect(visibleGroup()).toEqual(["platform"]);
+    expect(status()).toBe("3 / 10");expect(visibleGroup()).toEqual(["infrastructure"]);
+    category("publication").click();dot(9).click();vi.advanceTimersByTime(6000);
+    expect(status()).toBe("1 / 10");expect(visibleGroup()).toEqual(["platform"]);
   });
 
   it("uses captured versions and keeps source-only/mismatched evidence in tooltips", () => {
-    expect(dot(6).querySelector("small")?.textContent).toBe("v1.0.0");
-    expect(dot(6).title).toContain("No app-version badge");
-    expect(dot(7).querySelector("small")?.textContent).toBe("v0.44.0");
-    expect(dot(7).title).toContain("0.44.1");
+    expect(dot(5).querySelector("small")?.textContent).toBe("v1.0.0");
+    expect(dot(5).title).toContain("No app-version badge");
+    expect(dot(6).querySelector("small")?.textContent).toBe("v0.44.0");
+    expect(dot(6).title).toContain("0.44.1");
     expect(dot(0).querySelector("small")?.textContent).toBe("v0.21.0");
   });
 });

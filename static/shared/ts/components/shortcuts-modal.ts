@@ -36,7 +36,7 @@ const CONTEXT_SECTIONS: Record<AppContext, ShortcutSection[]> = {
         { keys: "Alt+S", description: "Scholar" },
         { keys: "Alt+V", description: "Visualizer" },
         { keys: "Alt+W", description: "Writer" },
-        { keys: "Alt+A", description: "AI Panel" },
+        { keys: "Alt+A", description: "SciTeX Cloud Agent" },
         { keys: "Alt+Z", description: "Zen Mode" },
       ],
     },
@@ -48,9 +48,9 @@ const CONTEXT_SECTIONS: Record<AppContext, ShortcutSection[]> = {
       ],
     },
     {
-      title: "AI Panel",
+      title: "SciTeX Cloud Agent",
       shortcuts: [
-        { keys: "Alt+A", description: "Toggle AI panel" },
+        { keys: "Alt+A", description: "Toggle SciTeX Cloud Agent" },
         { keys: "Dbl-Click", description: "Toggle Chat / Terminal" },
       ],
     },

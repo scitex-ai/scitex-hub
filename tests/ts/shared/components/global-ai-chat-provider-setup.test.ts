@@ -21,7 +21,11 @@ import {
   type ChatModeRefs,
 } from "@/components/_global-ai-chat/chat-mode";
 
-function refs(messagesEl: HTMLElement, inputEl: HTMLTextAreaElement): ChatModeRefs {
+function refs(
+  messagesEl: HTMLElement,
+  inputEl: HTMLTextAreaElement,
+  modelBadge: HTMLElement,
+): ChatModeRefs {
   return {
     messagesEl,
     inputEl,
@@ -29,7 +33,7 @@ function refs(messagesEl: HTMLElement, inputEl: HTMLTextAreaElement): ChatModeRe
     speakBtn: null,
     micBtn: null,
     sttModelSelect: null,
-    modelBadge: null,
+    modelBadge,
     volBars: [],
     imagePreviewEl: null,
     imageFileInput: null,
@@ -49,13 +53,14 @@ describe("AI provider setup action", () => {
     const messages = document.createElement("div");
     const input = document.createElement("textarea");
     input.value = "hello";
-    document.body.append(messages, input);
+    const badge = document.createElement("div");
+    document.body.append(messages, input, badge);
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({
         ok: false,
         body: {},
-        status: 400,
+        status: 503,
         json: async () => ({
           error: "No provider configured.",
           settings_url: "/accounts/settings/ai-providers/",
@@ -64,10 +69,13 @@ describe("AI provider setup action", () => {
     );
 
     const chat = new AIPanelChatMode();
-    chat.init(refs(messages, input), {}, false);
+    chat.init(refs(messages, input, badge), {}, false);
     await chat.send();
 
-    const link = messages.querySelector<HTMLAnchorElement>(
+    expect(input.value).toBe("hello");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith("/apps/llm/api/model/", { cache: "no-store" });
+    const link = badge.querySelector<HTMLAnchorElement>(
       ".stx-shell-ai-error-action",
     );
     expect(link).not.toBeNull();
@@ -89,13 +97,14 @@ describe("AI provider setup action", () => {
     const messages = document.createElement("div");
     const input = document.createElement("textarea");
     input.value = "hello";
-    document.body.append(messages, input);
+    const badge = document.createElement("div");
+    document.body.append(messages, input, badge);
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({
         ok: false,
         body: {},
-        status: 400,
+        status: 503,
         json: async () => ({
           error: "No provider configured.",
           settings_url: "https://attacker.example/steal",
@@ -104,10 +113,10 @@ describe("AI provider setup action", () => {
     );
 
     const chat = new AIPanelChatMode();
-    chat.init(refs(messages, input), {}, false);
+    chat.init(refs(messages, input, badge), {}, false);
     await chat.send();
 
-    expect(messages.querySelector(".stx-shell-ai-error-action")).toBeNull();
+    expect(badge.querySelector(".stx-shell-ai-error-action")).toBeNull();
     expect(navigationBridge.postParentNavigation).not.toHaveBeenCalled();
   });
 });

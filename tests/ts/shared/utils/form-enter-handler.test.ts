@@ -11,8 +11,8 @@ function form(method: string | null): HTMLFormElement {
   return document.querySelector("form")!;
 }
 
-describe("explicit GET and POST submission", () => {
-  it.each(["get", "GET", "post", "POST"])("keeps native %s submission available", (method) => {
+describe("explicit GET, POST and DIALOG submission", () => {
+  it.each(["get", "GET", "post", "POST", "dialog"])("keeps native %s submission available", (method) => {
     const node = form(method);
     const event = new Event("submit", { bubbles: true, cancelable: true });
     node.dispatchEvent(event);
@@ -52,5 +52,27 @@ describe("explicit GET and POST submission", () => {
     node.addEventListener("submit", (event) => { submissions += 1; event.preventDefault(); });
     node.querySelector("button")!.click();
     expect(submissions).toBe(0);
+  });
+});
+
+describe("Enter in an input without an action button", () => {
+  it("is left to the page, as the header search needs", () => {
+    // Arrange
+    document.body.innerHTML = `<div class="search-modal"><input type="search"></div>`;
+    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    // Act
+    document.querySelector("input")!.dispatchEvent(event);
+    // Assert
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it("is left to the browser in a GET form, as /search/ needs", () => {
+    // Arrange
+    document.body.innerHTML = `<form method="get"><input name="q"></form>`;
+    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    // Act
+    document.querySelector("input")!.dispatchEvent(event);
+    // Assert
+    expect(event.defaultPrevented).toBe(false);
   });
 });

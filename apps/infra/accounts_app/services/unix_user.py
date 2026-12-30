@@ -1,21 +1,25 @@
 """
-Per-user Linux UID isolation service.
+Per-user Linux account bookkeeping inside the hub container.
 
-Each Django user is assigned a deterministic Linux UID (100000 + user.pk).
-Their data directory is owned exclusively by that UID (chmod 700), so OS-level
-isolation prevents one user from reading another's files via absolute paths.
+Each Django user has a deterministic in-container UID (100000 + user.pk) and a
+data directory ``data/users/<username>/``. The hub process owns that directory
+and is the only identity that serves it; see ``ensure_user_data_dir`` for where
+separation between hub users actually comes from.
 
-This is LDAP-ready: replace get_unix_uid() with an LDAP UID lookup later
-without changing any downstream code.
+User code does not run under these UIDs. It runs on the compute host under a
+per-user compute uid issued by ``console_app.services.compute_identity`` and
+started by the host execution helper.
 """
 
 import logging
 import os
 import subprocess
-from pathlib import Path
 
-from django.conf import settings
 from django.contrib.auth.models import User
+
+from config.data_roots import user_data_dir
+
+from . import unix_accounts
 
 logger = logging.getLogger(__name__)
 
@@ -34,9 +38,35 @@ def get_unix_uid(user: User) -> int:
     return uid
 
 
+def ensure_linux_accounts(users, etc=unix_accounts.ETC) -> dict[int, str]:
+    """Make the missing accounts of all *users* in one go (at a container's start).
+
+    Returns ``{user.pk: reason}`` for those who have none afterwards. Raises
+    ``OSError`` when the password files (in *etc*) cannot be written at all.
+    """
+    failed, wanted, owners = {}, [], {}
+    for user in users:
+        try:
+            name = _safe_unix_username(user.username)
+            uid, home = get_unix_uid(user), _get_user_data_root_str(user)
+        except ValueError as exc:  # no UID left, or a name that is no folder
+            failed[user.pk] = str(exc)
+            continue
+        owners.setdefault(name, []).append(user.pk)
+        wanted.append(unix_accounts.Account(name, uid, home))
+    outcome = unix_accounts.add_missing(wanted, etc)
+    for name, reason in outcome.failed.items():
+        failed.update(dict.fromkeys(owners[name], reason))
+    return failed
+
+
 def ensure_linux_account(user: User) -> bool:
     """
     Create Linux user+group in the container if not already present.
+
+    For one person, while the server runs. It takes root, which the production
+    web server does not have: there it returns False. Programs are started with
+    the numeric UID, so none runs under another identity without the account.
 
     Uses useradd/groupadd with the deterministic UID.  Safe to call
     repeatedly — exits cleanly if the account already exists.
@@ -79,6 +109,7 @@ def ensure_linux_account(user: User) -> bool:
                 username,
             ],
             capture_output=True,
+            text=True,
             timeout=10,
             check=True,
         )
@@ -86,7 +117,12 @@ def ensure_linux_account(user: User) -> bool:
         return True
 
     except subprocess.CalledProcessError as exc:
-        logger.warning("Failed to create Linux account for %s: %s", user.username, exc)
+        logger.warning(
+            "Failed to create Linux account for %s: %s %s",
+            user.username,
+            exc,
+            (exc.stderr or "").strip(),
+        )
         return False
     except Exception as exc:
         logger.warning(
@@ -95,84 +131,68 @@ def ensure_linux_account(user: User) -> bool:
         return False
 
 
-def enforce_data_dir_ownership(user: User) -> bool:
+def ensure_user_data_dir(user: User) -> bool:
+    """Create ``data/users/<username>/`` for the hub and check the hub can use it.
+
+    The hub process owns every tenant directory. It creates the directory
+    as itself and never changes ownership: a web process has no privilege to
+    ``chown``, and a tenant directory owned by another uid locks the hub out
+    of the data it serves (measured 2026-08-17: the one account whose
+    directory was owned by ``100000 + pk`` with mode 700 returned HTTP 500 on
+    every workspace page).
+
+    Separation between hub users is therefore NOT a property of this
+    directory's owner. It rests on two things:
+
+    * the hub's own path containment (``filesystem/permissions.py``), since
+      every hub request runs as the one hub uid, and
+    * the host execution helper (``deployment/host-setup/jupyter-helper``),
+      which runs user code under a per-user compute uid and grants that uid
+      one project through a project group and ACL. Ownership and ACL changes
+      under the data root belong to that helper, which runs as root with a
+      closed interface; nothing in the hub calls ``chown``.
+
+    An existing directory is left exactly as it is (owner, mode, ACL).
+    Returns True when the directory exists and this process can read, write
+    and traverse it; False, with an ERROR naming the path and both uids, when
+    it cannot. Safe to call repeatedly.
     """
-    Set /app/data/users/<username>/ to be owned by the user's UID and
-    inaccessible to other OS users (mode 700).
+    from apps.infra.accounts_app.services.home_guard import home_refusal_reason
 
-    Safe to call repeatedly.  Returns True on success, False on error.
-
-    READ THIS BEFORE RUNNING IT WITH ENOUGH PRIVILEGE TO SUCCEED.
-
-    ``chown`` needs root. In the web process (uid 1000) it fails, the failure
-    is logged and swallowed, and the directory keeps the default
-    ``scitex:scitex 0755``. Every signup therefore takes that path, which means
-    the isolation this function advertises **is not in force for any ordinary
-    account** — it looks applied and is not. Measured 2026-08-17: 89 of 90
-    accounts were 0755, i.e. the guarantee had never once held.
-
-    When it DOES succeed, it locks the application out. Mode 700 owned by
-    ``100000 + user.pk`` is not traversable by the web process, so every page
-    that touches the workspace raises EACCES. Measured the same day: the one
-    account provisioned through a root path (``demo-reviewer``, pk 163, dir
-    owned by uid 100163, mode 0700) returned HTTP 500 on Writer, the file tree
-    and git status, while the other 89 worked.
-
-    So the two states are "isolation absent" and "application broken", and
-    there is no configuration of this function alone that gives both isolation
-    and a working app — the web process must be able to reach the data it
-    manages. Getting real per-tenant isolation needs a different mechanism
-    (a shared group the app belongs to, per-user subprocesses, or moving the
-    boundary out of the filesystem), which is a design decision, not a patch.
-
-    ``sync_unix_users`` calls this in a loop over every user. Running that
-    command as root would apply the working-state-breaking half to all accounts
-    at once.
-    """
-    uid = get_unix_uid(user)
-    data_root = Path(settings.BASE_DIR) / "data" / "users" / user.username
+    reason = home_refusal_reason(user.username)
+    if reason:
+        logger.warning("Not creating a data folder for %r: %s", user.username, reason)
+        return False
+    data_root = user_data_dir(user.username)
 
     try:
         data_root.mkdir(parents=True, exist_ok=True)
-
-        subprocess.run(
-            ["chown", "-R", f"{uid}:{uid}", str(data_root)],
-            capture_output=True,
-            timeout=30,
-            check=True,
-        )
-        subprocess.run(
-            ["chmod", "700", str(data_root)],
-            capture_output=True,
-            timeout=10,
-            check=True,
-        )
-        logger.debug("Set ownership %d:%d mode 700 on %s", uid, uid, data_root)
-        return True
-
-    except subprocess.CalledProcessError as exc:
-        # ERROR, not warning: this is a declared isolation guarantee that did
-        # not take effect. Logging it quietly is how it stayed unnoticed on 89
-        # of 90 accounts. Say plainly that the directory is NOT isolated.
+        owner_uid = data_root.stat().st_uid
+        usable = os.access(data_root, os.R_OK | os.W_OK | os.X_OK)
+    except OSError as exc:
         logger.error(
-            "Data-dir isolation NOT applied for %s: %s. %s remains readable by "
-            "other OS users in this container (chown/chmod need root; this "
-            "process is uid %d). Treat that directory as unisolated.",
-            user.username,
-            exc,
+            "User data directory %s for %s is not usable by the hub "
+            "(uid %d): %s. The hub does not change ownership; repair the "
+            "directory on the host.",
             data_root,
-            os.getuid(),
+            user.username,
+            os.geteuid(),
+            exc,
         )
         return False
-    except Exception as exc:
+
+    if not usable:
         logger.error(
-            "Data-dir isolation NOT applied for %s (unexpected error): %s. "
-            "Treat %s as unisolated.",
-            user.username,
-            exc,
+            "User data directory %s for %s is owned by uid %d and is not "
+            "readable, writable and traversable by the hub (uid %d). The hub "
+            "does not change ownership; repair the directory on the host.",
             data_root,
+            user.username,
+            owner_uid,
+            os.geteuid(),
         )
         return False
+    return True
 
 
 def run_as_user(
@@ -229,4 +249,4 @@ def _safe_unix_username(username: str) -> str:
 
 
 def _get_user_data_root_str(user: User) -> str:
-    return str(Path(settings.BASE_DIR) / "data" / "users" / user.username)
+    return str(user_data_dir(user.username))

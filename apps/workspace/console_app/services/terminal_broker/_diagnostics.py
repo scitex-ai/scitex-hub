@@ -14,7 +14,9 @@ _FAILURE_MESSAGES = {
     "TIMEOUT": "Session time limit reached — restarting automatically",
     "CANCELLED": "Session was stopped",
     "FAILED": "Session encountered an error — restarting automatically",
-    "NODE_FAIL": "Server issue — restarting automatically",
+    "NODE_FAIL": (
+        "Server issue — restarting automatically. The time until then is counted"
+    ),
     "PREEMPTED": "Resources needed elsewhere — restarting automatically",
     "OUT_OF_MEMORY": "Memory limit reached — please reduce memory usage",
 }

@@ -119,7 +119,7 @@ start_platform_vite() {
     # cannot be honoured: get_manifest() returns {}, every platform entry
     # misses, and under DEBUG the FIRST page a visitor opens raises
     # TemplateSyntaxError -- i.e. Django's technical 500, settings table
-    # included. Measured on the public compute-03 preview 2026-09-06: every
+    # included. Measured on the public node03 preview 2026-09-06: every
     # route answered 500 with 254,257 bytes for four days, because this stack
     # sets the flag (deployment/docker/envs/.env.dev) and never built.
     #
@@ -296,15 +296,24 @@ if [ ! -f "$MIGRATION_SENTINEL" ]; then
     # Mark migrations as done (persists in /app/logs volume)
     touch "$MIGRATION_SENTINEL"
 
-    # Sync Unix user accounts (Linux UID isolation)
-    echo_info "Syncing Unix user accounts (UID isolation)..."
-    python manage.py sync_unix_users 2>&1 | grep -v "ERRO\|WARN" || true
-    echo_success "Unix user accounts synced"
 else
     # Hot-reload restart - skip migrations
     echo_info "Hot-reload restart detected - skipping migrations"
     wait_for_database # Still wait for DB to be ready
 fi
+
+# Tenant stores: EVERY start, not only the first. Editable ecosystem packages
+# (Clew included) change across hot-reload restarts, and a store missing a
+# newly declared field refuses to open until its owner adds it. A no-op when
+# every store is current; a failure aborts the boot (see django.src).
+run_tenant_store_migrations
+
+# Accounts live in each container's writable layer; the migration marker lives
+# on a shared persistent mount. A recreated role needs its accounts even when
+# another role already wrote the marker. Preserve existing file ownership and
+# private modes rather than running the command's historical recursive repair.
+echo_info "Ensuring container Unix accounts without changing user data..."
+python manage.py sync_unix_users --accounts-only
 
 # ============================================
 # Initialize Test User (Development Only - First Start Only)

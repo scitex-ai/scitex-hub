@@ -2,6 +2,7 @@
 Organization settings sidebar navigation.
 Pattern follows accounts_app/partials/settings_nav.html
 {% endcomment %}
+{% load i18n %}
 <div class="settings-nav-section">
     <div class="settings-nav-header">Organization</div>
     <a href="/{{ organization.slug }}/settings/"
@@ -21,6 +22,12 @@ Pattern follows accounts_app/partials/settings_nav.html
        data-section="repositories">
         <i class="fas fa-book"></i>
         <span>Repositories</span>
+    </a>
+    <a href="{{ organization.get_billing_url }}"
+       class="settings-nav-item org-settings-nav-link {% if active_section == 'billing' %}active{% endif %}"
+       data-section="billing">
+        <i class="fas fa-credit-card"></i>
+        <span>{% trans "Billing" %}</span>
     </a>
 </div>
 <div class="settings-nav-section">

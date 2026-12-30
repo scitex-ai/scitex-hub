@@ -1,0 +1,27 @@
+/* The Academic-plan eligibility check (pricing_partials/academic_eligibility_check.html).
+   Tokens only; it sits on /pricing/ and in the Billing upgrade. */
+.academic-check {
+    border: 1px solid var(--color-border-default);
+    border-radius: 8px;
+    background: var(--color-canvas-default);
+    color: var(--color-fg-default);
+    padding: 16px;
+    margin: 16px 0;
+}
+.academic-check-title { font-size: 1.1rem; margin: 0 0 6px; }
+.academic-check-lead,
+.academic-check-note { color: var(--color-fg-muted); font-size: 0.9rem; margin: 6px 0; }
+.academic-check-label { display: block; font-size: 0.85rem; margin: 8px 0 4px; }
+.academic-check-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.academic-check-input { flex: 1 1 220px; min-width: 0; }
+.academic-check-result {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border-left: 4px solid var(--color-border-default);
+    overflow-wrap: anywhere;
+}
+.academic-check-result[data-academic-result="eligible"] { border-left-color: var(--status-success, #1a7f37); }
+.academic-check-result[data-academic-result="not_eligible"] { border-left-color: var(--status-error, #cf222e); }
+.academic-check-result[data-academic-result="unknown"] { border-left-color: var(--status-warning, #9a6700); }
+.academic-check-review { margin-top: 10px; display: grid; gap: 6px; max-width: 520px; }

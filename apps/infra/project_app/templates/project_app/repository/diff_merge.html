@@ -16,7 +16,7 @@
          data-username="{{ project.owner.username }}"
          data-project-slug="{{ project.slug }}"
          data-api-base-url="/{{ project.owner.username }}/{{ project.slug }}/">
-        <!-- Breadcrumb Navigation -->
+        {# Breadcrumb Navigation #}
         <div class="breadcrumb-nav">
             <a href="/{{ project.owner.username }}/">{{ project.owner.username }}</a>
             <span class="breadcrumb-separator">/</span>
@@ -24,7 +24,7 @@
             <span class="breadcrumb-separator">/</span>
             <span style="color: var(--color-fg-default)">diff & merge</span>
         </div>
-        <!-- Page Header -->
+        {# Page Header #}
         <div class="diff-merge-header">
             <h1 class="page-title">
                 <svg width="24"
@@ -41,9 +41,9 @@
             </h1>
             <p class="page-description">Compare and merge files from your repository, uploads, or direct input</p>
         </div>
-        <!-- Input Section -->
+        {# Input Section #}
         <div class="diff-input-section">
-            <!-- Left Side -->
+            {# Left Side #}
             <div class="diff-input-panel left-panel">
                 <div class="panel-header">
                     <h3>Left Side</h3>
@@ -97,7 +97,7 @@
                 </div>
                 <input type="file" id="left-file-input" style="display: none;" />
             </div>
-            <!-- Right Side -->
+            {# Right Side #}
             <div class="diff-input-panel right-panel">
                 <div class="panel-header">
                     <h3>Right Side</h3>
@@ -152,7 +152,7 @@
                 <input type="file" id="right-file-input" style="display: none;" />
             </div>
         </div>
-        <!-- Action Buttons -->
+        {# Action Buttons #}
         <div class="diff-actions">
             <button class="btn btn-primary" id="compute-diff">
                 <svg width="16"
@@ -212,9 +212,9 @@
                 Download
             </button>
         </div>
-        <!-- Results Section -->
+        {# Results Section #}
         <div id="diff-results" style="display: none;">
-            <!-- Statistics -->
+            {# Statistics #}
             <div class="file-changes-summary">
                 <div class="file-count">Comparison Results</div>
                 <div class="changes-stats">
@@ -222,7 +222,7 @@
                     <span class="deletions" id="stats-deletions">-0 deletions</span>
                 </div>
             </div>
-            <!-- Diff Display -->
+            {# Diff Display #}
             <div class="file-diff">
                 <div class="file-diff-header">
                     <div class="file-path" id="diff-header-text">Unified Diff</div>
@@ -230,13 +230,13 @@
                 <div class="file-diff-body">
                     <table class="diff-table">
                         <tbody id="diff-table-body">
-                            <!-- Diff lines will be inserted here -->
+                            {# Diff lines will be inserted here #}
                         </tbody>
                     </table>
                 </div>
             </div>
         </div>
-        <!-- Merge Results Section -->
+        {# Merge Results Section #}
         <div id="merge-results" style="display: none;">
             <div class="file-diff">
                 <div class="file-diff-header">
@@ -257,7 +257,7 @@
             </div>
         </div>
     </div>
-    <!-- File Browser Modal (for selecting from repo) -->
+    {# File Browser Modal (for selecting from repo) #}
     <div id="file-browser-modal" class="modal" style="display: none;">
         <div class="modal-content">
             <div class="modal-header">
@@ -266,7 +266,7 @@
             </div>
             <div class="modal-body">
                 <div id="file-browser-tree">
-                    <!-- File tree will be loaded here -->
+                    {# File tree will be loaded here #}
                 </div>
             </div>
         </div>

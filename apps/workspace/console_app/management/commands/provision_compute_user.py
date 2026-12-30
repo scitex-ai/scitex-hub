@@ -12,7 +12,9 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.workspace.console_app.services.compute_identity import (
+    ComputeIdentityError,
     get_or_allocate_compute_identity,
+    verify_compute_identity,
 )
 from apps.workspace.console_app.services.compute_user import provision_commands
 
@@ -43,8 +45,8 @@ class Command(BaseCommand):
         except get_user_model().DoesNotExist as e:
             raise CommandError(f"No hub user {username!r}") from e
         try:
-            identity = get_or_allocate_compute_identity(user)
-        except ValueError as e:
+            identity = verify_compute_identity(get_or_allocate_compute_identity(user))
+        except (ValueError, ComputeIdentityError) as e:
             raise CommandError(str(e)) from e
 
         nodes = [n.strip() for n in options["nodes"].split(",") if n.strip()] or None

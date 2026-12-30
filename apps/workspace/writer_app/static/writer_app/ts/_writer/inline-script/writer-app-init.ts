@@ -97,7 +97,7 @@ const loadFileIntoEditor = async (path: string): Promise<void> => {
   try {
     console.log("[Writer] Loading file:", path);
     const response = await fetch(
-      `/code/api/file-content/${encodeURIComponent(path)}?project_id=${projectId}`,
+      `/api/workspace/file-content/${encodeURIComponent(path)}?project_id=${projectId}`,
     );
     const data = await response.json();
 

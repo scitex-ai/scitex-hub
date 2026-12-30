@@ -60,3 +60,36 @@ def test_remember_me_sign_in_keeps_a_persistent_session(client, django_user_mode
 
     # Assert
     assert client.session.get_expire_at_browser_close() is False
+
+
+@pytest.mark.django_db
+def test_remember_me_sign_in_lasts_the_remember_me_age(client, django_user_model, settings):
+    """With only SESSION_COOKIE_AGE (one day), a remembered sign-in still asked
+    for the password every day."""
+    # Arrange
+    django_user_model.objects.create_user(
+        username="remember-age", email="remember-age@example.com", password="Remember-Age-9x!"
+    )
+    payload = {"username": "remember-age", "password": "Remember-Age-9x!", "remember_me": "on"}
+
+    # Act
+    client.post(reverse("auth_app:signin"), payload)
+
+    # Assert
+    assert client.session.get_expiry_age() == settings.REMEMBER_ME_SESSION_AGE
+
+
+@pytest.mark.django_db
+def test_sign_in_without_remember_me_ends_with_the_browser(client, django_user_model):
+    # Arrange
+    django_user_model.objects.create_user(
+        username="forget-probe", email="forget-probe@example.com", password="Forget-Probe-9x!"
+    )
+    payload = {"username": "forget-probe", "password": "Forget-Probe-9x!"}
+
+    # Act
+    client.post(reverse("auth_app:signin"), payload)
+
+    # Assert
+    assert client.session.get_expire_at_browser_close() is True
+

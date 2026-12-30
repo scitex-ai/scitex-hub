@@ -127,14 +127,10 @@ export async function restoreRepository(
     const data = await response.json();
 
     if (data.success) {
-      if (data.project_id) {
-        const slugifiedName = projectName
-          .toLowerCase()
-          .replace(/\s+/g, "-")
-          .replace(/[^\w\-]/g, "");
-
+      if (data.project_url) {
+        // The server says where: the name in the address is its own.
         setTimeout(() => {
-          window.location.href = `/${username}/${slugifiedName}/`;
+          window.location.href = data.project_url;
         }, 500);
       } else {
         setTimeout(() => onSuccess(), 500);

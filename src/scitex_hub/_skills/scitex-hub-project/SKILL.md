@@ -21,7 +21,7 @@ umbrella `scitex.project` re-exports this surface.
 
 ```python
 from scitex_hub.project import (
-    project_list, project_create, project_delete, project_rename,
+    project_list, project_get, project_create, project_update, project_delete,
 )
 
 projects = project_list()

@@ -196,13 +196,13 @@ class TestCheckSiteHealthAppends:
 
 @pytest.mark.django_db
 class TestSiteHealthProbeRetention:
-    """collect_server_metrics sweeps probes >30 days, keeps recent ones."""
+    """collect_server_metrics sweeps probes >90 days (the public uptime record), keeps recent ones."""
 
     def test_old_probes_deleted_recent_probes_kept(self):
         # Arrange
         now = timezone.now()
         SiteHealthProbe.objects.create(
-            timestamp=now - timedelta(days=31),
+            timestamp=now - timedelta(days=91),
             response_time_ms=100.0,
             is_healthy=True,
             status_code=200,

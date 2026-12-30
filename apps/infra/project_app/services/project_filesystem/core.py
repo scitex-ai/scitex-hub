@@ -11,8 +11,9 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from django.conf import settings
 from django.contrib.auth.models import User
+
+from config.data_roots import user_data_dir
 
 
 class ProjectFilesystemManager:
@@ -53,7 +54,7 @@ class ProjectFilesystemManager:
         Returns:
             Path object representing the user's base directory
         """
-        return Path(settings.BASE_DIR) / "data" / "users" / self.user.username / "proj"
+        return user_data_dir(self.user.username) / "proj"
 
     def _ensure_directory(self, path: Path) -> bool:
         """
@@ -91,19 +92,6 @@ class ProjectFilesystemManager:
 
             # Create user workspace info file
             self._create_workspace_info()
-
-            # Enforce OS-level ownership on the data root so this user's UID
-            # owns the directory exclusively (chmod 700).
-            try:
-                from apps.infra.accounts_app.services.unix_user import (
-                    enforce_data_dir_ownership,
-                )
-
-                enforce_data_dir_ownership(self.user)
-            except Exception as exc:
-                print(
-                    f"Warning: could not enforce data dir ownership for {self.user.username}: {exc}"
-                )
 
             return True
         except Exception as e:

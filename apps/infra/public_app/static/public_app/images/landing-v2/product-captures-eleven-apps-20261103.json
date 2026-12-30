@@ -8,56 +8,6 @@
   "asset_substitution": false,
   "captures": [
     {
-      "app": "agent-container",
-      "captured_at_utc": "2026-11-02T21:11:20Z",
-      "path": "/apps/agent-container/",
-      "raw_sha256": "2776a19961402fa337a66c5c2385d51699e26cccdce46892ad9d052f81c7c623",
-      "privacy_masked_png_sha256": "2776a19961402fa337a66c5c2385d51699e26cccdce46892ad9d052f81c7c623",
-      "privacy_filtered_original_only": true,
-      "unmasked_operational_capture_persisted": false,
-      "privacy_mask_selectors": ".stx-app-header__project,.stx-app-project-selector,.project-scope-selector,#site-project-selector,.site-header__user,.user-menu,.account-menu,[data-user-menu],[role=tooltip],.agent-row:not([data-agent-name^=\"scitex-\"]):not([data-agent-name=\"figrecipe\"]) .c-name span:not(.dot),.agents-diag,.diag,pre,.c-workdir,.c-auth,.c-model,.agent-workdir,.agent-auth,.agent-last-message,.agents-log,.agents-chat-messages,.fleet-message-text",
-      "privacy_additional_styles": "",
-      "privacy_iframe_selectors": "",
-      "short_description": "Cached fleet inventory; no conversation or control action.",
-      "sample_description": "Actual cached roster with21rows. Visible liveness labels are cached inventory metadata, not task/goal completion. Non-public agent labels and account/project controls hidden; no agent conversation/control/tail/status or goal command executed.",
-      "source_checkout_observed": "58a7fc189d820b182066ce24a30cec983516d2ed",
-      "actual_browser_status": 200,
-      "javascript_errors": 0,
-      "new_capture_post_requests_allowed": false,
-      "renditions": [
-        {
-          "file": "agent-container-20261102-768.webp",
-          "width": 768,
-          "height": 480,
-          "bytes": 14520,
-          "sha256": "837d82c7308f7f451a3ef167d96ceb0da27e652b87882c0dd2cd6d98234dc29d"
-        },
-        {
-          "file": "agent-container-20261102-1200.webp",
-          "width": 1200,
-          "height": 750,
-          "bytes": 26864,
-          "sha256": "ea502e6ce7d779e03c7f3708231f83eae0cf1b7b9d1665c22bf50e7a5fdc19e5"
-        },
-        {
-          "file": "agent-container-20261102-1200.jpg",
-          "width": 1200,
-          "height": 750,
-          "bytes": 60106,
-          "sha256": "460419ee3c58f9d9950598a4e803219c94c3eb72f633df30eadc9bce9b0a757c"
-        }
-      ],
-      "cached_inventory": true,
-      "visible_roster_rows": 21,
-      "gallery_category": "infrastructure",
-      "gallery_label": "Agent Container",
-      "gallery_slide_index": 2,
-      "capture_version": "0.38.6",
-      "capture_version_basis": "visible_capture_header",
-      "source_declared_version": "0.38.6",
-      "capture_version_note": "Captured header v0.38.6; recorded source declares v0.38.6 at 58a7fc189d82."
-    },
-    {
       "app": "cards",
       "captured_at_utc": "2026-11-03T01:51:47Z",
       "path": "/apps/cards/board-v3",
@@ -99,7 +49,7 @@
       ],
       "gallery_category": "infrastructure",
       "gallery_label": "Cards",
-      "gallery_slide_index": 3,
+      "gallery_slide_index": 2,
       "capture_version": "0.56.22",
       "capture_version_basis": "visible_capture_header",
       "source_declared_version": "0.56.22",
@@ -161,7 +111,7 @@
       "rendered_svg_segments": 36,
       "gallery_category": "infrastructure",
       "gallery_label": "Storage",
-      "gallery_slide_index": 4,
+      "gallery_slide_index": 3,
       "capture_version": "0.6.16",
       "capture_version_basis": "visible_capture_header",
       "source_declared_version": "0.6.16",
@@ -216,7 +166,7 @@
       ],
       "gallery_category": "research",
       "gallery_label": "Scholar",
-      "gallery_slide_index": 5,
+      "gallery_slide_index": 4,
       "capture_version": "1.29.1",
       "capture_version_basis": "visible_capture_header",
       "source_declared_version": "1.29.1",
@@ -256,7 +206,7 @@
       ],
       "gallery_category": "research",
       "gallery_label": "Stats",
-      "gallery_slide_index": 6,
+      "gallery_slide_index": 5,
       "capture_version": "1.0.0",
       "capture_version_basis": "captured_source_declaration_only",
       "source_declared_version": "1.0.0",
@@ -330,7 +280,7 @@
       ],
       "gallery_category": "research",
       "gallery_label": "FigRecipe",
-      "gallery_slide_index": 7,
+      "gallery_slide_index": 6,
       "capture_version": "0.44.0",
       "capture_version_basis": "visible_capture_header",
       "source_declared_version": "0.44.1",
@@ -446,7 +396,7 @@
       ],
       "gallery_category": "research",
       "gallery_label": "Writer",
-      "gallery_slide_index": 8,
+      "gallery_slide_index": 7,
       "capture_version": "2.43.19",
       "capture_version_basis": "visible_capture_header",
       "source_declared_version": "2.43.19",
@@ -486,7 +436,7 @@
       ],
       "gallery_category": "publication",
       "gallery_label": "Live Paper",
-      "gallery_slide_index": 9,
+      "gallery_slide_index": 8,
       "capture_version": "0.2.20",
       "capture_version_basis": "visible_capture_header",
       "source_declared_version": "0.2.20",
@@ -534,7 +484,7 @@
       ],
       "gallery_category": "publication",
       "gallery_label": "Agentic Journal",
-      "gallery_slide_index": 10,
+      "gallery_slide_index": 9,
       "capture_version": "0.1.0a4",
       "capture_version_basis": "visible_capture_header",
       "source_declared_version": "0.1.0a4",
@@ -652,5 +602,8 @@
   "previous_nine_app_manifest_sha256": "524528c95260b654a975d52fd6b71384cfdec221339e14779f8614c1dc65151b",
   "sdk_capture_policy": "GET-only default SDK creator view. No scaffold/create/validate/filesystem/user mutations, POSTs, model calls, dev-install or publish.",
   "hub_capture_source_manifest": "product-captures-20261102.json",
-  "hub_capture_source_manifest_sha256": "ee1422beb82d1796a5391c714966694085a6614dd465c32b5e372503ec7aad6f"
+  "hub_capture_source_manifest_sha256": "ee1422beb82d1796a5391c714966694085a6614dd465c32b5e372503ec7aad6f",
+  "removed_from_public_gallery": {
+    "agent-container": "2026-12-16: the cached agent roster showed internal agent names on the public landing; the slide and its renditions were removed. Historical manifests still list the capture."
+  }
 }

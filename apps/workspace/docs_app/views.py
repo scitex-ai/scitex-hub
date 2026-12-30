@@ -2,11 +2,14 @@
 # -*- coding: utf-8 -*-
 # File: /home/ywatanabe/proj/scitex-hub/apps/docs_app/views.py
 
+import re
 from pathlib import Path
 
 from django.conf import settings
 from django.http import Http404, HttpResponse, JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
 
 from ._context_builders import build_page_context
@@ -28,6 +31,20 @@ DOCS_PAGES = [
         "label": _("Overview"),
         "icon": "fas fa-compass",
         "template": "docs_app/docs_overview.html",
+        "badges": ["user"],
+    },
+    {
+        "slug": "golden-path",
+        "label": _("Golden path: first paper to first API call"),
+        "icon": "fas fa-route",
+        "template": "docs_app/docs_golden_path.html",
+        "badges": ["user"],
+    },
+    {
+        "slug": "start-here",
+        "label": _("New to SciTeX? Start here"),
+        "icon": "fas fa-flag-checkered",
+        "template": "docs_app/docs_start_here.html",
         "badges": ["user"],
     },
     # ── How-to guides ───────────────────────────────────────────────
@@ -81,13 +98,6 @@ DOCS_PAGES = [
         "badges": ["user"],
     },
     {
-        "slug": "mcp-tools-https",
-        "label": "MCP Tools (Https)",
-        "icon": "fas fa-cloud",
-        "template": "docs_app/docs_mcp_tools_https.html",
-        "badges": ["user"],
-    },
-    {
         "slug": "ssh-access",
         "label": "SSH Access",
         "icon": "fas fa-terminal",
@@ -114,6 +124,13 @@ DOCS_PAGES = [
         "label": "Agent Integration",
         "icon": "fas fa-robot",
         "template": "docs_app/docs_agent.html",
+        "badges": ["user"],
+    },
+    {
+        "slug": "skills",
+        "label": _("Skills"),
+        "icon": "fas fa-graduation-cap",
+        "template": "docs_app/docs_skills.html",
         "badges": ["user"],
     },
     {
@@ -147,59 +164,10 @@ DOCS_PAGES = [
         "badges": ["dev"],
     },
     {
-        "slug": "api-getting-started",
-        "label": "API: Getting Started",
-        "icon": "fas fa-rocket",
-        "template": "docs_app/docs_api_getting_started.html",
-        "badges": ["dev"],
-    },
-    {
-        "slug": "api-scholar",
-        "label": "API: Scholar",
-        "icon": "fas fa-book",
-        "template": "docs_app/docs_api_scholar.html",
-        "badges": ["dev"],
-    },
-    {
-        "slug": "api-plot",
-        "label": "API: Plot",
-        "icon": "fas fa-chart-bar",
-        "template": "docs_app/docs_api_plot.html",
-        "badges": ["dev"],
-    },
-    {
-        "slug": "api-stats",
-        "label": "API: Stats",
-        "icon": "fas fa-calculator",
-        "template": "docs_app/docs_api_stats.html",
-        "badges": ["dev"],
-    },
-    {
-        "slug": "api-writer",
-        "label": "API: Writer",
-        "icon": "fas fa-pen",
-        "template": "docs_app/docs_api_writer.html",
-        "badges": ["dev"],
-    },
-    {
-        "slug": "api-project",
-        "label": "API: Project",
-        "icon": "fas fa-folder",
-        "template": "docs_app/docs_api_project.html",
-        "badges": ["dev"],
-    },
-    {
-        "slug": "api-mcp",
-        "label": "API: MCP Server",
+        "slug": "web-api",
+        "label": _("Web API and MCP: connect your own AI"),
         "icon": "fas fa-robot",
-        "template": "docs_app/docs_api_mcp.html",
-        "badges": ["dev"],
-    },
-    {
-        "slug": "api-resources",
-        "label": "API: Resources",
-        "icon": "fas fa-archive",
-        "template": "docs_app/docs_api_resources.html",
+        "template": "docs_app/docs_web_api.html",
         "badges": ["dev"],
     },
     {
@@ -230,7 +198,6 @@ DOCS_PAGES = [
         "template": "docs_app/docs_shared_css_system.html",
         "badges": ["dev"],
     },
-
     # ── Administration ──────────────────────────────────────────────
     {
         "slug": "self-hosting",
@@ -251,6 +218,37 @@ DOCS_PAGES = [
 
 _PAGES_BY_SLUG = {p["slug"]: p for p in DOCS_PAGES}
 
+#: Pages that are gone, and the one that took their place: an old address
+#: answers with a permanent redirect there, and neither the menu nor the search lists a page without content.
+MOVED_PAGES = dict.fromkeys(
+    (
+        "api-getting-started",
+        "api-scholar",
+        "api-plot",
+        "api-stats",
+        "api-writer",
+        "api-project",
+        "api-mcp",
+        "api-resources",
+        "mcp-tools-https",
+    ),
+    "web-api",
+)
+# The menu says it too: the page's script opens an old "#slug" by it.
+_PAGES_BY_SLUG["web-api"]["replaces"] = " ".join(MOVED_PAGES)
+
+
+def _moved(request, slug: str, view: str):
+    """The permanent redirect of a page that is gone, or ``None``."""
+    if slug not in MOVED_PAGES:
+        return None
+    target = reverse(f"docs_app:{view}", kwargs={"slug": MOVED_PAGES[slug]})
+    query = request.META.get("QUERY_STRING", "")
+    if query and url_has_allowed_host_and_scheme(f"{target}?{query}", None):
+        target = f"{target}?{query}"
+    return redirect(target, permanent=True)
+
+
 DEFAULT_DOC_SLUG = "overview"
 
 # ---------------------------------------------------------------------------
@@ -270,6 +268,8 @@ DOCS_SECTIONS = [
 
 _PAGE_SECTIONS = {
     "overview": "getting-started",
+    "start-here": "getting-started",
+    "golden-path": "getting-started",
     "howto-projects": "howto",
     "howto-scholar": "howto",
     "howto-writer": "howto",
@@ -277,22 +277,15 @@ _PAGE_SECTIONS = {
     "howto-chat": "howto",
     "howto-cards-agents": "howto",
     "mcp-tools-local": "howto",
-    "mcp-tools-https": "howto",
     "ssh-access": "howto",
     "console": "howto",
     "chat": "ai",
     "agent": "ai",
+    "skills": "ai",
     "agent-tooling": "ai",
     "auto-response": "ai",
     "app-development": "reference",
-    "api-getting-started": "reference",
-    "api-scholar": "reference",
-    "api-plot": "reference",
-    "api-stats": "reference",
-    "api-writer": "reference",
-    "api-project": "reference",
-    "api-mcp": "reference",
-    "api-resources": "reference",
+    "web-api": "reference",
     "design-rules": "reference",
     "shared-ts-components": "reference",
     "shared-ts-utilities": "reference",
@@ -334,7 +327,7 @@ def register_module_docs():
             "icon": icon,
             "template": template_path,
             "badges": ["app"],
-            "section": "apps",
+            "section": "howto",
         }
         DOCS_PAGES.append(page)
         _PAGES_BY_SLUG[mod.docs_slug] = page
@@ -367,6 +360,9 @@ def get_docs_sections(pages=None) -> list:
 
 def build_docs_context(request, current_project=None):
     """Build context for the docs workspace partial."""
+    from ._app_docs import register_installed_app_docs
+
+    register_installed_app_docs(DOCS_PAGES, _PAGES_BY_SLUG)
     active_page = _PAGES_BY_SLUG.get(DEFAULT_DOC_SLUG, {})
     return {
         "current_project": current_project,
@@ -390,6 +386,8 @@ def docs_index(request):
 
 def docs_content(request, slug):
     """Serve a documentation fragment via AJAX for the workspace partial."""
+    if moved := _moved(request, slug, "content"):
+        return moved
     page = _PAGES_BY_SLUG.get(slug)
     if not page:
         raise Http404(f"Documentation page '{slug}' not found")
@@ -400,6 +398,8 @@ def docs_content(request, slug):
 
 def docs_export(request, slug):
     """Export documentation as Markdown. Use slug='all' for all pages."""
+    if moved := _moved(request, slug, "export"):
+        return moved
     ver = _get_project_version()
 
     if slug == "all":
@@ -528,10 +528,19 @@ def _get_project_version() -> str:
 def _export_single_page(request, page) -> str:
     """Render a single doc page to Markdown."""
     converter = _make_html2text()
-    context = build_page_context(page["slug"])
+    context = build_page_context(page["slug"], sphinx_page=request.GET.get("page"))
     html = render(request, page["template"], context).content.decode()
-    md = converter.handle(html)
-    return f"# {page['label']}\n\n{md}"
+    md = converter.handle(_content_only(html)).lstrip()
+    # Most pages bring their own title.
+    return md if md.startswith("# ") else f"# {page['label']}\n\n{md}"
+
+
+def _content_only(html: str) -> str:
+    """The text of a page: without its browser title, its breadcrumb and its icons."""
+    html = re.sub(r"<template\b.*?</template>", "", html, flags=re.S)
+    html = re.sub(r'<nav aria-label="breadcrumb".*?</nav>', "", html, flags=re.S)
+    html = re.sub(r"<i\b[^>]*>\s*</i>", "", html)
+    return re.sub(r"(<h\d[^>]*>)\s+", r"\1", html)
 
 
 def _export_all_pages(request, ver) -> str:

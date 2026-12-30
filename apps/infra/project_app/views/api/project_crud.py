@@ -12,13 +12,18 @@ This module contains API endpoints for project CRUD operations.
 from __future__ import annotations
 
 import json
+import logging
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.project_app.services.failed_answer import told
+
 from ...models import Project
+
+logger = logging.getLogger(__name__)
 
 # ============================================================================
 # Project CRUD APIs
@@ -41,11 +46,12 @@ def api_project_create(request):
     """API endpoint for project creation"""
     try:
         data = json.loads(request.body)
-        name = data.get("name", "").strip()
+        name = data.get("name", "")
         description = data.get("description", "").strip()
 
-        if not name:
-            return JsonResponse({"success": False, "error": "Project name is required"})
+        valid, error = Project.validate_repository_name(name)
+        if not valid:
+            return JsonResponse({"success": False, "error": error}, status=400)
 
         from apps.infra.project_app.views.projects.create_helpers import (
             generate_unique_slug,
@@ -71,7 +77,8 @@ def api_project_create(request):
         )
 
     except Exception as e:
-        return JsonResponse({"success": False, "error": str(e)})
+        logger.exception("api_project_create failed")
+        return JsonResponse({"success": False, "error": told(e)})
 
 
 @login_required
@@ -90,7 +97,8 @@ def api_project_detail(request, pk):
         }
         return JsonResponse({"success": True, "project": data})
     except Exception as e:
-        return JsonResponse({"success": False, "error": str(e)})
+        logger.exception("api_project_detail failed")
+        return JsonResponse({"success": False, "error": told(e)})
 
 
 # EOF

@@ -8,8 +8,9 @@ REST API endpoints:
 
 - MCP tools
 - Research tools API (image metadata, docx2tex)
-- Statistical analysis
-- Plot generation
+
+Statistics and plotting are served by API contract v1 (/api/v1/stats/,
+/api/v1/figrecipe/figures/render) from the leaf packages.
 """
 
 from django.urls import path
@@ -69,58 +70,6 @@ urlpatterns = [
         "api/docx2tex/",
         api_views.docx2tex_convert,
         name="api_docx2tex",
-    ),
-    # Statistical analysis API
-    path(
-        "api/stats/calculate/",
-        api_views.stats_calculate,
-        name="api_stats_calculate",
-    ),
-    path(
-        "api/stats/describe/",
-        api_views.stats_describe,
-        name="api_stats_describe",
-    ),
-    path(
-        "api/stats/recommend/",
-        api_views.stats_recommend,
-        name="api_stats_recommend",
-    ),
-    path(
-        "api/stats/effect-size/",
-        api_views.stats_effect_size,
-        name="api_stats_effect_size",
-    ),
-    path(
-        "api/stats/posthoc/",
-        api_views.stats_posthoc,
-        name="api_stats_posthoc",
-    ),
-    path(
-        "api/stats/power/",
-        api_views.stats_power,
-        name="api_stats_power",
-    ),
-    path(
-        "api/stats/correct/",
-        api_views.stats_correct,
-        name="api_stats_correct",
-    ),
-    path(
-        "api/stats/flowchart/",
-        api_views.stats_flowchart,
-        name="api_stats_flowchart",
-    ),
-    path(
-        "api/stats/plot/",
-        api_views.stats_plot,
-        name="api_stats_plot",
-    ),
-    # Plot generation API
-    path(
-        "api/plot/",
-        api_views.plot_endpoint,
-        name="api_plot",
     ),
 ]
 

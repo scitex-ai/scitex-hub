@@ -4,12 +4,17 @@
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.shortcuts import redirect, render
+from django.utils.text import format_lazy
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy, ngettext
 
 from ..forms import LoginForm, SignupForm
+from ..mfa_policy import begin_login, has_mfa, mfa_required
 from ..models import CODE_VALIDITY, PendingSignup, UserProfile
 
 #: How long a code is valid, RENDERED FROM THE MODEL'S OWN CONSTANT rather than
@@ -18,6 +23,10 @@ from ..models import CODE_VALIDITY, PendingSignup, UserProfile
 #: what just happened. Deriving it means the two can never disagree again.
 _CODE_VALIDITY_MINUTES = int(CODE_VALIDITY.total_seconds() // 60)
 
+#: Cookie of the retired multi-account switcher. Nothing reads it any more;
+#: sign-in and sign-out expire it so old browsers drop it.
+LEGACY_DEVICE_COOKIE = "device_id"
+
 #: THE ONE response for a signup attempt, used by EVERY outcome: a fresh
 #: account, a resumed pending signup, a resend, an already-ACTIVE account and
 #: the collision cases. Deliberately conditional — "if that address can be
@@ -25,12 +34,30 @@ _CODE_VALIDITY_MINUTES = int(CODE_VALIDITY.total_seconds() // 60)
 #: wording is what stops the endpoint being an account-enumeration oracle. The
 #: actionable routes (verify / sign in / reset) are offered to everyone, so
 #: offering them signals nothing about whether this address exists.
-_SIGNUP_RESPONSE_MESSAGE = (
-    "If that address can be used for a SciTeX account, we've sent a "
-    "verification code to it — check your inbox and spam folder. The code is "
-    f"valid for {_CODE_VALIDITY_MINUTES} minutes. If you already have an "
-    "account, sign in instead, or reset your password if you've forgotten it."
+_SIGNUP_RESPONSE_MESSAGE = format_lazy(
+    gettext_lazy(
+        "If that address can be used for a SciTeX account, we've sent a "
+        "verification code to it — check your inbox and spam folder. The code is "
+        "valid for {minutes} minutes. If you already have an "
+        "account, sign in instead, or reset your password if you've forgotten it."
+    ),
+    minutes=_CODE_VALIDITY_MINUTES,
 )
+
+
+def _verify_page(email: str) -> str:
+    """The verification page for ``email``, with the address URL-ENCODED.
+
+    scitex-hub#1234, found on dev: the redirect used to interpolate the raw
+    address, so ``+`` arrived as a space ("a+b@x" became "a b@x"). The page
+    then submitted the mangled address, no pending signup matched it, and
+    every plus-addressed sign-up (common with Gmail) could never verify.
+    """
+    from urllib.parse import urlencode
+
+    from django.urls import reverse
+
+    return f"{reverse('auth_app:verify_email')}?{urlencode({'email': email})}"
 
 
 def _send_pending_signup_code(request, user, email, logger) -> bool:
@@ -41,7 +68,7 @@ def _send_pending_signup_code(request, user, email, logger) -> bool:
     """
     from apps.infra.project_app.services.email_service import EmailService
 
-    from ..models import EmailVerification
+    from ..sign_up_code import code_to_send, code_was_sent, minutes_left
 
     # DEFENCE IN DEPTH (PR #775 security hold). The classifier no longer hands
     # out a row the submitter has not proven, but the invariant belongs HERE as
@@ -65,19 +92,22 @@ def _send_pending_signup_code(request, user, email, logger) -> bool:
     # recovery path was to destroy recovery. This is the same defect that was
     # fixed in resend_otp_api; this is its second call site, and the reason it
     # was worth fixing twice is that fixing one call site is not fixing a class.
-    verification = EmailVerification.objects.create(user=user, email=email)
+    verification, minted = code_to_send(user, email)
     try:
         success, message = EmailService.send_otp_email(
-            email=email, otp_code=verification.code, verification_type="signup"
+            email=email,
+            otp_code=verification.code,
+            verification_type="signup",
+            minutes=minutes_left(verification),
         )
     except Exception as exc:
-        logger.error(f"Error re-sending verification for a pending signup: {exc}")
-        verification.delete()
-        return False
+        success, message = False, str(exc)
     if not success:
         logger.error(f"Failed to re-send verification email: {message}")
-        verification.delete()
+        if minted:
+            verification.delete()
         return False
+    code_was_sent(verification)
     return True
 
 
@@ -109,9 +139,32 @@ def signup(request):
             from ..models import EmailVerification
             from ..pending_signup import (
                 SignupCollision,
+                claim_send,
                 classify_and_reclaim,
                 consume_resend_budget,
             )
+            from apps.infra.gitea_app.services.own_account import name_is_taken
+
+            from ..signup_address import change_address, remember_signup, started_here
+
+            # ONE PRESS, ONE MAIL. The form was pressed again while the first
+            # press still talked to the mail server, and the second request
+            # found the account of the first and mailed a second code. Asked
+            # for every address, whatever is found behind it.
+            may_send = claim_send(email) and consume_resend_budget(email)
+
+            # Back from the code page with another address: the same sign-up,
+            # made in this browser, goes to the corrected one.
+            mine = started_here(request)
+            if (
+                mine is not None
+                and mine.username.lower() == username.lower()
+                and mine.email.lower() != email.lower()
+            ):
+                moved = change_address(request, email)
+                if moved is not None:
+                    moved.set_password(password)
+                    moved.save(update_fields=["password"])
 
             # ATOMIC, LOCKED, REVALIDATED (PR #775 third review). This used to
             # classify and then delete/re-create with NOTHING held in between, so
@@ -143,13 +196,10 @@ def signup(request):
                 # same conditional response as every other outcome. The message is
                 # deliberately conditional ("if that address can be used …"), so it
                 # stays truthful without confirming anything.
-                if consume_resend_budget(email):
+                if may_send:
                     _send_pending_signup_code(request, existing_user, email, logger)
                 messages.success(request, _SIGNUP_RESPONSE_MESSAGE)
-                from django.urls import reverse
-
-                verify_url = reverse("auth_app:verify_email")
-                return redirect(f"{verify_url}?email={email}")
+                return redirect(_verify_page(email))
 
             elif collision is SignupCollision.PENDING_LIVE:
                 # I2/I5: inside the window the account stands; the only useful
@@ -166,13 +216,10 @@ def signup(request):
                 # same conditional response as every other outcome. The message is
                 # deliberately conditional ("if that address can be used …"), so it
                 # stays truthful without confirming anything.
-                if consume_resend_budget(email):
+                if may_send:
                     _send_pending_signup_code(request, existing_user, email, logger)
                 messages.success(request, _SIGNUP_RESPONSE_MESSAGE)
-                from django.urls import reverse
-
-                verify_url = reverse("auth_app:verify_email")
-                return redirect(f"{verify_url}?email={email}")
+                return redirect(_verify_page(email))
 
             elif collision in (
                 SignupCollision.ACTIVE,
@@ -194,10 +241,14 @@ def signup(request):
                 # enumeration oracle AND what stops it being a takeover.
                 logger.info("Signup attempt matched an existing account; generic reply")
                 messages.success(request, _SIGNUP_RESPONSE_MESSAGE)
-                from django.urls import reverse
+                return redirect(_verify_page(email))
 
-                verify_url = reverse("auth_app:verify_email")
-                return redirect(f"{verify_url}?email={email}")
+            # A name of the Git server is somebody's as well. Answered like any other
+            # taken name; the form's own check says so while it is typed.
+            if name_is_taken(username):
+                logger.info("Signup attempt under a name of the Git server")
+                messages.success(request, _SIGNUP_RESPONSE_MESSAGE)
+                return redirect(_verify_page(email))
 
             # Create inactive user (cannot log in until email verified)
             #
@@ -217,13 +268,24 @@ def signup(request):
             except IntegrityError:
                 logger.info("Signup insert lost a race; generic reply")
                 messages.success(request, _SIGNUP_RESPONSE_MESSAGE)
-                from django.urls import reverse
-
-                verify_url = reverse("auth_app:verify_email")
-                return redirect(f"{verify_url}?email={email}")
+                return redirect(_verify_page(email))
 
             # Create user profile (should be auto-created by signal, but ensure it exists)
             UserProfile.objects.get_or_create(user=user)
+
+            # Signing up from a guest invite makes a GUEST account: the
+            # least-authority kind (one invited project, nothing provisioned).
+            # Set BEFORE activation, so verification provisions nothing for
+            # it. The flag can only lower the new account's authority.
+            if request.session.get("guest_pending_invite"):
+                from apps.infra.accounts_app.models import (
+                    UserProfile as AccountProfile,
+                )
+
+                AccountProfile.objects.update_or_create(
+                    user=user,
+                    defaults={"account_type": AccountProfile.ACCOUNT_GUEST},
+                )
 
             # THE TYPED MARKER (PR #775 fifth review). This is the ONE place a
             # PendingSignup may be created, and it is what makes this account a
@@ -233,7 +295,9 @@ def signup(request):
             # what stops a suspended account acquiring signup authority.
             # The fleet store requires plan NOT NULL: an allowlisted ?plan=
             # wins, otherwise the newcomer default subscription-free.
-            requested_plan = (request.POST.get("plan") or request.GET.get("plan") or "").strip()
+            requested_plan = (
+                request.POST.get("plan") or request.GET.get("plan") or ""
+            ).strip()
             signup_plan = "subscription-free"
             if requested_plan:
                 try:
@@ -246,21 +310,17 @@ def signup(request):
                 except Exception:
                     pass
             PendingSignup.objects.create(user=user, email=email, plan=signup_plan)
+            remember_signup(request, user)
 
-            # Create Gitea user account (sync with Gitea)
-            try:
-                from apps.infra.gitea_app.services.gitea_sync_service import (
-                    sync_user_to_gitea,
-                )
+            # Only a NEW account reaches here (every collision branch returned
+            # above), so the funnel counts each signup exactly once.
+            from ..onboarding import begin_signup
 
-                sync_success = sync_user_to_gitea(user, password)
-                if sync_success:
-                    logger.info(f"Gitea user created for {username}")
-                else:
-                    logger.warning(f"Failed to create Gitea user for {username}")
-            except Exception as e:
-                logger.warning(f"Gitea sync failed for {username}: {e}")
-                # Don't fail signup if Gitea sync fails
+            begin_signup(user, email, source="email")
+
+            # No Gitea or Linux account yet: those are created when the
+            # address is verified and the account becomes active
+            # (accounts_app.signals.create_user_profile).
 
             # Create email verification record
 
@@ -283,10 +343,7 @@ def signup(request):
                     # for create/resend/resume/already-active is the point.
                     messages.success(request, _SIGNUP_RESPONSE_MESSAGE)
                     # Redirect to email verification page
-                    from django.urls import reverse
-
-                    verify_url = reverse("auth_app:verify_email")
-                    return redirect(f"{verify_url}?email={email}")
+                    return redirect(_verify_page(email))
                 else:
                     logger.error(
                         f"Failed to send verification email to {email}: {message}"
@@ -298,21 +355,18 @@ def signup(request):
                     # NOT already registered. That is the same enumeration oracle
                     # the collision paths were unified to close.
                     messages.success(request, _SIGNUP_RESPONSE_MESSAGE)
-                    from django.urls import reverse
-
-                    verify_url = reverse("auth_app:verify_email")
-                    return redirect(f"{verify_url}?email={email}")
+                    return redirect(_verify_page(email))
             except Exception as e:
                 logger.error(f"Error during signup for {email}: {str(e)}")
                 # Don't delete user - keep the account
                 # GENERIC for the same reason as the branch above.
                 messages.success(request, _SIGNUP_RESPONSE_MESSAGE)
-                from django.urls import reverse
-
-                verify_url = reverse("auth_app:verify_email")
-                return redirect(f"{verify_url}?email={email}")
+                return redirect(_verify_page(email))
     else:
-        form = SignupForm()
+        # Arriving from a guest invite sent by email: offer that address.
+        form = SignupForm(
+            initial={"email": request.session.get("guest_pending_email", "")}
+        )
 
     context = {
         "form": form,
@@ -357,9 +411,52 @@ def _continue_app_name(next_value):
     return None
 
 
+def _resume_pending_signup_on_signin(request, username, password):
+    """Send an unverified account back to verification instead of a dead end.
+
+    scitex-hub#1234. ``authenticate()`` returns None for an inactive user. So
+    someone who signed up, never received or entered their code, and came back
+    later to sign in was told "Invalid username or password". Their password
+    was right, and nothing on the page said what to do next.
+
+    This path runs ONLY after the submitter has proven the password of a
+    PENDING signup (inactive AND carrying the typed PendingSignup marker), so it
+    reveals nothing to anyone who does not already hold the credentials. An
+    administrator-disabled account has no marker and still gets the generic
+    error. A fresh code is sent within the same per-address budget as every
+    other resend.
+
+    Returns a redirect to the verification page, or None to fall through to the
+    generic error.
+    """
+    import logging
+
+    from ..pending_signup import (
+        claim_send,
+        consume_resend_budget,
+        has_pending_evidence,
+    )
+
+    logger = logging.getLogger(__name__)
+    user = User.objects.filter(username=username, is_active=False).first()
+    if user is None or not user.check_password(password):
+        return None
+    if not has_pending_evidence(user, user.email):
+        return None
+    if claim_send(user.email) and consume_resend_budget(user.email):
+        _send_pending_signup_code(request, user, user.email, logger)
+    messages.info(
+        request,
+        _(
+            "Your email address is not verified yet. If that address can receive mail, a new verification code is on its way. It is valid for %(minutes)s minutes. Check your inbox and spam folder."
+        )
+        % {"minutes": _CODE_VALIDITY_MINUTES},
+    )
+    return redirect(_verify_page(user.email))
+
+
 def login_view(request):
     """User login view with authentication."""
-    from .account_switching import add_authenticated_account
     from ..onboarding import resolve_post_login_url
 
     # The login gate carries its return in ?next= (e.g. /apps/stats/). The
@@ -384,25 +481,77 @@ def login_view(request):
             # Authenticate user
             user = authenticate(request, username=username, password=password)
 
+            if user is not None and (mfa_required(user) or has_mfa(user)):
+                # Staff (MFA mandatory) and any account with a second factor
+                # sign in through allauth's login flow, whose MFA stage asks
+                # for the TOTP / recovery code BEFORE the session is logged
+                # in. Ordinary accounts keep the direct path below unchanged.
+                # The expiry set now survives login()'s session-key cycle.
+                if form.cleaned_data.get("remember_me"):
+                    request.session.set_expiry(settings.REMEMBER_ME_SESSION_AGE)
+                else:
+                    request.session.set_expiry(0)
+                response = begin_login(
+                    request,
+                    user,
+                    redirect_url=resolve_post_login_url(user, raw_next, request),
+                )
+                response.delete_cookie(LEGACY_DEVICE_COOKIE, samesite="Lax")
+                return response
+
             if user is not None:
                 login(request, user)
+                # Accounts from before verification was mandatory are not
+                # refused; they are asked to confirm their address.
+                from ..email_addresses import prompt_verification
 
-                # Handle remember me
-                if not form.cleaned_data.get("remember_me"):
+                prompt_verification(request, user)
+
+                # Remember me: REMEMBER_ME_SESSION_AGE; otherwise browser close.
+                if form.cleaned_data.get("remember_me"):
+                    request.session.set_expiry(settings.REMEMBER_ME_SESSION_AGE)
+                else:
                     request.session.set_expiry(0)
 
                 # Funnel is the authority (payment gate wins); otherwise honor
                 # the login gate's safe same-origin return (B2).
                 next_page = resolve_post_login_url(user, raw_next, request)
 
-                messages.success(request, f"Welcome back, @{user.username}!")
+                messages.success(
+                    request,
+                    _("Welcome back, @%(username)s!") % {"username": user.username},
+                )
 
-                # Create response and register account for switching
                 response = redirect(next_page)
-                add_authenticated_account(request, response)
+                response.delete_cookie(LEGACY_DEVICE_COOKIE, samesite="Lax")
                 return response
+
+            from ..login_throttle import client_ip, retry_after
+
+            wait = retry_after(username, client_ip(request))
+            if not wait:
+                # Checks the password of a pending signup itself, so it runs
+                # only while the sign-in throttle would let the attempt
+                # through.
+                pending_redirect = _resume_pending_signup_on_signin(
+                    request, username, password
+                )
+                if pending_redirect is not None:
+                    return pending_redirect
+            if wait:
+                # Same text whether or not the account exists.
+                minutes = max(1, (wait + 59) // 60)
+                messages.error(
+                    request,
+                    ngettext(
+                        "Too many failed sign-in attempts. Try again in %(minutes)d minute.",
+                        "Too many failed sign-in attempts. Try again in %(minutes)d minutes.",
+                        minutes,
+                    )
+                    % {"minutes": minutes},
+                )
             else:
-                messages.error(request, "Invalid username or password.")
+                messages.error(request, _("Invalid username or password."))
     else:
         form = LoginForm()
 
@@ -424,7 +573,12 @@ def logout_view(request):
     logout(request)
 
     # Redirect immediately without message (cleaner UX)
-    return redirect("/")
+    response = redirect("/")
+    # Browsers may still hold the retired multi-account ``device_id`` cookie
+    # (one-year lifetime). It no longer grants anything; expire it anyway so
+    # a shared machine keeps no trace of who signed in on it.
+    response.delete_cookie(LEGACY_DEVICE_COOKIE, samesite="Lax")
+    return response
 
 
 # EOF

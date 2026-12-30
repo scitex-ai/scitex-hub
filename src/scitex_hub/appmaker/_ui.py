@@ -2,7 +2,8 @@
 
 Generates step sequences compatible with the ``ui_action`` tool protocol.
 Steps are executed by the browser via WebSocket (LLM AI panel) or can be
-sent directly via the workspace WebSocket API.
+sent directly via the workspace WebSocket API. The browser asks the user before
+every click and fill.
 
 Usage::
 

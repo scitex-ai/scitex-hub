@@ -2,6 +2,7 @@
 // User Profile Functions
 // =============================================================================
 
+import { escapeHtml } from "@/utils/escape-html";
 import { getCsrfToken } from "../utils/csrf";
 
 // Type definitions
@@ -207,9 +208,9 @@ interface ApiResponse {
 
         // Toggle button state
         if (isStarred) {
-          btn.innerHTML = `<img src="${starIconUrl}" alt="" style="width: 14px; height: 14px; vertical-align: text-bottom; margin-right: 4px;">Star`;
+          btn.innerHTML = `<img src="${escapeHtml(starIconUrl)}" alt="" style="width: 14px; height: 14px; vertical-align: text-bottom; margin-right: 4px;">Star`;
         } else {
-          btn.innerHTML = `<img src="${starIconUrl}" alt="" style="width: 14px; height: 14px; vertical-align: text-bottom; margin-right: 4px;">Unstar`;
+          btn.innerHTML = `<img src="${escapeHtml(starIconUrl)}" alt="" style="width: 14px; height: 14px; vertical-align: text-bottom; margin-right: 4px;">Unstar`;
         }
       } else {
         alert(data.error || "Failed to update star status");

@@ -12,6 +12,7 @@ from django.contrib.auth.models import User
 from django.db import models
 
 from apps.infra.accounts_app.keymap_preferences import empty_preferences
+from apps.user_content import is_web_address
 
 # Japanese Academic domains to recognize
 JAPANESE_ACADEMIC_DOMAINS = [
@@ -67,7 +68,24 @@ class UserProfile(models.Model):
         ("private", "Private"),
     ]
 
+    ACCOUNT_FULL = "full"
+    ACCOUNT_GUEST = "guest"
+    ACCOUNT_TYPE_CHOICES = [
+        (ACCOUNT_FULL, "Full account"),
+        (ACCOUNT_GUEST, "Guest"),
+    ]
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
+    # A guest is a real, individually verified account that may only reach the
+    # projects it was invited to (project_app.services.guest_access). No
+    # workspace, Gitea or Linux account is provisioned for it; it becomes
+    # "full" only through the normal signup funnel (guest_views.upgrade).
+    account_type = models.CharField(
+        max_length=10,
+        choices=ACCOUNT_TYPE_CHOICES,
+        default=ACCOUNT_FULL,
+        db_default=ACCOUNT_FULL,
+    )
     # Opaque identity for API callers (GET /api/me/). Deliberately NOT
     # User.pk: a sequential pk leaks user count and registration order into
     # every client/agent log that records it, and once published it can never
@@ -167,6 +185,13 @@ class UserProfile(models.Model):
     analytics_opt_out = models.BooleanField(
         default=False,
         help_text="Opt out of anonymized usage analytics (Umami)",
+    )
+    # Claimed once by accounts_app.umami_events.record_first_compile, so the
+    # funnel's first_compile event fires for an account's first success only.
+    first_compile_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="When this account first compiled a manuscript successfully",
     )
 
     # Academic institution recognition
@@ -268,6 +293,15 @@ class UserProfile(models.Model):
         default=empty_preferences,
         blank=True,
         help_text="Versioned per-user global and app-mode keyboard shortcut overrides",
+    )
+
+    # Operator, 2026-12-18: the Hub assistant acts with the user's full
+    # permissions by default; narrowing it is an opt-in advanced setting.
+    # On, the assistant only talks: no tools, no app actions.
+    assistant_chat_only = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text="The Hub assistant answers but runs no tools or actions",
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -377,7 +411,7 @@ class UserProfile(models.Model):
             links.append(("ResearchGate", self.researchgate))
         if self.twitter:
             links.append(("Twitter", f"https://twitter.com/{self.twitter}"))
-        return links
+        return [(name, url) for name, url in links if is_web_address(url)]
 
     def update_academic_status(self):
         """Update is_academic_ja flag based on user's email"""

@@ -39,6 +39,13 @@ from typing import Optional
 from django.db import transaction
 from django.utils import timezone
 
+from apps.infra.accounts_app import umami_events
+from apps.infra.accounts_app.funnel_events import (
+    EMAIL_VERIFIED,
+    LEGACY_SIGN_UP,
+    SIGNUP_COMPLETED,
+)
+
 from .models import OnboardingState, PendingSignup
 
 logger = logging.getLogger(__name__)
@@ -83,7 +90,7 @@ def step_for(user) -> Optional[str]:
     return row.step if row is not None else None
 
 
-def _ensure(user, *, source: str) -> OnboardingState:
+def _ensure(user, *, source: str) -> tuple[OnboardingState, bool]:
     """Create the authority for ``user`` at PAYMENT if it does not exist yet.
 
     Idempotent by construction (``get_or_create`` on a OneToOne), because both
@@ -91,6 +98,9 @@ def _ensure(user, *, source: str) -> OnboardingState:
     one account: a double-submitted verify, a replayed allauth callback. The
     second call must be a no-op, never a second row and never a reset of a row
     that has already reached PRODUCT.
+
+    Returns ``(row, created)``: the funnel's analytics events fire only for the
+    call that created the row, so a replay is never counted twice.
     """
     row, created = OnboardingState.objects.get_or_create(
         user=user,
@@ -98,17 +108,31 @@ def _ensure(user, *, source: str) -> OnboardingState:
     )
     if created:
         logger.info("Onboarding authority created for %s (source=%s)", user.pk, source)
-    return row
+    return row, created
+
+
+def _track_signup(user, *, method: str) -> None:
+    """Report a new account to the analytics funnel, from the server.
+
+    ``sign_up`` is the name the old browser-side tracker used; it is sent next
+    to ``signup_completed`` so the existing Umami series continues.
+    """
+    data = {"method": method}
+    umami_events.track(SIGNUP_COMPLETED, data, user=user)
+    umami_events.track(LEGACY_SIGN_UP, data, user=user)
 
 
 def begin_signup(user, email: str = "", source: str = "email") -> None:
     """The account was just created by the email signup form.
 
-    Nothing is written here, on purpose. The pre-verification half of the funnel
-    stays in ``PendingSignup`` (its authority is about codes, not products), and
-    creating the authority before the address is proven would make an
-    unverified signup look verified to :func:`payment_required`.
+    Reports the signup to analytics (the social path reports from
+    :func:`begin_social_signup`). Nothing is written here, on purpose. The
+    pre-verification half of the funnel stays in ``PendingSignup`` (its
+    authority is about codes, not products), and creating the authority before
+    the address is proven would make an unverified signup look verified to
+    :func:`payment_required`.
     """
+    _track_signup(user, method=source or "email")
     return None
 
 
@@ -133,7 +157,9 @@ def mark_verified(user, source: str = "email") -> OnboardingState:
         marker = PendingSignup.objects.filter(user=user).first()
         signup_plan = (marker.plan if marker is not None else "") or ""
         PendingSignup.objects.filter(user=user).delete()
-        row = _ensure(user, source=source)
+        row, created = _ensure(user, source=source)
+        if created:
+            umami_events.track(EMAIL_VERIFIED, {"method": source or "email"}, user=user)
         if signup_plan and not row.pricing_id:
             row.pricing_id = signup_plan
             row.save(update_fields=["pricing_id", "updated_at"])
@@ -153,7 +179,11 @@ def begin_social_signup(user, provider: str) -> OnboardingState:
     "will not guess" dead-end. The newcomer default applies: free, PRODUCT-ready
     via the payment step's $0 path, upgradeable later.
     """
-    row = _ensure(user, source=provider or "social")
+    row, created = _ensure(user, source=provider or "social")
+    if created:
+        # This path never renders the e-mail code page, where the old
+        # browser-side ``sign_up`` call lived — so it was never counted.
+        _track_signup(user, method=provider or "social")
     if not row.pricing_id:
         row.pricing_id = "subscription-free"
         row.save(update_fields=["pricing_id", "updated_at"])
@@ -211,7 +241,17 @@ def payment_required(user) -> bool:
     """
     if step_for(user) != PAYMENT:
         return False
+    if _is_guest(user):
+        # A guest uses only a project someone else shared and is billed
+        # nothing; its own gate is project_app's GuestAccessMiddleware.
+        return False
     return deployment_can_take_a_payment()
+
+
+def _is_guest(user) -> bool:
+    from apps.infra.project_app.services.guest_access import is_guest
+
+    return is_guest(user)
 
 
 def next_url(user) -> str:
@@ -225,6 +265,10 @@ def next_url(user) -> str:
 
     from apps.infra.accounts_app.funnel import payment_step_url
 
+    if _is_guest(user):
+        from django.urls import reverse
+
+        return reverse("guest_home")
     if step_for(user) == PAYMENT:
         return payment_step_url()
     return getattr(settings, "LOGIN_REDIRECT_URL", "/") or "/"
@@ -245,11 +289,17 @@ def resolve_post_login_url(user, unsafe_next=None, request=None) -> str:
     from django.conf import settings
     from django.utils.http import url_has_allowed_host_and_scheme
 
-    if step_for(user) == PAYMENT:
+    guest = _is_guest(user)
+    if step_for(user) == PAYMENT and not guest:
         from apps.infra.accounts_app.funnel import payment_step_url
 
         return payment_step_url()
-    default = getattr(settings, "LOGIN_REDIRECT_URL", "/") or "/"
+    if guest:
+        from django.urls import reverse
+
+        default = reverse("guest_home")
+    else:
+        default = getattr(settings, "LOGIN_REDIRECT_URL", "/") or "/"
     if unsafe_next and request is not None:
         if url_has_allowed_host_and_scheme(
             unsafe_next,

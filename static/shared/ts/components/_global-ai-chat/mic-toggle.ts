@@ -1,4 +1,4 @@
-/** Chat mic button: browser dictation first, server STT only where recording works. */
+/** Prefer local Whisper on the Hub server. Devices without capture can use offline dictation. */
 
 import { getCsrfToken } from "../../utils/csrf";
 import {
@@ -7,6 +7,20 @@ import {
   voiceInputMessage,
 } from "../voice-input";
 import type { VoiceRecorder } from "./recorder";
+
+function supportsMicrophoneCapture(): boolean {
+  return typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
+}
+
+export function describeChatMic(button: HTMLButtonElement | null): void {
+  if (!button) return;
+  const ja = (document.documentElement.lang ?? "").startsWith("ja");
+  const description = supportsMicrophoneCapture()
+    ? (ja ? "音声認識はこのHubサーバー内のWhisperで処理します。" : "This Hub server transcribes audio locally using Whisper.")
+    : (ja ? "音声認識は対応する端末内で処理します。" : "Speech recognition runs on this device when supported.");
+  button.title = description;
+  button.setAttribute("aria-description", description);
+}
 
 export function toggleChatMic(
   recorder: VoiceRecorder | null,
@@ -20,10 +34,7 @@ export function toggleChatMic(
   }
   if (!inputEl || !micBtn) return;
   const env = detectVoiceInputEnv();
-  const canRecord =
-    typeof MediaRecorder !== "undefined" &&
-    !!navigator.mediaDevices?.getUserMedia;
-  if (env.Recognition || env.isIosPwa || !canRecord || !recorder) {
+  if (!supportsMicrophoneCapture() || !recorder) {
     toggleVoiceInput(inputEl, micBtn, env);
     return;
   }
@@ -37,5 +48,6 @@ export function toggleChatMic(
     },
     getModel,
     () => env.toast(voiceInputMessage("denied", env.lang)),
+    () => env.toast(voiceInputMessage("serviceUnavailable", env.lang)),
   );
 }

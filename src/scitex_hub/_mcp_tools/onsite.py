@@ -123,21 +123,6 @@ def register_onsite_tools(mcp) -> None:
         return _json(result)
 
     @mcp.tool()
-    async def onsite_eval_js(code: str, timeout: int = 10) -> str:
-        """Use when the user asks to run/evaluate/execute JavaScript inside the SciTeX Hub workspace or app iframe; drop-in replacement for hand-rolled Playwright page.evaluate() scripts pointed at the live SciTeX Hub workspace.
-
-        Sends JS code to the user's browser via WebSocket relay,
-        waits for the evaluation result, and returns it.
-        Timeout is capped at 30 seconds server-side.
-        """
-        result = _make_request(
-            "POST",
-            "/llm/api/eval-js/",
-            data={"code": code, "timeout": timeout},
-        )
-        return _json(result)
-
-    @mcp.tool()
     async def onsite_get_dev_app_url(project_id: str) -> str:
         """Use when the user asks for the workspace URL/path of a dev-installed SciTeX Hub app (needed before navigate/capture); drop-in replacement for hand-rolled workspace-introspection scripts against the live SciTeX Hub workspace.
 
@@ -159,8 +144,12 @@ def register_onsite_tools(mcp) -> None:
         """Use when the user asks to click/fill/navigate/scroll/highlight or otherwise drive the SciTeX Hub workspace UI; drop-in replacement for hand-rolled Playwright click/fill/goto scripts pointed at the live SciTeX Hub workspace.
 
         Steps is a list of action dicts, e.g.:
-        [{"action": "navigate", "url": "/writer/"},
+        [{"action": "highlight", "selector": "#save-btn", "message": "Saves"},
          {"action": "click", "selector": "#save-btn"}]
+
+        The user is asked in the page before every click and fill, and may say
+        no. "success" means that the steps were sent, not that they were done.
+        A navigate opens pages of the Hub only and ends the steps.
         """
         result = _make_request(
             "POST",

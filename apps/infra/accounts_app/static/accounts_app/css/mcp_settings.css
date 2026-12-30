@@ -238,6 +238,16 @@
   margin-bottom: 16px;
 }
 
+.mcp-actions .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.mcp-toggle-desc a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 /* Save Toast */
 .mcp-save-toast {
   display: inline-flex;

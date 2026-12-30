@@ -46,4 +46,64 @@ describe("markdown preview", () => {
     // Assert
     expect(html).not.toContain("<script>");
   });
+
+  it.each([
+    ["| `scripts/analyze_sample_out/` | x |\n|---|---|", "scripts/analyze_sample_out/"],
+    ["`a*b*c` and `**d**`", ">a*b*c<"],
+    ["`__init__.py`", ">__init__.py<"],
+    ["`[x](y)`", ">[x](y)<"],
+    ["see analyze_sample_out here", "analyze_sample_out"],
+  ])("shows %s as it is written", (source, shown) => {
+    // Arrange
+    const project = "1";
+    // Act
+    const html = renderMarkdown(source, project);
+    // Assert
+    expect(html).toContain(shown);
+  });
+
+  it("still renders emphasis between words", () => {
+    // Arrange
+    const source = "a _soft_ and __hard__ (_word_)";
+    // Act
+    const html = renderMarkdown(source, "1");
+    // Assert
+    expect(html).toBe(
+      "<p>a <em>soft</em> and <strong>hard</strong> (<em>word</em>)</p>",
+    );
+  });
+
+  it("escapes HTML inside inline code", () => {
+    // Arrange
+    const source = "`<script>alert(1)</script>`";
+    // Act
+    const html = renderMarkdown(source, "1");
+    // Assert
+    expect(html).not.toContain("<script>");
+  });
+
+  it.each([
+    ["a wrapped paragraph", "one\ntwo\n\nthree", "<p>one two</p>\n\n<p>three</p>"],
+    ["a wrapped list item", "- one\n  two", '<li class="md-list-item">one two</li>'],
+    ["a wrapped quote", "> one\n> two", '<blockquote class="md-blockquote">one two</blockquote>'],
+    ["bold text over a line end", "**one\ntwo**", "<p><strong>one two</strong></p>"],
+    ["a wanted line break", "one  \ntwo", "<p>one<br>two</p>"],
+    ["Windows line ends", "one\r\ntwo", "<p>one two</p>"],
+  ])("renders %s as one", (_name, source, expected) => {
+    // Arrange
+    const projectId = "1";
+    // Act
+    const html = renderMarkdown(source, projectId);
+    // Assert
+    expect(html).toBe(expected);
+  });
+
+  it("writes a paragraph before the table that follows it", () => {
+    // Arrange
+    const source = "one\n| a | b |\n|---|---|\n| 1 | 2 |";
+    // Act
+    const html = renderMarkdown(source, "1");
+    // Assert
+    expect(html).toMatch(/^<p>one<\/p>\n<table/);
+  });
 });

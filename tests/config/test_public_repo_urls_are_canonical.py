@@ -29,14 +29,15 @@ REFUTED by probing:
   * ``SciTeX-AI/scitex`` was proposed as ``scitex-python``. Its redirect actually
     goes to ``scitex-ai/scitex-ai``.
   * ``ywatanabe1989/scitex`` was proposed as ``scitex-writer``. That URL is a hard
-    404 with no redirect, so there is no evidence for any successor and it was
-    left alone.
-Applying either would have replaced a broken link with a confidently wrong one.
+    404 with no redirect, so it was left alone at first. On 2026-12-23 the pages
+    themselves settled it: every remaining use stood on the scitex-writer demo
+    or on the page of the LaTeX writer, and scitex-ai/scitex-writer is public.
+Applying the first would have replaced a broken link with a confidently wrong one.
 
 WHAT THIS TEST DOES NOT GATE, deliberately.
-Seven URLs in these pages are 404 with no measurable successor (SciTeX-Doc,
+Six URLs in these pages are 404 with no measurable successor (SciTeX-Doc,
 SciTeX-Viz, SciTeX-Engine, SciTeX-Search, SciTeX-Code under the old org, plus
-ywatanabe1989/SciTeX-Vis and ywatanabe1989/scitex). They are NOT pinned here,
+ywatanabe1989/SciTeX-Vis). They are NOT pinned here,
 because the fix is a product decision — delete the row, or name the successor —
 and encoding a guess in a test would make the guess permanent. ``scitex-linter``
 is likewise untouched: it is still LIVE at the personal owner (200, no redirect),
@@ -90,6 +91,8 @@ _FORBIDDEN = {
     # short, so it went green over a file it was reading. Found by auditing every
     # distinct github URL in the corpus instead of trusting the earlier list.
     "github.com/ywatanabe1989/emacs-claude-code": "301 -> scitex-ai/emacs-claude-code",
+    # With the closing quote: scitex-linter is live at the personal owner.
+    'github.com/ywatanabe1989/scitex"': "404 -> scitex-ai/scitex-writer",
 }
 
 # KNOWN-DEAD, NOT PINNED, and this list is documentation rather than enforcement.
@@ -99,13 +102,13 @@ _FORBIDDEN = {
 # Measured anonymously 2026-08-03 (controls: anthropics 200, bogus repo 404):
 #     SciTex-AI/SciTeX-Engine   SciTex-AI/SciTeX-Doc    SciTex-AI/SciTeX-Viz
 #     SciTex-AI/SciTeX-Code     SciTex-AI/SciTeX-Search
-#     ywatanabe1989/scitex      ywatanabe1989/SciTeX-Vis
+#     ywatanabe1989/SciTeX-Vis
 #     scitex/local  <- products/local.html, a primary "View on GitHub" BUTTON;
 #                      the owner `scitex` does not exist, and neither
 #                      scitex-ai/local nor scitex-ai/scitex-local resolves.
 # NOT dead, deliberately untouched: ywatanabe1989/{SigMacro,mngs,scitex-linter}
 # are all 200 with no redirect -- separate live projects, not stale references.
-_KNOWN_DEAD_AWAITING_DECISION = 8
+_KNOWN_DEAD_AWAITING_DECISION = 7
 
 
 def _targets():

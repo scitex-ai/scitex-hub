@@ -12,7 +12,7 @@
 #   root-owned file left behind breaks the NEXT job's checkout cleanup
 #   (`git clean -ffdx`) with `EACCES: permission denied, unlink ...`.
 #   Measured incidents on scitex-ci-04 / org runners: root-owned
-#   `.pytest_cache/.gitignore`, `.agent-communication/codex-hub.md`, and
+#   `.pytest_cache/.gitignore` and
 #   `data/users/*` dirs. Root ownership arrives via the job-container
 #   default user (root unless `--user` maps it), sudo-installed tooling,
 #   or an external agent process writing into the work dir as root.

@@ -38,8 +38,9 @@
   color: var(--text-primary, #f0f6fc) !important;
 }
 
-/* ── Tab items (session chips / terminal tabs) ── */
+/* ── Tab items (session chips / terminal tabs / "What can I do here?") ── */
 #pane-chat .stx-shell-ai-session-item,
+#pane-chat .stx-shell-ai-capabilities-tab,
 #pane-console .stx-shell-ai-console-tab-item {
   font-size: 14px !important;
   padding: 6px 14px !important;
@@ -53,16 +54,54 @@
 }
 
 #pane-chat .stx-shell-ai-session-item:not(.active):hover,
+#pane-chat .stx-shell-ai-capabilities-tab:not(.active):hover,
 #pane-console .stx-shell-ai-console-tab-item:not(.active):hover {
   background: rgba(177, 186, 196, 0.06) !important;
 }
 
 /* ── Active tab ── */
 #pane-chat .stx-shell-ai-session-item.active,
+#pane-chat .stx-shell-ai-capabilities-tab.active,
 #pane-console .stx-shell-ai-console-tab-item.active {
   background: rgba(56, 139, 253, 0.12) !important;
   border-color: rgba(56, 139, 253, 0.4) !important;
   color: var(--text-primary, #f0f6fc) !important;
+}
+
+/* While the list is shown, its tab is the active one, not the conversation's. */
+#pane-chat
+  .stx-shell-ai-sessions-bar.capabilities-open
+  .stx-shell-ai-session-item.active {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--text-muted, #8b949e) !important;
+}
+
+/* The fixed tab has no close button. In a narrow panel it gives way to the
+   conversation's name and keeps its icon. */
+#pane-chat .stx-shell-ai-capabilities-tab {
+  flex: 0 1 auto;
+  min-width: 2rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A conversation's tab always shows its name, or the beginning of it. */
+#pane-chat .stx-shell-ai-session-item {
+  flex: 0 0 auto;
+  max-width: 14rem;
+}
+
+#pane-chat .stx-shell-ai-session-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The delete cross stands on the open conversation, and on a tab under the
+   pointer or with the keyboard focus; elsewhere the name gets its place. */
+#pane-chat .stx-shell-ai-session-item:not(.active, :hover, :focus-within) .stx-shell-ai-session-del {
+  display: none !important;
 }
 
 /* ── Multi-select state (Ctrl+Click) ── */
@@ -109,8 +148,8 @@
   display: flex !important;
   gap: 4px;
   overflow-x: auto;
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 7.5rem;
+  min-width: 7.5rem;
 }
 
 #pane-console .stx-shell-ai-console-tabs-list {
@@ -119,6 +158,40 @@
   overflow-x: auto;
   flex: 1;
   min-width: 0;
+}
+
+/* ── "Can act" / "Conversation only" (chat-only-switch.ts) ── */
+#pane-chat .stx-shell-ai-chat-only {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--border-default, #30363d);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary, #f0f6fc);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#pane-chat .stx-shell-ai-chat-only:hover {
+  border-color: var(--text-muted, #8b949e);
+}
+
+#pane-chat .stx-shell-ai-chat-only[aria-pressed="true"] {
+  border-color: var(--status-warning, #b54708);
+  color: var(--status-warning, #b54708);
+}
+
+#pane-chat .stx-shell-ai-sessions-bar button:focus-visible {
+  outline: 2px solid var(--text-link, #58a6ff);
+  outline-offset: -2px;
+}
+
+/* While an answer is running a new chat and a delete do nothing. */
+#pane-chat .stx-shell-ai-sessions-bar button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
 }
 
 /* ── Mobile: compact tab bars ── */

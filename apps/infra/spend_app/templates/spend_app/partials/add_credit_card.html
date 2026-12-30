@@ -1,0 +1,37 @@
+{% load i18n plan_facts %}
+{% comment %}
+   Add credit: the credit packs, or "coming soon" while purchasing is off
+   (``credits.config.purchases_enabled``, the one switch). Settings > Billing
+   and an organisation's Billing page. Context: purchases_enabled, packs,
+   usd_packs, purchase_result and buy_url (where a pack's form posts).
+{% endcomment %}
+{% get_cloud_plan as cloud_plan %}
+<div class="settings-card" data-billing-section="add-credit">
+    <h2>{% trans "Add credit" %}</h2>
+    <p data-billing-packs>{% include "public_app/pricing_partials/credit_packs_story.html" %}</p>
+    {% if purchases_enabled %}
+        <div class="alert-banner alert-banner-warning mb-3" data-billing-mode="test">
+            {% trans "Test mode: payments use Stripe test cards (for example 4242 4242 4242 4242) and no real money moves." %}
+        </div>
+        {% if purchase_result == 'cancelled' %}
+            <p data-billing-purchase="cancelled">{% trans "You left the payment page before paying. Nothing was charged." %}</p>
+        {% endif %}
+        <p>{% trans "A one-time payment on Stripe's page. SciTeX never sees your card, and nothing is charged again." %}</p>
+        <div class="credits-packs">
+            {% for pack in packs %}
+                <form method="post" action="{{ buy_url }}">
+                    {% csrf_token %}
+                    <input type="hidden" name="pack" value="{{ pack.id }}">
+                    <button type="submit" class="btn btn-primary" data-credit-pack="{{ pack.id }}" data-funnel-event="credit_purchase_started">
+                        {% blocktrans with credit=pack.credit_usd price=pack.price_text %}${{ credit }} credit — pay {{ price }} (tax included){% endblocktrans %}
+                    </button>
+                </form>
+            {% endfor %}
+        </div>
+        {% if usd_packs %}
+            <p class="credits-note" data-billing-currency-note="usd">{% trans "Charged in US dollars (tax included). The amount in yen or your own currency is set by your card issuer at its rate on the day of payment, and the issuer may add a fee." %}</p>
+        {% endif %}
+    {% else %}
+        <p data-billing-purchases="coming-soon"><strong>{% trans "Card payment is coming soon." %}</strong> {% blocktrans trimmed with contact=cloud_plan.contact_url %}For now every account runs on the free plan and its monthly credit; the monthly plan opens with card payment. If you need more, <a href="{{ contact }}">contact us</a>.{% endblocktrans %}</p>
+    {% endif %}
+</div>

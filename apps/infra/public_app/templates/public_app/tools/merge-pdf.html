@@ -1,5 +1,6 @@
 {% extends base_template|default:"global_base.html" %}
 
+{% load static %}
 {% block title %}
     PDF Merger -
     Browser Tool | SciTeX
@@ -9,7 +10,7 @@
 {% endblock %}
 {% block head_extra %}
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    <script src="{% static 'vendor/libs/pdf-lib/1-17-1/pdf-lib.min.js' %}" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
 {% endblock %}
 {% block extra_css %}
     <style>
@@ -310,9 +311,12 @@
         <span class="pdf-order">${index + 1}</span>
         <button class="pdf-remove" data-index="${index}">×</button>
         <div class="pdf-icon">📄</div>
-        <div class="pdf-name" title="${pdf.name}">${pdf.name}</div>
+        <div class="pdf-name"></div>
         <div class="pdf-pages">${pdf.pageCount} page${pdf.pageCount !== 1 ? 's' : ''}</div>
       `;
+
+      const pdfName = div.querySelector('.pdf-name');
+      pdfName.title = pdfName.textContent = pdf.name;
 
       div.addEventListener('dragstart', (e) => {
         draggedIndex = index;

@@ -33,6 +33,7 @@ def test_context_uses_installed_identity_even_when_settings_are_stale(installed_
         for adapter in (scitex_version, version_context):
             assert adapter(None) == {
                 "SCITEX_HUB_VERSION": installed_hub["version"],
+                "SCITEX_HUB_PUBLIC_VERSION": "0.22",
                 "SCITEX_HUB_DESCRIPTION": installed_hub["description"],
             }
 
@@ -72,6 +73,7 @@ def test_real_header_fragment_reads_metadata_and_escapes_attributes(
     attrs = parser.identities[0]
     assert attrs["data-package"] == "scitex-hub"
     assert attrs["data-package-version"] == "0.22.0a0"
+    assert attrs["data-public-version"] == "0.22"
     assert attrs["data-package-description"] == installed_hub["description"]
     assert attrs["title"] == f'scitex-hub v0.22.0a0: {installed_hub["description"]}'
     assert "&lt;projects&gt; &amp; &quot;apps&quot;" in html
@@ -86,5 +88,6 @@ def test_missing_distribution_never_claims_a_checkout_release(monkeypatch):
     assert get_hub_package_metadata() == {
         "name": "scitex-hub",
         "version": "unknown",
+        "public_version": "unknown",
         "description": "",
     }

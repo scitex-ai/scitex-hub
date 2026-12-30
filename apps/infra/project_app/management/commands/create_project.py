@@ -55,6 +55,10 @@ class Command(BaseCommand):
         except User.DoesNotExist:
             raise CommandError(f"User '{username}' does not exist")
 
+        valid, error = Project.validate_repository_name(name)
+        if not valid:
+            raise CommandError(error)
+
         # Generate unique slug
         slug = generate_unique_slug(name, owner)
 

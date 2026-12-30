@@ -1,4 +1,6 @@
 {% extends 'global_base.html' %}
+{# body.browse-page: container-header.css page scrolling (no body:has()) #}
+{% block body_class %}browse-page{% endblock %}
 {% load static %}
 {% block extra_css %}
         <link rel="stylesheet"
@@ -9,7 +11,7 @@
 {% block content %}
         <div class="container-fluid browse-container">
             {% include 'project_app/users/bio_partials/user_bio_header.html' %}
-            <!-- Research Interests Section -->
+            {# Research Interests Section #}
             {% if profile.research_interests %}
                 <div class="readme-section">
                     <h2>🔬 Research Interests</h2>

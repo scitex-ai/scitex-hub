@@ -1,0 +1,56 @@
+# EXAMPLE of /etc/slurm/slurm.conf (configless: workers fetch it from node01).
+# Names, addresses and sizes are invented: never install this file as it is.
+# Runbook: deployment/slurm/cluster/README.md
+ClusterName=example
+SlurmctldHost=node01(192.0.2.11)
+SlurmctldParameters=enable_configless
+SlurmUser=slurm
+SlurmctldPort=6817
+SlurmdPort=6818
+AuthType=auth/munge
+CredType=cred/munge
+StateSaveLocation=/var/lib/slurm/slurmctld
+SlurmdSpoolDir=/var/lib/slurm/slurmd
+SlurmctldLogFile=/var/log/slurm/slurmctld.log
+SlurmdLogFile=/var/log/slurm/slurmd.log
+MpiDefault=none
+ReturnToService=2
+
+# Job identity is resolved on the node that runs the job, not on the controller.
+# Per-user compute accounts (scitex-u<uid>, sxp-<id> project groups) are created by the
+# root helper only on the node it pins jobs to; the controller has no such accounts, and
+# by default it would fail every such launch (fetch_identity failed -> requeue forever).
+LaunchParameters=disable_send_gids
+
+# Process tracking / containment (cgroup v2)
+ProctrackType=proctrack/cgroup
+TaskPlugin=task/cgroup,task/affinity
+JobAcctGatherType=jobacct_gather/cgroup
+
+# Scheduling
+SchedulerType=sched/backfill
+SelectType=select/cons_tres
+SelectTypeParameters=CR_Core_Memory
+GresTypes=gpu
+
+# Accounting: slurmdbd on node01 (MariaDB slurm_acct_db). Every node, incl. node01, is billed.
+AccountingStorageType=accounting_storage/slurmdbd
+AccountingStorageHost=192.0.2.11
+AccountingStoragePort=6819
+AccountingStorageTRES=gres/gpu
+JobAcctGatherFrequency=30
+JobCompType=jobcomp/filetxt
+JobCompLoc=/var/log/slurm/jobcomp.log
+
+# Nodes (from `slurmd -C`; RealMemory rounded down ~2% so a node is not drained for Low RealMemory)
+# node01 is also the login node: CoreSpecCount=2 (4 threads) + MemSpecLimit=8192 MB are reserved for interactive use. Weight=100 (vs 10) makes the scheduler fill 02-04 first.
+NodeName=node01 NodeAddr=192.0.2.11 CPUs=12 Boards=1 SocketsPerBoard=1 CoresPerSocket=6 ThreadsPerCore=2 RealMemory=31000 CoreSpecCount=2 MemSpecLimit=8192 Weight=100 State=UNKNOWN
+NodeName=node02 NodeAddr=192.0.2.12 CPUs=32 Boards=1 SocketsPerBoard=1 CoresPerSocket=16 ThreadsPerCore=2 RealMemory=62000 Weight=10 State=UNKNOWN
+NodeName=node03 NodeAddr=192.0.2.13 CPUs=32 Boards=1 SocketsPerBoard=1 CoresPerSocket=16 ThreadsPerCore=2 RealMemory=62000 Gres=gpu:example:1 Weight=10 State=UNKNOWN
+NodeName=node04 NodeAddr=192.0.2.14 CPUs=32 Boards=1 SocketsPerBoard=1 CoresPerSocket=16 ThreadsPerCore=2 RealMemory=62000 Gres=gpu:example:1 Weight=10 State=UNKNOWN
+
+PartitionName=compute Nodes=node[01-04] Default=YES MaxTime=INFINITE State=UP DefMemPerCPU=2048
+
+# Metering (2026-11-27): store --comment in the DB and track --wckey, so a job carries its project.
+AccountingStoreFlags=job_comment
+TrackWCKey=yes

@@ -17,8 +17,14 @@ from __future__ import annotations
 HOME_BUTTON = "launcher"
 DEFAULT_DOCK_APPS = (HOME_BUTTON, "my_projects", "chat", "store")
 
-# Five 42px slots still fit a 360px phone beside the grip and both arrows.
-DOCK_CAPACITY = 5
+# The dock is a 4-column grid (operator, 2026-12-12: "2 rows x 4 cols"): this
+# row holds the user's dock apps, the row above it their first favorites.
+DOCK_CAPACITY = 4
+
+#: How many favorites the dock's top row shows. The launcher's Favorites page
+#: keeps the full list (launcher_display.get_favorites); the dock shows the
+#: first ones, in the order they were added.
+DOCK_FAVORITES_CAPACITY = 4
 
 DOCK_APPS_KEY = "launcher_dock"
 

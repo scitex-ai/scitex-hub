@@ -11,11 +11,17 @@ import os
 import pty
 import signal
 
+from django.core.exceptions import ValidationError
+
 from apps.infra.project_app.ssh_safety import (
     minimal_ssh_env,
     ssh_login_argv,
     validate_remote_path,
 )
+from apps.workspace.console_app.services.console_switch import (
+    require_remote_terminals,
+)
+from apps.workspace.console_app.views.terminal.decline import declined_when_off
 from apps.workspace.console_app.views.terminal.pty_children import (
     register_pty_child,
 )
@@ -33,6 +39,8 @@ async def spawn_trip_ssh(consumer):
     Args:
         consumer: TerminalConsumer instance (has self.project, self.send, etc.)
     """
+    if await declined_when_off(consumer, require_remote_terminals):
+        return
     try:
         remote_config = await asyncio.to_thread(lambda: consumer.project.remote_config)
         credential = await asyncio.to_thread(lambda: remote_config.remote_credential)
@@ -54,9 +62,19 @@ async def spawn_trip_ssh(consumer):
     # before the fork, and fail CLOSED — never spawn a degraded session.
     try:
         validate_remote_path(remote_path)
-    except Exception as exc:
+        # The host is looked up here, once, not in the forked child.
+        argv = await asyncio.to_thread(
+            ssh_login_argv,
+            ssh_port=ssh_port,
+            ssh_key=ssh_key,
+            ssh_user=ssh_user,
+            ssh_host=ssh_host,
+            host_key=credential.host_key,
+            remote_command=f"cd {remote_path} 2>/dev/null; exec bash -l",
+        )
+    except ValidationError as exc:
         await consumer.send(
-            text_data=f"\x1b[1;31mInvalid remote path: {exc}\x1b[0m\r\n"
+            text_data=f"\x1b[1;31m{' '.join(exc.messages)}\x1b[0m\r\n"
         )
         await consumer.close(code=4003)
         return
@@ -89,13 +107,7 @@ async def spawn_trip_ssh(consumer):
                 # denies a stray ProxyCommand access to Django secrets.
                 os.execvpe(
                     "ssh",
-                    ssh_login_argv(
-                        ssh_port=ssh_port,
-                        ssh_key=ssh_key,
-                        ssh_user=ssh_user,
-                        ssh_host=ssh_host,
-                        remote_command=f"cd {remote_path} 2>/dev/null; exec bash -l",
-                    ),
+                    argv,
                     minimal_ssh_env(),
                 )
             except Exception as e:

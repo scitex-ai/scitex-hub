@@ -40,6 +40,16 @@ class BrowserEvidence:
         ), f"unexpected browser console errors: {self.console_errors}"
 
 
+def _left_while_the_chat_loaded(failed) -> bool:
+    """The assistant panel opens by itself; going on to the next page before its
+    frame has loaded cancels that load. Not a failure (a 5xx answer still is)."""
+    return (
+        failed.failure == "net::ERR_ABORTED"
+        and failed.resource_type == "document"
+        and "/chat/?embed=1" in failed.url
+    )
+
+
 def _watch_page(page, evidence: BrowserEvidence, base_url: str) -> None:
     """Capture console and same-origin network failures from one page."""
     page.on(
@@ -58,6 +68,7 @@ def _watch_page(page, evidence: BrowserEvidence, base_url: str) -> None:
                 f"{failed.method} {failed.url}: {failed.failure}"
             )
             if failed.url.startswith(base_url)
+            and not _left_while_the_chat_loaded(failed)
             else None
         ),
     )

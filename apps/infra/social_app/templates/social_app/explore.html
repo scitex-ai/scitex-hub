@@ -9,13 +9,13 @@
 {% endblock %}
 {% block content %}
     <div class="container explore-container">
-        <!-- Tabs -->
+        {# Tabs #}
         <nav class="explore-tabs">
             <a href="?tab=repositories"
                class="tab-link {% if tab == 'repositories' %}active{% endif %}">📚 Repositories</a>
             <a href="?tab=users" class="tab-link {% if tab == 'users' %}active{% endif %}">👥 Users</a>
         </nav>
-        <!-- Repositories Tab -->
+        {# Repositories Tab #}
         {% if tab == 'repositories' %}
             <div class="repositories-grid">
                 {% if repositories %}
@@ -53,7 +53,7 @@
                 {% endif %}
             </div>
         {% endif %}
-        <!-- Users Tab -->
+        {# Users Tab #}
         {% if tab == 'users' %}
             <div class="users-grid">
                 {% if users %}

@@ -65,7 +65,7 @@ export class ScratchManager {
 
     const host = window.location.host;
     const protocol = window.location.protocol;
-    const workspaceUrl = `${protocol}//${host}/code/`;
+    const workspaceUrl = `${protocol}//${host}/apps/console/`;
     const projectUrl = `${protocol}//${host}/${username}/${projectSlug}/`;
     const sshKeysUrl = `${protocol}//${host}/accounts/settings/ssh-keys/`;
 

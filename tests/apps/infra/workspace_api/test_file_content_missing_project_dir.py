@@ -36,7 +36,7 @@ class FileContentMissingProjectDirTest(TestCase):
     def setUpTestData(cls):
         cls.owner = User.objects.create_user(username=USERNAME)
         cls.project = Project.objects.create(
-            owner=cls.owner, name="No directory", slug=SLUG, visibility="public"
+            owner=cls.owner, name="no-directory", slug=SLUG, visibility="public"
         )
 
     def setUp(self):
@@ -66,7 +66,9 @@ class FileContentMissingProjectDirTest(TestCase):
         # Act
         response = self._read(file_path)
         # Assert
-        assert json.loads(response.content)["error"] == "Project directory not found"
+        assert json.loads(response.content)["error"] == (
+            "The files of this project were not found."
+        )
 
 
 if __name__ == "__main__":

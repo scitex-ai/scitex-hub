@@ -12,7 +12,6 @@ ENTRYPOINTS = (
     REPO / "deployment/docker/common/scripts/entrypoint-dev.sh",
     REPO / "deployment/docker/common/scripts/entrypoint-prod.sh",
     REPO / "deployment/docker/docker_dev/entrypoint.sh",
-    REPO / "deployment/docker/docker_prod/entrypoint.sh",
 )
 COMPOSE_FILES = (
     REPO / "deployment/docker/docker-compose.override.yml",

@@ -1,0 +1,13 @@
+{% load i18n %}
+{% comment %}
+    Compact header shared by every tool page: back link (not when embedded in
+    the tools list), the tool name, one short sentence. Styles: tool-page.css.
+    Usage: {% include "tools_app/tools/_tool_header.html" with title=t lead=l %}
+{% endcomment %}
+<header class="stx-tool-head">
+    {% if not embed %}
+        <a class="stx-tool-back" href="{% url 'tools_app:tools' %}"><i class="fas fa-arrow-left" aria-hidden="true"></i>{% trans "Tools" %}</a>
+    {% endif %}
+    <h1 class="stx-tool-title">{{ title }}</h1>
+    {% if lead %}<p class="stx-tool-lead">{{ lead }}</p>{% endif %}
+</header>

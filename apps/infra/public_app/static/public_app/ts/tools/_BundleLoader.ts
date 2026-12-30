@@ -10,7 +10,8 @@
  * Extracted from image-viewer.ts for single responsibility.
  */
 
-import { setText, setStyle, showElement, hideElement, formatFileSize, escapeHtml } from './_viewer-utils';
+import { escapeHtml } from '@/utils/escape-html';
+import { setText, setStyle, showElement, hideElement, formatFileSize, drawing } from './_viewer-utils';
 
 export interface BundleFiles {
     [filename: string]: File;
@@ -59,12 +60,12 @@ export function loadZipBundle(
         <div class="bundle-figure-card" style="grid-column: 1 / -1;">
             <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
                 <div style="font-size: 64px; margin-bottom: 16px;">📦</div>
-                <h4 style="color: var(--text-primary); margin-bottom: 12px;">${file.name}</h4>
+                <h4 style="color: var(--text-primary); margin-bottom: 12px;">${escapeHtml(file.name)}</h4>
                 <p>ZIP bundle uploaded. Metadata shown in the panel.</p>
                 <p style="font-size: 12px; margin-top: 12px;">
                     💡 For full figure preview, extract and upload as folder:<br>
                     <code style="background: var(--bg-primary); padding: 4px 8px; border-radius: 4px;">
-                        unzip ${file.name} -d ${file.name.replace(/\.(pltz|figz|statsz)$/i, '')}.${bundleTypeShort}.d
+                        unzip ${escapeHtml(file.name)} -d ${escapeHtml(file.name.replace(/\.(pltz|figz|statsz)$/i, ''))}.${bundleTypeShort}.d
                     </code>
                 </p>
             </div>
@@ -142,7 +143,7 @@ export function loadFolderBundle(
 
     if (fileList.length > 0) {
         showElement('bundlePanelsRow');
-        (document.getElementById('bundlePanelsList') as HTMLElement).innerHTML = fileList.map(f => `• ${f}`).join('<br>');
+        (document.getElementById('bundlePanelsList') as HTMLElement).innerHTML = fileList.map(f => `• ${escapeHtml(f)}`).join('<br>');
     }
 
     showElement('metadataSection');
@@ -218,7 +219,7 @@ function loadBundleSvg(file: File | undefined): void {
     const reader = new FileReader();
     reader.onload = (e) => {
         const container = document.getElementById('bundleSvgPreview') as HTMLElement;
-        container.innerHTML = e.target?.result as string;
+        container.replaceChildren(drawing(e.target?.result as string));
         const svgEl = container.querySelector('svg');
         if (svgEl) {
             const viewBox = svgEl.getAttribute('viewBox');

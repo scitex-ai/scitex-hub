@@ -1,0 +1,76 @@
+{% extends base_template|default:"global_base.html" %}
+{% load static i18n %}
+{% comment %}
+  For a person or an AI agent that hears of SciTeX for the first time. The same
+  text is /docs/start-here.md. No price here: /pricing/ says it.
+{% endcomment %}
+{% block title %}{% trans "Start here" %} — {% trans "SciTeX Documentation" %}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'public_app/css/skills.css' %}" />{% endblock %}
+{% block content %}
+    <div class="container py-5 skills-body">
+        <h1>{% trans "Start here" %}</h1>
+        <p class="lead">
+            {% trans "What SciTeX is, what works without an account, and where to read on. For people and for AI agents." %}
+        </p>
+        <section class="api-section">
+            <h2>{% trans "What SciTeX is" %}</h2>
+            <p>
+                {% blocktrans trimmed %}
+                    SciTeX is open-source software for research. It covers the way from data to a paper: literature,
+                    statistics, figures, the manuscript, and a record of where each number in it came from.
+                {% endblocktrans %}
+            </p>
+            <ul>
+                <li>{% trans "Python packages: they run on your own computer, and each one works alone." %}</li>
+                <li>{% trans "SciTeX Hub, this website: the same tools in the browser, with projects and files." %}</li>
+                <li>{% trans "Web API and MCP: programs and AI agents use the tools of SciTeX Hub." %}</li>
+            </ul>
+        </section>
+        <section class="api-section">
+            <h2>{% trans "Without an account" %}</h2>
+            <ul>
+                <li>{% trans "Read all documentation and skills. A skill is a set of short pages that tell an AI agent how to use a package." %}</li>
+                <li>{% trans "Install a package:" %} <code>pip install scitex-stats</code></li>
+                <li><a href="/docs/skills/all.zip">{% trans "Download all skills in one file" %}</a></li>
+            </ul>
+        </section>
+        <section class="api-section">
+            <h2>{% trans "Which package for what" %}</h2>
+            <ul>
+                <li>{% trans "Find literature and cite it" %}: <a href="/docs/skills/scitex-scholar/">scitex-scholar</a></li>
+                <li>{% trans "Choose and run a statistical test" %}: <a href="/docs/skills/scitex-stats/">scitex-stats</a></li>
+                <li>{% trans "Make a figure for a paper" %}: <a href="/docs/skills/figrecipe/">figrecipe</a></li>
+                <li>{% trans "Write a manuscript" %}: <a href="/docs/skills/scitex-writer/">scitex-writer</a></li>
+                <li>{% trans "Show where a number came from" %}: <a href="/docs/skills/scitex-clew/">scitex-clew</a></li>
+                <li>{% trans "Read and save data files" %}: <a href="/docs/skills/scitex-io/">scitex-io</a></li>
+            </ul>
+            <p><a href="/docs/skills/">{% trans "All packages with skills" %}</a></p>
+        </section>
+        <section class="api-section">
+            <h2>{% trans "With an account" %}</h2>
+            <ol>
+                <li>{% trans "A person signs up and creates an API key in the account settings. An AI agent asks for the key, never for the password." %}</li>
+                <li>
+                    {% trans "Programs: how to sign in, and every operation:" %}
+                    <a href="/llms.txt">/llms.txt</a>
+                </li>
+                <li>
+                    {% trans "AI assistants: connect over MCP:" %}
+                    <a href="/.well-known/mcp.json">/.well-known/mcp.json</a>
+                </li>
+            </ol>
+        </section>
+        <section class="api-section">
+            <h2>{% trans "Plain text for programs and AI agents" %}</h2>
+            <ul>
+                <li><a href="/docs/index.md">/docs/index.md</a>: {% trans "every page of the documentation" %}</li>
+                <li><a href="/docs/skills/index.md">/docs/skills/index.md</a>: {% trans "every package with skills" %}</li>
+                <li>
+                    {% blocktrans trimmed %}
+                        Any skill page as text: put <code>.md</code> in place of the last slash of its address.
+                    {% endblocktrans %}
+                </li>
+            </ul>
+        </section>
+    </div>
+{% endblock %}

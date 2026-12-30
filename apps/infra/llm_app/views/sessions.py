@@ -5,9 +5,20 @@ import json
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.llm_app.assistant.context_usage import clean_context_usage
+from apps.infra.llm_app.assistant.step_records import (
+    clean_tool_steps,
+    public_tool_steps,
+)
 from apps.infra.llm_app.models import ChatMessage, ChatSession
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    SESSION_NOT_FOUND,
+    UNREADABLE_REQUEST,
+)
 
 
 def _session_to_dict(session, include_count=True):
@@ -64,7 +75,7 @@ def api_session_detail(request, session_id):
     try:
         session = ChatSession.objects.get(id=session_id, user=request.user)
     except ChatSession.DoesNotExist:
-        return JsonResponse({"error": "Session not found"}, status=404)
+        return JsonResponse({"error": SESSION_NOT_FOUND}, status=404)
 
     if request.method == "GET":
         return JsonResponse(_session_to_dict(session))
@@ -73,7 +84,7 @@ def api_session_detail(request, session_id):
         try:
             body = json.loads(request.body)
         except json.JSONDecodeError:
-            return JsonResponse({"error": "Invalid JSON"}, status=400)
+            return JsonResponse({"error": UNREADABLE_REQUEST}, status=400)
 
         fields = []
         if "title" in body:
@@ -101,10 +112,17 @@ def api_session_messages(request, session_id):
     try:
         session = ChatSession.objects.get(id=session_id, user=request.user)
     except ChatSession.DoesNotExist:
-        return JsonResponse({"error": "Session not found"}, status=404)
+        return JsonResponse({"error": SESSION_NOT_FOUND}, status=404)
 
     messages = session.messages.all().values(
-        "id", "role", "text", "tools_used", "media", "created_at"
+        "id",
+        "role",
+        "text",
+        "history_scope",
+        "tools_used",
+        "media",
+        "context_usage",
+        "created_at",
     )
     return JsonResponse(
         {
@@ -122,27 +140,36 @@ def api_session_add_message(request, session_id):
     try:
         session = ChatSession.objects.get(id=session_id, user=request.user)
     except ChatSession.DoesNotExist:
-        return JsonResponse({"error": "Session not found"}, status=404)
+        return JsonResponse({"error": SESSION_NOT_FOUND}, status=404)
 
     try:
         body = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": UNREADABLE_REQUEST}, status=400)
 
     role = body.get("role", "").strip()
-    if role not in ("user", "assistant", "error"):
-        return JsonResponse({"error": "Invalid role"}, status=400)
+    # "note": the pane's model/project change line, kept so a reload shows the
+    # same conversation (never sent to the model as history).
+    if role not in ("user", "assistant", "error", "note"):
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     text = body.get("text", "").strip()
     if not text:
-        return JsonResponse({"error": "Text required"}, status=400)
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
+
+    history_scope = body.get("history_scope", "")
+    if not isinstance(history_scope, str) or len(history_scope) > 512:
+        return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
     msg = ChatMessage.objects.create(
         session=session,
         role=role,
         text=text,
-        tools_used=body.get("tools_used", []),
+        history_scope=history_scope,
+        # A tool name, or a step's tag with its outcome and bounded detail.
+        tools_used=clean_tool_steps(body.get("tools_used", [])),
         media=body.get("media", []),
+        context_usage=clean_context_usage(body.get("context_usage")),
     )
 
     # Auto-title from first user message
@@ -156,8 +183,10 @@ def api_session_add_message(request, session_id):
 
 
 # --- Public shared session endpoints (no auth required) ---
+# Link access is revocable: a cache must ask again, never show an unshared chat.
 
 
+@never_cache
 @require_http_methods(["GET"])
 def api_shared_session(request, token):
     """Public read-only API for a shared chat session."""
@@ -167,6 +196,9 @@ def api_shared_session(request, token):
             "role", "text", "tools_used", "media", "created_at"
         )
     )
+    # A shared conversation shows which tools ran, never a step's detail.
+    for msg in messages:
+        msg["tools_used"] = public_tool_steps(msg["tools_used"])
     return JsonResponse(
         {
             "title": session.title,
@@ -177,12 +209,13 @@ def api_shared_session(request, token):
     )
 
 
+@never_cache
 @require_http_methods(["GET"])
 def shared_session_page(request, token):
     """Public read-only HTML page for a shared chat session."""
     import re
 
-    import bleach
+    from apps.user_content import render_user_markdown
 
     session = get_object_or_404(ChatSession, share_token=token, is_shared=True)
     messages = list(
@@ -191,47 +224,10 @@ def shared_session_page(request, token):
         )
     )
     # Render markdown server-side for shared page
-    try:
-        import markdown
-
-        md = markdown.Markdown(extensions=["extra", "nl2br"])
-        for msg in messages:
-            raw = msg["text"]
-            # Collapse excessive newlines
-            raw = re.sub(r"\n{3,}", "\n\n", raw)
-            html = md.convert(raw)
-            msg["text_html"] = bleach.clean(
-                html,
-                tags=bleach.ALLOWED_TAGS
-                | {
-                    "p",
-                    "br",
-                    "h1",
-                    "h2",
-                    "h3",
-                    "h4",
-                    "pre",
-                    "code",
-                    "ul",
-                    "ol",
-                    "li",
-                    "strong",
-                    "em",
-                    "table",
-                    "thead",
-                    "tbody",
-                    "tr",
-                    "th",
-                    "td",
-                    "hr",
-                    "img",
-                },
-                attributes={"a": ["href", "title"], "img": ["src", "alt"]},
-            )
-            md.reset()
-    except ImportError:
-        for msg in messages:
-            msg["text_html"] = msg["text"]
+    for msg in messages:
+        # Collapse excessive newlines
+        raw = re.sub(r"\n{3,}", "\n\n", msg["text"] or "")
+        msg["text_html"] = render_user_markdown(raw, extensions=["extra", "nl2br"])
 
     return render(
         request,

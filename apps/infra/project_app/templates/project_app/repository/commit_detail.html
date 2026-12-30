@@ -1,4 +1,6 @@
 {% extends 'global_base.html' %}
+{# body.browse-page: container-header.css page scrolling (no body:has()) #}
+{% block body_class %}browse-page{% endblock %}
 {% load static %}
 {% block title %}
     Commit {{ commit.short_hash }} - {{ project.name }}
@@ -13,7 +15,7 @@
 {% endblock %}
 {% block content %}
     <div class="container-fluid browse-container">
-        <!-- Breadcrumb Navigation -->
+        {# Breadcrumb Navigation #}
         <div class="breadcrumb-nav">
             <a href="/{{ project.owner.username }}/">{{ project.owner.username }}</a>
             <span class="breadcrumb-separator">/</span>
@@ -23,9 +25,8 @@
             <span class="breadcrumb-separator">/</span>
             <span style="color: var(--color-fg-default)">{{ commit.short_hash }}</span>
         </div>
-        {% include
-        'project_app/repository/commit_detail_partials/commit_detail_header.html' %}
-        <!-- File Changes Summary -->
+        {% include 'project_app/repository/commit_detail_partials/commit_detail_header.html' %}
+        {# File Changes Summary #}
         {% if changed_files %}
             <div class="file-changes-summary">
                 <div class="file-count">

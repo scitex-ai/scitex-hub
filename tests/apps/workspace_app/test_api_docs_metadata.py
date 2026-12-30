@@ -1,83 +1,99 @@
-"""The host supplies registry ownership; SDK owns the actual header action."""
+"""The SDK AppHeader "API" action: only on pages with operations (API-P003).
 
-from types import SimpleNamespace
+The host stamps ``data-stx-api-docs-url`` from the dispatcher: the section
+of the page's first operation, or an EMPTY value (the SDK then shows no
+action), so the button never points to an empty page.
+"""
 
 import pytest
 from django.http import HttpResponse
 from django.test import RequestFactory
 
-from apps.infra.workspace_app._api_docs_metadata import inject_api_docs_metadata
+from apps.infra.public_app.services import api_catalog
+from apps.infra.workspace_app._api_docs_metadata import (
+    API_DOCS_HEADER,
+    inject_api_docs_metadata,
+    stamp_module_docs_response,
+)
 
 HTML = "<html><head></head><body><div data-stx-app-header></div></body></html>"
 
-
-def owner(package="Demo_Leaf", url="/apps/demo/"):
-    return SimpleNamespace(pip_package=package, get_url=lambda: url)
+pytestmark = pytest.mark.django_db
 
 
-def test_registered_owner_stamps_normalized_sdk_input_without_changing_controls():
-    # Arrange
-    request = RequestFactory().get("/apps/demo/?project=private-selection")
+def _stamp(path):
     response = HttpResponse(HTML)
     response["Content-Length"] = str(len(response.content))
     response["ETag"] = "old"
-    # Act
-    inject_api_docs_metadata(request, response, modules=[owner()])
-    # Assert
-    assert (
-        b'data-stx-api-docs-url="/docs/web-api/?package=demo-leaf"' in response.content,
-        b"private-selection" in response.content,
-        b"data-stx-app-header" in response.content,
-        int(response["Content-Length"]) == len(response.content),
-        response.get("ETag"),
-    ) == (True, False, True, True, None)
+    inject_api_docs_metadata(RequestFactory().get(path), response)
+    return response
 
 
-@pytest.mark.parametrize(
-    "path", ["/apps/demo-neighbor/", "/accounts/", "/docs/web-api/"]
-)
-def test_other_paths_do_not_acquire_another_apps_identity(path):
+def test_a_page_with_operations_links_to_its_section():
     # Arrange
-    request = RequestFactory().get(path)
-    response = HttpResponse(HTML)
+    expected = api_catalog.page_docs_url("/apps/my-projects/")
     # Act
-    inject_api_docs_metadata(request, response, modules=[owner()])
+    response = _stamp("/apps/my-projects/?project=private-selection")
     # Assert
-    assert response.content == HTML.encode()
+    assert f'data-stx-api-docs-url="{expected}"'.encode() in response.content
 
 
-def test_embedded_document_gets_metadata_without_host_header_or_business_calls():
+def test_the_section_link_has_the_skills_shape():
     # Arrange
-    request = RequestFactory().get("/apps/demo/?embed=1", HTTP_SEC_FETCH_DEST="iframe")
-    response = HttpResponse(HTML)
+    path = "/apps/my-projects/"
     # Act
-    inject_api_docs_metadata(request, response, modules=[owner()])
+    href = api_catalog.page_docs_url(path)
     # Assert
-    assert (
-        b"data-stx-api-docs-url" in response.content,
-        b"mobile-hamburger-btn" in response.content,
-    ) == (True, False)
+    assert href == "/docs/api/scitex-hub/"
 
 
-@pytest.mark.parametrize("package", ["", "../private", "/outside"])
-def test_missing_or_invalid_owner_is_not_guessed_from_app_label(package):
+def test_a_page_without_operations_is_stamped_empty():
     # Arrange
-    response = HttpResponse(HTML)
-    request = RequestFactory().get("/apps/demo/")
+    path = "/apps/tools/"
     # Act
-    inject_api_docs_metadata(request, response, modules=[owner(package)])
+    response = _stamp(path)
     # Assert
-    assert response.content == HTML.encode()
+    assert b'data-stx-api-docs-url=""' in response.content
+
+
+def test_a_page_outside_every_app_is_stamped_empty():
+    # Arrange
+    path = "/docs/web-api/"
+    # Act
+    response = _stamp(path)
+    # Assert
+    assert b'data-stx-api-docs-url=""' in response.content
+
+
+def test_the_query_string_never_reaches_the_page():
+    # Arrange
+    path = "/apps/my-projects/?project=private-selection"
+    # Act
+    response = _stamp(path)
+    # Assert
+    assert b"private-selection" not in response.content
+
+
+def test_length_and_etag_follow_the_rewrite():
+    # Arrange
+    path = "/apps/my-projects/"
+    # Act
+    response = _stamp(path)
+    # Assert
+    assert (int(response["Content-Length"]), response.get("ETag")) == (
+        len(response.content),
+        None,
+    )
 
 
 def test_fragment_and_non_html_are_not_rewritten():
     # Arrange
-    request = RequestFactory().get("/apps/demo/")
+    request = RequestFactory().get("/apps/my-projects/")
     fragment = HttpResponse("<section>fragment</section>")
     data = HttpResponse('{"ok":true}', content_type="application/json")
     # Act
-    inject_api_docs_metadata(request, fragment, modules=[owner()])
-    inject_api_docs_metadata(request, data, modules=[owner()])
+    inject_api_docs_metadata(request, fragment)
+    inject_api_docs_metadata(request, data)
     # Assert
     assert (fragment.content, data.content) == (
         b"<section>fragment</section>",
@@ -85,76 +101,23 @@ def test_fragment_and_non_html_are_not_rewritten():
     )
 
 
-@pytest.mark.parametrize(
-    "package,expected",
-    [("Demo_Leaf", "/docs/web-api/?package=demo-leaf"), ("", ""), ("../outside", "")],
-)
-def test_fragment_response_exposes_only_normalized_registry_identity(package, expected):
+def test_a_module_fragment_carries_its_docs_url_in_a_header():
     # Arrange
-    from apps.infra.workspace_app._api_docs_metadata import (
-        API_DOCS_HEADER,
-        stamp_module_docs_response,
-    )
+    from types import SimpleNamespace
 
-    response = HttpResponse("<section>owned fragment</section>")
+    module = SimpleNamespace(get_url=lambda: "/apps/files/")
     # Act
-    result = stamp_module_docs_response(response, owner(package))
+    result = stamp_module_docs_response(HttpResponse("<section/>"), module)
     # Assert
-    assert (result[API_DOCS_HEADER], result.content) == (
-        expected,
-        b"<section>owned fragment</section>",
-    )
+    assert result[API_DOCS_HEADER] == "/docs/api/scitex-hub/"
 
 
-@pytest.mark.django_db
-def test_real_workspace_fragment_adapter_sends_registered_owner_metadata(
-    django_user_model,
-):
+def test_a_module_fragment_without_operations_carries_an_empty_header():
     # Arrange
-    from django.test import Client
+    from types import SimpleNamespace
 
-    from apps.infra.workspace_app._api_docs_metadata import API_DOCS_HEADER
-
-    user = django_user_model.objects.create_user(
-        username="owned-docs-reader", password="owned-fixture-only"
-    )
-    client = Client()
-    client.force_login(user)
+    module = SimpleNamespace(get_url=lambda: "/apps/tools/")
     # Act
-    response = client.get("/apps/workspace/content/docs/", HTTP_X_WORKSPACE_SHELL="1")
+    result = stamp_module_docs_response(HttpResponse("<section/>"), module)
     # Assert
-    assert (response.status_code, response.get(API_DOCS_HEADER)) == (
-        200,
-        "/docs/web-api/?package=scitex-hub",
-    )
-
-
-def test_explicit_mount_uses_actual_sdk_callback_owner_without_launcher_entry():
-    # Arrange
-    from django.contrib.auth.decorators import login_required
-    from django.urls import resolve
-    from scitex_sdk.creator import urls
-
-    request = RequestFactory().get("/an-arbitrary-host-prefix/")
-    match = resolve("/", urlconf=tuple(urls.urlpatterns))
-    request.resolver_match = SimpleNamespace(func=login_required(match.func))
-    response = HttpResponse(HTML)
-    # Act
-    inject_api_docs_metadata(request, response, modules=[])
-    # Assert
-    assert (
-        b'data-stx-api-docs-url="/docs/web-api/?package=scitex-sdk"' in response.content
-    )
-
-
-def test_explicit_unknown_registry_owner_cannot_inherit_callback_identity():
-    # Arrange
-    from scitex_sdk.creator.views import index
-
-    request = RequestFactory().get("/apps/demo/")
-    request.resolver_match = SimpleNamespace(func=index)
-    response = HttpResponse(HTML)
-    # Act
-    inject_api_docs_metadata(request, response, modules=[owner("")])
-    # Assert
-    assert response.content == HTML.encode()
+    assert result[API_DOCS_HEADER] == ""

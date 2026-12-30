@@ -3,6 +3,9 @@
  * Handles PDF file display using PDF.js library
  */
 
+import { escapeHtml } from "@/utils/escape-html";
+import { fileUrl } from "./file-url.js";
+
 export class PdfViewer {
   private pdfContainer: HTMLElement | null = null;
 
@@ -98,7 +101,7 @@ export class PdfViewer {
     } else {
       const projectData = document.getElementById("project-data");
       const projectId = projectData?.dataset.projectId || "";
-      pdfUrl = `/code/api/file-content/${filePath}?project_id=${projectId}&raw=true`;
+      pdfUrl = fileUrl(filePath, projectId, { raw: "true" });
     }
 
     try {
@@ -128,7 +131,7 @@ export class PdfViewer {
           <div class="media-viewer-error">
             <i class="fas fa-exclamation-triangle"></i>
             <p>Failed to load PDF</p>
-            <small>${filePath}</small>
+            <small>${escapeHtml(filePath)}</small>
           </div>
         `;
       }
@@ -146,12 +149,12 @@ export class PdfViewer {
       }
 
       const script = document.createElement("script");
-      script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+      script.src = "/static/vendor/libs/pdfjs/3-11-174/pdf.min.js";
       script.onload = () => {
         const lib = (window as any).pdfjsLib;
         if (lib) {
           lib.GlobalWorkerOptions.workerSrc =
-            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+            "/static/vendor/libs/pdfjs/3-11-174/pdf.worker.min.js";
         }
         resolve();
       };

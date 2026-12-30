@@ -20,7 +20,7 @@
             The SciTeX ecosystem of Python packages for scientific research automation.
             Click <strong>Docs</strong> to view built-in documentation.
         </p>
-        <!-- Core Packages -->
+        {# Core Packages #}
         <span id="core"></span><span id="packages"></span>
         <section class="api-section">
             <h2>
@@ -43,7 +43,7 @@
                             </a>
                         {% endif %}
                         {% if not pkg.docs_url %}<span class="text-muted">Provider reference unavailable or ambiguous</span>{% endif %}
-                        <a href="{{ pkg.api_docs_url }}" class="pkg-link">Web API declarations</a>
+                        {% if pkg.api_docs_url %}<a href="{{ pkg.api_docs_url }}" class="pkg-link">Web API declarations</a>{% endif %}
                         {% if pkg.github_url %}
                             <a href="{{ pkg.github_url }}" target="_blank" rel="noopener" class="pkg-link">
                                 <i class="fab fa-github"></i> Repository
@@ -60,7 +60,7 @@
                 </div>
             {% endfor %}
         </section>
-        <!-- Standalone Packages -->
+        {# Standalone Packages #}
         <span id="standalone"></span>
         <section class="api-section">
             <h2>
@@ -87,7 +87,7 @@
                             </a>
                         {% endif %}
                         {% if not pkg.docs_url %}<span class="text-muted">Provider reference unavailable or ambiguous</span>{% endif %}
-                        <a href="{{ pkg.api_docs_url }}" class="pkg-link">Web API declarations</a>
+                        {% if pkg.api_docs_url %}<a href="{{ pkg.api_docs_url }}" class="pkg-link">Web API declarations</a>{% endif %}
                         {% if pkg.github_url %}
                             <a href="{{ pkg.github_url }}" target="_blank" rel="noopener" class="pkg-link">
                                 <i class="fab fa-github"></i> Repository
@@ -104,7 +104,7 @@
                 </div>
             {% endfor %}
         </section>
-        <!-- Installation -->
+        {# Installation #}
         <span id="installation"></span>
         <section class="api-section">
             <h2>
@@ -127,7 +127,7 @@ pip install scitex          # Core only (minimal)</code></pre>
 {% endfor %}</code></pre>
             </div>
         </section>
-        <!-- Quick Start -->
+        {# Quick Start #}
         <span id="quick-start"></span>
         <section class="api-section">
             <h2>
@@ -152,7 +152,7 @@ def main(
             </div>
         </section>
     </div>
-    <!-- Embedded docs viewer — outside .container so it can fill remaining pane height -->
+    {# Embedded docs viewer — outside .container so it can fill remaining pane height #}
     <div id="rtd-embed-container" class="rtd-embed-container hidden">
         <div class="rtd-embed-toolbar">
             <span id="rtd-embed-title" class="rtd-embed-title"></span>

@@ -4,6 +4,7 @@
  * Calls existing REST API at /apps/console/api/jobs/.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { getCsrfToken } from "../../utils/csrf";
 import { API_URLS } from "../../utils/api-urls";
 
@@ -162,17 +163,17 @@ export class AIPanelJobsMode {
     return `
       <div class="stx-shell-ai-job-card ${stateClass}">
         <div class="stx-shell-ai-job-row">
-          <span class="stx-shell-ai-job-state ${stateClass}">${job.state}</span>
+          <span class="stx-shell-ai-job-state ${stateClass}">${escapeHtml(job.state)}</span>
           <i class="fas ${this.jobIcon(job)} stx-shell-ai-job-icon"></i>
-          <span class="stx-shell-ai-job-name" title="${job.name || ""}">${this.friendlyName(job)}</span>
+          <span class="stx-shell-ai-job-name" title="${escapeHtml(job.name || "")}">${escapeHtml(this.friendlyName(job))}</span>
         </div>
         <div class="stx-shell-ai-job-row stx-shell-ai-job-meta">
-          <span>ID: ${job.job_id}</span>
-          ${job.partition ? `<span>${job.partition}</span>` : ""}
-          ${timeStr ? `<span>${timeStr}</span>` : ""}
+          <span>ID: ${escapeHtml(job.job_id)}</span>
+          ${job.partition ? `<span>${escapeHtml(job.partition)}</span>` : ""}
+          ${timeStr ? `<span>${escapeHtml(timeStr)}</span>` : ""}
           ${
             canCancel
-              ? `<button class="stx-shell-ai-job-cancel" data-cancel-job="${job.job_id}" title="Cancel job">
+              ? `<button class="stx-shell-ai-job-cancel" data-cancel-job="${escapeHtml(job.job_id)}" title="Cancel job">
                    <i class="fas fa-times"></i>
                  </button>`
               : ""

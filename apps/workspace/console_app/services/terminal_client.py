@@ -76,9 +76,18 @@ class TerminalBrokerClient:
         tmux_session: str = "scitex-0",
         screen_session: str = "",
         provider: str = "",
+        start: bool = False,
+        language: str = "",
     ) -> Optional[str]:
         """
         Spawn a new terminal session.
+
+        ``start`` is the user's explicit start (the terminal's Start
+        button). Without it the broker only attaches to a running
+        environment and answers ``code="environment_stopped"`` otherwise
+        (kept in ``_last_spawn_code``).
+
+        ``language`` is the page's, for a line the broker writes itself.
 
         ``provider`` is a model-provider id (see
         ``services.terminal_provider``); empty means the default
@@ -105,6 +114,8 @@ class TerminalBrokerClient:
                     "project_slug": project_slug,
                     "screen_session": resolved_session,
                     "provider": provider,
+                    "start": bool(start),
+                    "language": language,
                 }
             )
 
@@ -125,6 +136,7 @@ class TerminalBrokerClient:
                 )
                 logger.error(f"Spawn failed: {error}")
                 self._last_spawn_error = error
+                self._last_spawn_code = (response or {}).get("code", "")
                 return None
 
         except Exception as e:
@@ -199,7 +211,7 @@ class TerminalBrokerClient:
             try:
                 self.writer.close()
                 await self.writer.wait_closed()
-            except:
+            except Exception:
                 pass
             self.writer = None
             self.reader = None
@@ -217,7 +229,7 @@ class TerminalBrokerClient:
                         "session_id": self.session_id,
                     }
                 )
-            except:
+            except Exception:
                 pass
             self.session_id = None
 
@@ -232,7 +244,7 @@ class TerminalBrokerClient:
             try:
                 self.writer.close()
                 await self.writer.wait_closed()
-            except:
+            except Exception:
                 pass
             self.writer = None
             self.reader = None

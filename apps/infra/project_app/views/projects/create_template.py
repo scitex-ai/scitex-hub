@@ -6,12 +6,14 @@ Project Create from Template View
 Create template structure for an existing empty project.
 """
 
-from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext, gettext_noop
 
 from ...models import Project
+from .create_helpers import report_creation_failure
 
 
 @login_required
@@ -22,7 +24,9 @@ def project_create_from_template(request, username, slug):
 
     # Only project owner can create template
     if project.owner != request.user:
-        messages.error(request, "Only project owner can create template structure.")
+        messages.error(
+            request, gettext("Only project owner can create template structure.")
+        )
         return redirect("project_app:detail", username=username, slug=slug)
 
     if request.method == "POST":
@@ -39,12 +43,15 @@ def project_create_from_template(request, username, slug):
             if success:
                 messages.success(
                     request,
-                    f'Template structure created successfully for "{project.name}"!',
+                    gettext('Template structure created successfully for "%(name)s"!')
+                    % {"name": project.name},
                 )
             else:
-                messages.error(request, "Failed to create template structure.")
+                messages.error(request, gettext("Failed to create template structure."))
         except Exception as e:
-            messages.error(request, f"Failed to create template structure: {str(e)}")
+            report_creation_failure(
+                request, gettext_noop("Failed to create the template structure."), e
+            )
 
         return redirect("project_app:detail", username=username, slug=slug)
 

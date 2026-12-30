@@ -10,7 +10,7 @@ drift *unshippable* rather than merely unlikely — it fails `manage.py check`,
 so it fails at boot and in CI instead of in a user's chat window.
 """
 
-from django.core.checks import Error, register
+from django.core.checks import Error, Warning, register
 from django.urls import NoReverseMatch, reverse
 
 
@@ -70,3 +70,20 @@ def check_funded_chat_configuration(app_configs, **kwargs):
             )
         ]
     return []
+
+
+@register()
+def check_the_code_check_works(app_configs, load=None, **kwargs):
+    """Say when the rules that check the assistant's code do not load."""
+    from .assistant import code_check
+
+    why = code_check.problem(load)
+    if not why:
+        return []
+    return [
+        Warning(
+            "The code the assistant writes is not checked.",
+            hint=f"Install matching versions of the packages. {why}",
+            id="llm_app.W003",
+        )
+    ]

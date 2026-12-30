@@ -34,7 +34,7 @@ def tokushoho_url():
 
 @register.simple_tag
 def landing_github_repositories():
-    """Read timestamped public GitHub counts locally, without visitor network I/O."""
-    from ..services.landing_github import repository_cards
+    """Read timestamped public GitHub counts without calling GitHub during rendering."""
+    from ..services.landing_github_live import counts_cache, landing_cards
 
-    return repository_cards()
+    return landing_cards(counts_cache())

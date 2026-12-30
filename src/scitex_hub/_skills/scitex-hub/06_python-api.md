@@ -49,8 +49,7 @@ result = client.project_list_files(project_id: str, path: str = "") -> dict
 result = client.get_context(page: str = "") -> dict
 # Returns: username, active_skill, all_skills, available_actions, context
 
-result = client.eval_js(code: str, timeout: int = 10) -> dict
-
+# The user is asked in the page before every click and fill.
 result = client.ui_action(
     steps: list,    # each: {"action": "click"|"fill"|"navigate"|..., ...}
     delay_ms: int = 900,
@@ -63,21 +62,19 @@ result = client.status() -> dict
 ## Project Functions
 
 ```python
-from scitex_hub.project import project_list, project_create, project_delete, project_rename
-
-projects: list[dict] = project_list()
-# Each dict: id, name, description, created_at, updated_at
-
-new_project: dict = project_create(
-    name: str,
-    description: str = "",
-    template: str = "scitex_minimal",
+from scitex_hub.project import (
+    project_list, project_get, project_create, project_update, project_delete,
 )
-# Returns: {"project_id": ..., "name": ..., "success": True}
 
-deleted: bool = project_delete(slug: str)
+# v1 API (/api/v1/hub/projects); errors raise scitex_hub._v1.HubApiError
+projects: list[dict] = project_list(q=None, limit=None)
+# Each dict: id (owner~slug), handle (owner/slug), uid (prj_...), name,
+# description, visibility, owner, role, created_at, updated_at, web_url, clone_urls
 
-updated: dict = project_rename(slug: str, new_name: str)
+project: dict = project_get("owner/slug")      # or a bare slug of your own, or prj_<uid>
+new_project: dict = project_create(name: str, description: str = "", visibility="private")
+updated: dict = project_update(ref: str, description=None, visibility=None)
+deleted: bool = project_delete(ref: str)        # owner only; confirms with the handle
 ```
 
 ## Package-Level

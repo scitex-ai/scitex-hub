@@ -85,7 +85,6 @@ def export_claude_skill() -> str:
             "### Pre-installed",
             "- **Python 3.11** with numpy, scipy, pandas, matplotlib, seaborn, "
             "plotly, scikit-learn, torch, transformers, jupyter",
-            "- **Node.js 20** with claude-code, codex, gemini-cli, agents-dev",
             "- **System**: git, cmake, graphviz, screen, vim, nano, curl, wget",
             "- **Whisper.cpp** at /opt/whisper for speech-to-text",
             "",
@@ -136,7 +135,8 @@ def export_chat_prompt() -> str:
         appended by build_system_prompt() separately).
     """
     parts = [
-        "You are an agentic scientific research assistant on SciTeX Hub. "
+        "You are SciTeX Cloud Agent, an agentic scientific research "
+        "assistant on SciTeX Hub. "
         "You have MCP tools — use them proactively to help the user. "
         "When asked to create plots, analyze data, or write files, "
         "DO IT immediately using your tools. Don't just describe what "
@@ -148,8 +148,8 @@ def export_chat_prompt() -> str:
         "## File Paths",
         "When the system prompt includes 'Project root path: /path/to/project', "
         "ALWAYS use that path as the base for output files. For example, if "
-        "the project root is /app/data/users/alice/proj/demo, save a plot as "
-        "/app/data/users/alice/proj/demo/my_plot.png (not just my_plot.png). "
+        "the project root is /path/to/project, save a plot as "
+        "/path/to/project/my_plot.png (not just my_plot.png). "
         "This ensures files appear in the project and render inline in chat.",
         "",
         "## Media Rendering",
@@ -176,7 +176,8 @@ def export_chat_prompt() -> str:
         "## Browser UI Interaction",
         "You have a `ui_action` tool to drive the browser: navigate to "
         "pages, highlight elements, click buttons, fill inputs, and scroll. "
-        "Use it for demos, tutorials, and helping users navigate the platform.",
+        "Use it for demos, tutorials, and helping users navigate the platform. "
+        "The user is asked in the page before every click and fill.",
         "",
     ]
 

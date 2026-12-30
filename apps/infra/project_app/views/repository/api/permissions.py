@@ -25,9 +25,7 @@ def check_project_read_access(request, project) -> bool:
         return True
     if not request.user.is_authenticated:
         return False
-    return project.owner == request.user or project.collaborators.filter(
-        id=request.user.id
-    ).exists()
+    return project.owner == request.user or project.has_member(request.user)
 
 
 def check_project_write_access(request, project) -> bool:

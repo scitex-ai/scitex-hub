@@ -1,6 +1,9 @@
 {% extends 'global_base.html' %}
 
 {% block title %}Documentation — SciTeX{% endblock %}
+{% block head_extra %}
+    <link rel="alternate" type="text/markdown" href="{% url 'public_app:docs_index_text' %}" />
+{% endblock %}
 {% block content %}
     {% include 'docs_app/docs_partial.html' %}
 {% endblock %}

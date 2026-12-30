@@ -2,6 +2,7 @@
  * Jobs Panel Manager
  * Manages the SLURM jobs panel in the code workspace
  */
+import { escapeHtml } from "@/utils/escape-html";
 
 interface SlurmJob {
   job_id: number;
@@ -324,28 +325,28 @@ export class JobsPanelManager {
         <div class="job-card-header">
           <span class="job-card-status ${statusClass}"></span>
           <span class="job-card-id">#${job.job_id}</span>
-          <span class="job-card-name" title="${job.name}">${job.name}</span>
-          <span class="job-card-time">${job.time_used}</span>
+          <span class="job-card-name" title="${escapeHtml(job.name)}">${escapeHtml(job.name)}</span>
+          <span class="job-card-time">${escapeHtml(job.time_used)}</span>
         </div>
         <div class="job-card-details">
           <span class="job-card-detail">
             <i class="fas fa-layer-group"></i>
-            ${job.partition}
+            ${escapeHtml(job.partition)}
           </span>
           <span class="job-card-detail">
             <i class="fas fa-microchip"></i>
-            ${job.cpus} CPU
+            ${escapeHtml(job.cpus)} CPU
           </span>
           <span class="job-card-detail">
             <i class="fas fa-memory"></i>
-            ${job.memory}
+            ${escapeHtml(job.memory)}
           </span>
           ${
             job.node
               ? `
             <span class="job-card-detail">
               <i class="fas fa-server"></i>
-              ${job.node}
+              ${escapeHtml(job.node)}
             </span>
           `
               : ""
@@ -355,7 +356,7 @@ export class JobsPanelManager {
           showReason
             ? `
           <div class="job-card-reason">
-            <i class="fas fa-info-circle"></i> ${job.reason}
+            <i class="fas fa-info-circle"></i> ${escapeHtml(job.reason)}
           </div>
         `
             : ""

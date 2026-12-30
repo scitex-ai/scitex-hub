@@ -1,0 +1,86 @@
+{% extends "global_base.html" %}
+{% load i18n %}
+{% load l10n %}
+{% load static %}
+
+{% block title %}{{ piece.title }} - SciTeX{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'public_app/css/demos/watch.css' %}?v=20261230b" />
+{% endblock %}
+{% block content %}
+    <div class="watch-page watch-page-piece">
+        <main class="watch-main">
+            {% if piece.kind == 'video' %}
+                {# The names demo-video-player.js looks for: the language switch keeps the place. #}
+                <video id="demo-video"
+                       class="watch-player"
+                       controls
+                       playsinline
+                       {% if piece.picture %}poster="{{ piece.picture }}"{% endif %}
+                       data-default-speed="{{ piece.speed }}"
+                       data-default-language="{{ start_language }}"
+                       data-default-captions="{{ start_captions }}"
+                       data-languages="{{ renditions_json }}">
+                    <source src="{{ start_file }}" type="video/mp4" />
+                    {% for item in renditions %}
+                        {% if item.captions %}
+                            <track kind="captions" src="{{ item.captions }}" srclang="{{ item.language }}" label="{{ item.label }}" />
+                        {% endif %}
+                    {% endfor %}
+                </video>
+                <button type="button" id="watch-sound" class="watch-choice watch-sound" hidden>
+                    <i class="fas fa-volume-up" aria-hidden="true"></i> {% trans "Turn the sound on" %}
+                </button>
+            {% elif piece.kind == 'picture' %}
+                <a href="{{ picture_file }}">
+                    <img class="watch-picture" src="{{ picture_file }}" alt="{{ piece.title }}" />
+                </a>
+            {% endif %}
+            <h1 class="watch-title">{{ piece.title }}</h1>
+            <p class="watch-facts">
+                <a href="{% url 'public_app:watch_grid' %}?category={{ piece.category|urlencode }}">{{ piece.category_label }}</a>
+                {% if piece.length %}<span>{{ piece.length }}</span>{% endif %}
+            </p>
+            {% include "public_app/pages/watch_partials/version.html" %}
+            {% if piece.kind == 'video' %}
+                <div class="watch-choices">
+                    {% if renditions|length > 1 %}
+                        <div role="group" aria-label="{% trans 'Language' %}">
+                            {% for item in renditions %}
+                                <button type="button"
+                                        class="watch-choice"
+                                        data-demo-lang="{{ item.code }}"
+                                        lang="{{ item.language }}"
+                                        aria-pressed="{% if item.code == start_language %}true{% else %}false{% endif %}">{{ item.label }}</button>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <div role="group" aria-label="{% trans 'Speed' context 'watch page' %}">
+                        {% for speed in speeds %}
+                            <button type="button"
+                                    class="watch-choice"
+                                    data-watch-speed="{{ speed|unlocalize }}"
+                                    aria-pressed="{% if speed == piece.speed %}true{% else %}false{% endif %}">{{ speed|unlocalize }}x</button>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+            {% if piece.description %}<p class="watch-description">{{ piece.description }}</p>{% endif %}
+            {% if piece.kind == 'article' %}<div class="watch-article">{{ article }}</div>{% endif %}
+        </main>
+        <aside class="watch-next" aria-labelledby="watch-next-heading">
+            <h2 id="watch-next-heading">{% trans "Watch next" %}</h2>
+            {% for card in following %}
+                {% include "public_app/pages/watch_partials/card.html" %}
+            {% endfor %}
+            <a class="watch-choice" href="{% url 'public_app:watch_grid' %}">{% trans "All pieces" %}</a>
+            <p class="watch-version">
+            {% blocktrans with version=page_version.version date=page_version.date %}{{ version }} · {{ date }}{% endblocktrans %}
+        </p>
+        </aside>
+    </div>
+    {% if piece.kind == 'video' %}
+        <script src="{% static 'public_app/js/demo-video-player.js' %}" defer></script>
+        <script src="{% static 'public_app/js/watch-page.js' %}?v=20261230" defer></script>
+    {% endif %}
+{% endblock %}

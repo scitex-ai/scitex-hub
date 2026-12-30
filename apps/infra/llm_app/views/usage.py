@@ -5,9 +5,11 @@ import logging
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
+from django.utils.translation import gettext
 
 from apps.infra.llm_app.services import UserLLMService
 from apps.infra.llm_app.services._usage_charts import (
+    empty_chart,
     generate_cost_chart,
     generate_model_breakdown_chart,
     generate_tokens_chart,
@@ -16,6 +18,7 @@ from apps.infra.llm_app.services._usage_stats import (
     get_usage_by_model,
     get_usage_time_series,
 )
+from apps.infra.project_app.services.failed_answer import UNREADABLE_REQUEST
 
 logger = logging.getLogger("scitex")
 
@@ -62,7 +65,7 @@ def api_usage_chart(request, chart_type: str):
 
     if not service.connection:
         # Return a minimal transparent placeholder rather than an error page
-        png = _empty_chart_png()
+        png = empty_chart()
         return HttpResponse(png, content_type="image/png")
 
     try:
@@ -86,36 +89,6 @@ def api_usage_chart(request, chart_type: str):
         return HttpResponse(status=500)
 
 
-def _empty_chart_png() -> bytes:
-    """Return a minimal 1x1 transparent PNG for 'no connection' state."""
-    import io
-
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    fig, ax = plt.subplots(figsize=(5, 3))
-    fig.patch.set_alpha(0)
-    ax.patch.set_alpha(0)
-    ax.text(
-        0.5,
-        0.5,
-        "No LLM connection",
-        transform=ax.transAxes,
-        ha="center",
-        va="center",
-        color="#d0dce3",
-        fontsize=12,
-    )
-    ax.axis("off")
-    buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=72, transparent=True, bbox_inches="tight")
-    plt.close(fig)
-    buf.seek(0)
-    return buf.read()
-
-
 @login_required
 def api_save_limits(request):
     """Save daily usage limits (request, token, cost)."""
@@ -127,12 +100,14 @@ def api_save_limits(request):
 
     service = UserLLMService(user=request.user)
     if not service.llm_connection:
-        return JsonResponse({"error": "No LLM connection"}, status=404)
+        return JsonResponse(
+            {"error": gettext("No AI service is connected.")}, status=404
+        )
 
     try:
         body = json.loads(request.body)
     except (json.JSONDecodeError, ValueError):
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": UNREADABLE_REQUEST}, status=400)
 
     llm = service.llm_connection
 

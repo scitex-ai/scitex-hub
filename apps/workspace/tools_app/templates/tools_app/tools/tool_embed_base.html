@@ -1,23 +1,21 @@
-{% load static branding_tags %}
+{% load static branding_tags vite %}
 
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {# Embedded tools fail visibly too: same banner as every hub page. #}
+        {% include 'global_base_partials/load_error_bootstrap.html' %}
+        {% vite_script 'shared/utils/load-error-banner' %}
         {# Same tab-title policy as the hub shell: config/branding.py #}
         <title>
             {% block title %}{% page_title %}{% endblock %}
         </title>
-        <!-- Fonts -->
-        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-              rel="stylesheet" />
-        <!-- Font Awesome -->
-        <link rel="stylesheet"
-              href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
-              crossorigin="visitor"
-              referrerpolicy="no-referrer" />
-        <!-- Design tokens (CSS variables for theme consistency) -->
+        {# Fonts and icons: our own copies (static/vendor/*/README.md) #}
+        <link rel="stylesheet" href="{% static 'vendor/jetbrains-mono/jetbrains-mono.css' %}" />
+        <link rel="stylesheet" href="{% static 'vendor/font-awesome-6.0.0/css/all.min.css' %}" />
+        {# Design tokens (CSS variables for theme consistency) #}
         <link rel="stylesheet" href="{% static 'shared/css/primitives/variables.css' %}" />
         <link rel="stylesheet" href="{% static 'shared/css/common.css' %}" />
         <style>
@@ -37,7 +35,7 @@
                 --border-color: var(--workspace-border-default);
             }
         </style>
-        <!-- Detect theme from parent page or localStorage -->
+        {# Detect theme from parent page or localStorage #}
         <script>
             (function() {
                 // Canonical key "stx-theme" (converged with scitex-ui);
@@ -56,10 +54,10 @@
                  background: var(--bg-primary);
                  color: var(--text-primary);
                  overflow: auto;
-                 font-family: 'JetBrains Mono', monospace">
+                 font-family: var(--base-font-family, system-ui, sans-serif)">
         {% block content %}{% endblock %}
         {% block extra_js %}{% endblock %}
-        <!-- Listen for theme changes from parent -->
+        {# Listen for theme changes from parent #}
         <script>
             window.addEventListener('storage', function(e) {
                 if (e.key === 'stx-theme' || e.key === 'scitex-theme-preference') {
@@ -71,7 +69,7 @@
                 if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
                     e.preventDefault();
                     if (window.parent !== window) {
-                        window.parent.postMessage({ type: 'scitex-ctrl-k' }, '*');
+                        window.parent.postMessage({ type: 'scitex-ctrl-k' }, window.location.origin);
                     }
                 }
             });
@@ -82,6 +80,7 @@
             //     // Populate your input fields with file paths
             //   });
             window.addEventListener('message', function(e) {
+                if (e.origin !== window.location.origin) return;
                 if (e.data?.type === 'scitex-file-drop') {
                     // Dispatch a custom event that individual tools can listen for
                     const event = new CustomEvent('scitex-file-drop', {

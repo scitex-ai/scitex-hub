@@ -45,9 +45,20 @@ class JWTBearerToSessionMiddleware:
     short-circuits on the ``is_authenticated`` check before touching the
     Authorization header.
 
-    Fail-closed semantics: a malformed / expired / forged token leaves the
-    request anonymous (downstream permission checks then return 401/403).
-    Only narrow SimpleJWT / DRF auth exceptions are swallowed; any other
+    Fail-closed semantics: a malformed / forged token, or a Bearer value of
+    another scheme (Gitea tokens on A2A, comms participant keys, ...), leaves
+    the request anonymous so the view's own authentication decides.
+
+    An access token this Hub signed that can no longer be used (expired, or
+    its user gone or inactive) is answered here with a 401 JSON body and
+    ``WWW-Authenticate: Bearer error="invalid_token"`` (RFC 6750). Leaving it
+    anonymous made a plain Django view answer a POST with Django's CSRF 403
+    page and a GET with a login redirect, so an API client could not tell
+    "refresh your token" from a final refusal (TSUBAME P5 Hub demo,
+    2026-12-12). The token endpoints themselves are exempt, so a client that
+    still sends its stale access token while refreshing is not locked out.
+
+    Only narrow SimpleJWT / DRF auth exceptions are handled; any other
     exception propagates per the project's crash-loud doctrine.
     """
 
@@ -62,22 +73,26 @@ class JWTBearerToSessionMiddleware:
     def __call__(self, request):
         if iscoroutinefunction(self.get_response):
             return self._acall(request)
-        self._sync_body(request)
+        refusal = self._sync_body(request)
+        if refusal is not None:
+            return refusal
         return self.get_response(request)
 
     async def _acall(self, request):
-        await sync_to_async(self._sync_body, thread_sensitive=True)(request)
+        refusal = await sync_to_async(self._sync_body, thread_sensitive=True)(request)
+        if refusal is not None:
+            return refusal
         return await self.get_response(request)
 
     def _sync_body(self, request):
         # Browser session already authenticated this request — leave it
         # entirely alone (do not even inspect the Bearer header).
         if request.user.is_authenticated:
-            return
+            return None
 
         auth_header = request.META.get("HTTP_AUTHORIZATION", "")
         if not auth_header.startswith("Bearer "):
-            return
+            return None
 
         # `Bearer scitex_xxxx` is the UI-PAT shape — routed by
         # `APIKeyAuthentication` (DRF auth class), NOT JWTAuthentication.
@@ -86,7 +101,7 @@ class JWTBearerToSessionMiddleware:
         # then resolves identity via APIKeyAuthentication anyway. Skip
         # the wasted decode + log noise.
         if auth_header.startswith("Bearer scitex_"):
-            return
+            return None
 
         # Local imports keep this middleware importable even in test setups
         # that don't have DRF wired (e.g. minimal `manage.py check`).
@@ -97,12 +112,16 @@ class JWTBearerToSessionMiddleware:
         try:
             result = JWTAuthentication().authenticate(request)
         except (InvalidToken, TokenError, AuthenticationFailed) as exc:
-            # Fail closed — leave the request anonymous so the view's own
-            # permission check returns the correct 401/403. Log at INFO
-            # because a bad token is a normal client error, not a server
-            # bug.
+            # Log at INFO because a bad token is a normal client error, not
+            # a server bug.
             logger.info("JWTBearerToSessionMiddleware: rejected token (%s)", exc)
-            return
+            reason = _unusable_own_token_reason(auth_header[len("Bearer ") :])
+            if reason is None or request.path_info in _token_endpoint_paths():
+                # Not a token this Hub issued (another Bearer scheme, or
+                # garbage): fail closed — stay anonymous and let the view's
+                # own authentication decide.
+                return None
+            return _invalid_token_response(reason)
         # Any other exception (e.g. DB connection error, mis-configured
         # SECRET_KEY) is a real bug and MUST propagate so the surrounding
         # request-level error handlers / crash-loud doctrine see it.
@@ -111,7 +130,7 @@ class JWTBearerToSessionMiddleware:
         if result is None:
             # No token usable for auth (e.g. header wasn't actually a JWT —
             # could be a stale scitex_xxxx API key for the MCP path).
-            return
+            return None
 
         user, validated_token = result
         request.user = user
@@ -120,6 +139,45 @@ class JWTBearerToSessionMiddleware:
         # CSRF carve-out. The token's signature already proves the
         # request's intent.
         request._dont_enforce_csrf_checks = True
+        return None
+
+
+def _unusable_own_token_reason(raw_token: str) -> str | None:
+    """Why an access token this Hub signed can no longer authenticate.
+
+    ``None`` when the value is not such a token (bad signature, malformed, a
+    refresh token, or a credential of another Bearer scheme). PyJWT checks
+    the signature before the expiry, so ``ExpiredTokenError`` is raised only
+    for a token signed with this Hub's key.
+    """
+    from rest_framework_simplejwt.exceptions import ExpiredTokenError, TokenError
+    from rest_framework_simplejwt.tokens import AccessToken
+
+    try:
+        AccessToken(raw_token.strip())
+    except ExpiredTokenError:
+        return "The access token has expired; obtain a new one at /api/token/refresh/."
+    except TokenError:
+        return None
+    # Signed here and unexpired, yet JWTAuthentication refused it: the user
+    # it names no longer exists or is inactive.
+    return "The access token no longer identifies an active account."
+
+
+def _token_endpoint_paths() -> frozenset[str]:
+    from django.urls import reverse
+
+    return frozenset((reverse("token_obtain_pair"), reverse("token_refresh")))
+
+
+def _invalid_token_response(reason: str):
+    from django.http import JsonResponse
+
+    response = JsonResponse({"detail": reason, "code": "token_not_valid"}, status=401)
+    response["WWW-Authenticate"] = (
+        f'Bearer realm="api", error="invalid_token", error_description="{reason}"'
+    )
+    return response
 
 
 class OnboardingGateMiddleware:

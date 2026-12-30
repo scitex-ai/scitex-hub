@@ -3,7 +3,6 @@ GitHub Git Operations Views
 Commit and push changes to GitHub
 """
 
-import os
 import subprocess
 
 from django.contrib.auth.decorators import login_required
@@ -14,6 +13,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.infra.gitea_app.models import GitFileStatus
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import keys_in_changes, project_git
 
 
 @login_required
@@ -34,38 +34,37 @@ def github_commit_files(request, project_id):
         return JsonResponse({"error": "Project directory not found"}, status=400)
 
     try:
-        original_cwd = os.getcwd()
-        os.chdir(project_path)
-
         # Configure git user if not set
-        subprocess.run(
+        project_git.run(
             ["git", "config", "user.email", request.user.email],
-            capture_output=True,
+            cwd=project_path, capture_output=True,
             timeout=10,
         )
-        subprocess.run(
+        project_git.run(
             [
                 "git",
                 "config",
                 "user.name",
                 request.user.get_full_name() or request.user.username,
             ],
-            capture_output=True,
+            cwd=project_path, capture_output=True,
             timeout=10,
         )
 
         # Add all modified files
-        add_result = subprocess.run(
-            ["git", "add", "."], capture_output=True, text=True, timeout=30
+        add_result = project_git.run(
+            ["git", "add", "."], cwd=project_path, capture_output=True, text=True, timeout=30
         )
 
         if add_result.returncode != 0:
             return JsonResponse({"error": "Failed to stage files"}, status=400)
 
+        keys_in_changes.check_commit(project_path)
+
         # Commit changes
-        commit_result = subprocess.run(
+        commit_result = project_git.run(
             ["git", "commit", "-m", commit_message],
-            capture_output=True,
+            cwd=project_path, capture_output=True,
             text=True,
             timeout=30,
         )
@@ -89,12 +88,12 @@ def github_commit_files(request, project_id):
             }
         )
 
+    except keys_in_changes.KeysInChange as stopped:
+        return stopped.as_json()
     except subprocess.TimeoutExpired:
         return JsonResponse({"error": "Git command timed out"}, status=500)
     except Exception as e:
         return JsonResponse({"error": f"Commit failed: {str(e)}"}, status=500)
-    finally:
-        os.chdir(original_cwd)
 
 
 @login_required
@@ -111,13 +110,10 @@ def github_push_changes(request, project_id):
         return JsonResponse({"error": "Project directory not found"}, status=400)
 
     try:
-        original_cwd = os.getcwd()
-        os.chdir(project_path)
-
         # Push to current branch
-        push_result = subprocess.run(
+        push_result = project_git.run(
             ["git", "push", "origin", project.current_branch],
-            capture_output=True,
+            cwd=project_path, capture_output=True,
             text=True,
             timeout=60,
         )
@@ -142,5 +138,3 @@ def github_push_changes(request, project_id):
         return JsonResponse({"error": "Push command timed out"}, status=500)
     except Exception as e:
         return JsonResponse({"error": f"Push failed: {str(e)}"}, status=500)
-    finally:
-        os.chdir(original_cwd)

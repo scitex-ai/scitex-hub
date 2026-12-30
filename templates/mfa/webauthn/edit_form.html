@@ -1,0 +1,13 @@
+{% extends "mfa/webauthn/base.html" %}
+{% load i18n %}
+{% block head_title %}{% trans "Rename the passkey" %}{% endblock %}
+{% block content %}
+<h1>{% trans "Rename the passkey" %}</h1>
+<form method="post">
+{% csrf_token %}
+{{ form.name.errors }}
+<label for="{{ form.name.id_for_label }}">{% trans "Name (for example: my iPhone)" %}</label>
+<input id="{{ form.name.id_for_label }}" name="name" type="text" value="{{ form.name.value|default:'' }}" maxlength="60" autocomplete="off" required>
+<button type="submit">{% trans "Save" %}</button>
+</form>
+{% endblock %}

@@ -58,13 +58,10 @@ def _read_cached_token() -> dict[str, Any] | None:
 
 
 def _resolve_server(server: str | None) -> str:
-    """Normalise the server URL (strip trailing slash)."""
-    if server:
-        return server.rstrip("/")
-    cached = _read_cached_token() or {}
-    if cached.get("server"):
-        return str(cached["server"]).rstrip("/")
-    return "https://scitex.ai"
+    """The server URL — :func:`scitex_hub._config._url.hub_url`."""
+    from ..._config._url import hub_url
+
+    return hub_url(server)
 
 
 @token.command("create")

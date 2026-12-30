@@ -79,30 +79,10 @@ def get_context(page: str = "", **kw) -> dict:
     return CloudClient(**kw).get_context(page)
 
 
-def eval_js(code: str, timeout: int = 10, **kw) -> dict:
-    """Evaluate JavaScript in the user's connected browser.
-
-    Convenience wrapper over :class:`CloudClient.eval_js`.
-
-    Parameters
-    ----------
-    code : str
-        JavaScript code to evaluate.
-    timeout : int, optional
-        Seconds to wait for the result (default ``10``).
-    **kw
-        Forwarded to :class:`CloudClient`.
-
-    Returns
-    -------
-    dict
-        Result of the JavaScript evaluation.
-    """
-    return CloudClient(**kw).eval_js(code, timeout)
-
-
 def ui_action(steps: list, delay_ms: int = 900, **kw) -> dict:
     """Drive browser UI: navigate, highlight, click, fill, scroll.
+
+    The user is asked in the page before every click and fill.
 
     Convenience wrapper over :class:`CloudClient.ui_action`.
 
@@ -159,7 +139,6 @@ __all__ = [
     "get_version",
     "health_check",
     "get_context",
-    "eval_js",
     "ui_action",
     "CloudClient",
     "Environment",

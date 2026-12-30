@@ -185,7 +185,7 @@ make ENV=prod verify-health</code></pre>
                                 <td>
                                     <code>SCITEX_HUB_HEALTH_NOTIFICATION_RECIPIENT</code>
                                 </td>
-                                <td>{% trans "Where site-down alerts go. Unset means nobody is alerted." %}</td>
+                                <td>{% trans "Where site-down alerts go. Defaults to the ops alert address." %}</td>
                             </tr>
                             <tr>
                                 <td>
@@ -221,7 +221,7 @@ make apptainer-build</code></pre>
             </section>
             <section class="about-section">
                 <h2>{% trans "Adding Apps" %}</h2>
-                <p>{% trans "Apps are Python packages. Any installed package that declares a <code>scitex.apps</code> entry point is added to Django, mounted under <code>/apps/&lt;name&gt;/</code> and listed in the launcher, with no hub code changes. Add the package to the Django image and rebuild. App authors start with the <code>scitex-app</code> SDK:" %}</p>
+                <p>{% trans "Apps are Python packages. An installed package that declares a <code>scitex.apps</code> entry point is added to Django, mounted under <code>/apps/&lt;name&gt;/</code> and listed in the launcher once you offer it, with no hub code changes. Add the package to the Django image, add the entry point's name to <code>SCITEX_HUB_OFFERED_APPS</code> in your env file (comma-separated) and rebuild. App authors start with the <code>scitex-app</code> SDK:" %}</p>
                 <pre><code>pip install scitex-app[cli]
 scitex-app app --help</code></pre>
             </section>
@@ -234,7 +234,7 @@ make ENV=prod migrate</code></pre>
             </section>
             <section class="about-section">
                 <h2>{% trans "Backups" %}</h2>
-                <p>{% trans "<code>db-backup</code> writes a timestamped <code>pg_dump</code> to <code>deployment/backups/</code> (create the directory first). Also back up the Gitea volume, the user data directory (<code>/opt/scitex/data/users</code> in production, <code>data/users/</code> in dev) and your env file." %}</p>
+                <p>{% trans "<code>db-backup</code> writes a timestamped <code>pg_dump</code> to <code>deployment/backups/</code> (create the directory first). Also back up the Gitea volume, the user data directory (<code>data/users/</code> under the deployment's data root) and your env file." %}</p>
                 <pre><code>make ENV=prod db-backup
 make ENV=prod db-shell</code></pre>
             </section>
@@ -251,7 +251,7 @@ make ENV=prod db-shell</code></pre>
             </section>
             <section class="about-section">
                 <h2>{% trans "License" %}</h2>
-                <p>{% trans "SciTeX Hub is free software under the GNU AGPL v3.0: you may run, study, modify and share it, and a modified version offered as a network service must publish its source. Universities and public research institutions can also use the free Academic License. Proprietary use requires the Commercial License." %}</p>
+                <p>{% trans "SciTeX Hub is free software under AGPL-3.0. Anyone may use it under its terms. Enterprise and custom licenses are available by consultation." %}</p>
                 <p>
                     <a href="{% url 'public_app:pricing' %}" class="setup-external-link">{% trans "Self-hosted licenses and pricing" %}</a>
                     ·

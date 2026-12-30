@@ -1,54 +1,57 @@
 /** AI Panel Chat Mode — send, stream, bash exec, sessions, voice. */
 
-import { readActiveProjectSlug } from "./context";
-import { VoiceRecorder } from "./recorder";
-import { toggleChatMic } from "./mic-toggle";
-import { detectVoiceInputEnv, toggleVoiceInput } from "../voice-input";
-import { speakText } from "./speech";
-import { appendToolTags } from "./tool-tags";
-import { clearMessages, loadMessages, saveMessage } from "./storage";
-import { renderMedia } from "./media-renderer";
+import { collectPageHints, readActiveProjectSlug } from "./context";
 import {
-  renderMarkdown,
-  highlightCodeBlocks,
-  fixExternalLinks,
-} from "./markdown-render";
+  type StoredMedia,
+  type StoredRole,
+  fillStoredMessage,
+} from "./stored-message";
+import { VoiceRecorder } from "./recorder";
+import { describeChatMic, toggleChatMic } from "./mic-toggle";
+import { speakText } from "./speech";
+import { clearMessages, loadMessages, saveMessage } from "./storage";
 import { processStream } from "./stream-handler";
-import { execBashCommand } from "./bash-exec";
+import { runBashInto } from "./bash-exec";
 import { loadHistory, pushHistory } from "./history";
 import { getCsrfToken } from "../../utils/csrf";
+import type { SessionMessage } from "./session-types";
 import type { SessionsPanel } from "./sessions-panel";
-import { ImageInputManager } from "./image-input";
-import { SketchCanvas } from "./sketch-canvas";
-import { WebcamCapture } from "./webcam-capture";
+import type { ImageInputManager } from "./image-input";
+import { initImageCapture } from "./image-capture";
+import { refreshChatDestination, setChatRequestState } from "./model-badge";
+import { showWorking } from "./working-sign";
 import {
-  parentNavigationPath,
-  postParentNavigation,
-} from "../_site-dock/embed-navigation";
+  appendCopyButton,
+  DECLINED_EVENT,
+  type DeclinedDetail,
+  onResend,
+  openForUser,
+} from "./message-actions";
+import { copyTranscript, printTranscript } from "./chat-transcript";
+import { type ChatTurn, postChatTurn, turnBytes, withPageContext } from "./chat-request";
+import { renderRequestError } from "./request-error";
+import {
+  collectHistory,
+  embedPagePath,
+  embedConversationTitle,
+  followBottom,
+  keepAtBottom,
+  notifyParentSent,
+  scrollToStart,
+} from "./embed-conversation";
+import { changeNote, clearanceNow, isWithheld } from "./change-note";
+import { clearAttachments, composeMessage, hasUnresolvedUploads } from "./attachments";
+import { drawPendingConfirmations } from "./pending-confirmations";
+import { removeContinueButtons, showCutOff } from "./cut-off-note";
+import { keepAnswer } from "./keep-answer";
+import { restoreContextUsage, showContextUsage } from "./context-usage";
 
-interface AiContext {
-  page?: string;
-  currentFile?: string;
-  project?: string;
-  project_slug?: string;
-  page_hints?: string[];
-  [key: string]: string | string[] | undefined;
-}
+import type { AiContext, ChatModeRefs } from "./chat-mode-types";
 
-export interface ChatModeRefs {
-  messagesEl: HTMLElement | null;
-  inputEl: HTMLTextAreaElement | null;
-  sendBtn: HTMLButtonElement | null;
-  speakBtn: HTMLButtonElement | null;
-  micBtn: HTMLButtonElement | null;
-  sttModelSelect: HTMLSelectElement | null;
-  modelBadge: HTMLElement | null;
-  volBars: HTMLElement[];
-  imagePreviewEl: HTMLElement | null;
-  imageFileInput: HTMLInputElement | null;
-  cameraBtn: HTMLButtonElement | null;
-  sketchBtn: HTMLButtonElement | null;
-}
+// Re-exported: callers and tests import these from chat-mode.
+export type { ChatModeRefs } from "./chat-mode-types";
+export { contextChangedText, modelSwitchedText } from "./change-note";
+export { drawPendingConfirmations } from "./pending-confirmations";
 
 export class AIPanelChatMode {
   private messagesEl: HTMLElement | null = null;
@@ -60,12 +63,14 @@ export class AIPanelChatMode {
   private modelBadge: HTMLElement | null = null;
 
   private busy = false;
+  /** The model/project scope a change note was last shown for. */
+  private notedScope: string | null = null;
+  /** Sent once with the next message: the user confirmed that step. */
+  private pendingConfirmToken: string | null = null;
   private autoSpeak = false;
   private currentAudio: HTMLAudioElement | null = null;
   private recorder: VoiceRecorder | null = null;
   private imageInput: ImageInputManager | null = null;
-  private sketchCanvas: SketchCanvas | null = null;
-  private webcamCapture: WebcamCapture | null = null;
 
   // C-p / C-n history (readline-style)
   private history: string[] = [];
@@ -92,46 +97,36 @@ export class AIPanelChatMode {
     this.context = context;
     this.autoSpeak = autoSpeak;
     this.recorder = new VoiceRecorder(refs.volBars, this.micBtn);
+    describeChatMic(this.micBtn);
     this.history = loadHistory();
 
     // Image, webcam, and sketch support
-    if (refs.imagePreviewEl && refs.imageFileInput) {
-      this.imageInput = new ImageInputManager(
-        refs.imagePreviewEl,
-        refs.imageFileInput,
-      );
-      if (this.inputEl) this.imageInput.bindPaste(this.inputEl);
-      this.sketchCanvas = new SketchCanvas(this.imageInput);
-      this.webcamCapture = new WebcamCapture(
-        this.imageInput,
-        refs.imageFileInput,
-      );
-      refs.cameraBtn?.addEventListener(
-        "click",
-        () => void this.webcamCapture?.open(),
-      );
-      refs.sketchBtn?.addEventListener("click", () =>
-        this.sketchCanvas?.open(),
-      );
-    }
+    this.imageInput = initImageCapture(refs);
 
-    // Track user scroll position — auto-scroll only when at bottom
-    this.messagesEl?.addEventListener("scroll", () => {
-      if (!this.messagesEl) return;
-      const el = this.messagesEl;
-      this._userAtBottom =
-        el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+    // A Confirm button under an answer is sent as the next message.
+    onResend(this.messagesEl, ({ prompt, confirmToken }) => {
+      if (this.busy || !this.inputEl) return;
+      this.pendingConfirmToken = confirmToken ?? null;
+      this.inputEl.value = prompt;
+      void this.send();
     });
 
-    // MutationObserver: auto-scroll when new content is added to messages
-    if (this.messagesEl) {
-      const el = this.messagesEl;
-      const mo = new MutationObserver(() => {
-        if (!this._userAtBottom) return;
-        el.scrollTop = 999999;
-      });
-      mo.observe(el, { childList: true, subtree: true });
-    }
+    // A confirm card's Cancel: the line stays in the conversation (the card
+    // itself is not redrawn after a reload once its call is declined).
+    this.messagesEl?.addEventListener(DECLINED_EVENT, (event) => {
+      const { text } = (event as CustomEvent<DeclinedDetail>).detail;
+      saveMessage({ role: "note", text });
+      void this.sessionsPanel?.saveMessage("note", text);
+    });
+
+    // Auto-scroll on new content only while the user is at the bottom.
+    followBottom(
+      this.messagesEl,
+      () => this._userAtBottom,
+      (atBottom) => {
+        this._userAtBottom = atBottom;
+      },
+    );
   }
 
   /** Scroll to bottom — always scroll during active chat */
@@ -155,44 +150,45 @@ export class AIPanelChatMode {
     this.sessionsPanel = sp;
   }
 
+  /** An answer is running: nothing else is sent, no conversation goes away. */
+  private setBusy(busy: boolean): void {
+    this.busy = busy;
+    if (this.sendBtn) this.sendBtn.disabled = busy;
+    this.sessionsPanel?.setBusy(busy);
+  }
+
+  private resetConversationAttachments(): void {
+    clearAttachments();
+    this.imageInput?.clearAttachments();
+  }
+
   /** Load messages from a session into the chat area */
-  loadSessionMessages(
-    messages: Array<{
-      role: "user" | "assistant" | "error";
-      text: string;
-      tools_used: string[];
-      media: Array<{ type: string; path: string; ext: string }>;
-    }>,
-    _sessionId: number,
-  ): void {
+  loadSessionMessages(messages: SessionMessage[], _sessionId: number): void {
     if (!this.messagesEl) return;
+    this.resetConversationAttachments();
     this.messagesEl.innerHTML = "";
-    const slug = readActiveProjectSlug() || "";
-    const user =
-      document.querySelector<HTMLElement>("[data-project-owner]")?.dataset
-        .projectOwner || "";
+    let last: HTMLElement | null = null;
     for (const msg of messages) {
-      const el = this.createMsgEl(msg.role);
-      if (msg.role === "assistant" && msg.text) {
-        const wrapper = document.createElement("div");
-        wrapper.className = "ai-md-segment";
-        wrapper.innerHTML = renderMarkdown(msg.text);
-        highlightCodeBlocks(wrapper);
-        fixExternalLinks(wrapper);
-        el.appendChild(wrapper);
-      } else {
-        el.appendChild(document.createTextNode(msg.text));
-      }
-      if (msg.tools_used?.length) appendToolTags(el, msg.tools_used);
-      if (msg.media?.length && user && slug)
-        for (const ref of msg.media)
-          el.appendChild(renderMedia(ref, user, slug));
+      const el = this.renderStored(
+        msg.role,
+        msg.text,
+        msg.tools_used,
+        msg.media,
+        msg.history_scope,
+      );
+      if (msg.role === "assistant") last = el;
+    }
+    restoreContextUsage(messages);
+    // A call that still waits for Confirm keeps its card across a reload.
+    const pending = drawPendingConfirmations(this.messagesEl, last);
+    if (pending) last = pending;
+    // The agent panel reopens on the start of its newest answer.
+    if (last && embedPagePath(window.location.search)) {
+      this.showAnswerStart(last);
+      return;
     }
     this.scrollToBottom();
-    const iv = setInterval(() => {
-      if (this.messagesEl) this.messagesEl.scrollTop = 999999;
-    }, 100);
-    setTimeout(() => clearInterval(iv), 3000);
+    keepAtBottom(this.messagesEl);
   }
 
   /** Clear chat and show empty state */
@@ -202,33 +198,21 @@ export class AIPanelChatMode {
 
   /** Copy all chat messages as plain text to clipboard */
   async copyChat(): Promise<void> {
-    if (!this.messagesEl) return;
-    const msgs = this.messagesEl.querySelectorAll(".stx-shell-ai-msg");
-    const lines: string[] = [];
-    msgs.forEach((el) => {
-      const role = el.classList.contains("user") ? "You" : "AI";
-      lines.push(`${role}: ${(el as HTMLElement).innerText.trim()}`);
-    });
-    const text = lines.join("\n\n");
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      /* clipboard not available */
-    }
+    if (this.messagesEl) await copyTranscript(this.messagesEl);
   }
 
   /** Print the chat conversation via browser print dialog */
   printChat(): void {
-    if (!this.messagesEl) return;
-    document.body.classList.add("scitex-print-chat");
-    window.print();
-    document.body.classList.remove("scitex-print-chat");
+    if (this.messagesEl) printTranscript();
   }
 
   /* ── Conversation ──────────────────────────────────────────── */
 
   clearConversation(): void {
+    this.resetConversationAttachments();
+    this.pendingConfirmToken = null;
     clearMessages();
+    showContextUsage(null);
     if (this.messagesEl) {
       this.messagesEl.innerHTML = `
         <div class="stx-shell-ai-empty">
@@ -240,39 +224,66 @@ export class AIPanelChatMode {
   }
 
   restoreConversation(): void {
+    // The agent panel shows the page's own conversation (sessions-panel.ts),
+    // never the browser-wide message store of the full chat.
+    if (embedPagePath(window.location.search)) return;
     const stored = loadMessages();
     if (stored.length === 0 || !this.messagesEl) return;
     this.messagesEl.innerHTML = "";
-    const slug = readActiveProjectSlug() || "";
-    const user =
-      document.querySelector<HTMLElement>("[data-project-owner]")?.dataset
-        .projectOwner || "";
-    for (const msg of stored) {
-      const el = this.createMsgEl(msg.role);
-      if (msg.role === "assistant" && msg.text) {
-        const wrapper = document.createElement("div");
-        wrapper.className = "ai-md-segment";
-        wrapper.innerHTML = renderMarkdown(msg.text);
-        highlightCodeBlocks(wrapper);
-        fixExternalLinks(wrapper);
-        el.appendChild(wrapper);
-      } else {
-        el.appendChild(document.createTextNode(msg.text));
-      }
-      if (msg.toolsUsed?.length) appendToolTags(el, msg.toolsUsed);
-      if (msg.media?.length && user && slug)
-        for (const ref of msg.media)
-          el.appendChild(renderMedia(ref, user, slug));
-    }
-    // Scroll to bottom repeatedly — images may load/fail and shift layout
+    for (const msg of stored)
+      this.renderStored(
+        msg.role,
+        msg.text,
+        msg.toolsUsed,
+        msg.media,
+        msg.historyScope,
+      );
+    restoreContextUsage(stored);
     this.scrollToBottom();
-    const iv = setInterval(() => {
-      if (this.messagesEl) this.messagesEl.scrollTop = 999999;
-    }, 100);
-    setTimeout(() => clearInterval(iv), 3000);
+    keepAtBottom(this.messagesEl);
   }
 
-  createMsgEl(role: "user" | "assistant" | "error"): HTMLElement {
+  /** One saved message, rendered as it was shown. */
+  private renderStored(
+    role: StoredRole,
+    text: string,
+    tools?: Parameters<typeof fillStoredMessage>[3],
+    media?: StoredMedia,
+    historyScope?: string,
+  ): HTMLElement {
+    const message = fillStoredMessage(
+      this.createMsgEl(role),
+      role,
+      text,
+      tools,
+      media,
+    );
+    if (historyScope) message.dataset.historyScope = historyScope;
+    if (role === "assistant") appendCopyButton(message, text);
+    return message;
+  }
+
+  /**
+   * Show the newest answer from its start: a long answer is read from the
+   * top, not from its last line. A short one is shown whole, at the bottom.
+   */
+  showAnswerStart(msgEl: HTMLElement): void {
+    const el = this.messagesEl;
+    if (!el) return;
+    const show = () => {
+      if (msgEl.offsetHeight > el.clientHeight * 0.6) {
+        this._userAtBottom = false;
+        scrollToStart(el, msgEl);
+      } else {
+        this.scrollToBottom();
+      }
+    };
+    show();
+    // Again once the panel has finished growing and fonts/images settled.
+    setTimeout(show, 350);
+  }
+
+  createMsgEl(role: "user" | "assistant" | "error" | "note"): HTMLElement {
     const el = document.createElement("div");
     el.className = `stx-shell-ai-msg ${role}`;
     this.messagesEl?.appendChild(el);
@@ -297,27 +308,14 @@ export class AIPanelChatMode {
   /* ── Page Hints ────────────────────────────────────────────── */
 
   collectPageHints(): string[] {
-    const hints: string[] = [];
-    document.querySelectorAll<HTMLElement>("[data-ai-hint]").forEach((el) => {
-      const hint = el.dataset.aiHint;
-      if (hint) hints.push(hint);
-    });
-
-    // Include dynamic viewer state (currently open file)
-    const viewerSidebar = document.getElementById("ws-viewer-sidebar");
-    const activeFile = viewerSidebar?.dataset.aiViewerActive;
-    if (activeFile) {
-      hints.push(`Currently open in editor: ${activeFile}`);
-    }
-
-    return hints;
+    return collectPageHints();
   }
 
   /* ── Send / Stream ─────────────────────────────────────────── */
 
   async send(): Promise<void> {
-    if (this.busy || !this.inputEl || !this.messagesEl) return;
-    const prompt = this.inputEl.value.trim();
+    if (this.busy || !this.inputEl || !this.messagesEl || hasUnresolvedUploads()) return;
+    const { prompt, modelPrompt } = composeMessage(this.inputEl.value.trim());
     if (!prompt) return;
 
     this.history = pushHistory(this.history, prompt);
@@ -335,137 +333,168 @@ export class AIPanelChatMode {
       return;
     }
 
+    const destinationId = this.modelBadge?.dataset.destinationId;
+    if (!destinationId) {
+      setChatRequestState(this.modelBadge, "blocked");
+      if (await refreshChatDestination(this.modelBadge)) {
+        this.createMsgEl("error").textContent =
+          "Review the AI destination before sending your message.";
+      }
+      return;
+    }
+
     this.currentAudio?.pause();
     this.currentAudio = null;
     this.messagesEl.querySelector(".stx-shell-ai-empty")?.remove();
+    const project = readActiveProjectSlug();
+    // Kept with each message: its AI, its project and the AI's clearance now.
+    const historyScope = JSON.stringify([
+      destinationId,
+      project,
+      clearanceNow(destinationId),
+    ]);
+    const history = collectHistory(this.messagesEl, historyScope);
+    const { modelSwitched, text: noteText } = changeNote(
+      this.messagesEl,
+      destinationId,
+      project,
+      history.length,
+      this.notedScope,
+      isWithheld(history, destinationId),
+    );
+    withPageContext(this.context, project, this.collectPageHints());
+    const turn: ChatTurn = {
+      prompt: modelPrompt,
+      destinationId,
+      context: this.context,
+      history,
+      images: [],
+      modelSwitched,
+    };
+    if (this.imageInput?.hasAttachments()) {
+      this.setBusy(true);
+      this.inputEl.readOnly = true; // what is typed now would be cleared
+      const images = await this.imageInput.fitInto(turnBytes(turn));
+      this.inputEl.readOnly = false;
+      this.setBusy(false);
+      if (!images) {
+        // The pane says why; the draft stays. A confirmation is not kept.
+        this.pendingConfirmToken = null;
+        return;
+      }
+      turn.images = images;
+    }
+    if (noteText) {
+      // A neutral line (not an error) in the user's language, once per change.
+      const notice = this.createMsgEl("note");
+      notice.setAttribute("role", "status");
+      notice.textContent = noteText;
+      this.notedScope = JSON.stringify([destinationId, project]);
+      saveMessage({ role: "note", text: noteText });
+      void this.sessionsPanel?.saveMessage("note", noteText);
+    }
     // User is actively chatting — always scroll to bottom
     this._userAtBottom = true;
+    // A "Continue" belongs to the newest answer only.
+    removeContinueButtons(this.messagesEl);
     const userEl = this.createMsgEl("user");
     userEl.textContent = prompt;
+    // The agent panel grows so the answer is visible (phone sheet).
+    notifyParentSent();
     // Show inline thumbnails in the user message if images attached
     this.imageInput?.renderInlineThumbsInto(userEl);
-    saveMessage({ role: "user", text: prompt });
 
-    // Collect image attachments before clearing
-    const images = this.imageInput?.hasAttachments()
-      ? await this.imageInput.getAttachmentsAsBase64()
-      : [];
     this.imageInput?.clearAttachments();
 
     this.inputEl.value = "";
     this.inputEl.style.height = "auto";
 
-    // Auto-create session if none active
+    // From here on a new chat or a delete would lose the answer.
+    this.setBusy(true);
+
+    // Auto-create session if none active. In the agent panel it is the
+    // project's one conversation, named after the project (else the page).
     if (this.sessionsPanel && !this.sessionsPanel.currentSessionId) {
-      const title = prompt.length > 50 ? prompt.slice(0, 47) + "..." : prompt;
+      const title =
+        embedConversationTitle(window.location.search) ??
+        (prompt.length > 50 ? prompt.slice(0, 47) + "..." : prompt);
       await this.sessionsPanel.createSession(title);
     }
-    // Save user message to session
-    void this.sessionsPanel?.saveMessage("user", prompt);
 
-    const typing = document.createElement("div");
-    typing.className = "stx-shell-ai-typing";
-    typing.textContent = "Thinking";
-    this.messagesEl.appendChild(typing);
-    this.busy = true;
-    if (this.sendBtn) this.sendBtn.disabled = true;
+    const working = showWorking(this.messagesEl);
 
-    const slug = readActiveProjectSlug();
-    if (slug) this.context.project_slug = slug;
-    this.context.page_hints = this.collectPageHints();
-    // Floating dock chat: answer about the page under the iframe, not /chat/.
-    const qs = new URLSearchParams(window.location.search);
-    const ctxPath = qs.get("ctx_path");
-    if (ctxPath) {
-      this.context.ctx_path = ctxPath;
-      this.context.ctx_title = qs.get("ctx_title") ?? "";
-      this.context.page = ctxPath;
-    }
-
+    setChatRequestState(this.modelBadge, "sending");
+    const confirmToken = this.pendingConfirmToken ?? undefined;
+    this.pendingConfirmToken = null;
     try {
-      const resp = await fetch("/apps/llm/api/chat/stream/", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRFToken": getCsrfToken(),
-          "Idempotency-Key": crypto.randomUUID(),
-        },
-        body: JSON.stringify({
-          prompt,
-          context: this.context,
-          ...(images.length > 0 && { attachments: images }),
-        }),
-      });
+      clearAttachments();
+      const resp = await postChatTurn({ ...turn, confirmToken });
 
       if (!resp.ok || !resp.body) {
-        typing.remove();
+        setChatRequestState(this.modelBadge, "failed");
+        working.remove();
         const errEl = this.createMsgEl("error");
-        try {
-          const data = (await resp.json()) as {
-            error?: string;
-            settings_url?: string;
-          };
-          const msg = data.error ?? `Request failed: ${resp.status}`;
-          const settingsPath = parentNavigationPath(
-            data.settings_url,
-            window.location.origin,
-          );
-          if (settingsPath) {
-            errEl.textContent = msg + " ";
-            const link = document.createElement("a");
-            link.href = settingsPath;
-            link.className = "stx-shell-ai-error-action";
-            link.textContent = "Set up an AI provider";
-            link.setAttribute("aria-label", "Open Settings, AI Providers");
-            link.addEventListener("click", (event) => {
-              if (
-                event.button !== 0 ||
-                event.metaKey ||
-                event.ctrlKey ||
-                event.shiftKey ||
-                event.altKey
-              )
-                return;
-              if (postParentNavigation(settingsPath)) {
-                event.preventDefault();
-              }
-            });
-            errEl.appendChild(link);
-          } else {
-            errEl.textContent = msg;
-          }
-        } catch {
-          errEl.textContent = `Request failed: ${resp.status}`;
+        await renderRequestError(errEl, resp);
+        if (resp.status === 409 || resp.status === 503) {
+          if (this.inputEl && !this.inputEl.value) this.inputEl.value = prompt;
+          await refreshChatDestination(this.modelBadge);
         }
         saveMessage({ role: "error", text: errEl.textContent ?? "" });
         return;
       }
 
-      typing.remove();
       const msgEl = this.createMsgEl("assistant");
+      working.keepLast();
+      saveMessage({ role: "user", text: prompt, historyScope });
+      void this.sessionsPanel?.saveMessage(
+        "user",
+        prompt,
+        undefined,
+        undefined,
+        historyScope,
+      );
       document.getElementById("pane-chat")?.classList.add("ai-streaming");
-      await processStream(resp, msgEl, {
+      const ended = await processStream(resp, msgEl, {
         messagesEl: this.messagesEl,
         modelBadge: this.modelBadge,
+        historyScope,
         speak: (t) => void this.speak(t),
         autoSpeak: this.autoSpeak,
-        scrollIfNeeded: () => this.scrollToBottomIfNeeded(),
+        scrollIfNeeded: () => {
+          working.keepLast();
+          this.scrollToBottomIfNeeded();
+        },
+        prompt,
       });
-      document.getElementById("pane-chat")?.classList.remove("ai-streaming");
-      void this.sessionsPanel?.saveMessage(
-        "assistant",
-        msgEl.textContent ?? "",
-      );
-      this.scrollToBottom();
-      setTimeout(() => this.scrollToBottom(), 300);
+      working.remove();
+      const { succeeded } = ended;
+      if (succeeded) {
+        userEl.dataset.historyScope = historyScope;
+        msgEl.dataset.historyScope = historyScope;
+      }
+      setChatRequestState(this.modelBadge, succeeded ? "succeeded" : "failed");
+      const kept = keepAnswer(msgEl, ended, historyScope, this.sessionsPanel);
+      this.showAnswerStart(msgEl);
+      if (ended.cutOff) {
+        await kept;
+        showCutOff(this.createMsgEl("note"), ended.cutOff);
+        this.showAnswerStart(msgEl);
+      }
+      // Once the answer is saved: the page the assistant opened (Live Paper…).
+      if (succeeded && ended.openUrl) {
+        await kept;
+        openForUser(ended.openUrl, this.sessionsPanel?.getSessionId() ?? null);
+      }
     } catch (err) {
-      typing.remove();
+      setChatRequestState(this.modelBadge, "failed");
+      working.remove();
       const errEl = this.createMsgEl("error");
       errEl.textContent = `Network error: ${err}`;
       saveMessage({ role: "error", text: errEl.textContent });
     } finally {
-      this.busy = false;
-      if (this.sendBtn) this.sendBtn.disabled = false;
+      working.remove();
+      document.getElementById("pane-chat")?.classList.remove("ai-streaming");
+      this.setBusy(false);
       this.inputEl?.focus();
     }
   }
@@ -478,22 +507,17 @@ export class AIPanelChatMode {
     saveMessage({ role: "user", text: `! ${command}` });
     this.inputEl!.value = "";
     this.inputEl!.style.height = "auto";
-    this.busy = true;
-    if (this.sendBtn) this.sendBtn.disabled = true;
+    this.setBusy(true);
     try {
-      const { text } = await execBashCommand(
+      const text = await runBashInto(
         command,
         readActiveProjectSlug(),
         getCsrfToken(),
+        (role) => this.createMsgEl(role),
       );
-      const outEl = this.createMsgEl("assistant");
-      outEl.innerHTML = `<pre style="margin:0;white-space:pre-wrap;font-family:monospace">${text}</pre>`;
-      saveMessage({ role: "assistant", text });
-    } catch (err) {
-      this.createMsgEl("error").textContent = `Bash error: ${err}`;
+      if (text !== null) saveMessage({ role: "assistant", text });
     } finally {
-      this.busy = false;
-      if (this.sendBtn) this.sendBtn.disabled = false;
+      this.setBusy(false);
       this.inputEl?.focus();
     }
   }
@@ -512,6 +536,7 @@ export class AIPanelChatMode {
     if (!this.autoSpeak) {
       this.currentAudio?.pause();
       this.currentAudio = null;
+      window.speechSynthesis?.cancel();
     }
   }
 

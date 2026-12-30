@@ -429,9 +429,7 @@ Known limits (2026-09-17):
 - **The create form's submit button timed out once.** A signed-in light-mode render
   stopped at `/new/` step 5 of 7 with `Locator.click: Timeout 30000ms exceeded` on
   `#create-submit-btn`, after `#name` and `#description` were filled; the failure frame
-  shows the button looking enabled and uncovered. Evidence:
-  `/scratch/beta-video-projects-light-en-brian-20260917/projects-2026-09-17.en.failure.json`
-  plus the partial raw recording and screenshot beside it. A click now retries once
+  shows the button looking enabled and uncovered. A click now retries once
   (30s then 60s) with full actionability checks, so either it rides out a transient
   state or the next report names the reason.
 - Writer's editor is not reachable at 390x844, so `writer.yaml` lists only the desktop
@@ -450,7 +448,7 @@ The rendered files are not committed. Copy them to the media volume so they are
 served at `/media/videos/demos/`:
 
 ```bash
-cp <render-dir>/<app>-<date>* /home/ywatanabe/proj/scitex-hub/media/videos/demos/
+cp <render-dir>/<app>-<date>* media/videos/demos/
 ```
 
 Then add or update the entry in `VIDEO_CATALOG`

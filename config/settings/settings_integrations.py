@@ -7,8 +7,22 @@
 import os
 from pathlib import Path
 
+from config._env import getenv_with_legacy_alias as _getenv_alias
+
 # Get BASE_DIR from parent
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+# ---------------------------------------
+# Field encryption (stored API keys / OAuth tokens)
+# ---------------------------------------
+# Kept apart from SECRET_KEY so a SECRET_KEY rotation never strands stored
+# ciphertext. Comma-separated Fernet keys, newest first; unset keeps the legacy
+# sha256(SECRET_KEY) key. See apps/field_encryption.py.
+FIELD_ENCRYPTION_KEYS = [
+    part.strip()
+    for part in (_getenv_alias("SCITEX_HUB_FIELD_ENCRYPTION_KEYS", "") or "").split(",")
+    if part.strip()
+]
 
 # ---------------------------------------
 # SciTeX Scholar Search Settings
@@ -84,11 +98,20 @@ SCITEX_SCHOLAR_USER_LIBRARY_ROOT = Path(
     )
 )
 
-# User data root for multi-user Django deployments
-# If set, user libraries will be at: {USER_DATA_ROOT}/users/{username}/.scitex/scholar/library/
+# Where the Hub keeps its users' and organisations' folders, as THIS process
+# sees them (the compute nodes' view is SCITEX_HUB_SLURM_USER_DATA_ROOT /
+# SCITEX_HUB_SLURM_ORG_DATA_ROOT). USER_DATA_ROOT is the folder holding
+# <username>/ (e.g. /app/data/users); ORG_DATA_ROOT the one holding <org-slug>/.
+# Unset: <BASE_DIR>/data/users and "organizations" beside it. Read them only
+# through config.data_roots (users_data_root / orgs_data_root).
 USER_DATA_ROOT = (
     Path(os.getenv("SCITEX_HUB_USER_DATA_ROOT", ""))
     if os.getenv("SCITEX_HUB_USER_DATA_ROOT")
+    else None
+)
+ORG_DATA_ROOT = (
+    Path(os.getenv("SCITEX_HUB_ORG_DATA_ROOT", ""))
+    if os.getenv("SCITEX_HUB_ORG_DATA_ROOT")
     else None
 )
 
@@ -99,19 +122,44 @@ SCITEX_HUB_CAMPAIGN_API_KEY = os.getenv("SCITEX_HUB_CAMPAIGN_API_KEY", None)
 # ---------------------------------------
 # SciTeX Writer Settings
 # ---------------------------------------
-# Check common locations for scitex-writer template
-_WRITER_TEMPLATE_LOCATIONS = [
-    Path(os.getenv("SCITEX_WRITER_TEMPLATE_PATH", "")),
-    Path.home() / "proj" / "scitex-writer",
-    Path("/tmp/scitex-writer"),
-    BASE_DIR / "docs" / "scitex_writer_template",
+# A person's own computer (remote projects, SSH): the Hub connects to public
+# addresses only (project_app.ssh_safety.ssh_address). The operator may name
+# hosts inside the network that people may use, and more ports than 22.
+# Comma-separated; no host is named by default.
+SCITEX_HUB_SSH_INTERNAL_HOSTS = [
+    host.strip()
+    for host in os.getenv("SCITEX_HUB_SSH_INTERNAL_HOSTS", "").split(",")
+    if host.strip()
+]
+SCITEX_HUB_SSH_PORTS = [
+    int(port) for port in (os.getenv("SCITEX_HUB_SSH_PORTS") or "22").split(",")
 ]
 
-SCITEX_WRITER_TEMPLATE_PATH = None
-for location in _WRITER_TEMPLATE_LOCATIONS:
-    if location and location.exists():
-        SCITEX_WRITER_TEMPLATE_PATH = location
-        break
+# A new paper is made from the template the installed scitex-writer carries
+# (2.60.0): no network, and it always matches the engine. A deployment may name
+# another one, which is then cloned: a branch or tag of the template, or another
+# repository (any URL or path `git clone` accepts). Tests name a local bare
+# repository to tell its files from the installed ones.
+SCITEX_WRITER_TEMPLATE_BRANCH = os.getenv("SCITEX_WRITER_TEMPLATE_BRANCH") or None
+SCITEX_WRITER_TEMPLATE_TAG = os.getenv("SCITEX_WRITER_TEMPLATE_TAG") or None
+SCITEX_WRITER_TEMPLATE_URL = os.getenv("SCITEX_WRITER_TEMPLATE_URL") or None
+
+# The "Full" project template of scitex-template still comes from GitHub. The Hub
+# keeps a copy and refreshes it in the background, so that creating a project
+# waits for no fetch (project_app.services.template_cache). Off in test runs.
+SCITEX_HUB_TEMPLATE_CACHE_DIR = os.getenv("SCITEX_HUB_TEMPLATE_CACHE_DIR") or str(
+    BASE_DIR / "data" / "cache"
+)
+SCITEX_HUB_TEMPLATE_CACHE_ENABLED = os.getenv(
+    "SCITEX_HUB_TEMPLATE_CACHE_ENABLED",
+    "0" if os.getenv("SCITEX_HUB_TEST_MODE") else "1",
+).lower() in ("1", "true", "yes")
+SCITEX_HUB_TEMPLATE_CACHE_REFRESH_SECONDS = int(
+    os.getenv("SCITEX_HUB_TEMPLATE_CACHE_REFRESH_SECONDS", "3600")
+)
+SCITEX_HUB_TEMPLATE_CACHE_MAX_AGE_SECONDS = int(
+    os.getenv("SCITEX_HUB_TEMPLATE_CACHE_MAX_AGE_SECONDS", str(7 * 86400))
+)
 
 # ---------------------------------------
 # CrossRef Local API
@@ -175,6 +223,38 @@ REST_FRAMEWORK = {
         "rest_framework.renderers.BrowsableAPIRenderer",
     ],
 }
+
+# ---------------------------------------
+# Guided demo (/demo/): the public showcase project
+# ---------------------------------------
+# The PUBLIC project ("owner/slug") the no-sign-up guided demo shows,
+# read-only. Its own visibility decides: a private or missing project is never
+# shown and /demo/ falls back to the demo videos. Empty disables the demo.
+# `manage.py create_showcase_project` makes the project, under this deployment's
+# own account (nobody signs in as it).
+SCITEX_HUB_SHOWCASE_PROJECT = (
+    _getenv_alias("SCITEX_HUB_SHOWCASE_PROJECT", "scitex/example-paper") or ""
+).strip()
+
+# Papers this deployment publishes ("owner/slug", comma-separated, e.g.
+# "me/clew-paper, me/clew-paper-v0-1"). A named project that is PUBLIC is
+# readable read-only by visitors through its Live Paper
+# (/apps/live-paper/?project=<owner>/<slug>), like the showcase. Empty
+# publishes nothing.
+SCITEX_HUB_PUBLISHED_PAPERS = (
+    _getenv_alias("SCITEX_HUB_PUBLISHED_PAPERS", "") or ""
+).strip()
+
+
+# ---------------------------------------
+# Keeper console (scitex-security, /security/keeper/)
+# ---------------------------------------
+# Read under the PACKAGE's name; parsing and the reasons: _keeper_console.py.
+from ._keeper_console import keeper_review_relay as _keeper_review_relay  # noqa: E402
+
+SCITEX_SECURITY_KEEPER_REVIEW_RELAY = _keeper_review_relay(
+    os.getenv("SCITEX_SECURITY_KEEPER_REVIEW_RELAY")
+)
 
 
 # EOF

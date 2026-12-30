@@ -10,17 +10,17 @@
 {% block content %}
     <div class="settings-page">
         <div class="settings-layout">
-            <!-- Left Navigation -->
+            {# Left Navigation #}
             <aside class="settings-nav">
                 {% include 'accounts_app/partials/settings_nav.html' with active='ssh_keys' %}
             </aside>
-            <!-- Main Content -->
+            {# Main Content #}
             <main class="settings-content">
                 <div class="settings-header">
                     <h1 class="settings-title">{% trans "SSH keys" %}</h1>
                     <p class="settings-subtitle">{% trans "Manage your SSH keys for secure access" %}</p>
                 </div>
-                <!-- Messages -->
+                {# Messages #}
                 {% if messages %}
                     {% for message in messages %}
                         <div class="alert-banner alert-banner-{{ message.tags }} mb-3">
@@ -33,7 +33,7 @@
                         </div>
                     {% endfor %}
                 {% endif %}
-                <!-- Add New Key -->
+                {# Add New Key #}
                 <details class="ssh-details">
                     <summary class="ssh-summary">
                         <i class="fas fa-plus"></i> {% trans "Add new SSH key" %}
@@ -72,7 +72,7 @@
                         </form>
                     </div>
                 </details>
-                <!-- Existing Keys -->
+                {# Existing Keys #}
                 <details class="settings-details">
                     <summary class="settings-summary">
                         <i class="fas fa-key"></i> {% trans "Your SSH keys" %}
@@ -117,7 +117,7 @@
                         </div>
                     {% endif %}
                 </details>
-                <!-- Help -->
+                {# Help #}
                 <div class="ssh-help">
                     <details>
                         <summary>{% trans "How to generate SSH keys" %}</summary>

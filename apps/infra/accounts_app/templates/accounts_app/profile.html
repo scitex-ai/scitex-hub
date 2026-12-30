@@ -40,7 +40,7 @@
     </div>
     <div class="container">
         <div class="row">
-            <!-- Profile Information -->
+            {# Profile Information #}
             <div class="col-md-8">
                 <div class="profile-section">
                     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -100,7 +100,7 @@
                         <div class="profile-value">{{ profile.bio|default:not_set }}</div>
                     </div>
                 </div>
-                <!-- Account Settings -->
+                {# Account Settings #}
                 <div class="profile-section">
                     <h2>{% trans "Account Settings" %}</h2>
                     <div class="profile-field">
@@ -130,14 +130,14 @@
                     </div>
                 </div>
             </div>
-            <!-- Stats and Activity -->
+            {# Stats and Activity #}
             <div class="col-md-4">
-                <!-- Allocated Resources -->
+                {# Allocated Resources #}
                 <div class="profile-section">
                     <h3>
                         <i class="fas fa-server"></i> {% trans "Allocated Resources" %}
                     </h3>
-                    <!-- Projects Breakdown -->
+                    {# Projects Breakdown #}
                     <div class="stats-card stats-card-projects">
                         <div class="stats-number">{{ resources.total_projects }}</div>
                         <div class="stats-label">{% trans "Total Projects" %}</div>
@@ -150,7 +150,7 @@
                             </div>
                         </div>
                     </div>
-                    <!-- Storage Usage -->
+                    {# Storage Usage #}
                     <div class="stats-card stats-card-storage">
                         <div class="stats-number">{{ resources.storage_used }}</div>
                         <div class="stats-label">{% trans "Storage Used" %}</div>
@@ -158,7 +158,7 @@
                             <i class="fas fa-database"></i> {% trans "Local projects only" %}
                         </div>
                     </div>
-                    <!-- SSH Credentials -->
+                    {# SSH Credentials #}
                     <div class="stats-card stats-card-ssh">
                         <div class="stats-number">{{ resources.total_ssh_keys }}</div>
                         <div class="stats-label">{% trans "SSH Keys" %}</div>
@@ -171,7 +171,7 @@
                             </div>
                         </div>
                     </div>
-                    <!-- Remote Credentials -->
+                    {# Remote Credentials #}
                     {% if resources.remote_credentials > 0 %}
                         <div class="stats-card stats-card-remote">
                             <div class="stats-number">{{ resources.remote_credentials }}</div>
@@ -181,7 +181,7 @@
                             </div>
                         </div>
                     {% endif %}
-                    <!-- Active Services -->
+                    {# Active Services #}
                     {% if resources.active_services > 0 %}
                         <div class="stats-card stats-card-services">
                             <div class="stats-number">{{ resources.active_services }}</div>
@@ -191,7 +191,7 @@
                             </div>
                         </div>
                     {% endif %}
-                    <!-- Collaborations -->
+                    {# Collaborations #}
                     <div class="stats-card stats-card-collaborations">
                         <div class="stats-number">{{ resources.total_collaborations }}</div>
                         <div class="stats-label">{% trans "Collaborations" %}</div>
@@ -199,7 +199,7 @@
                             <i class="fas fa-users"></i> {% trans "Projects you collaborate on" %}
                         </div>
                     </div>
-                    <!-- Quick Actions -->
+                    {# Quick Actions #}
                     <div class="stats-quick-actions">
                         <a href="{% url 'accounts_app:ssh_keys' %}"
                            class="btn btn-outline-primary btn-sm w-100 mb-2">

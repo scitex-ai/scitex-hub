@@ -71,6 +71,8 @@ def _get_docker_count() -> int | None:
 def _get_active_users_count() -> int | None:
     """Count active logged-in users from sessions."""
     try:
+        from apps.infra.auth_app.internal_accounts import count_real_user_ids
+
         active_sessions = Session.objects.filter(expire_date__gte=timezone.now())
         user_ids = set()
         for session in active_sessions:
@@ -78,7 +80,8 @@ def _get_active_users_count() -> int | None:
             user_id = session_data.get("_auth_user_id")
             if user_id:
                 user_ids.add(user_id)
-        return len(user_ids)
+        # Internal accounts (visitor pool, QA, staff) are not users.
+        return count_real_user_ids(user_ids)
     except Exception as e:
         logger.debug(f"Could not get active users count: {e}")
         return None
@@ -186,13 +189,15 @@ def collect_server_metrics(self):
                 f"Deleted {deleted_count} old metric records (older than 30 days)"
             )
 
-        # Same 30-day retention for site health probes (check_site_health)
+        # Site health probes are the public uptime record (/status/ 90-day bars):
+        # keep 90 days of them (per-minute rows, ~130k).
+        probe_cutoff = timezone.now() - timezone.timedelta(days=90)
         deleted_probes, _ = SiteHealthProbe.objects.filter(
-            timestamp__lt=cutoff_date
+            timestamp__lt=probe_cutoff
         ).delete()
         if deleted_probes > 0:
             logger.info(
-                f"Deleted {deleted_probes} old site health probe records (older than 30 days)"
+                f"Deleted {deleted_probes} old site health probe records (older than 90 days)"
             )
 
         logger.debug(

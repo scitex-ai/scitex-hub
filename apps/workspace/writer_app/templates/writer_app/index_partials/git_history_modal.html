@@ -1,4 +1,4 @@
-<!-- Git History Modal -->
+{# Git History Modal #}
 <div class="modal fade"
      id="gitHistoryModal"
      tabindex="-1"
@@ -16,7 +16,7 @@
                         aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <!-- Branch selector and status -->
+                {# Branch selector and status #}
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="d-flex align-items-center gap-2">
                         <select id="gitBranchSelect" class="form-select form-select-sm" style="width: auto">
@@ -30,13 +30,13 @@
                         <i class="fas fa-check-circle me-1"></i>Working directory clean
                     </div>
                 </div>
-                <!-- Commit timeline -->
+                {# Commit timeline #}
                 <div id="gitCommitTimeline" class="git-timeline">
                     <div class="text-center text-muted py-4">
                         <i class="fas fa-spinner fa-spin me-2"></i>Loading commit history...
                     </div>
                 </div>
-                <!-- Diff viewer (initially hidden) -->
+                {# Diff viewer (initially hidden) #}
                 <div id="gitDiffViewer" class="git-diff-viewer mt-4" style="display: none">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <h6 class="mb-0">
@@ -49,7 +49,7 @@
                     <div id="gitDiffContent" class="git-diff-content border rounded p-3" style="background-color: var(--color-canvas-subtle);
                                                                                                 max-height: 500px;
                                                                                                 overflow-y: auto">
-                        <!-- Diff content will be inserted here -->
+                        {# Diff content will be inserted here #}
                     </div>
                 </div>
             </div>
@@ -62,7 +62,7 @@
         </div>
     </div>
 </div>
-<!-- Git History Styles -->
+{# Git History Styles #}
 <style>
 .git-timeline {
     position: relative;

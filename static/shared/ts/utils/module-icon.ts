@@ -8,6 +8,7 @@
  *   import { buildModuleIconHtml } from "../utils/module-icon";
  *   el.innerHTML = buildModuleIconHtml({ icon: "fas fa-puzzle-piece", isPrivate: true });
  */
+import { escapeHtml } from "@/utils/escape-html";
 
 /** Version suffix → badge CSS class + label */
 const BADGE_MAP: Record<string, [string, string]> = {
@@ -32,7 +33,7 @@ export interface ModuleIconOptions {
  * Both produce identical HTML structure.
  */
 export function buildModuleIconHtml(opts: ModuleIconOptions): string {
-  const iconHtml = `<i class="${opts.icon}"></i>`;
+  const iconHtml = `<i class="${escapeHtml(opts.icon)}"></i>`;
   const badgeHtml = resolveBadgeHtml(
     opts.version || "",
     opts.isPrivate || false,

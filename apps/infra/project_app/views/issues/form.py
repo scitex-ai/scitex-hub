@@ -8,6 +8,7 @@ from django.contrib.auth.models import User
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 
 from apps.infra.project_app.models import (
     Issue,
@@ -18,6 +19,7 @@ from apps.infra.project_app.models import (
     IssueMilestone,
     IssueTemplate,
 )
+from apps.infra.project_app.models.repository.project import active_membership_q
 from apps.infra.project_app.utils.project_lookup import get_project_by_owner_slug
 
 
@@ -30,9 +32,12 @@ def issue_create(request, username, slug):
     """
     project = get_project_by_owner_slug(username, slug)
 
-    # Check permissions (can view = can create issues)
     if not project.can_view(request.user):
         raise Http404("Project not found")
+    # An issue is an opinion: the right to comment is the right to open one.
+    if not project.can_comment(request.user):
+        messages.error(request, _("You can only view this project."))
+        return redirect("project_app:issue_list", username=username, slug=slug)
 
     if request.method == "POST":
         title = request.POST.get("title", "").strip()
@@ -43,7 +48,7 @@ def issue_create(request, username, slug):
 
         # Validation
         if not title:
-            messages.error(request, "Issue title is required")
+            messages.error(request, _("Issue title is required"))
             return redirect("project_app:issue_create", username=username, slug=slug)
 
         # Create issue
@@ -73,16 +78,20 @@ def issue_create(request, username, slug):
             for user_id in assignee_ids:
                 try:
                     user = User.objects.get(id=user_id)
+                except (User.DoesNotExist, ValueError):
+                    continue
+                if project.can_view(user):
                     IssueAssignment.objects.create(
                         issue=issue, user=user, assigned_by=request.user
                     )
-                except User.DoesNotExist:
-                    pass
 
         # Create event
-        IssueEvent.objects.create(issue=issue, event_type="created", actor=request.user)
+        IssueEvent.objects.create(issue=issue, event_type="created", user=request.user)
 
-        messages.success(request, f"Issue #{issue.number} created successfully")
+        messages.success(
+            request,
+            _("Issue #%(number)s created successfully") % {"number": issue.number},
+        )
         return redirect(issue.get_absolute_url())
 
     # GET request - show form
@@ -91,7 +100,7 @@ def issue_create(request, username, slug):
     templates = project.issue_templates.filter(is_active=True)
 
     # Get potential assignees
-    potential_assignees = project.memberships.select_related("user").values_list(
+    potential_assignees = project.memberships.filter(active_membership_q()).values_list(
         "user", flat=True
     )
     assignable_users = User.objects.filter(
@@ -139,11 +148,13 @@ def issue_edit(request, username, slug, issue_number):
     Supports both user-owned and organization-owned projects.
     """
     project = get_project_by_owner_slug(username, slug)
+    if not project.can_view(request.user):
+        raise Http404("Project not found")
     issue = get_object_or_404(Issue, project=project, number=issue_number)
 
     # Check permissions
     if not issue.can_edit(request.user):
-        messages.error(request, "You do not have permission to edit this issue")
+        messages.error(request, _("You do not have permission to edit this issue"))
         return redirect(issue.get_absolute_url())
 
     if request.method == "POST":
@@ -153,7 +164,7 @@ def issue_edit(request, username, slug, issue_number):
 
         # Validation
         if not title:
-            messages.error(request, "Issue title is required")
+            messages.error(request, _("Issue title is required"))
             return redirect(
                 "project_app:issue_edit",
                 username=username,
@@ -171,11 +182,14 @@ def issue_edit(request, username, slug, issue_number):
             IssueEvent.objects.create(
                 issue=issue,
                 event_type="renamed",
-                actor=request.user,
+                user=request.user,
                 metadata={"old_title": old_title, "new_title": title},
             )
 
-        messages.success(request, f"Issue #{issue.number} updated successfully")
+        messages.success(
+            request,
+            _("Issue #%(number)s updated successfully") % {"number": issue.number},
+        )
         return redirect(issue.get_absolute_url())
 
     # GET request - show form
@@ -196,18 +210,22 @@ def issue_comment_create(request, username, slug, issue_number):
     Supports both user-owned and organization-owned projects.
     """
     project = get_project_by_owner_slug(username, slug)
+    if not project.can_view(request.user):
+        raise Http404("Project not found")
     issue = get_object_or_404(Issue, project=project, number=issue_number)
 
     # Check permissions
     if not issue.can_comment(request.user):
-        messages.error(request, "You do not have permission to comment on this issue")
+        messages.error(
+            request, _("You do not have permission to comment on this issue")
+        )
         return redirect(issue.get_absolute_url())
 
     if request.method == "POST":
         content = request.POST.get("content", "").strip()
 
         if not content:
-            messages.error(request, "Comment content is required")
+            messages.error(request, _("Comment content is required"))
             return redirect(issue.get_absolute_url())
 
         # Create comment
@@ -215,7 +233,7 @@ def issue_comment_create(request, username, slug, issue_number):
             issue=issue, author=request.user, content=content
         )
 
-        messages.success(request, "Comment added successfully")
+        messages.success(request, _("Comment added successfully"))
         return redirect(issue.get_absolute_url() + f"#comment-{comment.id}")
 
     return redirect(issue.get_absolute_url())

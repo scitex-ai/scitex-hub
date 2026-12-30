@@ -4,10 +4,12 @@
  * Responsibilities:
  * - DOM element manipulation (setText, setStyle, show/hide)
  * - File size formatting
- * - HTML escaping
+ * - Drawings read from files
  *
  * Extracted from image-viewer.ts for reuse.
  */
+import DOMPurify from 'dompurify';
+
 
 /**
  * Format file size in human-readable format
@@ -20,13 +22,18 @@ export function formatFileSize(bytes: number): string {
     return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
 }
 
-/**
- * Escape HTML special characters
- */
-export function escapeHtml(text: string): string {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+/** An SVG file as a drawing: its shapes and styles, without scripts, handlers or outside parts. */
+export function drawing(svg: string): DocumentFragment {
+    const drawn = DOMPurify.sanitize(svg, {
+        USE_PROFILES: { svg: true, svgFilters: true },
+        ADD_TAGS: ['use'], // plots draw their letters and markers with it
+        RETURN_DOM_FRAGMENT: true,
+    });
+    drawn.querySelectorAll('use').forEach((part) => {
+        const from = ['href', 'xlink:href'].map((name) => part.getAttribute(name) ?? '#');
+        if (!from.every((address) => address.startsWith('#'))) part.remove();
+    });
+    return drawn;
 }
 
 /**

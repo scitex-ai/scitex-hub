@@ -11,13 +11,13 @@
     </head>
     <body data-user-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}">
         {% include 'global_base_partials/global_header.html' %}
-        <!-- Django Messages -->
+        {# Django Messages #}
         {% if messages %}
             <div class="container django-messages-container">
                 {% for message in messages %}
                     <div class="django-alert alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}"
                          role="alert">
-                        {{ message|safe }}
+                        {{ message }}
                         <button type="button"
                                 class="alert-close-btn"
                                 aria-label="Close">&times;</button>

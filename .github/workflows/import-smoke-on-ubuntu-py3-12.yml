@@ -13,8 +13,11 @@ name: import-smoke
 on:
   push:
     branches: [main, develop]
+  # Not on pull requests into develop: the shared workflow installs the newest
+  # packages and takes no constraints. cli-import-smoke makes the same bare
+  # install there with the versions of .github/ci/constraints.txt.
   pull_request:
-    branches: [main, develop]
+    branches: [main]
   schedule:
     - cron: "0 17 * * *"  # nightly 17:00 UTC (~02:00 JST), off-peak
   workflow_dispatch:

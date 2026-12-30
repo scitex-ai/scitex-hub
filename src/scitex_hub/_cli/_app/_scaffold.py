@@ -153,8 +153,8 @@ def app_validate(app_dir) -> None:
     "--server",
     "-s",
     envvar="SCITEX_HUB_URL",
-    default="http://127.0.0.1:8000",
-    help="SciTeX Hub server URL",
+    default=None,
+    help="SciTeX Hub server URL (default: $SCITEX_HUB_URL, config hub.url, or https://scitex.ai)",
 )
 def app_submit(app_dir, server) -> None:
     """Validate and submit an app for publication review.

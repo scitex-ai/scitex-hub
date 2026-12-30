@@ -34,7 +34,7 @@ def project_detail_redirect(request, pk=None, slug=None):
             permanent=True,
         )
     else:
-        return redirect("project_app:list", username=request.user.username)
+        return redirect("project_app:user_profile", username=request.user.username)
 
 
 # EOF

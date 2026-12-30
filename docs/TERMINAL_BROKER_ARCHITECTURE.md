@@ -4,13 +4,12 @@
 
 ## Problem Statement
 
-### The Incident (2025-02-01)
+### What went wrong
 
-The production server (scitex.ai) experienced complete unresponsiveness:
-- All 36 Daphne worker threads blocked on `futex_wait` (kernel mutex)
-- Health checks failed for 25+ consecutive attempts
-- Zombie processes `[srun] <defunct>` accumulated
-- Server required restart to recover
+A web server that started terminals itself stopped answering:
+- all Daphne worker threads blocked on `futex_wait` (kernel mutex)
+- zombie processes `[srun] <defunct>` accumulated
+- only a restart helped
 
 ### Root Cause
 

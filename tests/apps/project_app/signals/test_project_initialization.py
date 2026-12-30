@@ -16,61 +16,56 @@ demo against prod scitex.ai.
 The fix sources the clone URL from ``settings.GITEA_URL`` — the same
 URL Django already uses to talk to Gitea (see
 ``apps.infra.gitea_app.api_client.GiteaClient``). It is the
-container-internal service hostname that DOES resolve. These tests pin
-that invariant with two source-text guards so the regression can't
-silently reappear.
+container-internal service hostname that DOES resolve. The address now comes
+from ``services.project_git.address_of``, which is asked here.
 """
 
 from __future__ import annotations
 
-import inspect
-from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from django.contrib.auth.models import User
+from django.test import override_settings
+
+from apps.infra.gitea_app.models import GitAccount
+from apps.infra.project_app.services.project_git import address_of
 
 
-def _read_function_source(func) -> str:
-    """Read the on-disk source of a module-level function (no mocks)."""
-    src_path = Path(inspect.getsourcefile(func))
-    return src_path.read_text()
+@pytest.fixture
+def ada(db):
+    user = User.objects.create_user("ada")
+    GitAccount.objects.create(user=user, account_id=1)
+    return user
 
 
-def test_clone_helper_builds_url_from_settings_gitea_url():
-    # Arrange
-    from apps.infra.project_app.signals.project_initialization import (
-        _clone_gitea_repo_to_data_dir,
+def test_the_address_is_the_one_this_process_reaches(ada):
+    # Arrange: what the server's API said is an address for browsers.
+    project = SimpleNamespace(
+        owner=ada,
+        slug="paper",
+        gitea_clone_url="http://localhost:3000/ada/paper.git",
     )
-
-    src = _read_function_source(_clone_gitea_repo_to_data_dir)
-
     # Act
-    has_settings_gitea_url = "settings.GITEA_URL" in src
-    has_username_path_segment = "project.owner.username" in src
-    has_slug_path_segment = "project.slug" in src
-
-    # Assert — all three pieces are required for the in-container URL
-    # construction. A future "simplification" PR that drops any one of
-    # them reverts the fix; this guard fails loudly instead.
-    assert (
-        has_settings_gitea_url and has_username_path_segment and has_slug_path_segment
-    )
-
-
-def test_clone_helper_does_not_use_project_gitea_clone_url():
-    # Arrange
-    from apps.infra.project_app.signals.project_initialization import (
-        _clone_gitea_repo_to_data_dir,
-    )
-
-    src = _read_function_source(_clone_gitea_repo_to_data_dir)
-
-    # Act
-    # The buggy assignment was ``clone_url = project.gitea_clone_url``.
-    # Allow ``project.gitea_clone_url`` to appear elsewhere in the file
-    # (e.g. as a logging value or in unrelated helpers) but assert the
-    # assignment pattern itself never returns.
-    buggy_assignment_pattern = "clone_url = project.gitea_clone_url"
-
+    with override_settings(GITEA_URL="http://gitea:3000/"):
+        address = address_of(project)
     # Assert
-    assert buggy_assignment_pattern not in src
+    assert address == "http://gitea:3000/ada/paper.git"
+
+
+def test_an_organisations_project_lies_under_the_persons_name(ada):
+    # Arrange
+    project = SimpleNamespace(
+        owner=ada,
+        org_owner=SimpleNamespace(slug="the-lab"),
+        slug="paper",
+        gitea_repo_name="paper-2",
+    )
+    # Act
+    with override_settings(GITEA_URL="http://gitea:3000"):
+        address = address_of(project)
+    # Assert
+    assert address == "http://gitea:3000/ada/paper-2.git"
 
 
 if __name__ == "__main__":

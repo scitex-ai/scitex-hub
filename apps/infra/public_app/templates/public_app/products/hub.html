@@ -1,10 +1,10 @@
 {% extends "public_app/hub_base.html" %}
-{% load static i18n %}
+{% load static i18n demo_link %}
 {%block title%}
     SciTeX Hub - Integrated Research Platform
 {% endblock %}
 {%block extra_css%}
-    <!-- Page-specific CSS removed - now using utilities and components -->
+    {# Page-specific CSS removed - now using utilities and components #}
 {% endblock %}
 {% block content %}
     <div class="product-detail">
@@ -115,27 +115,6 @@
                     </div>
                 </div>
             </div>
-            <div class="security-section">
-                <h2>Enterprise-Grade Security</h2>
-                <div class="security-features">
-                    <div class="security-item">
-                        <strong>🔒 End-to-End Encryption:</strong> All data transmissions and
-                        storage are encrypted using industry-standard protocols.
-                    </div>
-                    <div class="security-item">
-                        <strong>🔐 Access Control:</strong> Fine-grained permissions system
-                        with role-based access control.
-                    </div>
-                    <div class="security-item">
-                        <strong>📋 Compliance:</strong> GDPR, HIPAA, and institutional
-                        compliance support.
-                    </div>
-                    <div class="security-item">
-                        <strong>🔍 Audit Trails:</strong> Complete activity logging for
-                        compliance and security monitoring.
-                    </div>
-                </div>
-            </div>
             <div class="cta-section">
                 <h2>Experience the Future of Scientific Research</h2>
                 <p>
@@ -143,8 +122,8 @@
                     accelerate their discoveries.
                 </p>
                 <div class="cta-buttons">
-                    <a href="{% url 'auth_app:signup' %}" class="btn btn-primary">{% trans "Start your 30-day trial" %}</a>
-                    <a href="{% url 'public_app:demo' %}" class="btn btn-secondary">Live Demo</a>
+                    <a href="{% url 'auth_app:signup' %}" class="btn btn-primary">{% trans "Start free" %}</a>
+                    {% demo_link as demo %}<a href="{{ demo.url }}" class="btn btn-secondary">{{ demo.text }}</a>
                 </div>
             </div>
         </div>

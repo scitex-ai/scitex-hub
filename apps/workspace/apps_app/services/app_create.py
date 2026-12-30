@@ -92,9 +92,7 @@ def create_page_starters() -> list:
                 creates=_(starter.creates),
                 builds_first=_(starter.builds_first),
                 time_estimate=(
-                    _BLANK_TIME_ESTIMATE
-                    if starter.key == "blank"
-                    else _TIME_ESTIMATE
+                    _BLANK_TIME_ESTIMATE if starter.key == "blank" else _TIME_ESTIMATE
                 ),
                 result=_RESULT,
             )
@@ -125,6 +123,12 @@ def create_app_project(user, label: str, description: str, starter_key: str):
     starter = STARTERS_BY_KEY.get(starter_key)
     if starter is None:
         raise AppCreateError(_("Pick a starter template."))
+    from apps.infra.spend_app.services import gate
+
+    try:
+        gate.require_new_project(user)
+    except gate.Refused as exc:
+        raise AppCreateError(exc.message) from None
 
     name = _project_name(label)
     slug = Project.generate_unique_slug(name, owner=user)

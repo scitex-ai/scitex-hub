@@ -189,11 +189,6 @@ def tool_scrape_citations(request):
     )
 
 
-def tool_run_stats(request):
-    """Statistics Calculator tool detail page."""
-    return render(request, "public_app/tools/run-stats.html", _tool_context(request))
-
-
 # Document tools
 def tool_convert_docx_to_latex(request):
     """DOCX to LaTeX Converter - Convert Word documents to LaTeX."""

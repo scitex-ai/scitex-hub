@@ -2,7 +2,7 @@
  * Path Linker for Terminal
  * Automatically detects file paths in terminal output and converts them to clickable links
  */
-
+import { escapeHtml } from "@/utils/escape-html";
 
 interface PathMatch {
   text: string;      // Full matched text: "Saved to: ./path/file.jpg"
@@ -179,12 +179,12 @@ export function renderWithPathLinks(
     const icon = getFileIcon(fileType);
     const url = pathToFileViewerUrl(pathMatch.path, username, projectSlug);
 
-    html += `<a href="${url}"
+    html += `<a href="${escapeHtml(url)}"
                 class="terminal-path-link"
                 data-path="${escapeHtml(pathMatch.path)}"
                 data-type="${fileType}"
                 title="Open ${escapeHtml(pathMatch.path)}"
-                onclick="event.preventDefault(); window.location.href='${url}';">
+                onclick="event.preventDefault(); window.location.href=this.href;">
                 <span class="path-icon">${icon}</span><span class="path-text">${escapeHtml(pathMatch.text)}</span>
               </a>`;
 
@@ -199,11 +199,3 @@ export function renderWithPathLinks(
   return html;
 }
 
-/**
- * Escape HTML to prevent XSS
- */
-function escapeHtml(text: string): string {
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
-}

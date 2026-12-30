@@ -1,4 +1,8 @@
 {% extends base_template|default:"global_base.html" %}
+{% load static %}
+{# html.stx-tool-split-page: tool-page.css lets split panels scroll (no html:has()) #}
+{% block html_class %}stx-tool-split-page{% endblock %}
+{% load i18n %}
 
 {% block title %}
     Images to GIF -
@@ -9,7 +13,7 @@
 {% endblock %}
 {% block head_extra %}
 
-    <script src="https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.js" defer></script>
+    <script src="{% static 'vendor/libs/gifjs/0-2-0/gif.js' %}" defer integrity="sha384-4RMW82CWFobXY+HRHXe5go/V5acBhiIVGCT+2k7TEoxi7AiWKw8WoWb9qMU+FAFu" crossorigin="anonymous"></script>
 {% endblock %}
 {% block extra_css %}
     <style>
@@ -28,22 +32,6 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
-        }
-
-        .tool-breadcrumb {
-            padding: 8px 16px;
-            font-size: 14px;
-            background: var(--workspace-bg-secondary);
-            border-bottom: 1px solid var(--workspace-border-default);
-        }
-
-        .tool-breadcrumb a {
-            color: var(--workspace-text-link);
-            text-decoration: none;
-        }
-
-        .tool-breadcrumb a:hover {
-            text-decoration: underline;
         }
 
         .tool-app-container {
@@ -291,18 +279,13 @@
             margin-bottom: 8px;
         }
     </style>
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container">
-        {% if not embed %}
-            <div class="tool-breadcrumb">
-                <a href="{% url 'tools_app:tools' %}">Back to Tools</a>
-            </div>
-            <div class="tool-header" style="text-align: center; padding: 20px;">
-                <h1 class="tool-title">Convert Images to GIF</h1>
-            </div>
-        {% endif %}
-        <div class="tool-app-container">
+    <div class="tool-detail-container stx-tool" data-stx-needs-js>
+        {% trans "GIF Maker" as stx_title %}{% trans "Turn a series of images into an animated GIF." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
+        <div class="tool-app-container stx-tool-split">
             <div class="left-panel">
                 <div class="panel-header">Upload & Settings</div>
                 <div class="panel-content">
@@ -356,7 +339,7 @@
                         </div>
                     </div>
                     <div class="action-buttons">
-                        <button id="generateBtn" class="btn" disabled>Generate GIF</button>
+                        <button id="generateBtn" class="btn btn-primary" disabled>Generate GIF</button>
                         <button id="clearBtn" class="btn" disabled>Clear All</button>
                     </div>
                     <div id="progressContainer" style="display: none;" class="progress-container">
@@ -540,7 +523,7 @@
       const gif = new GIF({
         workers: 2,
         quality: quality,
-        workerScript: 'https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.worker.js',
+        workerScript: '/static/vendor/libs/gifjs/0-2-0/gif.worker.js',
         repeat: repeat,
         debug: false
       });
@@ -627,5 +610,8 @@
       }
     }, 1000);
   });
-    </script>
+    // Handlers are attached: the load-error banner stops treating a press
+    // here as a dead click.
+    document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
+</script>
 {% endblock %}

@@ -10,7 +10,11 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.utils.translation import gettext
 from django.views.decorators.http import require_POST
+
+from apps.infra.project_app.services.failed_answer import INCOMPLETE_REQUEST
+from apps.user_pictures import NotAPicture, profile_picture, why_not
 
 from .models import Organization, OrganizationMembership
 
@@ -93,7 +97,10 @@ def api_update_general(request, username):
     org.website = website
 
     if "avatar" in request.FILES:
-        org.avatar = request.FILES["avatar"]
+        try:
+            org.avatar = profile_picture(request.FILES["avatar"])
+        except NotAPicture as exc:
+            return JsonResponse({"success": False, "error": why_not(exc)}, status=400)
 
     org.save()
     return JsonResponse({"success": True})
@@ -109,13 +116,17 @@ def api_add_member(request, username):
     role = request.POST.get("role", "member")
 
     if role not in ["admin", "member", "viewer"]:
-        return JsonResponse({"success": False, "error": "Invalid role"}, status=400)
+        return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
 
     try:
         user = User.objects.get(username=member_username)
     except User.DoesNotExist:
         return JsonResponse(
-            {"success": False, "error": f"User '{member_username}' not found"},
+            {
+                "success": False,
+                "error": gettext("There is no user with the name %(name)s.")
+                % {"name": member_username},
+            },
             status=404,
         )
 
@@ -126,7 +137,11 @@ def api_add_member(request, username):
     )
     if not created:
         return JsonResponse(
-            {"success": False, "error": f"'{member_username}' is already a member"},
+            {
+                "success": False,
+                "error": gettext("%(name)s is a member already.")
+                % {"name": member_username},
+            },
             status=409,
         )
 
@@ -143,13 +158,16 @@ def api_update_member_role(request, username):
     role = request.POST.get("role", "").strip()
 
     if role not in ["admin", "member", "viewer"]:
-        return JsonResponse({"success": False, "error": "Invalid role"}, status=400)
+        return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
 
     membership = OrganizationMembership.objects.filter(
         organization=org, user__username=member_username
     ).first()
     if not membership:
-        return JsonResponse({"success": False, "error": "Member not found"}, status=404)
+        return JsonResponse(
+            {"success": False, "error": gettext("This person is not a member.")},
+            status=404,
+        )
 
     membership.role = role
     membership.save(update_fields=["role"])
@@ -170,7 +188,10 @@ def api_remove_member(request, username):
     ).count()
     if member_username == request.user.username and admin_count <= 1:
         return JsonResponse(
-            {"success": False, "error": "Cannot remove the last admin"},
+            {
+                "success": False,
+                "error": gettext("The last administrator cannot be removed."),
+            },
             status=400,
         )
 
@@ -178,7 +199,10 @@ def api_remove_member(request, username):
         organization=org, user__username=member_username
     ).delete()
     if not deleted:
-        return JsonResponse({"success": False, "error": "Member not found"}, status=404)
+        return JsonResponse(
+            {"success": False, "error": gettext("This person is not a member.")},
+            status=404,
+        )
     return JsonResponse({"success": True})
 
 
@@ -193,7 +217,7 @@ def api_delete_org(request, username):
         return JsonResponse(
             {
                 "success": False,
-                "error": "Organization name does not match. Deletion cancelled.",
+                "error": gettext("The name does not match. Nothing was deleted."),
             },
             status=400,
         )

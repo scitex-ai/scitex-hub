@@ -21,6 +21,7 @@ from apps.infra.project_app.services.project_utils import (
     remember_current_project,
 )
 from apps.infra.project_app.services.writer_workspace_layout import (
+    ensure_writer_workspace_at,
     get_manuscript_path,
 )
 from apps.security import safe_log_field
@@ -132,9 +133,7 @@ def build_writer_context(request, current_project=None):
                         context["needs_writer_init"] = True
                     else:
                         try:
-                            from scitex.writer import ensure_workspace
-
-                            ensure_workspace(str(project_root))
+                            ensure_writer_workspace_at(project_root)
                             logger.info(
                                 "Auto-initialized writer workspace for: %s",
                                 safe_log_field(current_project.slug),

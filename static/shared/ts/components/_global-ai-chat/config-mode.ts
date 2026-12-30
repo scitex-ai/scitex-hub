@@ -3,6 +3,7 @@
  * Renders interactive toggle cards in the AI panel Config tab.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { AIPanelChatMode } from "./chat-mode";
 import { renderSkills } from "./config-skills";
 import type { SkillInfo } from "./config-skills";
@@ -151,7 +152,7 @@ export class AIPanelConfigMode {
       html += `<i class="fas fa-lightbulb ai-config-card-icon"></i>`;
       html += `<div class="ai-config-card-info">`;
       html += `<div class="ai-config-card-name">${safe}</div>`;
-      html += `<div class="ai-config-card-desc"><code>&lt;${tag}${elId}${elCls}&gt;</code></div>`;
+      html += `<div class="ai-config-card-desc"><code>&lt;${escapeHtml(tag)}${escapeHtml(elId)}${escapeHtml(elCls)}&gt;</code></div>`;
       html += `</div>`;
       html += `<div class="ai-config-toggle">`;
       html += `<input type="checkbox" ${enabled ? "checked" : ""} />`;
@@ -191,13 +192,13 @@ export class AIPanelConfigMode {
     const groupKey = m.prefix.replace(/_$/, "").toUpperCase();
     const enabled = enabledMap[groupKey] !== false;
     const cls = enabled ? "enabled" : "";
-    let html = `<div class="ai-config-module" data-group="${groupKey}">`;
+    let html = `<div class="ai-config-module" data-group="${escapeHtml(groupKey)}">`;
     html += `<div class="ai-config-card ${cls}">`;
     html += `<i class="fas fa-chevron-right ai-config-module-chevron"></i>`;
-    html += `<i class="fas ${m.icon} ai-config-card-icon"></i>`;
+    html += `<i class="fas ${escapeHtml(m.icon)} ai-config-card-icon"></i>`;
     html += `<div class="ai-config-card-info">`;
-    html += `<div class="ai-config-card-name">${m.category}</div>`;
-    html += `<div class="ai-config-card-desc">${m.prefix}* (${m.count} tools)</div>`;
+    html += `<div class="ai-config-card-name">${escapeHtml(m.category)}</div>`;
+    html += `<div class="ai-config-card-desc">${escapeHtml(m.prefix)}* (${m.count} tools)</div>`;
     html += `</div>`;
     html += `<span class="ai-config-card-badge">${m.count}</span>`;
     html += `<label class="ai-config-toggle" onclick="event.stopPropagation()">`;
@@ -208,18 +209,18 @@ export class AIPanelConfigMode {
       html += `<div class="ai-config-tool-cards">`;
       for (const t of m.tools) {
         html += `<div class="ai-config-tool-card">`;
-        html += `<div class="ai-config-tool-name"><code>${t.name}</code>`;
-        html += ` <span class="ai-config-tool-returns">→ ${t.returns}</span></div>`;
-        html += `<div class="ai-config-tool-desc">${t.desc}</div>`;
+        html += `<div class="ai-config-tool-name"><code>${escapeHtml(t.name)}</code>`;
+        html += ` <span class="ai-config-tool-returns">→ ${escapeHtml(t.returns)}</span></div>`;
+        html += `<div class="ai-config-tool-desc">${escapeHtml(t.desc)}</div>`;
         if (t.params.length > 0) {
           html += `<div class="ai-config-tool-params">`;
           for (const p of t.params) {
             const def =
               p.default === "required"
                 ? '<span class="ai-config-param-req">required</span>'
-                : `<span class="ai-config-param-def">= ${p.default}</span>`;
+                : `<span class="ai-config-param-def">= ${escapeHtml(p.default)}</span>`;
             html += `<span class="ai-config-param">`;
-            html += `<code>${p.name}</code>: <em>${p.type}</em> ${def}`;
+            html += `<code>${escapeHtml(p.name)}</code>: <em>${escapeHtml(p.type)}</em> ${def}`;
             html += `</span>`;
           }
           html += `</div>`;
@@ -238,7 +239,7 @@ export class AIPanelConfigMode {
     html += `<div class="ai-config-tool-name"><code>Agent Context</code>`;
     html += ` <span class="ai-config-tool-returns">→ POST ${API_URLS.llm.chatStream}</span></div>`;
     html += `<div class="ai-config-tool-desc">`;
-    html += `<code>page</code>: ${page}<br>`;
+    html += `<code>page</code>: ${escapeHtml(page)}<br>`;
     html += `<code>project_slug</code>: active project<br>`;
     html += `<code>page_hints[]</code>: enabled hints above</div></div>`;
     html += `<button class="ai-context-download-btn" title="Download full agent context as JSON">`;

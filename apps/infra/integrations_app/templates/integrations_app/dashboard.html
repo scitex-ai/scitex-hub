@@ -5,7 +5,7 @@
     <div class="container py-4">
         <h1 class="mb-4">Integrations</h1>
         <div class="row g-4">
-            <!-- ORCID Integration -->
+            {# ORCID Integration #}
             <div class="col-12 col-md-6 col-lg-4">
                 <div class="card h-100">
                     <div class="card-body">
@@ -54,7 +54,7 @@
                     </div>
                 </div>
             </div>
-            <!-- Slack Integration -->
+            {# Slack Integration #}
             <div class="col-12 col-md-6 col-lg-4">
                 <div class="card h-100">
                     <div class="card-body">
@@ -107,7 +107,7 @@
                     </div>
                 </div>
             </div>
-            <!-- BibTeX Export -->
+            {# BibTeX Export #}
             <div class="col-12 col-md-6 col-lg-4">
                 <div class="card h-100">
                     <div class="card-body">
@@ -141,7 +141,7 @@
                 </div>
             </div>
         </div>
-        <!-- Integration Logs (if admin) -->
+        {# Integration Logs (if admin) #}
         {% if user.is_staff %}
             <div class="mt-5">
                 <h2 class="h4 mb-3">Recent Activity</h2>

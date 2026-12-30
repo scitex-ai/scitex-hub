@@ -1,6 +1,8 @@
 {% load static vite tree_preseed %}
 
 <link rel="stylesheet" href="{% static 'public_app/css/tools/tools.css' %}" />
+<link rel="stylesheet" href="{% static 'tools_app/css/tool-page.css' %}" />
+<link rel="stylesheet" href="{% static 'tools_app/css/tools-home.css' %}" />
 {% include "tools_app/_tools_body.html" with workspace_class="tools-workspace" %}
 {% tree_preseed_script current_project %}
 {% vite_script 'shared/workspace-tree-init' %}

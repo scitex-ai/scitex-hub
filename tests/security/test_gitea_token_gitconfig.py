@@ -95,8 +95,15 @@ def _make_bare_repo(served_root: Path, owner: str, repo: str) -> None:
     (source / "README.md").write_text("hello\n")
     _git("add", "-A", cwd=source)
     _git(
-        "-c", "user.email=t@example.com", "-c", "user.name=t",
-        "commit", "-q", "-m", "init", cwd=source,
+        "-c",
+        "user.email=t@example.com",
+        "-c",
+        "user.name=t",
+        "commit",
+        "-q",
+        "-m",
+        "init",
+        cwd=source,
     )
     bare = served_root / owner / f"{repo}.git"
     bare.parent.mkdir(parents=True, exist_ok=True)
@@ -131,9 +138,11 @@ class _FakeProject:
     is_org_owned = False
     is_app = True  # skip the heavy scitex-structure scaffolding
     slug = SLUG
-    owner = _Owner()
     git_clone_path = ""
     directory_created = False
+
+    def __init__(self, owner):
+        self.owner = owner
 
     def save(self, **kwargs):
         pass
@@ -180,18 +189,25 @@ def fake_gitea(tmp_path: Path):
 
 
 @pytest.fixture
-def provisioned_workspace(tmp_path: Path, fake_gitea):
+def provisioned_workspace(tmp_path: Path, fake_gitea, db):
     """Run the REAL project-provisioning code against the fake Gitea origin."""
+    from django.contrib.auth.models import User
+
+    from apps.infra.gitea_app.models import GitAccount
     from apps.infra.project_app.signals.project_initialization import (
         _clone_gitea_repo_to_data_dir,
     )
+
+    # Provisioning creates a home only for an existing, active account.
+    owner = User.objects.create_user(username=OWNER)
+    GitAccount.objects.create(user=owner, account_id=1)
 
     base_dir = tmp_path / "django"
     base_dir.mkdir()
     with override_settings(
         BASE_DIR=str(base_dir), GITEA_URL=fake_gitea.url, GITEA_TOKEN=ADMIN_TOKEN
     ):
-        _clone_gitea_repo_to_data_dir(_FakeProject())
+        _clone_gitea_repo_to_data_dir(_FakeProject(owner))
     return SimpleNamespace(
         project_dir=base_dir / "data" / "users" / OWNER / "proj" / SLUG,
         gitea=fake_gitea,
@@ -215,8 +231,15 @@ def registry_submission(tmp_path: Path, fake_gitea):
     (dev_dir / "app.py").write_text("# app\n")
     _git("add", "-A", cwd=dev_dir)
     _git(
-        "-c", "user.email=t@example.com", "-c", "user.name=t",
-        "commit", "-q", "-m", "init", cwd=dev_dir,
+        "-c",
+        "user.email=t@example.com",
+        "-c",
+        "user.name=t",
+        "commit",
+        "-q",
+        "-m",
+        "init",
+        cwd=dev_dir,
     )
 
     with override_settings(
@@ -234,7 +257,9 @@ def legacy_poisoned_repo(tmp_path: Path) -> Path:
     repo.mkdir()
     _git("init", "-q", "-b", "main", str(repo))
     _git(
-        "remote", "add", "origin",
+        "remote",
+        "add",
+        "origin",
         f"http://{OWNER}:{ADMIN_TOKEN}@gitea:3000/{OWNER}/p.git",
         cwd=repo,
     )
@@ -323,42 +348,43 @@ def test_registry_submission_still_authenticates_to_gitea(registry_submission):
 # ---------------------------------------------------------------------------
 # Invariants of the replacement credential path
 # ---------------------------------------------------------------------------
-def test_auth_credential_is_scoped_to_the_gitea_origin():
-    """A bare ``http.extraHeader`` would leak the admin token to any redirect."""
-    # Arrange
-    from apps.infra.project_app.services import git_service
+def _login(token: str, address: str = "http://gitea:3000/alice/p.git"):
+    from apps.infra.project_app.services import project_git
 
+    with override_settings(GITEA_TOKEN=token):
+        return project_git._login(address)
+
+
+def test_auth_credential_is_scoped_to_the_one_repository():
+    """A bare ``http.extraHeader`` would go along with any redirect, and one for the
+    whole server would open the repositories of other people."""
+    # Arrange
+    address = "http://gitea:3000/alice/p.git"
     # Act
-    env = git_service.build_gitea_auth_env(
-        token=ADMIN_TOKEN, gitea_url="http://gitea:3000/", base_env={}
-    )
+    name, _value = _login(ADMIN_TOKEN, address)
     # Assert
-    assert env["GIT_CONFIG_KEY_0"] == "http.http://gitea:3000.extraHeader"
+    assert name == f"http.{address}.extraHeader"
 
 
 def test_auth_credential_value_is_the_gitea_basic_header():
     # Arrange
-    from apps.infra.project_app.services import git_service
-
+    expected = f"Authorization: {EXPECTED_BASIC}"
     # Act
-    env = git_service.build_gitea_auth_env(
-        token=ADMIN_TOKEN, gitea_url="http://gitea:3000", base_env={}
-    )
+    _name, value = _login(ADMIN_TOKEN)
     # Assert
-    assert env["GIT_CONFIG_VALUE_0"] == f"Authorization: {EXPECTED_BASIC}"
+    assert value == expected
 
 
 def test_auth_credential_never_prompts_when_token_is_missing():
     """No credential must fail loud, never hang on an interactive prompt."""
     # Arrange
-    from apps.infra.project_app.services import git_service
+    from apps.infra.project_app.services.project_git import _settings
 
     # Act
-    env = git_service.build_gitea_auth_env(
-        token="", gitea_url="http://gitea:3000", base_env={}
-    )
+    login = _login("")
     # Assert
-    assert env == {"GIT_TERMINAL_PROMPT": "0"}
+    prompt = _settings.PLAIN_ENVIRONMENT["GIT_TERMINAL_PROMPT"]
+    assert (login, prompt) == (None, "0")
 
 
 @pytest.mark.parametrize(
@@ -408,5 +434,6 @@ def test_sanitize_origin_url_depoisons_a_pre_fix_repo(legacy_poisoned_repo):
     assert not _scan_for_token(legacy_poisoned_repo), (
         "admin token still on disk after sanitize_origin_url()"
     )
+
 
 # EOF

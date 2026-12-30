@@ -22,8 +22,8 @@ requests = pytest.importorskip(
 )
 
 # Import from parent conftest
+from tests import _live_site  # noqa: E402
 from tests.conftest import (
-    BASE_URL,
     TEST_USER_PASSWORD,
     TEST_USER_USERNAME,
 )  # noqa: E402
@@ -37,17 +37,18 @@ def _is_server_reachable(url: str, timeout: float = 1.5) -> bool:
         return False
 
 
-# Skip the whole `tests/api/` tree when no Django dev server is running at
-# BASE_URL. These are integration tests against a live HTTP surface, not
-# unit tests; CI can't run them without spinning up the server.
+# Skip the whole `tests/api/` tree unless SCITEX_BASE_URL names a running site.
+# These are integration tests against a live HTTP surface, not unit tests; CI
+# can't run them without spinning up the server.
 collect_ignore_marker = "scitex-hub-api-server-unreachable"
 
 
 def pytest_collection_modifyitems(config, items):  # noqa: D401
-    if _is_server_reachable(BASE_URL):
+    site = _live_site.address()
+    if site and _is_server_reachable(site):
         return
     skip_no_server = pytest.mark.skip(
-        reason=f"requires running Django server at {BASE_URL} (set SCITEX_BASE_URL or start `manage.py runserver`)"
+        reason=f"no site answers at {site}" if site else _live_site.WHY
     )
     for item in items:
         if "/tests/api/" in str(item.fspath):
@@ -57,7 +58,7 @@ def pytest_collection_modifyitems(config, items):  # noqa: D401
 @pytest.fixture(scope="session")
 def api_base_url():
     """Base URL for API endpoints."""
-    return BASE_URL
+    return _live_site.required()
 
 
 @pytest.fixture(scope="function")

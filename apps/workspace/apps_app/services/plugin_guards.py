@@ -22,6 +22,8 @@ the plugin were mounted raw)::
       "writable_routes": ["dm/thread/<str:peer>"],  # non-safe methods only
                                   # here (Django converter syntax, anchored
                                   # full match on the mount sub-path)
+      "requires_project": true,   # read by the registry, not here: see
+                                  # manifest_needs_project
     }
 
 Notes on the individual rules:
@@ -48,7 +50,13 @@ from __future__ import annotations
 
 import logging
 import re
-from functools import cached_property, lru_cache
+from functools import lru_cache
+
+from .plugin_project_picker import (
+    ask_for_project,
+    asks_for_page,
+    project_answer,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +77,9 @@ _CONVERTER_RES = {
 
 _MOUNT_POLICY_KEY = "mount_policy"
 
+#: Manifest ``scope`` of apps that work inside one Hub project.
+_PROJECT_SCOPE = "project"
+
 
 def _configs() -> list:
     try:
@@ -82,10 +93,14 @@ def _configs() -> list:
         return []
 
 
-def _policy_of(config) -> dict:
-    manifest = getattr(config, "manifest", None) or {}
+def policy_from_manifest(manifest: dict) -> dict:
+    """The mount policy a leaf manifest declares; ``{}`` leaves it ungoverned."""
     policy = manifest.get(_MOUNT_POLICY_KEY, {})
     return policy if isinstance(policy, dict) else {}
+
+
+def _policy_of(config) -> dict:
+    return policy_from_manifest(getattr(config, "manifest", None) or {})
 
 
 def _route_of(config) -> str:
@@ -114,6 +129,22 @@ def _cached_mount_table() -> tuple:
     return tuple(table)
 
 
+@lru_cache(maxsize=1)
+def _undeclared_project_pages() -> frozenset:
+    """Front pages of project apps whose manifest declares no mount policy.
+
+    A project app shows nothing without an account, so its front page asks for
+    sign-in like every other app's. Its other routes are left alone: its data
+    API answers 401 by itself, and it may serve public files (a README badge).
+    """
+    pages = set()
+    for config in _configs():
+        manifest = getattr(config, "manifest", None) or {}
+        if manifest.get("scope") == _PROJECT_SCOPE and not _policy_of(config):
+            pages.add(f"/{_route_of(config).strip('/')}/")
+    return frozenset(pages)
+
+
 def _mount_table():
     """The governing ``(prefix, label, policy)`` rows, test-overridable.
 
@@ -138,6 +169,19 @@ def plugin_mount_prefixes():
         return tuple(f"/{mount_route(c).strip('/')}/" for c in _configs())
     except Exception:
         return ()
+
+
+#: Hub-side read-only gates by mount prefix. A gate is a callable
+#: ``request -> bool``: True means the request is served by that mount's own
+#: read-only gate (which decides visibility itself, e.g. a public showcase),
+#: so the login boundary and the policy below do not apply to it. Registered
+#: by the hub module that owns the gate, never declared by a leaf.
+_READ_ONLY_GATES: dict = {}
+
+
+def register_read_only_gate(prefix: str, gate) -> None:
+    """Let ``gate(request)`` route a mount's requests to its read-only gate."""
+    _READ_ONLY_GATES[prefix] = gate
 
 
 def _match_mount(path: str):
@@ -200,7 +244,9 @@ def _compile_route(pattern: str) -> re.Pattern:
         converter, _name = match.group(1) or "str", match.group(2)
         return _CONVERTER_RES.get(converter, "[^/]+")
 
-    return re.compile("^" + re.sub(r"<(?:(str|slug|uuid|int|path):)?(\w+)>", _convert, pattern) + "$")
+    return re.compile(
+        "^" + re.sub(r"<(?:(str|slug|uuid|int|path):)?(\w+)>", _convert, pattern) + "$"
+    )
 
 
 def _writable_compiled(policy):
@@ -265,7 +311,9 @@ def _server_route_store(prefix: str, path: str):
     """
     from django.conf import settings
 
-    bindings = getattr(settings, "PLUGIN_STORE_ROUTE_SECRET_BINDINGS", {}).get(prefix, {})
+    bindings = getattr(settings, "PLUGIN_STORE_ROUTE_SECRET_BINDINGS", {}).get(
+        prefix, {}
+    )
     subpath = path[len(prefix) :]
     for route, store in sorted(bindings.items(), key=lambda item: -len(item[0])):
         if (
@@ -285,11 +333,44 @@ def _wants_html(request) -> bool:
 
     WHY the path is not the discriminator here (it was, app-specifically,
     in the retired per-app middleware): the board's fetches send no JSON
-    Accept header, so content negotiation is the only generic signal. A
-    browser navigation sends ``text/html``; ``fetch``/curl send ``*/*``.
+    Accept header, so what the browser says is the only generic signal.
     """
-    accept = request.headers.get("Accept", "")
-    return "text/html" in accept and "application/json" not in accept
+    return asks_for_page(request)
+
+
+def not_open_yet(request, label: str):
+    """The page of an app that is not open for this account: 403, inside the site."""
+    from django.shortcuts import render
+    from django.utils.translation import pgettext
+
+    response = render(
+        request,
+        "plugin_apps/restricted.html",
+        {"app_label": pgettext("app name", label)},
+        status=403,
+    )
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+def _app_that_refused(request) -> str:
+    """The app that answered 403 to a person opening its front page, or ``""``.
+
+    An app may keep its audience itself and answer with a bare line of text. A
+    refusal about one project (``?project=``) or on a page further inside is
+    about something else and keeps the app's own words.
+    """
+    match = _match_mount(request.path)
+    if (
+        match is None
+        or request.path != match[0]
+        or request.method not in _SAFE_METHODS
+        or "project" in request.GET
+        or not getattr(getattr(request, "user", None), "is_authenticated", False)
+        or not asks_for_page(request)
+    ):
+        return ""
+    return match[1]
 
 
 def _plugin_mount_rejection(request, mount_path: str):
@@ -300,26 +381,28 @@ def _plugin_mount_rejection(request, mount_path: str):
     request path or deriving policy authority from client parameters.
     """
     from django.conf import settings
+    from django.contrib.auth.views import redirect_to_login
     from django.http import JsonResponse
-    from django.shortcuts import redirect, render
-
-    match = _match_mount(mount_path)
-    if match is None:
-        return None
-    prefix, label, policy = match
 
     user = getattr(request, "user", None)
-    if user is None or not user.is_authenticated:
-        return redirect(f"{settings.LOGIN_URL}?next={request.path}")
+    signed_in = user is not None and user.is_authenticated
+    match = _match_mount(mount_path)
+    if match is None:
+        if not signed_in and mount_path in _undeclared_project_pages():
+            return redirect_to_login(request.get_full_path(), settings.LOGIN_URL)
+        # An app without a policy, or the workspace shell of any app.
+        return project_answer(request, front_page_only=True) if signed_in else None
+    prefix, label, policy = match
+    gate = _READ_ONLY_GATES.get(prefix)
+    if gate is not None and gate(request):
+        return None
+
+    if not signed_in:
+        return redirect_to_login(request.get_full_path(), settings.LOGIN_URL)
 
     if not plugin_access_allowed(user, policy):
         if _wants_html(request):
-            return render(
-                request,
-                "plugin_apps/restricted.html",
-                {"app_label": label},
-                status=403,
-            )
+            return not_open_yet(request, label)
         return JsonResponse(
             {
                 "error": (f"{label} is limited to authorized accounts for now."),
@@ -327,6 +410,10 @@ def _plugin_mount_rejection(request, mount_path: str):
             },
             status=403,
         )
+
+    missing = project_answer(request)
+    if missing is not None:
+        return missing
 
     tenant_store = policy.get("tenant_store", "")
     tenant_attr = policy.get("tenant_attribute", "")
@@ -336,6 +423,8 @@ def _plugin_mount_rejection(request, mount_path: str):
     elif tenant_store and tenant_attr:
         store = resolve_plugin_tenant_store(request, tenant_store)
         if store is None:
+            if request.method in _SAFE_METHODS and _wants_html(request):
+                return ask_for_project(request, label)
             return JsonResponse(
                 {
                     "error": (
@@ -362,16 +451,22 @@ def _plugin_mount_rejection(request, mount_path: str):
 
     if request.method not in _SAFE_METHODS:
         compiled = _writable_compiled(policy)
-        subpath = mount_path[len(prefix):].strip("/")
+        subpath = mount_path[len(prefix) :].strip("/")
         if compiled is None:
             if policy.get("audience") == _AUDIENCE_STAFF:
                 return JsonResponse(
-                    {"error": "Writes are not enabled on this mount.", "reason": "plugin-mount-readonly"},
+                    {
+                        "error": "Writes are not enabled on this mount.",
+                        "reason": "plugin-mount-readonly",
+                    },
                     status=403,
                 )
         elif not _is_writable_subpath(subpath, compiled):
             return JsonResponse(
-                {"error": "Writes are not enabled for this route.", "reason": "plugin-mount-readonly"},
+                {
+                    "error": "Writes are not enabled for this route.",
+                    "reason": "plugin-mount-readonly",
+                },
                 status=403,
             )
         else:
@@ -400,7 +495,12 @@ class PluginMountGuardMiddleware:
         rejection = _plugin_mount_rejection(request, request.path)
         if rejection is not None:
             return rejection
-        return self.get_response(request)
+        response = self.get_response(request)
+        if response.status_code == 403:
+            label = _app_that_refused(request)
+            if label:
+                return not_open_yet(request, label)
+        return response
 
     @staticmethod
     def _rearm_csrf(request):

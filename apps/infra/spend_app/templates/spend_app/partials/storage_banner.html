@@ -1,0 +1,14 @@
+{% load i18n %}
+<div class="alert-banner {% if storage_banner.kind == 'over' %}alert-banner-danger{% else %}alert-banner-warning{% endif %}"
+     role="status" data-storage-banner="{{ storage_banner.kind }}"
+     style="margin: 8px 16px; padding: 10px 14px;">
+    {% if storage_banner.kind == 'grace' %}
+        <strong>{% blocktrans with gb=storage_banner.plan_gb %}Your plan now includes {{ gb }} GB of storage.{% endblocktrans %}</strong>
+        {% blocktrans with gb=storage_banner.plan_gb kept=storage_banner.grandfathered_gb until=storage_banner.grace_until|date:"Y-m-d" %}You keep your previous {{ kept }} GB until {{ until }}. After that, uploads pause while you are above {{ gb }} GB; you can always read, download and delete. Nothing is deleted automatically.{% endblocktrans %}
+        <a href="{{ storage_banner.url }}">{% trans "View storage" %}</a>
+    {% elif storage_banner.kind == 'over' %}
+        <strong>{% trans "Storage full." %}</strong>
+        {% blocktrans with used=storage_banner.used_gb|floatformat:1 gb=storage_banner.quota_gb %}{{ used }} GB of {{ gb }} GB used. Uploads and new projects are paused; you can still read, download and delete files. Nothing is deleted automatically.{% endblocktrans %}
+        <a href="{{ storage_banner.url }}">{% trans "View storage" %}</a>
+    {% endif %}
+</div>

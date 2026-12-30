@@ -11,6 +11,7 @@ from functools import partial
 
 from django.http import Http404
 from django.shortcuts import render
+from django.utils.translation import gettext as _
 
 from apps.infra.project_app.services.project_utils import get_current_project
 
@@ -221,6 +222,35 @@ def tool_concat_repo(request):
 def tool_generate_qr(request):
     """QR Code Generator tool detail page."""
     return render(request, "tools_app/tools/generate-qr.html", _tool_context(request))
+
+
+def tool_generate_password(request):
+    """Password generator page: this page generates in the browser.
+
+    The view sends the rule set (alphabets, limits) and never a password;
+    nothing the page generates comes back to the server. The page also shows
+    the one-line curl for scripts, which uses the server-side API instead.
+    """
+    from apps.workspace.tools_app.password import GENERATE_PATH
+    from apps.workspace.tools_app.password import rules as password_rules
+
+    rules = password_rules()
+    labels = {"lower": "a–z", "upper": "A–Z", "digits": "0–9"}
+    classes = [
+        {**c, "label": labels.get(c["name"]) or _("Symbols")} for c in rules["classes"]
+    ]
+    symbols = next((c["alphabet"] for c in rules["classes"] if c["editable"]), "")
+    return render(
+        request,
+        "tools_app/tools/generate-password.html",
+        {
+            **_tool_context(request),
+            "rules": rules,
+            "classes": classes,
+            "symbols_default": symbols,
+            "generate_url": request.build_absolute_uri(GENERATE_PATH),
+        },
+    )
 
 
 # Research tools

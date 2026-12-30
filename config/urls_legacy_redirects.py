@@ -26,7 +26,26 @@ LEGACY_APP_NAMES = [
     "docs",
 ]
 
+#: Old addresses, and the ones people type, of pages that live elsewhere. Without
+#: them "accounts/signup/" is read as a project called "signup".
+MOVED = {
+    "accounts/login/": "/auth/login/",
+    "accounts/signin/": "/auth/login/",
+    "accounts/signup/": "/auth/signup/",
+    "accounts/logout/": "/auth/logout/",
+    "accounts/password/reset/": "/auth/forgot-password/",
+    "accounts/password_reset/": "/auth/forgot-password/",
+    "login/": "/auth/login/",
+    "signup/": "/auth/signup/",
+    "register/": "/auth/signup/",
+    "help/": "/apps/docs/",
+    "support/": "/contact/",
+}
+
 urlpatterns = [
+    path(old, RedirectView.as_view(url=new, permanent=True, query_string=True))
+    for old, new in MOVED.items()
+] + [
     path(
         f"{name}/",
         RedirectView.as_view(url=f"/apps/{name}/", permanent=True, query_string=True),

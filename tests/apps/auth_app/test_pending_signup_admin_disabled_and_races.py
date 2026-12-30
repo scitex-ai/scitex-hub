@@ -241,8 +241,8 @@ def test_a_failed_resend_preserves_the_previous_code(client, monkeypatch):
     assert survivors.get().code == previous_code
 
 
-def test_a_successful_resend_retires_the_previous_code(client, monkeypatch):
-    """Control: the ordering fix must not stop rotation from happening."""
+def test_a_successful_resend_sends_the_code_that_still_works(client, monkeypatch):
+    """Mails overtake each other: whichever is opened holds the one valid code."""
     # Arrange
     user = _pending()
     previous_code = _codes(user.email).get().code
@@ -259,7 +259,7 @@ def test_a_successful_resend_retires_the_previous_code(client, monkeypatch):
     assert response.status_code == 200
     survivors = _codes(user.email)
     assert survivors.count() == 1
-    assert survivors.get().code != previous_code
+    assert survivors.get().code == previous_code
 
 
 # ---------------------------------------------------------------------------

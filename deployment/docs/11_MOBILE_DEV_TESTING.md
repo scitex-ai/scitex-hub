@@ -5,9 +5,9 @@ Access the local dev server from iPhone/iPad on the same WiFi network.
 ## Architecture
 
 ```
-iPhone (192.168.0.x)
-  → Windows LAN IP (192.168.0.67:8000, :5173)
-    → WSL port proxy (172.19.33.56:8000, :5173)
+iPhone (192.0.2.x)
+  → Windows LAN IP (192.0.2.10:8000, :5173)
+    → WSL port proxy (198.51.100.20:8000, :5173)
       → Docker dev containers (0.0.0.0:8000, :5173)
 ```
 
@@ -18,11 +18,11 @@ iPhone (192.168.0.x)
 ```bash
 # WSL IP (inside WSL terminal)
 ip addr show eth0 | grep "inet " | awk '{print $2}' | cut -d/ -f1
-# Example: 172.19.33.56
+# Example: 198.51.100.20
 
 # Windows LAN IP (PowerShell)
 # ipconfig | findstr "IPv4"
-# Example: 192.168.0.67
+# Example: 192.0.2.10
 ```
 
 ### 2. Windows Port Proxy (PowerShell as Admin)
@@ -30,9 +30,9 @@ ip addr show eth0 | grep "inet " | awk '{print $2}' | cut -d/ -f1
 Forward ports 8000 (Django) and 5173 (Vite HMR) from Windows to WSL:
 
 ```powershell
-# Replace 172.19.33.56 with your WSL IP
-netsh interface portproxy add v4tov4 listenport=8000 listenaddress=0.0.0.0 connectport=8000 connectaddress=172.19.33.56
-netsh interface portproxy add v4tov4 listenport=5173 listenaddress=0.0.0.0 connectport=5173 connectaddress=172.19.33.56
+# Replace 198.51.100.20 with your WSL IP
+netsh interface portproxy add v4tov4 listenport=8000 listenaddress=0.0.0.0 connectport=8000 connectaddress=198.51.100.20
+netsh interface portproxy add v4tov4 listenport=5173 listenaddress=0.0.0.0 connectport=5173 connectaddress=198.51.100.20
 ```
 
 ### 3. Windows Firewall (PowerShell as Admin)
@@ -47,10 +47,10 @@ New-NetFirewallRule -DisplayName "SciTeX Vite" -Direction Inbound -LocalPort 517
 Set `VITE_HOST_IP` in `deployment/docker/docker_dev/.env`:
 
 ```
-VITE_HOST_IP=192.168.0.67
+VITE_HOST_IP=192.0.2.10
 ```
 
-This makes Django templates reference Vite assets at `http://192.168.0.67:5173/` instead of `http://127.0.0.1:5173/`, allowing the iPhone browser to load them.
+This makes Django templates reference Vite assets at `http://192.0.2.10:5173/` instead of `http://127.0.0.1:5173/`, allowing the iPhone browser to load them.
 
 ### 5. Restart Dev Server
 
@@ -61,7 +61,7 @@ make ENV=dev restart
 
 ### 6. Access from iPhone
 
-Open Safari: `http://192.168.0.67:8000`
+Open Safari: `http://192.0.2.10:8000`
 
 ## Cleanup
 
@@ -82,7 +82,7 @@ Remove-NetFirewallRule -DisplayName "SciTeX Vite"
 Reset `VITE_HOST_IP` in `.env`:
 
 ```
-# VITE_HOST_IP=192.168.0.67
+# VITE_HOST_IP=192.0.2.10
 ```
 
 ## Troubleshooting

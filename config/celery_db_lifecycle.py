@@ -210,8 +210,18 @@ def record_task_boundary(*, task_name: str, phase: str) -> int:
     return in_thread
 
 
+def _runs_inside_its_caller(task) -> bool:
+    """An eager task uses its caller's connection, often in a transaction.
+
+    Closing it would break the caller; the caller gives it back itself.
+    """
+    return bool(getattr(getattr(task, "request", None), "is_eager", False))
+
+
 def _close_stale_connections_before_task(sender=None, task_id=None, **kwargs):
     """Drop connections that died or aged out while the thread was idle."""
+    if _runs_inside_its_caller(sender):
+        return
     task_name = getattr(sender, "name", None) or "unknown"
     record_task_boundary(task_name=task_name, phase="prerun")
     close_old_connections()
@@ -224,6 +234,8 @@ def _close_connections_after_task(sender=None, task_id=None, **kwargs):
     worker thread, so a long-lived pool thread keeps a PostgreSQL backend for the
     lifetime of the process instead of returning it between tasks.
     """
+    if _runs_inside_its_caller(sender):
+        return
     task_name = getattr(sender, "name", None) or "unknown"
     before = record_task_boundary(task_name=task_name, phase="postrun")
     released = release_thread_connections()

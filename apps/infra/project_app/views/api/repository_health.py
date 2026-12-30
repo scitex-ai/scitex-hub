@@ -19,6 +19,13 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.http import JsonResponse
 
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    NO_PERMISSION,
+    UNREADABLE_REQUEST,
+    told,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -42,15 +49,20 @@ def api_repository_health(request, username):
     # Only allow users to check their own repository health
     user = get_object_or_404(User, username=username)
     if user != request.user and not request.user.is_staff:
-        return JsonResponse({"success": False, "error": "Access denied"}, status=403)
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     try:
         from apps.infra.project_app.services.repository_health_service import (
+            AWAY,
+            GitServerAway,
             RepositoryHealthChecker,
         )
 
         checker = RepositoryHealthChecker(user)
-        issues, stats = checker.check_all_repositories()
+        try:
+            issues, stats = checker.check_all_repositories()
+        except GitServerAway:
+            return JsonResponse({"success": False, "error": str(AWAY)}, status=503)
 
         return JsonResponse(
             {
@@ -62,7 +74,7 @@ def api_repository_health(request, username):
 
     except Exception as e:
         logger.error(f"Error checking repository health: {e}")
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 @login_required
@@ -80,7 +92,7 @@ def api_repository_cleanup(request, username):
     # Only allow users to manage their own repositories
     user = get_object_or_404(User, username=username)
     if user != request.user and not request.user.is_staff:
-        return JsonResponse({"success": False, "error": "Access denied"}, status=403)
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     try:
         data = json.loads(request.body)
@@ -88,7 +100,7 @@ def api_repository_cleanup(request, username):
 
         if not gitea_name:
             return JsonResponse(
-                {"success": False, "error": "Repository name required"}, status=400
+                {"success": False, "error": INCOMPLETE_REQUEST}, status=400
             )
 
         from apps.infra.project_app.services.repository_health_service import (
@@ -106,10 +118,10 @@ def api_repository_cleanup(request, username):
         )
 
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
     except Exception as e:
         logger.error(f"Error during repository cleanup: {e}")
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 @login_required
@@ -127,7 +139,7 @@ def api_repository_sync(request, username):
     # Only allow users to manage their own repositories
     user = get_object_or_404(User, username=username)
     if user != request.user and not request.user.is_staff:
-        return JsonResponse({"success": False, "error": "Access denied"}, status=403)
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     try:
         data = json.loads(request.body)
@@ -135,7 +147,7 @@ def api_repository_sync(request, username):
 
         if not project_slug:
             return JsonResponse(
-                {"success": False, "error": "Project slug required"}, status=400
+                {"success": False, "error": INCOMPLETE_REQUEST}, status=400
             )
 
         from apps.infra.project_app.services.repository_health_service import (
@@ -153,10 +165,10 @@ def api_repository_sync(request, username):
         )
 
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
     except Exception as e:
         logger.error(f"Error during repository sync: {e}")
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 @login_required
@@ -177,7 +189,7 @@ def api_repository_restore(request, username):
     # Only allow users to manage their own repositories
     user = get_object_or_404(User, username=username)
     if user != request.user and not request.user.is_staff:
-        return JsonResponse({"success": False, "error": "Access denied"}, status=403)
+        return JsonResponse({"success": False, "error": NO_PERMISSION}, status=403)
 
     try:
         data = json.loads(request.body)
@@ -186,7 +198,7 @@ def api_repository_restore(request, username):
 
         if not gitea_name:
             return JsonResponse(
-                {"success": False, "error": "Repository name required"}, status=400
+                {"success": False, "error": INCOMPLETE_REQUEST}, status=400
             )
 
         # If no project name provided, use the gitea_name
@@ -198,7 +210,7 @@ def api_repository_restore(request, username):
         )
 
         checker = RepositoryHealthChecker(user)
-        success, message, project_id = checker.restore_orphaned_repository(
+        success, message, project = checker.restore_orphaned_repository(
             gitea_name, project_name
         )
 
@@ -206,15 +218,16 @@ def api_repository_restore(request, username):
             {
                 "success": success,
                 "message": message,
-                "project_id": project_id,  # Return project ID for redirect
+                "project_id": project.pk if project else None,
+                "project_url": project.get_absolute_url() if project else None,
             }
         )
 
     except json.JSONDecodeError:
-        return JsonResponse({"success": False, "error": "Invalid JSON"}, status=400)
+        return JsonResponse({"success": False, "error": UNREADABLE_REQUEST}, status=400)
     except Exception as e:
         logger.error(f"Error during repository restore: {e}")
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return JsonResponse({"success": False, "error": told(e)}, status=500)
 
 
 # EOF

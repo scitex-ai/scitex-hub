@@ -438,3 +438,9 @@
 .section-lg {
   padding: calc(var(--spacing-xxl) * 1.5) 0;
 }
+
+/* In-page anchors (/page/#id) must land below the sticky site header, not
+   under it. Site-wide: every element with an id is a potential anchor target. */
+[id] {
+  scroll-margin-top: var(--site-header-height, 65px);
+}

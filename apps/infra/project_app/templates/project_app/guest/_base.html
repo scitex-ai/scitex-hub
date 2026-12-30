@@ -1,0 +1,75 @@
+{% load i18n static %}<!DOCTYPE html>
+{% comment %}
+Guest pages (invite landing, guest home). Standalone on purpose: the invite URL
+carries a live token, so these pages load nothing from another origin and no
+analytics (see guest_views._hygiene). The brand comes from the shared SDK
+colour tokens (navy + accent) and the hub's own logo asset; no colours are
+declared here, only roles mapped onto those tokens.
+{% endcomment %}
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="{% static 'shared/images/favicons/favicon.png' %}">
+    <link rel="stylesheet" href="{% static 'scitex_sdk/ui/css/primitives/colors.css' %}">
+    <title>{% block title %}{% trans "Guest access" %}{% endblock %} · SciTeX</title>
+    <style>
+        :root {
+            --g-bg: var(--stx-navy-950);
+            --g-card: var(--stx-navy-900);
+            --g-border: var(--stx-navy-700);
+            --g-fg: var(--stx-navy-50);
+            --g-muted: var(--stx-navy-300);
+            --g-accent: var(--stx-accent);
+            --g-danger: var(--stx-danger);
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; background: var(--g-bg); color: var(--g-fg); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", sans-serif; }
+        .guest-top { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--g-border); }
+        .guest-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--g-fg); text-decoration: none; font-weight: 700; letter-spacing: .01em; }
+        .guest-logo { width: 32px; height: 32px; border-radius: 50%; }
+        .guest-top .spacer { flex: 1; }
+        .guest-top form { margin: 0; }
+        .guest-top button { background: none; border: 0; color: var(--g-muted); cursor: pointer; font: inherit; }
+        main { max-width: 560px; margin: 48px auto; padding: 0 16px; }
+        .card { background: var(--g-card); border: 1px solid var(--g-border); border-top: 3px solid var(--g-accent); border-radius: 12px; padding: 28px 24px; }
+        .eyebrow { margin: 0 0 6px; color: var(--g-accent); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+        h1 { font-size: 24px; line-height: 1.3; margin: 0 0 8px; overflow-wrap: anywhere; }
+        p { margin: 0 0 12px; }
+        .muted { color: var(--g-muted); font-size: 13px; }
+        .lead { color: var(--g-muted); }
+        .lead strong { color: var(--g-fg); }
+        dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 16px 0; }
+        dt { color: var(--g-muted); }
+        dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+        .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 20px 0 12px; }
+        .btn { display: inline-block; padding: 10px 20px; border-radius: 8px; border: 1px solid var(--g-border); background: transparent; color: var(--g-fg); text-decoration: none; font: inherit; font-weight: 600; cursor: pointer; }
+        .btn-primary { background: var(--g-accent); border-color: var(--g-accent); color: var(--stx-navy-950); }
+        .btn-primary:hover, .btn-primary:focus-visible { filter: brightness(1.08); }
+        .link { color: var(--g-accent); }
+        ul.projects { list-style: none; padding: 0; margin: 12px 0 0; }
+        ul.projects li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--g-border); }
+        ul.projects a { color: var(--g-accent); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+        .error { color: var(--g-danger); }
+        @media (max-width: 480px) { main { margin: 24px auto; } .card { padding: 22px 16px; } h1 { font-size: 21px; } .actions .btn { width: 100%; text-align: center; } }
+    </style>
+</head>
+<body>
+<header class="guest-top">
+    <a class="guest-brand" href="/">
+        <img class="guest-logo" src="{% static 'shared/images/favicons/favicon.png' %}" alt="" width="32" height="32">
+        <span>SciTeX</span>
+    </a>
+    <span class="spacer"></span>
+    {% if user.is_authenticated %}
+        <form method="post" action="{% url 'auth_app:logout' %}">{% csrf_token %}<button type="submit">{% trans "Sign out" %}</button></form>
+    {% endif %}
+</header>
+<main>
+    <div class="card">
+        {% block card %}{% endblock %}
+    </div>
+</main>
+</body>
+</html>

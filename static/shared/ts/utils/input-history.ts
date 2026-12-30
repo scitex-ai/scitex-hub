@@ -3,11 +3,14 @@
  *
  * Navigation: Up arrow / Ctrl+P recalls previous (older) entry,
  * Down arrow / Ctrl+N moves forward (newer).
- * History is persisted per-input in localStorage.
+ * History is persisted per input and account in localStorage.
  */
+
+import { accountKey, forgetUnowned } from "./account-storage";
 
 const STORAGE_PREFIX = "scitex:input-history:";
 const MAX_ENTRIES = 50;
+forgetUnowned((key) => key.startsWith(STORAGE_PREFIX) && !/@[^@]+$/.test(key));
 
 /** Per-input navigation state (not persisted — resets on page load). */
 const cursors = new Map<string, number>();
@@ -24,7 +27,7 @@ function getKey(el: HTMLElement): string {
 
 function load(key: string): string[] {
   try {
-    const raw = localStorage.getItem(STORAGE_PREFIX + key);
+    const raw = localStorage.getItem(accountKey(STORAGE_PREFIX + key));
     return raw ? (JSON.parse(raw) as string[]) : [];
   } catch {
     return [];
@@ -33,7 +36,7 @@ function load(key: string): string[] {
 
 function save(key: string, entries: string[]): void {
   localStorage.setItem(
-    STORAGE_PREFIX + key,
+    accountKey(STORAGE_PREFIX + key),
     JSON.stringify(entries.slice(-MAX_ENTRIES)),
   );
 }

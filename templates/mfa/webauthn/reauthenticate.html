@@ -1,0 +1,14 @@
+{% extends "account/base_reauthenticate.html" %}
+{% load i18n vite %}
+{% block reauthenticate_content %}
+<p role="alert" data-passkey-unsupported hidden>{% trans "This browser cannot use passkeys." %}</p>
+<form method="post" action="{% url 'mfa_reauthenticate_webauthn' %}" data-passkey-form="get" data-passkey-options="passkey-options">
+{% csrf_token %}
+{{ redirect_field }}
+<input type="hidden" name="credential">
+<button type="submit">{% trans "Use a passkey (fingerprint, face or screen lock)" %}</button>
+{% include "auth_app/partials/passkey_error.html" %}
+</form>
+{{ js_data.request_options|json_script:"passkey-options" }}
+{% endblock %}
+{% block extra_body %}{% vite_script 'auth_app/passkeys' %}{% endblock %}

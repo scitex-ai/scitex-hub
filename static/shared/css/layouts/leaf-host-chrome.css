@@ -90,8 +90,10 @@ body.workspace-page {
 }
 
 /* The fixed dock is an overlay; only the physical device inset belongs to the
-   page's layout. */
-body:has(> .stx-leaf-site-header) {
+   page's layout. body.stx-leaf-host-header is set by SiteContentFrameMiddleware
+   on the <body> it prepends the header to (never body:has(): an ancestor :has()
+   re-checks the whole document on every DOM change). */
+body.stx-leaf-host-header {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
@@ -101,7 +103,7 @@ body:has(> .stx-leaf-site-header) {
     margin-inline: auto;
   }
 
-  body:has(> .stx-leaf-site-header) > .workspace-three-col {
+  body > .stx-leaf-site-header ~ .workspace-three-col {
     height: calc(100vh - 65px);
     max-height: calc(100vh - 65px);
   }
@@ -127,10 +129,8 @@ body > .global-header #stx-shell-ai-fab {
 }
 
 /* Same desktop frame and shell-height offset as the substitute had: the real
-   header inner is also 64px, so the 65px offset still applies. */
-body:has(> .global-header) {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
+   header inner is also 64px, so the 65px offset still applies. The padding
+   rule above (body.stx-leaf-host-header) covers this header too. */
 
 @media (min-width: 1024px) {
   body > .global-header .global-header-inner {
@@ -138,7 +138,7 @@ body:has(> .global-header) {
     margin-inline: auto;
   }
 
-  body:has(> .global-header) > .workspace-three-col {
+  body > .global-header ~ .workspace-three-col {
     height: calc(100vh - 65px);
     max-height: calc(100vh - 65px);
   }
@@ -153,10 +153,14 @@ body:has(> .global-header) {
  * Never append pseudo-element children to these nested flex containers:
  * each such child would independently consume the measured dock clearance.
  */
-body:has(> nav.site-dock) .workspace-three-col,
-body:has(> nav.site-dock) main,
-body:has(> nav.site-dock) #main-content,
-body:has(> nav.site-dock) [role="main"] {
+/* html.stx-site-dock: a dock is on the page (site-dock.ts,
+ * _site-dock/root-state.ts). main / [role="main"] are left to site-dock.css's
+ * own clearance while the dock is expanded at the bottom, the same outcome the
+ * former body:has() specificity produced. */
+html.stx-site-dock .workspace-three-col,
+html.stx-site-dock #main-content,
+html.stx-site-dock:not(.stx-site-dock-docked) main,
+html.stx-site-dock:not(.stx-site-dock-docked) [role="main"] {
   scroll-padding-bottom: calc(
     var(--site-dock-scroll-clearance, 170px) + 24px
   );

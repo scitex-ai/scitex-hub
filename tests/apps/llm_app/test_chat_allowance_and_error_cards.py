@@ -24,6 +24,9 @@ import re
 from pathlib import Path
 
 from django.template.loader import render_to_string
+from django.utils import translation
+
+from apps.infra.llm_app.chat_allowance import allowance_context
 
 ALLOWANCE = "chat/partials/chat_allowance.html"
 ERROR_CARD = "chat/partials/chat_error_card.html"
@@ -40,12 +43,20 @@ RAW_PROVIDER_TEXT = (
 # ---------------------------------------------------------------------------
 
 
-def test_an_available_allowance_shows_model_remaining_and_utc_reset():
+def test_an_available_allowance_shows_model_remaining_and_hours_to_the_reset():
     html = render_to_string(
         ALLOWANCE,
-        {"allowance": {"state": "available", "model": "deepseek-chat",
-                       "remaining": 10, "total": 10,
-                       "reset_at": "2026-09-18T00:00:00Z", "reset_label": "2026-09-18 00:00 UTC"}},
+        {
+            "allowance": {
+                "state": "available",
+                "model": "deepseek-chat",
+                "remaining": 10,
+                "total": 10,
+                "reset_at": "2026-09-18T00:00:00Z",
+                "reset_label": "2026-09-18 00:00 UTC",
+                "reset_hours": 3,
+            }
+        },
     )
 
     assert 'data-chat-allowance="true"' in html
@@ -57,23 +68,55 @@ def test_an_available_allowance_shows_model_remaining_and_utc_reset():
     text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
     assert "deepseek-chat" in text, "the selected model is not shown before sending"
     assert "10" in text
-    assert "UTC" in text, "the reset time is not stated in UTC"
+    assert "3 hours" in text, "the time to the reset is not stated"
+    assert "2026-09-18 00:00 UTC" in html, "the exact time is not in the tooltip"
 
 
 def test_an_exhausted_allowance_preserves_the_draft_and_offers_a_way_forward():
     html = render_to_string(
         ALLOWANCE,
-        {"allowance": {"state": "exhausted", "model": "deepseek-chat",
-                       "remaining": 0, "total": 10,
-                       "reset_at": "2026-09-18T00:00:00Z", "reset_label": "2026-09-18 00:00 UTC"}},
+        {
+            "allowance": {
+                "state": "exhausted",
+                "model": "deepseek-chat",
+                "remaining": 0,
+                "total": 10,
+                "reset_at": "2026-09-18T00:00:00Z",
+                "reset_label": "2026-09-18 00:00 UTC",
+            }
+        },
     )
 
     assert 'data-allowance-state="exhausted"' in html
     # The surface must not clear or discard what the user typed.
     assert 'data-preserve-draft="true"' in html
-    # Two ways forward, both explicit.
+    # One way forward that really goes on: the own key.
     assert 'data-chat-allowance-action="byok"' in html
-    assert 'data-chat-allowance-action="paid"' in html
+    assert "/pricing/" not in html  # no plan includes messages
+
+
+def test_the_time_left_is_right_in_every_time_zone():
+    # Arrange
+    from datetime import datetime, timedelta, timezone
+
+    at = datetime.now(timezone.utc) + timedelta(hours=7, minutes=30)
+    # Act
+    context = allowance_context(
+        {"state": "exhausted", "remaining": 0, "reset_at": at.isoformat()}
+    )
+    # Assert
+    assert context["reset_hours"] == 8
+
+
+def test_who_used_all_free_messages_is_told_how_to_go_on_in_the_pane():
+    # Arrange
+    from apps.infra.llm_app.funded_chat.service import FundedChatDenied
+    from apps.infra.llm_app.views.chat import _funded_error_payload
+
+    # Act
+    payload = _funded_error_payload(FundedChatDenied("quota_reached"), model="m")
+    # Assert
+    assert payload["action_url"] == "/ai-setup/"
 
 
 def test_an_unknown_allowance_invents_no_numbers():
@@ -109,7 +152,10 @@ EXPECTED_CATEGORIES = {
 def _card_html(category: str, **extra) -> str:
     context = {"category": category}
     context.update(extra)
-    return render_to_string(ERROR_CARD, context)
+    # These tests assert English copy. Pin the language so a locale another
+    # test left active in the same worker cannot change the rendered text.
+    with translation.override("en"):
+        return render_to_string(ERROR_CARD, context)
 
 
 def _has_actionable_primary(html: str) -> bool:
@@ -118,11 +164,13 @@ def _has_actionable_primary(html: str) -> bool:
     Forcing a link would be wrong for "Retry" and "Choose another model", which
     act in place rather than navigate.
     """
-    if re.search(r'data-error-action-primary="true"[^>]*data-error-action="[^"]+"', html):
+    if re.search(
+        r'data-error-action-primary="true"[^>]*data-error-action="[^"]+"', html
+    ):
         return True
-    return bool(re.search(r'href="[^"#]+"[^>]*data-error-action-primary="true"', html)) or bool(
-        re.search(r'data-error-action-primary="true"[^>]*href="[^"#]+"', html)
-    )
+    return bool(
+        re.search(r'href="[^"#]+"[^>]*data-error-action-primary="true"', html)
+    ) or bool(re.search(r'data-error-action-primary="true"[^>]*href="[^"#]+"', html))
 
 
 def test_every_known_category_renders_who_acts_and_one_primary_action():
@@ -175,7 +223,7 @@ def test_an_unrecognised_category_falls_back_to_a_generic_card():
     html = _card_html("some_new_provider_failure", provider_message=RAW_PROVIDER_TEXT)
 
     assert 'data-error-category="unknown"' in html
-    assert 'data-error-actor=' in html
+    assert "data-error-actor=" in html
     assert _has_actionable_primary(html)
 
 
@@ -194,8 +242,9 @@ def test_a_rate_limited_card_states_when_to_retry():
 def test_a_raw_iso_timestamp_is_never_shown_to_a_reader():
     from apps.infra.llm_app.chat_allowance import allowance_context
 
-    ctx = allowance_context({"remaining": 5, "total": 10,
-                             "reset_at": "2026-09-18T00:00:00Z"})
+    ctx = allowance_context(
+        {"remaining": 5, "total": 10, "reset_at": "2026-09-18T00:00:00Z"}
+    )
 
     assert ctx["reset_label"] == "18 September 2026, 00:00 UTC", ctx["reset_label"]
     assert "T00:00:00" not in ctx["reset_label"]
@@ -205,8 +254,9 @@ def test_an_offset_timestamp_is_normalised_to_utc():
     """Read verbatim, +09:00 states the wrong instant to a reader in another zone."""
     from apps.infra.llm_app.chat_allowance import allowance_context
 
-    ctx = allowance_context({"remaining": 5, "total": 10,
-                             "reset_at": "2026-09-18T09:00:00+09:00"})
+    ctx = allowance_context(
+        {"remaining": 5, "total": 10, "reset_at": "2026-09-18T09:00:00+09:00"}
+    )
 
     assert ctx["reset_label"] == "18 September 2026, 00:00 UTC", ctx["reset_label"]
 
@@ -214,9 +264,14 @@ def test_an_offset_timestamp_is_normalised_to_utc():
 def test_an_explicit_label_wins_over_derivation():
     from apps.infra.llm_app.chat_allowance import allowance_context
 
-    ctx = allowance_context({"remaining": 5, "total": 10,
-                             "reset_at": "2026-09-18T00:00:00Z",
-                             "reset_label": "tomorrow morning"})
+    ctx = allowance_context(
+        {
+            "remaining": 5,
+            "total": 10,
+            "reset_at": "2026-09-18T00:00:00Z",
+            "reset_label": "tomorrow morning",
+        }
+    )
 
     assert ctx["reset_label"] == "tomorrow morning"
 
@@ -301,20 +356,26 @@ def test_every_funded_composer_shows_the_allowance_before_the_send():
     assert not missing, f"composers without the allowance line: {missing}"
 
 
-def test_the_model_is_on_screen_before_the_first_send():
-    """Two model slots existed and both rendered empty, waiting on JS that may not
-    run; they now carry the model from the same context as the allowance line."""
+def test_the_composers_show_ai_destination_status_before_the_first_send():
+    """The panel verifies its destination before sending any conversation data."""
     repo = Path(__file__).resolve().parents[3]
+    partials = repo / "templates/global_base_partials"
+    pane = (partials / "workspace_chat_pane.html").read_text()
+    assert 'id="chat-welcome-model-name">{{ chat_allowance.model' in pane
 
-    pane = (repo / "templates/global_base_partials/workspace_chat_pane.html").read_text()
-    panel = (repo / "templates/global_base_partials/global_ai_panel.html").read_text()
+    assert "data-ai-destination-select" in pane
 
-    assert 'id="chat-welcome-model-name">{{ chat_allowance.model' in pane, (
-        "the chat pane's model slot is still dead markup"
-    )
-    assert 'id="stx-shell-ai-model-badge" class="stx-shell-ai-model-badge">{{ chat_allowance.model' in panel, (
-        "the AI panel's model badge is still dead markup"
-    )
+    status_template = "chat/partials/assistant_status.html"
+    for composer in ("global_ai_panel.html", "workspace_ai_pane.html"):
+        assert f'include "{status_template}"' in (partials / composer).read_text()
+
+    html = render_to_string(status_template)
+    assert 'id="stx-shell-ai-model-badge"' in html
+    assert 'data-route-state="checking"' in html
+    assert "data-ai-destination-select" in html
+    # Ops-only lines are not shown to users (operator 2026-12-16: the pane
+    # showed a working answer next to "unavailable · planned AI").
+    assert "data-ai-plan" not in html
 
 
 def test_no_multiline_django_comments_in_the_partials_this_slice_touched():
@@ -340,7 +401,8 @@ def test_no_multiline_django_comments_in_the_partials_this_slice_touched():
                 offenders.append(f"{path.name}:{lineno}")
 
     assert offenders == [], (
-        "use {% comment %}...{% endcomment %} instead of a multi-line {# #}: " + str(offenders)
+        "use {% comment %}...{% endcomment %} instead of a multi-line {# #}: "
+        + str(offenders)
     )
 
 

@@ -31,6 +31,7 @@ in yet, not because this is its home. Carded separately.
 
 from __future__ import annotations
 
+import logging
 import os
 import shutil
 import subprocess
@@ -38,7 +39,12 @@ import tempfile
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
+from django.utils.translation import gettext
 from django.views.decorators.http import require_http_methods
+
+from apps.infra.project_app.services.failed_answer import TOOK_TOO_LONG
+
+logger = logging.getLogger(__name__)
 
 # Generous enough for a paper, small enough that one upload cannot exhaust the
 # worker. A rejected file says the limit; it does not fail silently.
@@ -90,24 +96,19 @@ def api_pdf_extract(request):
     pdftotext = _binary("pdftotext")
     if not pdftotext:
         return JsonResponse(
-            {
-                "error": (
-                    "PDF text extraction is unavailable: poppler's pdftotext is "
-                    "not installed in this deployment."
-                )
-            },
+            {"error": (gettext("Text cannot be taken from a PDF at the moment."))},
             status=503,
         )
 
     upload = request.FILES.get("pdf")
     if not upload:
-        return JsonResponse({"error": "pdf file required"}, status=400)
+        return JsonResponse({"error": gettext("Choose a PDF first.")}, status=400)
     if upload.size > _MAX_BYTES:
         return JsonResponse(
             {
                 "error": (
-                    f"That PDF is {upload.size // (1024 * 1024)} MB. "
-                    f"The limit is {_MAX_BYTES // (1024 * 1024)} MB."
+                    gettext("This PDF is too large. The limit is %(limit)s MB.")
+                    % {"limit": _MAX_BYTES // (1024 * 1024)}
                 )
             },
             status=413,
@@ -131,15 +132,15 @@ def api_pdf_extract(request):
                 cmd, capture_output=True, text=True, timeout=_TIMEOUT_S
             )
         except subprocess.TimeoutExpired:
-            return JsonResponse(
-                {"error": f"Extraction timed out after {_TIMEOUT_S}s."}, status=504
-            )
+            return JsonResponse({"error": TOOK_TOO_LONG}, status=504)
         if proc.returncode != 0:
-            detail = (proc.stderr or "").strip().splitlines()
+            logger.warning("pdftotext failed: %s", (proc.stderr or "").strip()[-500:])
             return JsonResponse(
                 {
-                    "error": "Could not read that PDF"
-                    + (f": {detail[-1]}" if detail else ".")
+                    "error": gettext(
+                        "This PDF could not be read. It may be damaged or locked "
+                        "with a password."
+                    )
                 },
                 status=400,
             )

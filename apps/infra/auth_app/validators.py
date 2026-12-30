@@ -1,6 +1,46 @@
 """Username validation for SciTeX Hub"""
 
 
+#: Words that are nobody's name, whether a page of the site has them or not.
+RESERVED_WORDS = frozenset(
+    {
+        "admin",
+        "administrator",
+        "api",
+        "auth",
+        "billing",
+        "blog",
+        "cloud",
+        "code",
+        "core",
+        "dashboard",
+        "dev",
+        "docs",
+        "help",
+        "login",
+        "logout",
+        "project",
+        "projects",
+        "scholar",
+        "signup",
+        "static",
+        "support",
+        "terms",
+        "privacy",
+        "about",
+        "contact",
+        "settings",
+        "user",
+        "users",
+        "viz",
+        "writer",
+        "root",
+        "system",
+        "scitex",
+    }
+)
+
+
 def get_reserved_usernames():
     """
     Get dynamically generated list of reserved usernames.
@@ -10,7 +50,7 @@ def get_reserved_usernames():
         from config.urls import RESERVED_PATHS
 
         # Remove file extensions and convert to set
-        reserved = set()
+        reserved = set(RESERVED_WORDS)
         for path in RESERVED_PATHS:
             # Remove extensions like .ico, .txt, .xml
             path_clean = path.split(".")[0]
@@ -22,7 +62,7 @@ def get_reserved_usernames():
         return reserved
     except ImportError:
         # Fallback if import fails
-        return {
+        return RESERVED_WORDS | {
             "admin",
             "api",
             "auth",

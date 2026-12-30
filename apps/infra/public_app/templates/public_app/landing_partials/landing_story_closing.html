@@ -1,0 +1,35 @@
+{% load i18n landing_i18n %}
+{# The end of the "why-first" story: where it runs, and how to start. #}
+        <section class="story__part story__part--low story__part--after" aria-labelledby="landing-story-open">
+            <div class="story__at story__words story__words--open">
+                <p class="story__eyebrow">{% trans "Open infrastructure" context "first page story" %}</p>
+                <h2 id="landing-story-open">{% trans "You choose where it runs." context "first page story" %}</h2>
+                <ul class="story__places">
+                    <li><b><i class="fa-solid fa-code" aria-hidden="true"></i>{% trans "Open source" context "first page story" %}</b> <span>{% trans "The source code is public." context "first page story" %}</span></li>
+                    <li><b><i class="fa-solid fa-server" aria-hidden="true"></i>{% trans "Your own machine" context "first page story" %}</b> <span>{% trans "It runs on a laptop or on a server of the lab." context "first page story" %}</span></li>
+                    <li><b><i class="fa-solid fa-cloud" aria-hidden="true"></i>{% trans "Cloud" context "first page story" %}</b> <span>{% trans "Use it in the browser on scitex.ai (beta)." context "first page story" %}</span></li>
+                    <li><b><i class="fa-solid fa-microchip" aria-hidden="true"></i>HPC</b> <span>{% trans "A package sends jobs to Slurm clusters (early version)." context "first page story" %}</span></li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="story__part story__part--low story__part--after" aria-labelledby="landing-story-start">
+            <div class="story__at story__words story__words--start">
+                <h2 id="landing-story-start">{% trans "Get started." context "first page story" %}</h2>
+                <div class="story__go">
+                    <a href="{% url 'auth_app:signup' %}" class="story__button story__button--first">{% trans "Start free (no card required)" %}</a>
+                    <a href="{% url 'auth_app:signin' %}" class="story__button">{% trans "Log in" %}</a>
+                </div>
+                {% if story.example_url %}<a class="story__try" href="{{ story.example_url }}">{% trans "Explore a verifiable paper (no sign-up)" context "first page story" %} <span aria-hidden="true">→</span></a>{% endif %}
+                {# A sentence of the privacy policy, word for word (section 5). #}
+                {% if story.says_where_data_are %}<p class="story__data"><i class="fa-solid fa-lock" aria-hidden="true"></i>{% trans "The Service's data is stored on servers in Japan that we manage." context "first page story" %}</p>{% endif %}
+                <p class="story__links">
+                    <a href="#pricing">{% trans "Pricing" %}</a>
+                    <a href="{% url 'public_app:contact' %}">{% trans "For universities and institutes" context "first page story" %}</a>
+                    <a href="https://github.com/scitex-ai">{% trans "Source code" context "first page story" %}</a>
+                    <a href="{% url 'public_app:privacy' %}">{% trans "How your data are handled" context "first page story" %}</a>
+                    <a href="{% tokushoho_url %}">{% trans "The company" context "first page story" %}</a>
+                </p>
+                <p class="story__made-up">{% trans "The example paper and its numbers come from made-up data." context "first page story" %}</p>
+            </div>
+        </section>

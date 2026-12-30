@@ -1,14 +1,17 @@
 /* /chat/?embed=1 inside the floating dock chat: the chat pane only, sized for a
    small panel. Loaded after workspace-chat-pane*.css so these rules win. */
 
+/* The embed never scrolls as a page; the reserved scrollbar gutter was an
+   empty strip down the panel's right side. html.stx-embed-root is rendered
+   with body.stx-embed (global_base.html); never html:has(): an ancestor :has()
+   re-checks the whole document on every DOM change. */
+html.stx-embed-root {
+  scrollbar-gutter: auto;
+}
+
 body.stx-embed {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-}
-
-/* The boot curtain is hardcoded dark; over a light page it read as a dark chat. */
-html[data-theme="light"] body.stx-embed #app-loading-screen {
-  background: var(--bg-primary, #faf9f7);
 }
 
 body.stx-embed #workspace-sidebar,
@@ -30,7 +33,23 @@ body.stx-embed #pane-chat .stx-shell-ai-input {
   line-height: 1.4 !important;
 }
 
-/* One slim row: "+" and the conversation history; copy/print/delete/share hidden. */
+/* The text takes the whole width, two lines to start; the buttons stand in one
+   row below it. */
+body.stx-embed #pane-chat .stx-shell-ai-input-wrap {
+  gap: 3px 6px;
+  padding: 7px 9px 5px !important;
+}
+
+body.stx-embed #pane-chat .stx-shell-ai-input {
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 2.8em !important;
+  padding: 0 3px;
+}
+
+/* One slim row: "+", the page's list, the conversation and the assistant's
+   switch; copy/print/share hidden. */
 body.stx-embed #pane-chat .stx-shell-ai-sessions-bar {
   height: 32px;
   padding: 0 6px !important;
@@ -47,15 +66,25 @@ body.stx-embed #pane-chat .stx-shell-ai-sessions-bar .stx-shell-ai-share-btn {
 }
 
 body.stx-embed #pane-chat .stx-shell-ai-new-chat {
-  width: 26px !important;
+  width: auto !important;
+  color: var(--text-primary, #e6edf3) !important;
+  border: 1px solid var(--border-default, #586576) !important;
+  border-radius: 6px;
+  flex: none;
+  white-space: nowrap;
   height: 26px !important;
-  padding: 0 !important;
+  padding: 0 6px !important;
   font-size: 13px !important;
 }
 
-body.stx-embed #pane-chat .stx-shell-ai-session-item {
+body.stx-embed #pane-chat .stx-shell-ai-session-item,
+body.stx-embed #pane-chat .stx-shell-ai-capabilities-tab {
   font-size: 12px !important;
   padding: 2px 8px !important;
+}
+
+body.stx-embed #pane-chat .stx-shell-ai-capabilities {
+  padding: 8px 12px;
 }
 
 body.stx-embed #pane-chat .stx-shell-ai-session-close {
@@ -66,45 +95,140 @@ body.stx-embed #pane-chat .stx-shell-ai-session-close {
   margin-left: 0;
 }
 
-/* The welcome overlay starts below the tab row instead of under it. */
+/* One conversation per page: the panel shows that one as a tab, or "New chat"
+   before there is one. When the row is narrow "What can I do here?" gives way
+   first, then the conversation's name is cut. */
+body.stx-embed #pane-chat .stx-shell-ai-capabilities-tab {
+  flex-shrink: 1000;
+}
+
+body.stx-embed #pane-chat .stx-shell-ai-capabilities-tab-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.stx-embed #pane-chat .stx-shell-ai-sessions-list {
+  flex: 0 1 auto;
+  min-width: 5rem;
+}
+
+body.stx-embed #pane-chat .stx-shell-ai-chat-only {
+  margin-left: auto;
+}
+
+body.stx-embed #pane-chat .stx-shell-ai-session-item:not(.active) {
+  display: none;
+}
+
+body.stx-embed #pane-chat .stx-shell-ai-session-item {
+  flex: 0 1 auto;
+  min-width: 0;
+  /* The delete button gives the tab its height. */
+  padding: 0 2px 0 8px !important;
+}
+
+body.stx-embed #pane-chat .stx-shell-ai-session-del {
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+}
+
+body.stx-embed
+  #pane-chat
+  .stx-shell-ai-sessions-list:not(:has(.active))::before {
+  content: attr(data-new-chat);
+  cursor: pointer;
+  overflow: hidden;
+  padding: 2px 8px;
+  border: 1px solid var(--border-default, #30363d);
+  border-radius: 6px;
+  color: var(--text-primary, #e6edf3);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The welcome overlay starts below the tab row instead of under it, and ends
+   at the panel's lower edge (a full-height pane pushed down by the row lost
+   its last 32px, the input toolbar, under that edge). */
 body.stx-embed #pane-chat .ws-chat-pane {
   top: 32px;
+  height: calc(100% - 32px);
 }
 
+body.stx-embed .chat-welcome-input-box .stx-shell-ai-image-previews {
+  margin-bottom: 8px;
+}
+
+/* The action list sits at the top, the composer at the bottom and always in
+   view; a long list scrolls between them. */
 body.stx-embed .chat-welcome {
-  gap: 10px;
-  padding: 10px 10px 12px;
+  justify-content: flex-start;
+  min-height: 0;
+  overflow: hidden;
 }
 
-body.stx-embed .chat-welcome-input-box {
-  padding: 10px 12px;
-  border-radius: 12px;
+body.stx-embed .chat-welcome-input-area {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+  max-width: none;
 }
 
-body.stx-embed .chat-welcome-input-actions {
-  margin-top: 4px;
+body.stx-embed .chat-welcome-input-area > * {
+  flex: none;
 }
 
-body.stx-embed #pane-chat .stx-shell-ai-messages {
-  padding: 8px 10px !important;
+body.stx-embed .chat-welcome-input-area > .page-capabilities {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-bottom: auto;
+  overflow-y: auto;
 }
 
-body.stx-embed #pane-chat .stx-shell-ai-input-area,
-body.stx-embed .chat-input-area {
-  padding: 4px 8px 8px !important;
-}
+/* In the peeking sheet, reserve room for the composer when metadata wraps. */
+@media (max-height: 300px) {
+  body.stx-embed #pane-chat .stx-shell-ai-input {
+    min-height: 2.8em !important;
+  }
 
-body.stx-embed #pane-chat .stx-shell-ai-input-wrap {
-  padding: 8px 12px 6px !important;
-  border-radius: 12px !important;
-}
+  body.stx-embed .chat-welcome {
+    padding: 4px 12px;
+    overflow-y: auto;
+  }
 
-body.stx-embed #pane-chat .stx-shell-ai-input {
-  min-height: 42px !important;
-}
+  body.stx-embed .chat-welcome-input-area > .page-capabilities {
+    display: none;
+  }
 
-body.stx-embed #pane-chat .stx-shell-ai-model-badge {
-  margin-top: 4px;
-  padding: 2px 10px;
-  font-size: 12px !important;
+  body.stx-embed .chat-welcome-input-area > .chat-allowance,
+  body.stx-embed .chat-welcome-input-area > .chat-scope-chip {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  body.stx-embed .chat-welcome-input-area > .chat-allowance {
+    gap: 2px 8px;
+    margin-bottom: 4px;
+    padding-block: 4px;
+  }
+
+  body.stx-embed .chat-welcome-input-area > .chat-welcome-input-box {
+    flex: 1 0 auto;
+    padding: 8px 12px;
+  }
+
+  body.stx-embed .chat-welcome-input {
+    flex: 1 1 0;
+    height: 0;
+    min-height: 2.5em;
+  }
+
+  body.stx-embed .chat-welcome-input-actions {
+    margin-top: 4px;
+  }
 }

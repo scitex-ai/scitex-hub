@@ -3,6 +3,7 @@
  * Provides helper functions for working with Octicon SVG icons
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { IconOptions } from "./global";
 
 (function () {
@@ -58,7 +59,9 @@ import type { IconOptions } from "./global";
 
       // Add title for accessibility
       if (title) {
-        svg = svg.replace(">", `><title>${title}</title>`);
+        // Behind the opening tag.
+        const inside = svg.indexOf(">") + 1;
+        svg = `${svg.slice(0, inside)}<title>${escapeHtml(title)}</title>${svg.slice(inside)}`;
       }
 
       return svg;

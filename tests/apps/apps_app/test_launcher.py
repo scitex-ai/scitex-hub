@@ -21,6 +21,7 @@ from apps.workspace.apps_app.views.launcher import (
     get_pinned_module_names,
     seed_default_pins,
 )
+from tests.mfa_session import force_login_with_mfa
 
 
 class LauncherHomeTest(TestCase):
@@ -137,9 +138,7 @@ class LauncherHomeTest(TestCase):
         # PRODUCTION CHANNEL (release flag off): non-staff sees NO internal
         # module — the original staff-gate behaviour, now driven by the flag.
         with self.settings(SCITEX_HUB_INTERNAL_APPS_RELEASED=False):
-            non_staff_prod = {
-                t["name"] for t in self.client.get("/").context["tiles"]
-            }
+            non_staff_prod = {t["name"] for t in self.client.get("/").context["tiles"]}
         for name in internal:
             assert name not in non_staff_prod, (
                 f"{name!r} is internal but must NOT tile for a non-staff user "
@@ -151,9 +150,7 @@ class LauncherHomeTest(TestCase):
         # not presence, depends on the user (operator ruling 2026-09-14 15:48Z;
         # test_launcher_shows_preinstalled_mounts.py).
         with self.settings(SCITEX_HUB_INTERNAL_APPS_RELEASED=True):
-            non_staff_dev = {
-                t["name"] for t in self.client.get("/").context["tiles"]
-            }
+            non_staff_dev = {t["name"] for t in self.client.get("/").context["tiles"]}
         for name in internal:
             assert name in non_staff_dev, (
                 f"{name!r} is internal and the dev channel is ON, so it MUST "
@@ -166,7 +163,7 @@ class LauncherHomeTest(TestCase):
             password="TestPass123!",  # pragma: allowlist secret
             is_staff=True,
         )
-        self.client.force_login(staff_user)
+        force_login_with_mfa(self.client, staff_user)
         with self.settings(SCITEX_HUB_INTERNAL_APPS_RELEASED=False):
             staff_tiles = {t["name"] for t in self.client.get("/").context["tiles"]}
         for name in internal:
@@ -528,8 +525,6 @@ class DefaultPinSeedTest(TestCase):
         assert "scholar" in [
             mod.name for mod in resp.context["workspace_pinned_modules"]
         ]
-
-
 
 
 # EOF

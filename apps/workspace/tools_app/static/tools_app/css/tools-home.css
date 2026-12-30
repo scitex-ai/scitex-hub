@@ -1,0 +1,97 @@
+/*
+ * Tools list, nothing open yet: every tool as a card, grouped by category.
+ * Markup: tools_app/_tools_body.html (#tools-placeholder). Header styles come
+ * from tool-page.css (.stx-tool-head), so the list and the tools match.
+ */
+
+.tools-home {
+  padding-bottom: 32px;
+}
+
+.tools-home-group {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 24px 4px;
+}
+
+.tools-home-group-title {
+  margin: 8px 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--workspace-text-secondary, var(--text-secondary));
+}
+
+.tools-home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tools-home-card {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  row-gap: 2px;
+  height: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--workspace-border-default, var(--border-default));
+  border-radius: var(--radius-xl, 8px);
+  background: var(--workspace-bg-secondary, var(--bg-surface));
+  color: var(--workspace-text-primary, var(--text-primary));
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.tools-home-card:hover,
+.tools-home-card:focus-visible {
+  border-color: var(--color-primary);
+  background: var(--color-primary-subtle, var(--workspace-bg-tertiary));
+  color: var(--workspace-text-primary, var(--text-primary));
+}
+
+.tools-home-card-icon {
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-lg, 6px);
+  background: var(--color-primary-subtle, var(--workspace-bg-tertiary));
+  color: var(--color-primary);
+  font-size: 15px;
+}
+
+.tools-home-card-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tools-home-card-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--workspace-text-secondary, var(--text-secondary));
+}
+
+@media (max-width: 720px) {
+  .tools-home-group {
+    padding: 8px 16px 4px;
+  }
+
+  .tools-home-grid {
+    grid-template-columns: 1fr;
+  }
+}

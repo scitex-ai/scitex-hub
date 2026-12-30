@@ -19,6 +19,15 @@ from django.urls import reverse
 from apps.infra.public_app.models import BillingEvent, PaymentMethod
 from apps.infra.public_app.services import stripe_setup
 
+
+@pytest.fixture(autouse=True)
+def _subscriptions_flag_on(settings):
+    """This module covers the subscription funnel, which runs only with
+    SCITEX_HUB_SUBSCRIPTIONS_ENABLED (off by default since the operator's
+    2026-11-29 Free plan + prepaid credits direction)."""
+    settings.SUBSCRIPTIONS_ENABLED = True
+
+
 WEBHOOK_SECRET = "whsec_test_for_card_setup"
 
 
@@ -320,7 +329,12 @@ class TestStartCardSetupView:
         # Assert
         assert response.status_code == 405
 
-    def test_post_without_a_stripe_key_returns_503(self, logged_in_client, settings):
+    def test_post_without_a_stripe_key_sends_the_user_back_to_billing(
+        self, logged_in_client, settings
+    ):
+        """Without a TEST key no paid plan is open (beta 2026-12-15: plans open
+        only on a test key), so the POST lands on Billing with an explanation
+        and nothing is created at the provider."""
         # Arrange
         settings.STRIPE_SECRET_KEY = ""
         settings.STRIPE_PRICE_IDS = {"subscription-general": "price_test_general"}
@@ -336,7 +350,10 @@ class TestStartCardSetupView:
             reverse("public_app:billing_start_setup"), {"plan": "subscription-general"}
         )
         # Assert
-        assert response.status_code == 503
+        assert (response.status_code, response["Location"]) == (
+            302,
+            reverse("accounts_app:billing"),
+        )
 
     def test_an_established_account_is_sent_to_billing_instead(self, client, django_user_model):
         """Outside the funnel this endpoint is not the way to add a card (blocker 1)."""

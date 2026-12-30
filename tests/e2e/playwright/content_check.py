@@ -121,6 +121,9 @@ PAGE_ELEMENT_SIGNALS = {
         "current_file": "#current-file",
         "word_count": "#word-count",
         "editor_content": "#editor-container .monaco-editor .view-lines",
+        # Since Writer 2.59 the title is a field, and the text editor is hidden
+        # while the field is shown.
+        "title_field": ".front-matter-form textarea.front-matter-input",
     },
     "/apps/figrecipe/": {
         # Direct public route uses standalone.html, not the embedded partial.
@@ -228,6 +231,8 @@ CONTENT_PROBE_JS = """
           box: boxOf(el),
           text: (el.innerText || '').replace(/\\s+/g, ' ').trim(),
           selectedValue: el instanceof HTMLSelectElement ? el.value : null,
+          // What is typed in a field; its placeholder is not content.
+          fieldValue: el instanceof HTMLTextAreaElement ? el.value.trim() : null,
           selectedText: el instanceof HTMLSelectElement ? (el.selectedOptions[0]?.text || '').trim() : null,
           childElementCount: el.childElementCount,
         };
@@ -235,6 +240,8 @@ CONTENT_PROBE_JS = """
 
   const editor = elements.editor_content;
   const visibleCode = (editor?.text || '').replace(/\\s/g, '');
+  const field = elements.title_field?.shown ? elements.title_field.fieldValue : '';
+  const typedTitle = (field || '').replace(/\\s/g, '');
   const monacoModels = editor && window.monaco?.editor?.getModels
     ? window.monaco.editor.getModels().map(model => {
         const value = model.getValue().trim();
@@ -243,6 +250,7 @@ CONTENT_PROBE_JS = """
           preview: value.slice(0, 160),
           placeholder: /^%%?\\s*loading[. …]*$/i.test(value),
           matchesVisibleCode: visibleCode.length > 0 && value.replace(/\\s/g, '').includes(visibleCode),
+          matchesTitleField: typedTitle.length > 0 && value.replace(/\\s/g, '').includes(typedTitle),
         };
       }) : [];
   const bodyText = (document.body ? (document.body.innerText || '') : '').trim();
@@ -657,11 +665,20 @@ def describe_signals(where, signals):
     return "\n".join(lines)
 
 
-def writer_content_problem(signals, where):
-    """Require a selected real section and the loaded visible Monaco model."""
+def writer_content_problem(signals, where, *, in_editor=False):
+    """Require a selected real section whose loaded text can be seen.
+
+    The text is seen in the editor, or, for the title, in its field. Either way
+    it must be the text of a loaded model: an empty field, a placeholder and an
+    empty editor all fail. ``in_editor``: only the editor counts.
+    """
     from pathlib import PurePosixPath
 
-    for name in ("file_selector", "current_file", "editor_content"):
+    title_field = signals["elements"].get("title_field") or {}
+    as_field = bool(title_field.get("shown")) and not in_editor
+    for name in ("file_selector", "current_file") + (
+        () if as_field else ("editor_content",)
+    ):
         problem = missing_element_problem(signals, name, where)
         if problem:
             return problem
@@ -678,11 +695,10 @@ def writer_content_problem(signals, where):
     if PurePosixPath(selected).name != current:
         return f"{where}: selected section {selected!r} differs from loaded file {current!r}"
     models = signals.get("monacoModels", ())
-    if not any(
-        m["chars"] > 0 and not m["placeholder"] and m["matchesVisibleCode"]
-        for m in models
-    ):
-        return f"{where}: visible Monaco content has no matching loaded non-placeholder model: {models!r}"
+    matches = "matchesTitleField" if as_field else "matchesVisibleCode"
+    if not any(m["chars"] > 0 and not m["placeholder"] and m[matches] for m in models):
+        seen = "title field" if as_field else "Monaco content"
+        return f"{where}: visible {seen} has no matching loaded non-placeholder model: {models!r}"
     return ""
 
 

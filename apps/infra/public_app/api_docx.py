@@ -12,8 +12,11 @@ import traceback
 from pathlib import Path
 
 from django.http import JsonResponse
+from django.utils.translation import gettext
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
+
+from apps.infra.project_app.services.failed_answer import NO_FILE_CHOSEN, told
 
 logger = logging.getLogger("scitex")
 
@@ -34,13 +37,13 @@ def docx2tex_convert(request):
     """
     try:
         if "file" not in request.FILES:
-            return JsonResponse({"error": "No file provided"}, status=400)
+            return JsonResponse({"error": NO_FILE_CHOSEN}, status=400)
 
         uploaded_file = request.FILES["file"]
 
         if not uploaded_file.name.lower().endswith(".docx"):
             return JsonResponse(
-                {"error": "Invalid file type. Please upload a .docx file"},
+                {"error": gettext("Choose a .docx file.")},
                 status=400,
             )
 
@@ -66,14 +69,14 @@ def docx2tex_convert(request):
     except ImportError as e:
         logger.error(f"Failed to import scitex.msword: {e}")
         return JsonResponse(
-            {"error": "DOCX conversion not available (scitex.msword not installed)"},
+            {"error": gettext("The conversion does not work at the moment.")},
             status=500,
         )
 
     except Exception as e:
         logger.error(f"Error converting DOCX to LaTeX: {e}")
         traceback.print_exc()
-        return JsonResponse({"error": f"Conversion failed: {str(e)}"}, status=500)
+        return JsonResponse({"error": told(e)}, status=500)
 
 
 def _parse_docx_options(request) -> dict:

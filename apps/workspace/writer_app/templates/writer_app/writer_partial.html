@@ -22,12 +22,12 @@
 {% elif project and not writer_initialized %}
     {% include "writer_app/index_partials/manuscript_empty_state.html" %}
 {% else %}
-    <!-- Writer workspace — file tree provided by shared worktree pane in three-column layout -->
+    {# Writer workspace — file tree provided by shared worktree pane in three-column layout #}
     <div class="writer-workspace" data-mobile-pane="editor">
         {% include "writer_app/index_partials/mobile_pane_tabs.html" %}
-        <!-- Main content: editor + preview -->
+        {# Main content: editor + preview #}
         <div class="writer-container">{% include "writer_app/index_partials/main_editor.html" %}</div>
-        <!-- Details resizer (unified resizer system) -->
+        {# Details resizer (unified resizer system) #}
         {% comment %}
         data-collapse-on-narrow: on a phone this Details panel must start
         COLLAPSED or there is no room left for the document. Measured on live
@@ -54,7 +54,7 @@
              data-storage-key="scitex-writer-details"
              data-collapse-on-narrow
              data-external-toggle="details-toggle"></div>
-        <!-- Details panel (rightmost) -->
+        {# Details panel (rightmost) #}
         {% include "writer_app/index_partials/details_panel.html" %}
     </div>
     {% include "writer_app/index_partials/word_count.html" %}
@@ -63,7 +63,7 @@
     {% include "writer_app/index_partials/compilation_settings_modal.html" %}
     {% include "writer_app/index_partials/git_history_modal.html" %}
     {% include "writer_app/index_partials/table_preview_modal.html" %}
-    <!-- Writer global config for TypeScript -->
+    {# Writer global config for TypeScript #}
     <script>
     window.WRITER_CONFIG = {
         projectId: {% if project %}{{ project.id }}{% else %}0{% endif %},
@@ -99,7 +99,7 @@
         csrfToken: '{{ csrf_token }}'
     };
     </script>
-    <!-- Fallback panel switcher -->
+    {# Fallback panel switcher #}
     {% if project %}
         <script>
     if (typeof window.switchRightPanel !== 'function') {

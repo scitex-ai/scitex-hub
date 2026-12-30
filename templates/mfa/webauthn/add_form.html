@@ -1,0 +1,19 @@
+{% extends "mfa/webauthn/base.html" %}
+{% load i18n vite %}
+{% block head_title %}{% trans "Add a passkey" %}{% endblock %}
+{% block content %}
+<h1>{% trans "Add a passkey" %}</h1>
+<p>{% trans "Your device asks for your fingerprint, face or screen lock and keeps the passkey. SciTeX never receives your fingerprint or face." %}</p>
+{% if form.errors %}<div role="alert">{{ form.non_field_errors }}{{ form.credential.errors }}{{ form.name.errors }}</div>{% endif %}
+<p role="alert" data-passkey-unsupported hidden>{% trans "This browser cannot use passkeys." %}</p>
+<form method="post" action="{% url 'mfa_add_webauthn' %}" data-passkey-form="create" data-passkey-options="passkey-options">
+{% csrf_token %}
+<label for="{{ form.name.id_for_label }}">{% trans "Name (for example: my iPhone)" %}</label>
+<input id="{{ form.name.id_for_label }}" name="name" type="text" value="{{ form.name.value|default:'' }}" maxlength="60" autocomplete="off">
+<input type="hidden" name="credential">
+<button type="submit">{% trans "Create the passkey" %}</button>
+{% include "auth_app/partials/passkey_error.html" %}
+</form>
+{{ js_data.creation_options|json_script:"passkey-options" }}
+{% endblock %}
+{% block extra_body %}{% vite_script 'auth_app/passkeys' %}{% endblock %}

@@ -32,6 +32,10 @@ app.autodiscover_tasks()
 from config import celery_db_lifecycle as _celery_db_lifecycle  # noqa: E402,F401
 
 
+# A worker that does not know the confidential places of the apps does not start.
+from config import celery_known_places as _celery_known_places  # noqa: E402,F401
+
+
 @app.task(bind=True, ignore_result=True)
 def debug_task(self):
     """Debug task to verify Celery is working."""

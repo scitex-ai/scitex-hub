@@ -20,12 +20,13 @@ file viewing, and git integration views:
 from __future__ import annotations
 
 import logging
-import subprocess
-from pathlib import Path
 from datetime import datetime
 
 from django.shortcuts import redirect
 from django.contrib import messages
+from django.utils.translation import gettext as _
+
+from apps.infra.project_app.services import project_git
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +46,7 @@ def _check_project_access(request, project, username, slug):
     """
     has_access = (
         project.owner == request.user
-        or project.collaborators.filter(id=request.user.id).exists()
+        or project.has_member(request.user)
         or getattr(project, "visibility", None) == "public"
     )
 
@@ -55,7 +56,9 @@ def _check_project_access(request, project, username, slug):
 
             return redirect_to_login(request.get_full_path())
         else:
-            messages.error(request, "You don't have permission to access this project.")
+            messages.error(
+                request, _("You don't have permission to access this project.")
+            )
             return redirect("project_app:detail", username=username, slug=slug)
 
     return None
@@ -81,7 +84,7 @@ def _get_project_filesystem(project, username, slug):
     project_path = manager.get_project_root_path(project)
 
     if not project_path or not project_path.exists():
-        messages.error(None, "Project directory not found.")
+        messages.error(None, _("Project directory not found."))
         return None, redirect("project_app:detail", username=username, slug=slug)
 
     return manager, project_path
@@ -117,7 +120,7 @@ def _validate_path_security(full_path, project_path, username, slug):
                 slug,
                 full_path,
             )
-            messages.error(None, "Invalid directory path.")
+            messages.error(None, _("Invalid directory path."))
             return redirect("project_app:detail", username=username, slug=slug)
         return resolved_path
     except (OSError, RuntimeError):
@@ -128,7 +131,7 @@ def _validate_path_security(full_path, project_path, username, slug):
             full_path,
             exc_info=True,
         )
-        messages.error(None, "Invalid directory path.")
+        messages.error(None, _("Invalid directory path."))
         return redirect("project_app:detail", username=username, slug=slug)
 
 
@@ -218,7 +221,7 @@ def _get_git_file_info(project_path, file_path, request, project):
         git_info["current_branch"] = current_branch
 
         # Get all branches
-        all_branches_result = subprocess.run(
+        all_branches_result = project_git.run(
             ["git", "branch", "-a"],
             cwd=project_path,
             capture_output=True,
@@ -242,7 +245,7 @@ def _get_git_file_info(project_path, file_path, request, project):
             git_info["branches"] = [git_info["current_branch"]]
 
         # Get last commit info for this specific file
-        commit_result = subprocess.run(
+        commit_result = project_git.run(
             ["git", "log", "-1", "--format=%an|%ae|%ar|%at|%s|%h|%H", "--", file_path],
             cwd=project_path,
             capture_output=True,

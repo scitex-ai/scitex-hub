@@ -53,7 +53,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SETTINGS_DIR = REPO_ROOT / "config" / "settings"
 
 # The handler that carries a failure out of the machine and to a person.
-OPERATOR_RAIL_HANDLER = "mail_admins"
+OPERATOR_RAIL_HANDLER = "error_store"
 
 # Loggers that carry operational failure. Each must reach the operator in EVERY
 # deployed environment. apps.infra.project_app carries the visitor-pool and
@@ -86,13 +86,10 @@ HANDLERS_ALLOWED_TO_HAVE_NO_LOGGER = {
 # environment is supposed to be dead in the others. Without this set the gate
 # cannot tell "inert by accident" from "inert by intent" and fails forever on
 # correct configuration -- which is how a gate gets deleted rather than fixed.
-HANDLERS_DELIBERATELY_SCOPED_BY_DEBUG = {
-    # settings_logging.py, verbatim: "require_debug_false keeps it off
-    # developer machines". mail_admins is MEANT to be dead under DEBUG -- a dev
-    # machine emailing the operator on every caught exception is the failure,
-    # not the fix. Its inertness on settings_dev is correct and permanent.
-    "mail_admins",
-}
+HANDLERS_DELIBERATELY_SCOPED_BY_DEBUG: set[str] = set()
+# (Empty since 2026-12-04. It held "mail_admins", which was MEANT to be dead
+# under DEBUG. The rail is now the error store, which records everywhere;
+# whether a machine mails is decided by ERRORS_NOTIFY_ENABLED, not a filter.)
 
 # Every settings module a deployment actually points DJANGO_SETTINGS_MODULE at
 # (deployment/docker/docker-compose.{prod,staging}.yml, and

@@ -130,12 +130,11 @@ See `docs/TERMINAL_SLURM_SECURITY.md` for full security policy.
 ├── .vimrc -> proj/dotfiles/vimrc
 ├── .gitconfig -> proj/dotfiles/gitconfig
 ├── .screenrc -> proj/dotfiles/screenrc
-├── .nvm/                     # Node Version Manager
-├── .npm-global/              # npm global packages
+├── .nvm/                     # Node Version Manager, when you installed it
+├── .npm-global/              # Your global npm packages
 ├── .claude/                  # Claude Code user config
 │   └── skills/scitex-hub/SKILL.md
-├── .singularity/             # Apptainer cache
-└── .ai-cli-installed         # Sentinel file
+└── .singularity/             # Apptainer cache
 ```
 
 ### Dotfiles Project
@@ -157,10 +156,7 @@ shell configurations:
 The bashrc (`~/proj/dotfiles/bashrc`) provides:
 
 1. **Prompt**: `username@scitex:~/path $`
-2. **AI CLI auto-install** (one-time on first login):
-   - Installs nvm + Node.js 20
-   - Installs claude, codex, gemini, agents globally
-   - Creates `.ai-cli-installed` sentinel
+2. **Your own npm programs** on the `PATH` (nothing is installed for you, see AGENT.md)
 3. **MCP config sync**: `agents sync --quiet` on every login
 4. **`stx-show`**: Display images/plots in the browser via terminal escape sequences
 5. **Aliases**: `ll`, `la`, `gs`, `ga`, `gc`, `gp`, `gl`, `python`, `pip`

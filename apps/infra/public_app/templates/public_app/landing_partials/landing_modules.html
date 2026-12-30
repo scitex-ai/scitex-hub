@@ -1,6 +1,11 @@
-{% load static i18n %}
+{% load static i18n demo_link %}
 
-<section class="landing-v2-section landing-v2-clew" id="provenance" aria-labelledby="landing-v2-clew-title">
+{% if story.why_first %}
+{# The story has said it: the clip and the graph stay, for who wants to see more. #}
+<details class="landing-story-more">
+<summary>{% trans "More about Clew: a short film and a real graph" context "first page story" %}</summary>
+{% endif %}
+<section class="landing-v2-section landing-v2-clew"{% if not story.why_first %} id="provenance"{% endif %} aria-labelledby="landing-v2-clew-title">
     <span id="clew" class="landing-section-alias" aria-hidden="true"></span>
     <div class="container landing-v2-shell landing-v2-clew-grid">
         <div class="landing-v2-clew-copy">
@@ -12,10 +17,9 @@
                 <div><dt>{% trans "Forward" %}</dt><dd>{% trans "Source data → inputs–executable–outputs steps" %}</dd></div>
                 <div><dt>{% trans "Backward" %}</dt><dd>{% trans "Claims → outputs–executable–inputs steps → source data" %}</dd></div>
             </dl>
+            {% demo_link as demo %}
             <a class="landing-v2-button landing-v2-button-primary"
-               href="https://scitex.ai/ywatanabe/paper-scitex-clew/"
-               target="_blank"
-               rel="noopener noreferrer">{% trans "View the Clew paper repository" %}<span aria-hidden="true">↗</span></a>
+               href="{{ demo.url }}">{{ demo.text }}<span aria-hidden="true">→</span></a>
             <figure class="landing-v2-clew-clip">
                 <video controls playsinline preload="none"
                        poster="{% static 'public_app/clew/short-clip-poster.jpg' %}"
@@ -37,10 +41,11 @@
                      loading="lazy"
                      alt="{% trans 'SciTeX Clew directed acyclic graph connecting manuscript claims, derived outputs, processing steps, and raw data.' %}" />
             </picture>
-            <figcaption>{% trans "Actual DAG from the public scitex-clew repository." %}</figcaption>
+            <figcaption>{% trans "Actual DAG from the public scitex-clew repository." %} {% trans "Red is on purpose: in this example <code>clean_C.csv</code> was changed after it was recorded, so everything made from it no longer matches." %}</figcaption>
         </figure>
     </div>
 </section>
+{% if story.why_first %}</details>{% endif %}
 
 <section class="landing-v2-section landing-v2-demo" id="demo" aria-labelledby="landing-v2-demo-title">
     <div class="container landing-v2-shell landing-v2-demo-grid">
@@ -65,8 +70,8 @@
                     <p class="landing-v2-small">{% trans "Use the full path to scitex if your MCP client does not inherit your environment’s PATH." %}</p>
                 </li>
                 <li><strong>{% trans "Add development skills (optional)" %}</strong>
-                    <pre data-language="bash"><code class="language-bash">scitex dev dev skills install --package scitex-dev</code></pre>
-                    <p class="landing-v2-small">{% trans "Link selected skills from ~/.scitex/dev/skills/ to your agent’s supported skills directory." %}</p>
+                    <pre data-language="bash"><code class="language-bash">scitex-dev dev skills install --package scitex-dev</code></pre>
+                    <p class="landing-v2-small">{% trans "Installs the skills and links them into your agent’s skills directory." %}</p>
                 </li>
             </ol>
         </div>

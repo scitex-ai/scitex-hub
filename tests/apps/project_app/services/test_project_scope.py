@@ -87,14 +87,14 @@ class ProjectScopeTest(TestCase):
         # Assert
         assert project == self.paper
 
-    def test_explicit_url_project_becomes_last_visited(self):
+    def test_reading_the_explicit_project_stores_nothing_by_itself(self):
         # Arrange
         request = self._request("?project=scope-me/paper")
         # Act
         resolve_scoped_project(request)
         # Assert
         assert (
-            User.objects.get(pk=self.me.pk).profile.last_active_repository == self.paper
+            User.objects.get(pk=self.me.pk).profile.last_active_repository == self.notes
         )
 
     def test_last_visited_is_used_when_url_has_no_project(self):

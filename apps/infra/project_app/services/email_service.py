@@ -7,142 +7,157 @@ import logging
 
 from django.conf import settings
 from django.core.mail import send_mail
+from django.template.loader import render_to_string
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop
 
-from config import branding
+from .email_app_review import AppReviewEmails
+from .email_common import (  # noqa: F401  (re-exported for existing importers)
+    CONTACT_EMAIL,
+    EMAIL_HEADER_ICON_URL,
+    SITE_URL,
+)
 
 logger = logging.getLogger(__name__)
 
-# Get site URL from settings for generating absolute URLs
-SITE_URL = getattr(settings, "SITE_URL", "http://127.0.0.1:8000")
 
-# Single source of truth: config/branding.py. Bound here the same way SITE_URL
-# is, so the email bodies below can interpolate it like any other value.
-CONTACT_EMAIL = branding.CONTACT_EMAIL
+def _code_validity_minutes() -> int:
+    """The OTP lifetime, read from the model that ENFORCES it (never retyped)."""
+    from apps.infra.auth_app.models import CODE_VALIDITY
+
+    return int(CODE_VALIDITY.total_seconds() // 60)
 
 
-class EmailService:
+def _verify_page_url(email: str) -> str:
+    """Absolute link to the verification page, pre-filled with the address."""
+    from urllib.parse import urlencode
+
+    from django.urls import reverse
+
+    base = (getattr(settings, "SITE_URL", "") or SITE_URL).rstrip("/")
+    return f"{base}{reverse('auth_app:verify_email')}?{urlencode({'email': email})}"
+
+
+#: What the code is for, by verification type: the first line of the mail.
+_CODE_IS_FOR = {
+    "signup": gettext_noop(
+        "Use this verification code to complete your account registration:"
+    ),
+    "password_reset": gettext_noop(
+        "Use this verification code to complete your password reset:"
+    ),
+    "email_change": gettext_noop(
+        "Use this verification code to complete your email address change:"
+    ),
+}
+
+
+def code_mail(
+    email: str, code: str, kind: str, minutes: int | None = None
+) -> tuple[str, str, str]:
+    """``(subject, text, html)`` of the mail with a code, in the active language.
+
+    Kept so that a spam filter finds nothing to count: the code stands in the
+    subject and in the first lines, both parts say the same, there is one link
+    (sign-up only), one small picture of our own and no styling to speak of.
+    """
+    if kind not in _CODE_IS_FOR:
+        raise ValueError(f"Unknown verification type: {kind}")
+    subject = _("%(code)s is your SciTeX verification code") % {"code": code}
+    use_code = _(_CODE_IS_FOR[kind])
+    notes = [
+        _("This code expires in %(minutes)s minutes")
+        % {"minutes": minutes or _code_validity_minutes()},
+        _("Do not share this code with anyone"),
+    ]
+    ignore = _("If you didn't request this verification, please ignore this email.")
+    # The page the code is entered on. Sign-up only: an address is changed on a
+    # page the reader has open. Absolute, because a mail has no base URL.
+    link = _verify_page_url(email) if kind == "signup" else ""
+    enter_at = [_("Enter it at: %(url)s") % {"url": link}, ""] if link else []
+    text = "\n".join(
+        [use_code, "", code, "", *enter_at, *notes, "", ignore, "", "SciTeX", ""]
+    )
+    html = render_to_string(
+        "project_app/emails/code.html",
+        {
+            "subject": subject,
+            "use_code": use_code,
+            "code": code,
+            "link": link,
+            "notes": notes,
+            "ignore": ignore,
+            "icon": EMAIL_HEADER_ICON_URL,
+        },
+    )
+    return subject, text, html
+
+
+class EmailService(AppReviewEmails):
     """Service for sending emails including OTP verification"""
 
     @staticmethod
-    def send_otp_email(email, otp_code, verification_type="signup"):
-        """Send OTP verification email"""
-        try:
-            # Determine email subject and context based on verification type
-            if verification_type == "signup":
-                subject = "SciTeX - Verify Your Email Address"
-                template_name = "emails/signup_otp.html"
-                context = {
-                    "otp_code": otp_code,
-                    "email": email,
-                    "site_name": "SciTeX",
-                    "expires_minutes": 10,
-                    "verification_type": "account registration",
-                }
-            elif verification_type == "password_reset":
-                subject = "SciTeX - Reset Your Password"
-                template_name = "emails/password_reset_otp.html"
-                context = {
-                    "otp_code": otp_code,
-                    "email": email,
-                    "site_name": "SciTeX",
-                    "expires_minutes": 10,
-                    "verification_type": "password reset",
-                }
-            elif verification_type == "email_change":
-                subject = "SciTeX - Verify Your New Email Address"
-                template_name = "emails/email_change_otp.html"
-                context = {
-                    "otp_code": otp_code,
-                    "email": email,
-                    "site_name": "SciTeX",
-                    "expires_minutes": 10,
-                    "verification_type": "email address change",
-                }
-            else:
-                raise ValueError(f"Unknown verification type: {verification_type}")
+    def send_email(
+        to_email, subject, html_content, plain_content, purpose="project_invite"
+    ):
+        """Send one HTML + plain-text mail; returns ``(ok, message)``.
 
-            # Create fallback plain text email if template doesn't exist
-            html_message = f"""
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <link rel="icon" type="image/png" href="https://scitex.ai/static/shared/images/favicon.png">
-                <link rel="shortcut icon" type="image/png" href="https://scitex.ai/static/shared/images/favicon.png">
-            </head>
-            <body>
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-                <div style="text-align: left; margin-bottom: 30px;">
-                    <img src="{SITE_URL}/static/shared/images/scitex_logos/scitex-logo-cropped.png" alt="SciTeX Logo" style="height: 60px; margin-bottom: 20px;">
-                    <h2 style="margin-top: 20px;">Email Verification</h2>
-                </div>
+        The collaborator and guest invitations called this method, which did
+        not exist: every invite mail raised AttributeError, was caught, and
+        the owner was told "the email failed" (dev walk, 2026-12-12). Sends
+        through the same retrying, recorded path as the verification codes.
+        """
+        from apps.infra.auth_app.mail_delivery import deliver
 
-                <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-                    <p>Hi there,</p>
-                    <p>Use this verification code to complete your {context["verification_type"]}:</p>
-
-                    <div style="text-align: center; margin: 30px 0;">
-                        <div style="display: inline-block; background: #4a6baf; color: white; padding: 15px 30px; border-radius: 8px; font-size: 24px; font-weight: bold; letter-spacing: 3px;">
-                            {otp_code}
-                        </div>
-                    </div>
-
-                    <p><strong>Important:</strong></p>
-                    <ul>
-                        <li>This code expires in {context["expires_minutes"]} minutes</li>
-                        <li>Your account must be verified within 1 hour or it will be deleted</li>
-                        <li>Do not share this code with anyone</li>
-                    </ul>
-                </div>
-
-                <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6; color: #666; font-size: 14px;">
-                    <div style="text-align: center; margin-bottom: 15px;">
-                        <img src="{SITE_URL}/static/shared/images/scitex_logos/scitex-icon/scitex-icon-navy-inverted-48x48.png" alt="SciTeX" style="height: 32px; opacity: 0.6;">
-                    </div>
-                    <p>If you didn't request this verification, please ignore this email.</p>
-                    <p>This is an automated message from SciTeX Hub.</p>
-                </div>
-            </div>
-            </body>
-            </html>
-            """
-
-            plain_message = f"""
-            SciTeX - Email Verification
-
-            Hi there,
-
-            Use this verification code to complete your {context["verification_type"]}:
-
-            {otp_code}
-
-            Important:
-            - This code expires in {context["expires_minutes"]} minutes
-            - Your account must be verified within 1 hour or it will be deleted
-            - Do not share this code with anyone
-
-            If you didn't request this verification, please ignore this email.
-
-            This is an automated message from SciTeX Hub.
-            """
-
-            # Send email
-            result = send_mail(
+        result = deliver(
+            lambda: send_mail(
                 subject=subject,
-                message=plain_message,
+                message=plain_content,
                 from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[email],
-                html_message=html_message,
+                recipient_list=[to_email],
+                html_message=html_content,
                 fail_silently=False,
+            ),
+            purpose=purpose,
+            recipient=to_email,
+        )
+        if result.ok:
+            return True, "Email sent"
+        return False, f"Email not sent ({result.reason})"
+
+    @staticmethod
+    def send_otp_email(email, otp_code, verification_type="signup", minutes=None):
+        """Send OTP verification email, in the active language.
+
+        ``minutes``: how long the code still works, when it is sent again.
+        """
+        try:
+            subject, plain_message, html_message = code_mail(
+                email, otp_code, verification_type, minutes
             )
 
-            if result:
-                logger.info(
-                    f"OTP email sent successfully to {email} for {verification_type}"
-                )
+            # Send with a retry on transient failures, and record the outcome
+            # durably (scitex-hub#1234 follow-up): a code that never left the
+            # building must be countable after the log files are gone.
+            from apps.infra.auth_app.mail_delivery import deliver
+
+            result = deliver(
+                lambda: send_mail(
+                    subject=subject,
+                    message=plain_message,
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[email],
+                    html_message=html_message,
+                    fail_silently=False,
+                ),
+                purpose=verification_type,
+                recipient=email,
+            )
+
+            if result.ok:
+                logger.info(f"OTP email sent for {verification_type}")
                 return True, "Verification email sent successfully"
-            else:
-                logger.error(f"Failed to send OTP email to {email}")
-                return False, "Failed to send verification email"
+            return False, f"Failed to send verification email ({result.reason})"
 
         except Exception as e:
             logger.error(f"Error sending OTP email to {email}: {str(e)}")
@@ -158,13 +173,11 @@ class EmailService:
             <!DOCTYPE html>
             <html>
             <head>
-                <link rel="icon" type="image/png" href="https://scitex.ai/static/shared/images/favicon.png">
-                <link rel="shortcut icon" type="image/png" href="https://scitex.ai/static/shared/images/favicon.png">
             </head>
             <body>
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
                 <div style="text-align: left; margin-bottom: 30px;">
-                    <img src="{SITE_URL}/static/shared/images/scitex_logos/scitex-logo-cropped.png" alt="SciTeX Logo" style="height: 60px; margin-bottom: 20px;">
+                    <img src="{EMAIL_HEADER_ICON_URL}" alt="SciTeX" width="48" height="48" style="height: 48px; width: 48px; margin-bottom: 20px;">
                     <h2 style="margin-top: 20px;">Welcome to Scientific Excellence!</h2>
                 </div>
 
@@ -255,13 +268,11 @@ class EmailService:
             <!DOCTYPE html>
             <html>
             <head>
-                <link rel="icon" type="image/png" href="https://scitex.ai/static/shared/images/favicon.png">
-                <link rel="shortcut icon" type="image/png" href="https://scitex.ai/static/shared/images/favicon.png">
             </head>
             <body>
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
                 <div style="text-align: left; margin-bottom: 30px;">
-                    <img src="{SITE_URL}/static/shared/images/scitex_logos/scitex-logo-cropped.png" alt="SciTeX Logo" style="height: 60px; margin-bottom: 20px;">
+                    <img src="{EMAIL_HEADER_ICON_URL}" alt="SciTeX" width="48" height="48" style="height: 48px; width: 48px; margin-bottom: 20px;">
                     <h2 style="margin-top: 20px; color: #e74c3c;">Account Deletion Scheduled</h2>
                 </div>
 
@@ -357,131 +368,5 @@ class EmailService:
             )
             return False, f"Error sending email: {str(e)}"
 
-    @staticmethod
-    def send_app_submission_received(user, module_name):
-        """Send confirmation email when an app is submitted for review."""
-        try:
-            subject = "SciTeX - App Submission Received"
-            html_message = f"""
-            <!DOCTYPE html>
-            <html>
-            <body>
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-                <div style="text-align: left; margin-bottom: 30px;">
-                    <img src="{SITE_URL}/static/shared/images/scitex_logos/scitex-logo-cropped.png" alt="SciTeX Logo" style="height: 60px; margin-bottom: 20px;">
-                    <h2 style="margin-top: 20px;">App Submission Received</h2>
-                </div>
-                <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-                    <p>Hi {user.first_name or user.username},</p>
-                    <p>Your app <strong>{module_name}</strong> has been submitted for review.</p>
-                    <p>Our team will review your submission and you'll receive a notification once a decision is made. This usually takes 1-3 business days.</p>
-                </div>
-                <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6; color: #666; font-size: 14px;">
-                    <p>This is an automated message from SciTeX Hub.</p>
-                </div>
-            </div>
-            </body>
-            </html>
-            """
-            plain_message = f"""
-            SciTeX - App Submission Received
 
-            Hi {user.first_name or user.username},
-
-            Your app {module_name} has been submitted for review.
-            Our team will review your submission and you'll receive a notification
-            once a decision is made. This usually takes 1-3 business days.
-
-            This is an automated message from SciTeX Hub.
-            """
-            send_mail(
-                subject=subject,
-                message=plain_message,
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[user.email],
-                html_message=html_message,
-                fail_silently=True,
-            )
-            logger.info(f"App submission email sent to {user.email} for {module_name}")
-        except Exception as e:
-            logger.error(f"Error sending submission email to {user.email}: {e}")
-
-    @staticmethod
-    def send_app_review_complete(user, module_name, status, note=""):
-        """Send notification email when an app review decision is made."""
-        try:
-            status_labels = {
-                "approved": (
-                    "Approved",
-                    "#28a745",
-                    "Your app is now live in the App Store!",
-                ),
-                "rejected": (
-                    "Rejected",
-                    "#dc3545",
-                    "Unfortunately, your app did not pass review.",
-                ),
-                "changes_requested": (
-                    "Changes Requested",
-                    "#ffc107",
-                    "Please address the reviewer's feedback and resubmit.",
-                ),
-            }
-            label, color, description = status_labels.get(
-                status, (status.title(), "#6c757d", "")
-            )
-            note_html = (
-                f'<div style="background: #fff3cd; padding: 12px; border-radius: 4px; margin-top: 12px;"><strong>Reviewer note:</strong><br>{note}</div>'
-                if note
-                else ""
-            )
-
-            subject = f"SciTeX - App Review: {label}"
-            html_message = f"""
-            <!DOCTYPE html>
-            <html>
-            <body>
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-                <div style="text-align: left; margin-bottom: 30px;">
-                    <img src="{SITE_URL}/static/shared/images/scitex_logos/scitex-logo-cropped.png" alt="SciTeX Logo" style="height: 60px; margin-bottom: 20px;">
-                    <h2 style="margin-top: 20px;">App Review Complete</h2>
-                </div>
-                <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-                    <p>Hi {user.first_name or user.username},</p>
-                    <p>Your app <strong>{module_name}</strong> has been reviewed.</p>
-                    <div style="display: inline-block; background: {color}; color: white; padding: 6px 16px; border-radius: 4px; font-weight: bold; margin: 8px 0;">
-                        {label}
-                    </div>
-                    <p>{description}</p>
-                    {note_html}
-                </div>
-                <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6; color: #666; font-size: 14px;">
-                    <p>This is an automated message from SciTeX Hub.</p>
-                </div>
-            </div>
-            </body>
-            </html>
-            """
-            note_plain = f"\nReviewer note: {note}" if note else ""
-            plain_message = f"""
-            SciTeX - App Review: {label}
-
-            Hi {user.first_name or user.username},
-
-            Your app {module_name} has been reviewed.
-            Status: {label}
-            {description}{note_plain}
-
-            This is an automated message from SciTeX Hub.
-            """
-            send_mail(
-                subject=subject,
-                message=plain_message,
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[user.email],
-                html_message=html_message,
-                fail_silently=True,
-            )
-            logger.info(f"App review email sent to {user.email}: {status}")
-        except Exception as e:
-            logger.error(f"Error sending review email to {user.email}: {e}")
+# EOF

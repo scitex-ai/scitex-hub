@@ -5,6 +5,7 @@
  * Handles: setupVirtualScrolling, updateVisibleRange, updateTableBody
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { Dataset } from "./types";
 
 export interface VirtualScrollCallbacks {
@@ -142,8 +143,8 @@ export function updateTableBody(callbacks: VirtualScrollCallbacks): void {
       const value = row[col] ?? "";
       const isIndexCol = firstColIsIndex && colIndex === 0;
       const cellClass = isIndexCol ? "index-col" : "data-cell";
-      const escapedValue = String(value).replace(/"/g, "&quot;");
-      tbodyHTML += `<td data-row="${rowIndex}" data-col="${colIndex}" tabindex="0" class="${cellClass}" title="${escapedValue}"><span class="cell-text">${value}</span></td>`;
+      const escapedValue = escapeHtml(value);
+      tbodyHTML += `<td data-row="${rowIndex}" data-col="${colIndex}" tabindex="0" class="${cellClass}" title="${escapedValue}"><span class="cell-text">${escapedValue}</span></td>`;
     });
     tbodyHTML += "</tr>";
   }

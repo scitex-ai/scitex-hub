@@ -22,6 +22,11 @@ CREDENTIAL = "SCITEX_HUB_EMAIL_HOST_PASSWORD"
 REQUIRED = {"django", "celery_worker", "celery_beat"}
 SENTINEL = "compose-test-smtp-password-not-a-secret"
 
+pytestmark = pytest.mark.skipif(
+    shutil.which("docker") is None,
+    reason="needs the docker CLI (`docker compose config` renders the file; no daemon)",
+)
+
 
 def _compose_environment(
     tmp_path: pathlib.Path, value: str | None
@@ -35,6 +40,8 @@ def _compose_environment(
         "HOME": str(tmp_path),
         "PATH": os.environ["PATH"],
         "XDG_CONFIG_HOME": str(tmp_path / "config"),
+        # Required by the file (no fallback); any value renders.
+        "SCITEX_HUB_UMAMI_APP_SECRET": "render-only-placeholder",
     }
     if value is not None:
         environment[CREDENTIAL] = value

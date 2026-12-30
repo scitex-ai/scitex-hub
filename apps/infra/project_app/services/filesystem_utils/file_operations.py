@@ -118,11 +118,14 @@ def write_file_content(
     Returns:
         Tuple of (success, message)
     """
+    from ..keys_in_changes import KeysInChange, check_save
+
     if not is_within(trusted_root, file_path):
         return False, "Invalid file path"
 
     try:
         file_path = Path(file_path).resolve()
+        check_save(file_path, content)
         # Create parent directories if needed
         if create_dirs and not file_path.parent.exists():
             file_path.parent.mkdir(parents=True, exist_ok=True)
@@ -135,6 +138,8 @@ def write_file_content(
             f"File saved successfully ({format_size(len(content))})",
         )
 
+    except KeysInChange as stopped:
+        return False, stopped.words()
     except PermissionError:
         return False, "Permission denied"
     except Exception as e:

@@ -6,6 +6,7 @@
  * Extracted from ElementScanner.ts for single responsibility.
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { DebugInfoCollector } from "./_debug-info-collector";
 import type { NotificationManager } from "./_notification-manager";
 
@@ -156,7 +157,7 @@ export class LayerPickerPanel {
       const cls = el.className && typeof el.className === "string"
         ? `.${el.className.split(" ")[0].substring(0, 15)}`
         : "";
-      info.innerHTML = `<span style="color:#61afef">${tag}</span><span style="color:#e5c07b">${id}</span><span style="color:#98c379">${cls}</span>`;
+      info.innerHTML = `<span style="color:#61afef">${tag}</span><span style="color:#e5c07b">${escapeHtml(id)}</span><span style="color:#98c379">${escapeHtml(cls)}</span>`;
       info.style.cssText = `overflow: hidden; text-overflow: ellipsis; white-space: nowrap;`;
 
       item.appendChild(depthBar);

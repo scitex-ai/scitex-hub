@@ -3,6 +3,7 @@
  * Handles generation and display of prompts for AI2 Asta paper search
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import { getCsrfToken, showToast } from "../shared/utils";
 
 interface AI2PromptResponse {
@@ -106,19 +107,11 @@ export async function generateAI2Prompt(
       if (nextStepsList) {
         nextStepsList.innerHTML = data.next_steps
           .map((step) => {
-            // Check if step contains a URL
-            if (step.includes("http")) {
-              const urlMatch = step.match(/(https?:\/\/[^\s]+)/);
-              if (urlMatch) {
-                const url = urlMatch[1];
-                const text = step.replace(
-                  url,
-                  `<a href="${url}" target="_blank" rel="noopener">${url}</a>`,
-                );
-                return `<li>${text}</li>`;
-              }
-            }
-            return `<li>${step}</li>`;
+            const url = step.match(/https?:\/\/[^\s]+/)?.[0];
+            if (!url) return `<li>${escapeHtml(step)}</li>`;
+            const at = step.indexOf(url);
+            const link = `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(url)}</a>`;
+            return `<li>${escapeHtml(step.slice(0, at))}${link}${escapeHtml(step.slice(at + url.length))}</li>`;
           })
           .join("");
       }

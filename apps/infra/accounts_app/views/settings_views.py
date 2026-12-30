@@ -1,13 +1,12 @@
 """Account settings and integrations views."""
 
-import secrets
-
 from django.contrib import messages
 from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET
+from django.utils.translation import gettext
 from scitex_ui.keymap import keymap_defaults
 
 from apps.infra.accounts_app.keymap_preferences import (
@@ -37,16 +36,27 @@ def handle_change_email(request):
     """Handle email change request."""
     new_email = request.POST.get("new_email", "").strip()
     if not new_email:
-        messages.error(request, "Please enter a valid email address.")
+        messages.error(request, gettext("Please enter a valid email address."))
         return False
 
     if User.objects.filter(email=new_email).exclude(pk=request.user.pk).exists():
-        messages.error(request, "This email is already in use by another account.")
+        messages.error(
+            request, gettext("This email is already in use by another account.")
+        )
         return False
 
     # Send verification code to new email
     from apps.infra.auth_app.models import EmailVerification
+    from apps.infra.auth_app.pending_signup import consume_resend_budget
     from apps.infra.project_app.services.email_service import EmailService
+
+    # The same per-address mail budget as the signup resend: this form sends
+    # mail on every submit.
+    if not consume_resend_budget(new_email):
+        messages.error(
+            request, gettext("Too many codes requested. Please wait and try again.")
+        )
+        return False
 
     # Store current email and pending new email in session
     request.session["pending_email_change"] = {
@@ -55,22 +65,28 @@ def handle_change_email(request):
         "user_id": request.user.id,
     }
 
-    # Generate and send OTP
-    otp_code = "".join([str(secrets.randbelow(10)) for _ in range(6)])
-    EmailVerification.objects.create(email=new_email, otp_code=otp_code)
-
-    try:
-        EmailService.send_verification_email(new_email, otp_code)
-        messages.success(
-            request,
-            f"Verification code sent to {new_email}. Please check your inbox.",
+    # Mint the code on THIS user's row for the target address: the verify
+    # endpoint looks the code up by (user, address) for an email change. This
+    # used to pass an ``otp_code`` field the model does not have and call a
+    # sender that does not exist, so the form failed for everyone.
+    verification = EmailVerification.objects.create(user=request.user, email=new_email)
+    success, _detail = EmailService.send_otp_email(
+        email=new_email,
+        otp_code=verification.code,
+        verification_type="email_change",
+    )
+    if not success:
+        messages.error(
+            request, gettext("We could not send the code. Please try again.")
         )
-        # Redirect to email verification page
-        request.session["email_change_redirect"] = True
-        return True
-    except Exception as e:
-        messages.error(request, f"Failed to send verification email: {str(e)}")
         return False
+    messages.success(
+        request,
+        gettext("Verification code sent to %(email)s. Please check your inbox.")
+        % {"email": new_email},
+    )
+    request.session["email_change_redirect"] = True
+    return True
 
 
 def handle_change_password(request):
@@ -80,21 +96,21 @@ def handle_change_password(request):
     confirm_password = request.POST.get("confirm_password", "")
 
     if not request.user.check_password(current_password):
-        messages.error(request, "Current password is incorrect.")
+        messages.error(request, gettext("Current password is incorrect."))
         return False
 
     if new_password != confirm_password:
-        messages.error(request, "New passwords do not match.")
+        messages.error(request, gettext("New passwords do not match."))
         return False
 
     if len(new_password) < 8:
-        messages.error(request, "Password must be at least 8 characters long.")
+        messages.error(request, gettext("Password must be at least 8 characters long."))
         return False
 
     request.user.set_password(new_password)
     request.user.save()
     update_session_auth_hash(request, request.user)  # Keep user logged in
-    messages.success(request, "Password updated successfully!")
+    messages.success(request, gettext("Password updated successfully!"))
     return True
 
 
@@ -148,7 +164,7 @@ def keyboard_shortcuts(request):
         else:
             profile.keymap_preferences = updated
             profile.save(update_fields=["keymap_preferences", "updated_at"])
-            messages.success(request, "Keyboard shortcuts updated.")
+            messages.success(request, gettext("Keyboard shortcuts updated."))
         return redirect("accounts_app:keyboard_shortcuts")
 
     query = request.GET.get("q", "")
@@ -219,7 +235,9 @@ def git_integrations(request):
         profile.bitbucket_profile = request.POST.get("bitbucket_profile", "").strip()
 
         profile.save()
-        messages.success(request, "Git platform integrations updated successfully!")
+        messages.success(
+            request, gettext("Git platform integrations updated successfully!")
+        )
         return redirect("accounts_app:git_integrations")
 
     context = {

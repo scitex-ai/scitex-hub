@@ -11,7 +11,9 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
+from django.utils.translation import gettext
 
+from apps.infra.project_app.services.failed_answer import INCOMPLETE_REQUEST
 from ..services.app_create import (
     DEFAULT_STARTER,
     AppCreateError,
@@ -91,7 +93,9 @@ def workspace_page(request, slug):
         "project": project,
         "current_project": project,
         "app_label": manifest.get("label") or project.name,
-        "app_version": package_version(manifest["pip_package"]) if manifest.get("pip_package") else "",
+        "app_version": package_version(manifest["pip_package"])
+        if manifest.get("pip_package")
+        else "",
         "files": files,
         "file_base_url": f"/{request.user.username}/{project.slug}/blob/",
         "has_ai_provider": resolve_chat_backend(request.user) is not None,
@@ -126,15 +130,13 @@ def api_chat(request, slug):
     data = _json_body(request)
     prompt = str(data.get("prompt", "")).strip()
     if not prompt:
-        return JsonResponse(
-            {"success": False, "error": "prompt is required"}, status=400
-        )
+        return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
     backend = resolve_chat_backend(request.user)
     if backend is None:
         return JsonResponse(
             {
                 "success": False,
-                "error": "No AI provider configured.",
+                "error": gettext("No AI service is connected."),
                 "settings_url": "/accounts/settings/ai-providers/",
             },
             status=400,
@@ -171,9 +173,7 @@ def api_apply(request, slug):
     data = _json_body(request)
     content = data.get("content")
     if not isinstance(content, str):
-        return JsonResponse(
-            {"success": False, "error": "content is required"}, status=400
-        )
+        return JsonResponse({"success": False, "error": INCOMPLETE_REQUEST}, status=400)
     try:
         written = apply_file_edit(
             request.user, project, str(data.get("path", "")), content
@@ -181,7 +181,11 @@ def api_apply(request, slug):
     except EditRefused:
         logger.warning("App edit refused", exc_info=True)
         return JsonResponse(
-            {"success": False, "error": "App edit was refused."}, status=403
+            {
+                "success": False,
+                "error": gettext("This change to the app is not allowed."),
+            },
+            status=403,
         )
     return JsonResponse({"success": True, "path": written})
 
@@ -195,7 +199,8 @@ def api_run(request, slug):
     except ValueError:
         logger.warning("Private app launch rejected", exc_info=True)
         return JsonResponse(
-            {"success": False, "error": "Unable to launch app."}, status=400
+            {"success": False, "error": gettext("The app could not be started.")},
+            status=400,
         )
     return JsonResponse({"success": True, "url": dev_tab_url(install)})
 

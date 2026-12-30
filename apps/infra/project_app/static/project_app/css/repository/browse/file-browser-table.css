@@ -325,3 +325,10 @@
   color: var(--color-fg-muted);
   font-size: 12px;
 }
+
+/* Beside a wide message column the date column shrank to one letter a line. */
+@media (min-width: 769px) {
+  .file-browser-time-col {
+    white-space: nowrap;
+  }
+}

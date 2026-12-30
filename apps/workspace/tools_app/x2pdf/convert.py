@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
 
+from apps.text_decoding import japanese_text
 from apps.infra.platform_app.services.paths import resolve_within
 
 from .ssrf import FetchError, UnsafeURLError, safe_fetch
@@ -115,11 +116,9 @@ def _decode_text(data: bytes, strict: bool = False) -> str | None:
         # A sniffed prefix can cut a multi-byte character in half.
         if strict and exc.start >= len(data) - 3:
             return data[: exc.start].decode("utf-8-sig", "replace")
-    for enc in ("cp932", "euc-jp"):
-        try:
-            return data.decode(enc)
-        except UnicodeDecodeError:
-            continue
+    japanese = japanese_text(data)
+    if japanese is not None:
+        return japanese[0]
     return None if strict else data.decode("latin-1")
 
 

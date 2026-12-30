@@ -47,6 +47,7 @@ Layers 1+2 close the injection; layer 3 closes the secret exposure.
 
 import os
 import re
+import shlex
 
 from django.core.exceptions import ValidationError
 
@@ -129,6 +130,86 @@ def validate_remote_path(value):
         )
 
 
+def remote_directory_check(remote_path):
+    """Remote command that prints OK when the directory exists, else NOT_FOUND."""
+    return f"test -d {shlex.quote(remote_path)} && echo OK || echo NOT_FOUND"
+
+
+def _setting(name, default):
+    from django.conf import settings
+
+    return getattr(settings, name, default)
+
+
+class HostNotReached(ValidationError):
+    """The host is unknown, not public, or its port is not one we use."""
+
+
+def ssh_address(ssh_host, ssh_port, *, resolve=None):
+    """Where to connect for *ssh_host*: a public address, looked up once.
+
+    The connection goes to the address returned here and the name is not
+    looked up again. A host the operator names in
+    ``SCITEX_HUB_SSH_INTERNAL_HOSTS`` is returned as it is. The port is one of
+    ``SCITEX_HUB_SSH_PORTS`` (22). Whatever is refused gets the sentence every
+    failed connection gets, so the answer says nothing about our network.
+    """
+    from .services.failed_answer import ssh_did_not_work
+    from .url_safety import _resolve_public_addresses
+
+    validate_ssh_host(ssh_host)
+    refused = HostNotReached(ssh_did_not_work(ssh_host))
+    try:
+        port = int(ssh_port)
+    except (TypeError, ValueError):
+        raise refused from None
+    if port not in {int(p) for p in _setting("SCITEX_HUB_SSH_PORTS", (22,))}:
+        raise refused
+    name = ssh_host.strip("[]").rstrip(".").lower()
+    if name in {h.lower() for h in _setting("SCITEX_HUB_SSH_INTERNAL_HOSTS", ())}:
+        return ssh_host
+    try:
+        return (resolve or _resolve_public_addresses)(name, port)[0][1]
+    except (ValueError, UnicodeError) as exc:
+        raise refused from exc
+
+
+def _ssh_options(ssh_host, ssh_key, host_key):
+    """Options every ssh gets: the person's key alone, no settings file, and the
+    computer must show its stored key (filed under the name the person gave).
+    """
+    from .ssh_host_key import key_options
+
+    return [
+        "-F", "/dev/null",
+        "-i", ssh_key,
+        "-o", "IdentitiesOnly=yes",
+        "-o", "IdentityAgent=none",
+        *_NOTHING_HERE,
+        *key_options(ssh_host, host_key),
+    ]
+
+
+#: ssh connects and does nothing else on this server. Said here and not left to
+#: the defaults, which differ between versions: ``~C`` at the start of a line
+#: opened forwardings into this network until OpenSSH 9.2.
+_NOTHING_HERE = [
+    option
+    for setting in (
+        "EscapeChar=none",
+        "PermitLocalCommand=no",
+        "ClearAllForwardings=yes",
+        "ForwardAgent=no",
+        "ForwardX11=no",
+        "Tunnel=no",
+        "ControlMaster=no",
+        "ControlPath=none",
+        "ProxyCommand=none",
+    )
+    for option in ("-o", setting)
+]
+
+
 def ssh_destination(ssh_user, ssh_host):
     """Return the VALIDATED ``user@host`` destination token.
 
@@ -141,14 +222,18 @@ def ssh_destination(ssh_user, ssh_host):
     return f"{ssh_user}@{ssh_host}"
 
 
-def ssh_remote_target(ssh_user, ssh_host, remote_path):
+def ssh_remote_target(ssh_user, ssh_host, remote_path, *, ssh_port=22):
     """Return the VALIDATED ``user@host:path`` target for sshfs / rsync.
 
     sshfs and rsync take this as a POSITIONAL argument, where a ``--``
     terminator is not a reliable defense — validation is the defense.
     """
     validate_remote_path(remote_path)
-    return f"{ssh_destination(ssh_user, ssh_host)}:{remote_path}"
+    validate_ssh_username(ssh_user)
+    address = ssh_address(ssh_host, ssh_port)
+    if ":" in address and not address.startswith("["):
+        address = f"[{address}]"
+    return f"{ssh_user}@{address}:{remote_path}"
 
 
 def minimal_ssh_env():
@@ -184,16 +269,19 @@ def minimal_ssh_env():
 def ssh_probe_argv(
     *, ssh_port, ssh_key, ssh_user, ssh_host, remote_command="echo OK",
     connect_timeout=10,
+    host_key="",
 ):
     """argv for a non-interactive connectivity probe (``--`` hardened)."""
+    validate_ssh_username(ssh_user)
+    address = ssh_address(ssh_host, ssh_port)
     return [
         "ssh",
         "-p", str(ssh_port),
-        "-i", ssh_key,
-        "-o", "StrictHostKeyChecking=accept-new",
+        *_ssh_options(ssh_host, ssh_key, host_key),
+        "-o", "BatchMode=yes",
         "-o", f"ConnectTimeout={connect_timeout}",
         "--",
-        ssh_destination(ssh_user, ssh_host),
+        ssh_destination(ssh_user, address),
         remote_command,
     ]
 
@@ -201,23 +289,28 @@ def ssh_probe_argv(
 def ssh_login_argv(
     *, ssh_port, ssh_key, ssh_user, ssh_host, remote_command,
     tty=True, keepalive=True,
+    host_key="",
 ):
     """argv for an interactive login shell over ssh (``--`` hardened)."""
+    validate_ssh_username(ssh_user)
+    address = ssh_address(ssh_host, ssh_port)
     argv = ["ssh"]
     if tty:
         argv.append("-t")
     argv += [
         "-p", str(ssh_port),
-        "-i", ssh_key,
-        "-o", "StrictHostKeyChecking=accept-new",
+        *_ssh_options(ssh_host, ssh_key, host_key),
+        "-o", "ConnectTimeout=15",
     ]
     if keepalive:
         argv += ["-o", "ServerAliveInterval=30"]
-    argv += ["--", ssh_destination(ssh_user, ssh_host), remote_command]
+    argv += ["--", ssh_destination(ssh_user, address), remote_command]
     return argv
 
 
-def ssh_copy_id_argv(*, ssh_password, pub_key_path, ssh_port, ssh_user, ssh_host):
+def ssh_copy_id_argv(
+    *, ssh_password, pub_key_path, ssh_port, ssh_user, ssh_host, host_key=""
+):
     """argv for ``sshpass ... ssh-copy-id ...``.
 
     The ``--`` below is cosmetic for this sink only: ssh-copy-id is a
@@ -225,15 +318,23 @@ def ssh_copy_id_argv(*, ssh_password, pub_key_path, ssh_port, ssh_user, ssh_host
     ``USER_HOST`` to an inner ssh WITHOUT one. What actually protects
     this sink is the validation inside :func:`ssh_destination`.
     """
+    validate_ssh_username(ssh_user)
+    address = ssh_address(ssh_host, ssh_port)
+    from .ssh_host_key import key_options
+
     return [
         "sshpass",
         "-p", ssh_password,
         "ssh-copy-id",
         "-i", pub_key_path,
         "-p", str(ssh_port),
-        "-o", "StrictHostKeyChecking=accept-new",
+        # It signs in with the password: no key of this server is offered.
+        "-o", "IdentityFile=none",
+        "-o", "IdentityAgent=none",
+        *key_options(ssh_host, host_key),
+        "-o", "ConnectTimeout=15",
         "--",
-        ssh_destination(ssh_user, ssh_host),
+        ssh_destination(ssh_user, address),
     ]
 
 

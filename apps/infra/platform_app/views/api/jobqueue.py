@@ -21,6 +21,8 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
+from apps.infra.project_app.services.failed_answer import told
+
 logger = logging.getLogger("scitex")
 
 
@@ -52,16 +54,22 @@ def job_submit(request, app: str) -> JsonResponse:
 
     Request body (JSON)
     -------------------
-    job_name   : str  — name of the job handler to invoke
+    job_name   : str  — a job registered in ``executor.REGISTERED_JOBS``;
+                        anything else is refused with 404
     project_id : str  — UUID of the project (optional)
     params     : dict — arbitrary params forwarded to the job handler
     """
     from apps.infra.platform_app.services.jobqueue import jobqueue
+    from apps.infra.platform_app.services.jobqueue.executor import is_registered
+    from apps.infra.spend_app.services.gate import Refused, refusal_json
 
     body = _parse_body(request)
     job_name = body.get("job_name", "")
     if not job_name:
         return JsonResponse({"error": "job_name is required"}, status=400)
+    # Only jobs in the static registry run; nothing is imported by name.
+    if not isinstance(job_name, str) or not is_registered(app, job_name):
+        return JsonResponse({"error": "Unknown job"}, status=404)
 
     project = _resolve_project(body.get("project_id"), request.user)
     params = body.get("params") or {}
@@ -74,9 +82,11 @@ def job_submit(request, app: str) -> JsonResponse:
             owner=request.user,
             params=params,
         )
+    except Refused as exc:
+        return refusal_json(exc)
     except Exception as exc:
         logger.exception("job_submit failed for app=%s job=%s", app, job_name)
-        return JsonResponse({"error": str(exc)}, status=500)
+        return JsonResponse({"error": told(exc)}, status=500)
 
     return JsonResponse(
         {"job_id": str(job.id), "status": job.status},

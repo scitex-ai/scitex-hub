@@ -10,12 +10,10 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import HttpResponseForbidden
+from django.utils.translation import gettext as _
 import logging
 
-from apps.infra.project_app.models import Project
-
-# TODO: Uncomment when workflow models are available
-# from apps.infra.project_app.models import Workflow
+from apps.infra.project_app.models import Project, Workflow
 from .utils import delete_workflow_from_filesystem
 
 logger = logging.getLogger(__name__)
@@ -42,7 +40,10 @@ def workflow_delete(request, username, slug, workflow_id):
         # Delete from filesystem
         delete_workflow_from_filesystem(project, workflow)
 
-        messages.success(request, f"Workflow '{workflow_name}' deleted successfully")
+        messages.success(
+            request,
+            _("Workflow '%(name)s' deleted successfully") % {"name": workflow_name},
+        )
         return redirect("project_app:actions_list", username=username, slug=slug)
 
     context = {

@@ -1,4 +1,6 @@
 {% extends base_template|default:"global_base.html" %}
+{% load static %}
+{% load i18n %}
 
 {% block title %}
     Text Diff Checker -
@@ -9,8 +11,8 @@
 {% endblock %}
 {% block head_extra %}
 
-    <!-- Diff library -->
-    <script src="https://cdn.jsdelivr.net/npm/diff@5.1.0/dist/diff.min.js"></script>
+    {# Diff library #}
+    <script src="{% static 'vendor/libs/diff/5-1-0/diff.min.js' %}" integrity="sha384-kfJm1UHujU89hXr0VHT0u0t4lqavqaoomP6wix8D9fhzTeFvC9DYyaT36//Qd144" crossorigin="anonymous"></script>
 {% endblock %}
 {% block extra_css %}
     <style>
@@ -29,28 +31,6 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
-        }
-
-        .tool-header {
-            text-align: center;
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-
-        .tool-title {
-            font-size: 42px;
-            font-weight: 700;
-            margin-bottom: 16px;
-        }
-
-        .tool-breadcrumb {
-            font-size: 14px;
-            margin-bottom: 16px;
-        }
-
-        .tool-breadcrumb a {
-            color: var(--workspace-text-link, #58a6ff);
-            text-decoration: none;
         }
 
         /* Two-card layout */
@@ -252,22 +232,15 @@
             cursor: pointer;
         }
     </style>
+    {% include "tools_app/tools/_tool_assets.html" %}
 {% endblock %}
 {% block content %}
-    <div class="tool-detail-container">
-        {% if not embed %}
-            <div class="tool-breadcrumb">
-                <a href="{% url 'tools_app:tools' %}">← Back to Tools</a>
-            </div>
-            <div class="tool-header">
-                <div style="font-size: 64px; margin-bottom: 20px;">🔄</div>
-                <h1 class="tool-title">Diff Texts</h1>
-                <p style="font-size: 18px; color: var(--text-secondary);">Compare two text blocks and visualize the differences</p>
-            </div>
-        {% endif %}
-        <!-- Two-card layout: Original (left) | Edited + Diff toggle (right) -->
+    <div class="tool-detail-container stx-tool" data-stx-needs-js>
+        {% trans "Text Diff Checker" as stx_title %}{% trans "Compare two texts and see what changed." as stx_lead %}
+        {% include "tools_app/tools/_tool_header.html" with title=stx_title lead=stx_lead %}
+        {# Two-card layout: Original (left) | Edited + Diff toggle (right) #}
         <div class="diff-layout">
-            <!-- LEFT: Before -->
+            {# LEFT: Before #}
             <div class="card">
                 <div class="card-header">
                     <span class="card-title">Before</span>
@@ -277,7 +250,7 @@
                 </div>
                 <textarea id="textOriginal" class="text-input" placeholder="Paste original text..."></textarea>
             </div>
-            <!-- RIGHT: After or Diff (toggleable) -->
+            {# RIGHT: After or Diff (toggleable) #}
             <div class="card">
                 <div class="card-header">
                     <span class="card-title" id="rightTitle">Diff</span>
@@ -338,9 +311,7 @@
     let html = '', added = 0, removed = 0, unchanged = 0;
 
     diff.forEach(part => {
-      const escaped = part.value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace ( />/g,'&gt;');
-      // Preserve newlines in output
-      const text = escaped.replace(/\n/g, '\n');
+      const text = part.value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace ( />/g,'&gt;');
       if (part.added) { html += `<span class="diff-added">${text}</span>`; added += part.value.length; }
       else if (part.removed) { html += `<span class="diff-removed">${text}</span>`; removed += part.value.length; }
       else { html += text; unchanged += part.value.length; }
@@ -376,9 +347,7 @@
 
   // Copy always copies the edited text
   copyBtn.addEventListener('click', () => {
-    navigator.clipboard.writeText(textEdited.value);
-    copyBtn.textContent = 'Copied';
-    setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+    stxCopy(textEdited.value, copyBtn);
   });
 
   clearBtn.addEventListener('click', () => {
@@ -416,5 +385,8 @@
   textOriginal.value = 'The quick brown fox jumps over the lazy dog.\nThis is the first paragraph.\nAnother line of text.';
   textEdited.value = 'The quick brown fox jumps over the sleepy dog.\nThis is the first paragraph with changes.\nAnother line of text.\nAn additional line.';
   switchView(true); // Start in Diff view
-    </script>
+    // Handlers are attached: the load-error banner stops treating a press
+    // here as a dead click.
+    document.querySelector("[data-stx-needs-js]")?.setAttribute("data-stx-ready", "");
+</script>
 {% endblock %}

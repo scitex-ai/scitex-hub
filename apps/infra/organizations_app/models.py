@@ -10,6 +10,8 @@ See: project_management/MODEL_DUPLICATION_DECISION.md
 from django.contrib.auth.models import User
 from django.db import models
 
+from apps.user_content import is_web_address
+
 
 class Organization(models.Model):
     """
@@ -45,12 +47,31 @@ class Organization(models.Model):
     members = models.ManyToManyField(
         User, through="OrganizationMembership", related_name="organizations"
     )
+    #: The organisation's own account (operator uid 3401: an org gets an
+    #: account with the same mechanism as a user). A real ``User`` named after
+    #: the slug, created on first need by
+    #: ``organizations_app.service_account.service_account_for``; its SciTeX
+    #: Workspace runs the organisation's projects and its plan pays for them.
+    #: Nobody signs in as it.
+    service_account = models.OneToOneField(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="service_account_of",
+        help_text="The organisation's own account (its Workspace and plan)",
+    )
 
     class Meta:
         ordering = ["name"]
 
     def __str__(self):
         return self.name
+
+    @property
+    def website_link(self) -> str:
+        """The website when a page may link to it, else an empty string."""
+        return self.website if is_web_address(self.website) else ""
 
     def save(self, *args, **kwargs):
         """Auto-generate slug from name if not provided"""
@@ -69,6 +90,18 @@ class Organization(models.Model):
     def get_absolute_url(self):
         """Get URL for this organization's profile page"""
         return f"/{self.slug}/"
+
+    def get_billing_url(self):
+        """Its Billing page: plan, credit and usage, for its administrators."""
+        return f"/{self.slug}/settings/billing/"
+
+    def admin_usernames(self) -> list[str]:
+        """Usernames of its administrators, alphabetically."""
+        return list(
+            self.memberships.filter(role="admin")
+            .order_by("user__username")
+            .values_list("user__username", flat=True)
+        )
 
     def can_edit(self, user):
         """Check if user can edit this organization"""

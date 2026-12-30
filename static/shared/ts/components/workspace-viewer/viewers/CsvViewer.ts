@@ -2,6 +2,9 @@
  * CsvViewer - Uses the shared DataTableManager for rich spreadsheet rendering.
  */
 
+import { refusalReason } from "./refusal";
+import { decodeText, noteEncoding, type DecodedText } from "../../../utils/decode-text";
+import { escapeHtml } from "@/utils/escape-html";
 import type { Viewer } from "../types";
 import { getFileUrl } from "../_file-loader";
 import { DataTableManager } from "../../data-table/DataTableManager";
@@ -15,7 +18,8 @@ export class CsvViewer implements Viewer {
     filePath: string,
     projectId: string,
   ): Promise<void> {
-    const apiUrl = getFileUrl(filePath, projectId, false);
+    // The bytes: the text address refuses a file that is not UTF-8.
+    const apiUrl = getFileUrl(filePath, projectId, true);
     const fileName = filePath.split("/").pop() || filePath;
 
     container.innerHTML = "";
@@ -28,20 +32,21 @@ export class CsvViewer implements Viewer {
     container.appendChild(content);
 
     let rawText = "";
+    let encoding: DecodedText["encoding"] = "UTF-8";
 
     try {
       const resp = await fetch(apiUrl, { signal: this.abortController.signal });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      if (!resp.ok) throw new Error(await refusalReason(resp));
       const ct = resp.headers.get("content-type") || "";
       if (ct.includes("application/json")) {
         const json = await resp.json();
         rawText = json.content ?? "";
       } else {
-        rawText = await resp.text();
+        ({ text: rawText, encoding } = decodeText(await resp.arrayBuffer()));
       }
     } catch (err: any) {
       if (err.name === "AbortError") return;
-      content.innerHTML = `<div style="color:#e55; padding:10px;">Failed to load: ${fileName}</div>`;
+      content.innerHTML = `<div style="color:#e55; padding:10px;">Failed to load: ${escapeHtml(fileName)}<br>${escapeHtml(String(err?.message ?? err))}</div>`;
       return;
     }
 
@@ -67,6 +72,7 @@ export class CsvViewer implements Viewer {
       content.innerHTML = "";
       renderFallbackTable(content, rawText);
     }
+    noteEncoding(container, encoding);
   }
 
   destroy(): void {

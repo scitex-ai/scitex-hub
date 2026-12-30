@@ -37,6 +37,12 @@ from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.project_filesystem import (
     get_project_filesystem_manager,
 )
+from tests.apps.workspace.writer_app._local_template import (
+    MARKER as LOCAL_TEMPLATE_MARKER,
+)
+from tests.apps.workspace.writer_app._local_template import (
+    build_local_writer_template,
+)
 from tests.apps.workspace.writer_app._old_direct_gate import (
     writer_old_direct_urls,
 )
@@ -50,14 +56,24 @@ class SectionLoadForANewProjectTest(TestCase):
         # Database workers are isolated; their real project directories must be too.
         directory = TemporaryDirectory(prefix="writer-owned-workspace-")
         cls.addClassCleanup(directory.cleanup)
-        settings_override = override_settings(BASE_DIR=Path(directory.name).resolve())
+        # The workspace is cloned from a local template repository, never from
+        # GitHub: a unit test must not depend on the network.
+        template_root = TemporaryDirectory(prefix="writer-template-")
+        cls.addClassCleanup(template_root.cleanup)
+        template = build_local_writer_template(Path(template_root.name))
+        settings_override = override_settings(
+            BASE_DIR=Path(directory.name).resolve(),
+            SCITEX_WRITER_TEMPLATE_URL=str(template),
+        )
         settings_override.enable()
         cls.addClassCleanup(settings_override.disable)
         super().setUpClass()
 
     @classmethod
     def setUpTestData(cls):
-        cls.owner = User.objects.create_user(username="new-proj-owner", password=PASSWORD)
+        cls.owner = User.objects.create_user(
+            username="new-proj-owner", password=PASSWORD
+        )
         # The journey in this test: a registered project whose directory IS
         # there (workspace created, section never written). The directory is made
         # by the product's own call — the same one initialize-workspace uses —
@@ -132,7 +148,9 @@ class SectionLoadForANewProjectTest(TestCase):
         assert payload["content"] == "", payload
         assert payload["workspace_ready"] is False, payload
 
-    def test_saving_into_a_workspace_that_is_not_on_disk_is_a_refusal_and_not_a_500(self):
+    def test_saving_into_a_workspace_that_is_not_on_disk_is_a_refusal_and_not_a_500(
+        self,
+    ):
         # Arrange
         client = self._login()
         body = json.dumps({"content": "too early", "doc_type": "manuscript"})
@@ -179,13 +197,24 @@ class SectionLoadForANewProjectTest(TestCase):
         # documented, not a thing to pin in an assertion; the branch it feeds is
         # covered by the workspace_ready case above.
 
+    def test_the_workspace_is_cloned_from_the_configured_local_template(self):
+        # Arrange
+        client = self._login()
+        client.get(self._url(self.ready.pk, section="discussion"))
+        # Act
+        cloned_markers = list(self.ready_root.rglob(Path(LOCAL_TEMPLATE_MARKER).name))
+        # Assert: the clone came from the local repository, not the network.
+        assert cloned_markers, "workspace was not cloned from the local template"
+
     def test_a_written_section_still_round_trips(self):
         # Arrange: the ordinary path must be untouched by the fix. This test
         # writes a file, and TestCase rolls back the DATABASE but not the
         # filesystem — so it uses its own section, or it would leave content
         # behind for the "unwritten" tests to read.
         client = self._login()
-        body = json.dumps({"content": "Hello from the round trip.", "doc_type": "manuscript"})
+        body = json.dumps(
+            {"content": "Hello from the round trip.", "doc_type": "manuscript"}
+        )
         url = self._url(self.ready.pk, section="title")
         # Act
         posted = client.post(url, data=body, content_type="application/json")

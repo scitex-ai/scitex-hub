@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 User Stars View
 
@@ -17,10 +15,14 @@ def user_stars(request, username):
     is_own_profile = request.user.is_authenticated and request.user == user
 
     # Get starred repositories
+    from apps.infra.project_app.models import Project
     from apps.infra.social_app.models import RepositoryStar, UserFollow
 
     starred_repos = (
-        RepositoryStar.objects.filter(user=user)
+        RepositoryStar.objects.filter(
+            user=user,
+            project__in=Project.objects.for_user(request.user).values("pk"),
+        )
         .select_related("project")
         .order_by("-starred_at")
     )

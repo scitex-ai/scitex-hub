@@ -63,8 +63,7 @@ def redact_for_public(status_data: dict) -> dict:
     """Reduce ``status_data`` to per-service state for a non-admin viewer."""
     redacted: dict = {
         "unknown_checks": [
-            {"name": u.get("name"), "check": u.get("check")}
-            for u in status_data.get("unknown_checks", [])
+            {"name": u.get("name")} for u in status_data.get("unknown_checks", [])
         ],
     }
     for key in _PUBLIC_LIST_SECTIONS:

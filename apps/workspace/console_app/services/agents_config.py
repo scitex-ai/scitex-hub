@@ -12,6 +12,11 @@ Auto-generate AI tool configs for user projects.
 - ~/.claude/skills/ — Claude Code platform skills
 
 All are auto-generated on terminal connect and are idempotent (no-op if exists).
+
+None of these files carries a credential. They live inside the user's
+project (and may be pushed with it), so on-site MCP auth gets its per-user
+key from the terminal session's environment instead (see
+``scitex_hub._mcp_tools.api.issue_onsite_credentials``).
 """
 
 from __future__ import annotations
@@ -24,6 +29,79 @@ logger = logging.getLogger(__name__)
 
 AGENTS_SCHEMA_VERSION = 3
 
+# Generated per-user files that must never be committed with the project.
+GITIGNORED_GENERATED_FILES = (
+    ".agents/agents.json",
+    ".agents/local.json",
+    ".mcp.json",
+)
+
+
+#: Seconds one package's tools may take to load (scitex: 8). A package that
+#: takes longer is missing for the whole session, which happens on a cold start.
+MCP_PEER_TIMEOUT = "60"
+
+
+def _credential_env_names() -> tuple[str, ...]:
+    from scitex_hub._mcp_tools.api import (
+        ONSITE_KEY_ENV,
+        ONSITE_KEY_EPOCH_ENV,
+        ONSITE_SECRET_ENV,
+    )
+
+    return (ONSITE_SECRET_ENV, ONSITE_KEY_ENV, ONSITE_KEY_EPOCH_ENV)
+
+
+def _strip_credentials(node) -> bool:
+    """Remove on-site credential env entries anywhere in a parsed config."""
+    changed = False
+    if isinstance(node, dict):
+        for name in _credential_env_names():
+            if name in node:
+                del node[name]
+                changed = True
+        for value in node.values():
+            changed = _strip_credentials(value) or changed
+    elif isinstance(node, list):
+        for value in node:
+            changed = _strip_credentials(value) or changed
+    return changed
+
+
+def purge_credentials_from_config(path: str | Path) -> bool:
+    """Rewrite a generated JSON config without any on-site credential.
+
+    Configs written by earlier versions could carry the on-site secret in
+    an ``env`` block. Returns True when the file was changed.
+    """
+    path = Path(path)
+    if not path.is_file():
+        return False
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return False
+    if not _strip_credentials(data):
+        return False
+    path.write_text(json.dumps(data, indent=2) + "\n")
+    logger.info("Removed on-site credentials from %s", path)
+    return True
+
+
+def _ensure_gitignored(project_path: Path) -> None:
+    """Append the generated per-user files to the project's .gitignore."""
+    gitignore = project_path / ".gitignore"
+    content = gitignore.read_text() if gitignore.exists() else ""
+    present = {line.strip() for line in content.splitlines()}
+    missing = [f for f in GITIGNORED_GENERATED_FILES if f not in present]
+    if not missing:
+        return
+    block = "# Generated per-user AI agent config (do not commit)\n"
+    block += "".join(f"{f}\n" for f in missing)
+    if content and not content.endswith("\n"):
+        content += "\n"
+    gitignore.write_text(content + ("\n" if content else "") + block)
+
 
 def _build_agents_json(
     mcp_env: dict[str, str] | None = None, username: str = ""
@@ -33,18 +111,14 @@ def _build_agents_json(
     Uses local stdio transport (``scitex mcp start``) which works inside the
     Apptainer container without network access or API tokens.
     """
-    env = {}
-    if mcp_env:
-        env = mcp_env
-    else:
-        for group in DEFAULT_MCP_GROUPS:
-            env[f"SCITEX_MCP_USE_{group}"] = "1"
+    env = dict(mcp_env or mcp_group_env())
 
     # Disable local capture inside containers (no X11 display);
     # agents use cloud_on_site_capture_page instead (via CLOUD group)
     env["SCITEX_MCP_USE_CAPTURE"] = "0"
+    env["SCITEX_MCP_PEER_TIMEOUT"] = MCP_PEER_TIMEOUT
 
-    # On-site auth: skip API key, authenticate via trusted header
+    # On-site MCP settings (non-secret; the key comes from the session env)
     from scitex_hub._mcp_tools.api import get_on_site_env
 
     env.update(get_on_site_env(username=username))
@@ -153,6 +227,8 @@ def ensure_agents_config(
     config_file = agents_dir / "agents.json"
 
     if config_file.exists() and not force:
+        purge_credentials_from_config(config_file)
+        _ensure_gitignored(project_path)
         return False
 
     try:
@@ -173,16 +249,8 @@ def ensure_agents_config(
         if not agents_md.exists():
             agents_md.write_text(_build_agents_md(project_name))
 
-        # Ensure .agents/local.json is gitignored
-        gitignore = project_path / ".gitignore"
-        gitignore_line = ".agents/local.json"
-        if gitignore.exists():
-            content = gitignore.read_text()
-            if gitignore_line not in content:
-                with gitignore.open("a") as f:
-                    f.write(f"\n# AI agent secrets\n{gitignore_line}\n")
-        else:
-            gitignore.write_text(f"# AI agent secrets\n{gitignore_line}\n")
+        # Keep the generated per-user files out of the project's history
+        _ensure_gitignored(project_path)
 
         logger.info("Created .agents/ config for project at %s", project_path)
         return True
@@ -218,24 +286,39 @@ DEFAULT_MCP_GROUPS = [
 ]
 
 
+#: The namespaces of ``scitex mcp start`` a switch covers beyond its own name: the
+#: figure tools are FigRecipe's.
+MCP_NAMESPACES = {"PLT": ("PLT", "FIGRECIPE")}
+
+
+def mcp_group_env(preferences: dict | None = None) -> dict[str, str]:
+    """``SCITEX_MCP_USE_<NAMESPACE>`` of every group, as the user switched it.
+
+    ``scitex mcp start`` mounts what is not ``0``, so a group that is off has to be
+    named: it was only left out, and stayed on.
+    """
+    chosen = preferences or {}
+    return {
+        f"SCITEX_MCP_USE_{namespace}": "0" if chosen.get(group) is False else "1"
+        for group in DEFAULT_MCP_GROUPS
+        for namespace in MCP_NAMESPACES.get(group, (group,))
+    }
+
+
 def _build_mcp_json(mcp_env: dict[str, str] | None = None, username: str = "") -> dict:
     """Build project-level .mcp.json for Claude Code.
 
     Claude Code reads MCP servers from ``.mcp.json`` (project-level) or
     ``~/.claude.json`` (user-level).  We use project-level to keep it clean.
     """
-    env = {}
-    if mcp_env:
-        env = mcp_env
-    else:
-        for group in DEFAULT_MCP_GROUPS:
-            env[f"SCITEX_MCP_USE_{group}"] = "1"
+    env = dict(mcp_env or mcp_group_env())
 
     # Disable local capture inside containers (no X11 display);
     # agents use cloud_on_site_capture_page instead (via CLOUD group)
     env["SCITEX_MCP_USE_CAPTURE"] = "0"
+    env["SCITEX_MCP_PEER_TIMEOUT"] = MCP_PEER_TIMEOUT
 
-    # On-site auth: skip API key, authenticate via trusted header
+    # On-site MCP settings (non-secret; the key comes from the session env)
     from scitex_hub._mcp_tools.api import get_on_site_env
 
     env.update(get_on_site_env(username=username))
@@ -308,6 +391,8 @@ def ensure_claude_config(
         if project_path:
             project_path = Path(project_path)
             mcp_json = project_path / ".mcp.json"
+            if mcp_json.exists() and not force:
+                purge_credentials_from_config(mcp_json)
             if not mcp_json.exists() or force:
                 mcp_json.write_text(
                     json.dumps(_build_mcp_json(mcp_env, username=username), indent=2)

@@ -75,6 +75,36 @@ def get_compiled_pdf_path(project_root) -> Path:
     return get_manuscript_path(project_root) / COMPILED_PDF_NAME
 
 
+def ensure_writer_workspace_at(project_root, **options) -> Path:
+    """Create the workspace, or complete one that holds only content.
+
+    Delegates to ``scitex_writer.ensure_workspace`` (the leaf owns what a
+    complete workspace is): a missing workspace is created from the template;
+    one that ships manuscript text without the engine gets the engine
+    installed around it, adding only what is missing. The template is the one
+    the installed package carries, or the one the deployment names.
+    """
+    from scitex_writer import ensure_workspace
+
+    from .writer_template import writer_template
+
+    return Path(ensure_workspace(project_root, **{**writer_template(), **options}))
+
+
+def typesets_japanese() -> bool:
+    """Whether the installed Writer sets Japanese text (2.58 and later do).
+
+    An older one sets the paper with pdfTeX, which leaves every Japanese letter
+    out of the PDF and reports nothing.
+    """
+    from scitex_writer.workspace_layout import engine_root
+
+    try:
+        return (Path(engine_root()) / "scripts/tex/cjk.tex").is_file()
+    except (OSError, RuntimeError):
+        return False
+
+
 def is_writer_initialized(project_root) -> bool:
     """True when the Writer workspace has its manuscript directory."""
     return get_manuscript_path(project_root).exists()

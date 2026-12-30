@@ -1,0 +1,28 @@
+{% load i18n %}
+{# One piece: the picture and the words are one link. ``card`` is the piece. #}
+<a class="watch-card" href="{% url 'public_app:watch_piece' card.id %}">
+    <span class="watch-card-picture">
+        {% if card.picture %}
+            <img src="{{ card.picture }}" alt="" loading="lazy" />
+        {% endif %}
+        <span class="watch-card-sign" aria-hidden="true">
+            <i class="fas {% if card.kind == 'video' %}fa-play{% elif card.kind == 'picture' %}fa-image{% else %}fa-book-open{% endif %}"></i>
+        </span>
+        <span class="watch-card-length">
+            {% if card.length %}
+                {{ card.length }}
+            {% elif card.kind == 'video' %}
+                {% trans "Video" context "watch page" %}
+            {% elif card.kind == 'picture' %}
+                {% trans "Picture" context "watch page" %}
+            {% else %}
+                {% trans "Article" context "watch page" %}
+            {% endif %}
+        </span>
+    </span>
+    <span class="watch-card-words">
+        <span class="watch-card-title">{{ card.title }}</span>
+        <span class="watch-card-category">{{ card.category_label }}</span>
+        {% include "public_app/pages/watch_partials/version.html" with piece=card %}
+    </span>
+</a>

@@ -2,6 +2,7 @@
  * BinaryPlaceholder - Handles display of binary files that can't be previewed
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { MediaViewerConfig } from './types';
 
 export class BinaryPlaceholder {
@@ -25,9 +26,9 @@ export class BinaryPlaceholder {
       <div class="media-viewer-binary-content">
         <i class="fas fa-file-archive media-viewer-binary-icon"></i>
         <h3>Binary File</h3>
-        <p class="media-viewer-binary-filename">${fileName}</p>
+        <p class="media-viewer-binary-filename">${escapeHtml(fileName)}</p>
         <p class="media-viewer-binary-info">
-          This file type (${ext}) cannot be displayed in the editor.
+          This file type (${escapeHtml(ext)}) cannot be displayed in the editor.
         </p>
         <button class="btn-primary media-viewer-download-btn">
           <i class="fas fa-download"></i> Download

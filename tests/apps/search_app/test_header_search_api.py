@@ -33,7 +33,7 @@ def owner(db):
 @pytest.fixture
 def private_project(owner):
     return Project.objects.create(
-        name="Zebrafish Secret Study",
+        name="Zebrafish-Secret-Study",
         slug="zebrafish-secret-study",
         owner=owner,
         visibility="private",

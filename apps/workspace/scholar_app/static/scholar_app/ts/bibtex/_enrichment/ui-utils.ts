@@ -5,6 +5,7 @@
  *
  * @module ui-utils
  */
+import DOMPurify from "dompurify";
 
 /**
  * Alert type
@@ -48,7 +49,7 @@ export function showAlert(
 
   alert.innerHTML = `
         <i class="fas fa-${icon}" style="font-size: 1.5rem; flex-shrink: 0;"></i>
-        <div style="flex: 1; line-height: 1.6;">${message}</div>
+        <div style="flex: 1; line-height: 1.6;">${DOMPurify.sanitize(message)}</div>
         <button onclick="this.parentElement.remove()" style="background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; padding: 0; line-height: 1; flex-shrink: 0;">
             <i class="fas fa-times"></i>
         </button>

@@ -25,17 +25,20 @@ Safety features:
     - Shows summary before deletion
 """
 
-from django.core.management.base import BaseCommand
+import logging
+import shutil
+from pathlib import Path
+
 from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand
+
+from apps.infra.gitea_app.api_client import GiteaClient
 from apps.infra.project_app.models import Project
 from apps.infra.project_app.services.writer_workspace_layout import (
     get_writer_workspace_path,
 )
 from apps.workspace.writer_app.models import Manuscript
-from apps.infra.gitea_app.api_client import GiteaClient
-import logging
-import shutil
-from pathlib import Path
+from config.data_roots import users_data_root
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -195,9 +198,8 @@ class Command(BaseCommand):
 
         # Step 2.5: Clean up incomplete writer directories
         self.stdout.write("\n🧹 Step 2.5: Cleaning incomplete writer directories...")
-        from django.conf import settings
 
-        data_dir = Path(settings.BASE_DIR) / "data" / "users"
+        data_dir = users_data_root()
         incomplete_dirs_cleaned = 0
 
         if data_dir.exists():

@@ -93,7 +93,9 @@ class HubUserChatBackend:
         temperature: float = 0.7,
         system: Optional[str] = None,
     ) -> Iterator[Dict[str, Any]]:
-        import litellm
+        from apps.infra.llm_app.litellm_import import import_litellm
+
+        litellm = import_litellm()
 
         msgs = ([{"role": "system", "content": system}] if system else []) + list(
             messages

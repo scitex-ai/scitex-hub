@@ -12,18 +12,21 @@ Handles PR creation and branch comparison.
 from __future__ import annotations
 
 import logging
-import subprocess
+from datetime import datetime, timezone
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import Http404
+from django.utils.translation import gettext as _
 
+from apps.infra.project_app.services.failed_answer import told
 from apps.infra.project_app.models import (
     Project,
     PullRequest,
     PullRequestEvent,
 )
+from apps.infra.project_app.services import project_git
 from apps.infra.project_app.services.git_ref_validation import (
     END_OF_OPTIONS,
     is_valid_git_ref,
@@ -43,7 +46,7 @@ def pr_create(request, username, slug):
 
     # Check permissions
     if not project.can_edit(request.user):
-        messages.error(request, "You don't have permission to create pull requests")
+        messages.error(request, _("You don't have permission to create pull requests"))
         return redirect("project_app:detail", username=username, slug=slug)
 
     # Get compare parameters (base and head branches)
@@ -64,11 +67,11 @@ def pr_create(request, username, slug):
 
         # Validation
         if not title:
-            messages.error(request, "PR title is required")
+            messages.error(request, _("PR title is required"))
         elif not head:
-            messages.error(request, "Source branch is required")
+            messages.error(request, _("Source branch is required"))
         elif base == head:
-            messages.error(request, "Source and target branches must be different")
+            messages.error(request, _("Source and target branches must be different"))
         else:
             try:
                 # Create PR
@@ -104,7 +107,9 @@ def pr_create(request, username, slug):
                 )
 
                 messages.success(
-                    request, f"Pull request #{pr.number} created successfully"
+                    request,
+                    _("Pull request #%(number)s created successfully")
+                    % {"number": pr.number},
                 )
                 return redirect(
                     "project_app:pr_detail",
@@ -115,7 +120,10 @@ def pr_create(request, username, slug):
 
             except Exception as e:
                 logger.error(f"Failed to create PR: {e}")
-                messages.error(request, f"Failed to create pull request: {str(e)}")
+                messages.error(
+                    request,
+                    told(e),
+                )
 
     # Get comparison data if both branches are selected
     comparison = None
@@ -201,7 +209,7 @@ def get_project_branches(project):
             return []
 
         # Get branches from git
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "branch", "-a"],
             cwd=project_path,
             capture_output=True,
@@ -250,11 +258,13 @@ def compare_branches(project, base, head):
         # base/head are request-derived; reject option-injecting refs and
         # terminate options before them (see services.git_ref_validation).
         if not (is_valid_git_ref(base) and is_valid_git_ref(head)):
-            logger.warning("Rejected invalid branch ref in compare: %r...%r", base, head)
+            logger.warning(
+                "Rejected invalid branch ref in compare: %r...%r", base, head
+            )
             return None
 
         # Get diff between branches
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "diff", "--stat", END_OF_OPTIONS, f"{base}...{head}"],
             cwd=project_path,
             capture_output=True,
@@ -266,7 +276,7 @@ def compare_branches(project, base, head):
             return None
 
         # Get commit count
-        commit_result = subprocess.run(
+        commit_result = project_git.run(
             ["git", "rev-list", "--count", END_OF_OPTIONS, f"{base}..{head}"],
             cwd=project_path,
             capture_output=True,
@@ -310,7 +320,7 @@ def sync_pr_commits(pr):
             return
 
         # Get commits between base and head
-        result = subprocess.run(
+        result = project_git.run(
             [
                 "git",
                 "log",
@@ -344,7 +354,9 @@ def sync_pr_commits(pr):
                         "commit_message": message,
                         "author_name": author_name,
                         "author_email": author_email,
-                        "committed_at": timezone.datetime.fromtimestamp(int(timestamp)),
+                        "committed_at": datetime.fromtimestamp(
+                            int(timestamp), tz=timezone.utc
+                        ),
                     },
                 )
 
@@ -371,7 +383,7 @@ def check_pr_conflicts(pr):
             return
 
         # Try to merge (dry run)
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "merge-tree", END_OF_OPTIONS, pr.target_branch, pr.source_branch],
             cwd=project_path,
             capture_output=True,

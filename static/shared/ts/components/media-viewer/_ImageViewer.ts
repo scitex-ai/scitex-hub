@@ -2,6 +2,7 @@
  * ImageViewer - Handles image file rendering with zoom and pan
  */
 
+import { escapeHtml } from "@/utils/escape-html";
 import type { MediaViewerConfig } from './types';
 
 export class ImageViewer {
@@ -44,7 +45,7 @@ export class ImageViewer {
       errorMsg.innerHTML = `
         <i class="fas fa-exclamation-triangle"></i>
         <p>Failed to load image</p>
-        <small>${filePath}</small>
+        <small>${escapeHtml(filePath)}</small>
       `;
       imageContainer.appendChild(errorMsg);
     };
@@ -69,7 +70,7 @@ export class ImageViewer {
     toolbar.innerHTML = `
       <div class="media-viewer-toolbar-left">
         <i class="fas fa-image media-viewer-icon"></i>
-        <span class="media-viewer-filename" title="${filePath}">${fileName}</span>
+        <span class="media-viewer-filename" title="${escapeHtml(filePath)}">${escapeHtml(fileName)}</span>
       </div>
       <div class="media-viewer-toolbar-right">
         <button class="media-viewer-btn media-download-btn" title="Download">

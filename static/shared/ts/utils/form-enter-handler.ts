@@ -1,8 +1,9 @@
 /**
  * Global: Route Enter to action buttons while preserving explicit HTML methods.
  *
- * 1. Guard legacy implicit-method forms; explicit GET/POST retain native behavior.
- * 2. Enter key in any input → find & click the nearest action button with visual feedback.
+ * 1. Guard legacy implicit-method forms; explicit GET/POST/DIALOG retain native behavior.
+ * 2. Enter key in any input → find & click the nearest action button with visual feedback;
+ *    an input without such a button keeps its own Enter.
  *
  * Extracted from global_body_scripts.html inline <script>.
  */
@@ -14,7 +15,8 @@ document.addEventListener(
     const form = e.target as HTMLFormElement;
     if (form.tagName !== "FORM") return;
     const method = (form.getAttribute("method") || "").toLowerCase();
-    if (method === "post" || method === "get") return;
+    // "dialog" closes the <dialog> the form is in: a question's buttons.
+    if (["post", "get", "dialog"].includes(method)) return;
     e.preventDefault();
   },
   true,
@@ -28,8 +30,6 @@ document.addEventListener(
     const el = e.target as HTMLElement;
     if (!el || (el.tagName !== "INPUT" && el.tagName !== "SELECT")) return;
     if (el.tagName === "TEXTAREA") return;
-
-    e.preventDefault();
 
     // Find action button: same wrapper first, then form-level submit/primary button
     let btn: HTMLButtonElement | null = null;
@@ -49,7 +49,10 @@ document.addEventListener(
           );
       }
     }
+    // No button to press: Enter belongs to the page (the header search opens its
+    // highlighted result) or to the browser (a form without a button submits).
     if (!btn) return;
+    e.preventDefault();
 
     // Visual feedback
     btn.classList.remove("btn--enter-pressed");

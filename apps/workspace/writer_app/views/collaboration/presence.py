@@ -24,12 +24,17 @@ HEARTBEAT_INTERVAL_SECONDS = 25
 ACTIVE_WINDOW_MINUTES = 2
 
 
-def _resolve_visible_project(request, ref):
-    """Resolve a project ref (int id or 'owner/slug') the user may view.
+def _resolve_shared_project(request, ref):
+    """Resolve a project ref (int id or 'owner/slug') the user works in.
 
-    Returns None for unknown OR invisible projects alike — a 404 either
-    way, so the endpoint is not an existence oracle for private projects.
+    Who is at work is shown between the members of a project, also when the
+    project itself is public. Unknown projects and projects of others get the
+    same answer (404).
     """
+    from apps.infra.project_app.services.filesystem.permissions import (
+        is_project_member,
+    )
+
     project = None
     try:
         if isinstance(ref, int) or (isinstance(ref, str) and ref.isdigit()):
@@ -42,7 +47,7 @@ def _resolve_visible_project(request, ref):
             )
     except (Project.DoesNotExist, ValueError):
         return None
-    if project is not None and not project.can_view(request.user):
+    if project is not None and not is_project_member(request.user, project):
         return None
     return project
 
@@ -59,7 +64,7 @@ def heartbeat_api(request):
         data = json.loads(request.body)
     except (ValueError, UnicodeDecodeError):
         return JsonResponse({"success": False, "error": "invalid JSON"}, status=400)
-    project = _resolve_visible_project(request, data.get("project"))
+    project = _resolve_shared_project(request, data.get("project"))
     if project is None:
         return JsonResponse(
             {"success": False, "error": "project not found"}, status=404
@@ -86,7 +91,7 @@ def active_api(request):
     model's window. Never includes the caller-or-not distinction — the
     leaf renders every active user including self.
     """
-    project = _resolve_visible_project(request, request.GET.get("project"))
+    project = _resolve_shared_project(request, request.GET.get("project"))
     if project is None:
         return JsonResponse(
             {"success": False, "error": "project not found"}, status=404

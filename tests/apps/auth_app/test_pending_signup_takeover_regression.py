@@ -407,6 +407,10 @@ def test_the_resend_response_is_identical_whether_or_not_the_account_exists(clie
     # Arrange
     import json
 
+    from django.core.cache import cache
+
+    cache.clear()
+
     _victim()
 
     # Act
@@ -427,7 +431,9 @@ def test_the_resend_response_is_identical_whether_or_not_the_account_exists(clie
     assert existing.json() == missing.json()
 
 
-def test_the_resend_endpoint_is_rate_limited_and_rotates_at_most_one_code(client):
+def test_the_resend_endpoint_is_rate_limited_and_rotates_at_most_one_code(
+    client, monkeypatch
+):
     """It was unlimited: a mail-bomb, and a way to invalidate a victim's
     outstanding code at will."""
     # Arrange
@@ -439,6 +445,8 @@ def test_the_resend_endpoint_is_rate_limited_and_rotates_at_most_one_code(client
 
     victim = _victim()
     cache.clear()
+    # Each request after the wait between two codes is over.
+    monkeypatch.setattr(pending_signup, "RESEND_WAIT_SECONDS", 0)
 
     # Act — far more requests than the budget allows.
     responses = [
@@ -487,7 +495,7 @@ def test_five_wrong_guesses_burn_the_code(client):
     # … and the RESPONSE no longer advertises the burn: every private-email
     # failure looks the same, so five probes cannot tell an address that has a
     # code from one that does not. The enforcement is in the row, not the wording.
-    assert b"could not be verified" in last.content
+    assert b"does not work" in last.content
 
 
 def test_a_correct_guess_still_verifies_after_the_throttle_exists(client):

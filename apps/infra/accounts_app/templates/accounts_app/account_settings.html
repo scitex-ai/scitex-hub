@@ -11,11 +11,11 @@
 {% block content %}
     <div class="settings-page">
         <div class="settings-layout">
-            <!-- Left Navigation -->
+            {# Left Navigation #}
             <aside class="settings-nav">
                 {% include 'accounts_app/partials/settings_nav.html' with active='account' %}
             </aside>
-            <!-- Right Content -->
+            {# Right Content #}
             <main class="settings-content">
                 {% if messages %}
                     <div class="mb-4">
@@ -33,7 +33,7 @@
                         {% endfor %}
                     </div>
                 {% endif %}
-                <!-- Change Email -->
+                {# Change Email #}
                 <details class="settings-details">
                     <summary class="settings-summary">
                         <i class="fas fa-envelope"></i> {% trans "Change Email" %}
@@ -62,7 +62,7 @@
                         </button>
                     </form>
                 </details>
-                <!-- Change Password -->
+                {# Change Password #}
                 <details class="settings-details">
                     <summary class="settings-summary">
                         <i class="fas fa-lock"></i> {% trans "Change Password" %}
@@ -80,6 +80,7 @@
                                        required />
                                 <button class="btn btn-outline-secondary toggle-password"
                                         type="button"
+                                        aria-label="{% trans "Show password" %}"
                                         data-target="current_password">
                                     <i class="fas fa-eye"></i>
                                 </button>
@@ -96,6 +97,7 @@
                                        minlength="8" />
                                 <button class="btn btn-outline-secondary toggle-password"
                                         type="button"
+                                        aria-label="{% trans "Show password" %}"
                                         data-target="new_password">
                                     <i class="fas fa-eye"></i>
                                 </button>
@@ -112,12 +114,13 @@
                                        minlength="8" />
                                 <button class="btn btn-outline-secondary toggle-password"
                                         type="button"
+                                        aria-label="{% trans "Show password" %}"
                                         data-target="confirm_password">
                                     <i class="fas fa-eye"></i>
                                 </button>
                             </div>
                         </div>
-                        <!-- Password Requirements -->
+                        {# Password Requirements #}
                         <div class="password-rules mb-3">
                             <div class="password-rules-title">{% trans "Password Requirements:" %}</div>
                             <div class="password-rule invalid" id="rule-length">
@@ -146,7 +149,7 @@
                         </button>
                     </form>
                 </details>
-                <!-- Delete Account -->
+                {# Delete Account #}
                 <details class="settings-details">
                     <summary class="settings-summary">
                         <i class="fas fa-trash"></i> {% trans "Delete Account" %}
@@ -164,7 +167,7 @@
             </main>
         </div>
     </div>
-    <!-- Delete Account Modal -->
+    {# Delete Account Modal #}
     <div id="deleteAccountModal" class="delete-account-modal">
         <div class="delete-account-modal-content">
             <div class="delete-account-modal-header">

@@ -13,6 +13,7 @@
  * - Positions rendered rows absolutely within the spacer
  * - Updates visible rows on scroll via requestAnimationFrame
  */
+import { escapeHtml } from "@/utils/escape-html";
 import { TABLE_CONSTANTS } from './types.ts';
 export class TableRendering {
     constructor(getCurrentData, statusBarCallback, updateRulersAreaTransformCallback) {
@@ -155,7 +156,7 @@ export class TableRendering {
             const isIndexCol = this.firstColIsIndex && colIndex === 0;
             const colName = isIndexCol ? 'None' : col;
             // Wrap column name in span for truncation, add title for tooltip on long names
-            html += `<th data-col="${colIndex}" tabindex="0" title="${colName}"><span class="col-header-text">${colName}</span><div class="column-resize-handle" data-col="${colIndex}"></div></th>`;
+            html += `<th data-col="${colIndex}" tabindex="0" title="${escapeHtml(colName)}"><span class="col-header-text">${escapeHtml(colName)}</span><div class="column-resize-handle" data-col="${colIndex}"></div></th>`;
         });
         html += '</tr></thead>';
         // Data rows - only render visible range
@@ -170,8 +171,8 @@ export class TableRendering {
                 const isIndexCol = this.firstColIsIndex && colIndex === 0;
                 const cellClass = isIndexCol ? 'index-col' : 'data-cell';
                 // Escape value for title attribute and wrap in span for truncation
-                const escapedValue = String(value).replace(/"/g, '&quot;');
-                html += `<td data-row="${rowIndex}" data-col="${colIndex}" tabindex="0" class="${cellClass}" title="${escapedValue}"><span class="cell-text">${value}</span></td>`;
+                const escapedValue = escapeHtml(value);
+                html += `<td data-row="${rowIndex}" data-col="${colIndex}" tabindex="0" class="${cellClass}" title="${escapedValue}"><span class="cell-text">${escapedValue}</span></td>`;
             });
             html += '</tr>';
         }
@@ -218,7 +219,7 @@ export class TableRendering {
         // Headers
         html += '<thead style="background: var(--bg-secondary); position: sticky; top: 0;"><tr>';
         data.columns.forEach(col => {
-            html += `<th style="padding: 8px; text-align: left; border-bottom: 2px solid var(--border-default); font-weight: 600; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${col}">${col}</th>`;
+            html += `<th style="padding: 8px; text-align: left; border-bottom: 2px solid var(--border-default); font-weight: 600; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(col)}">${escapeHtml(col)}</th>`;
         });
         html += '</tr></thead>';
         // Rows
@@ -228,8 +229,8 @@ export class TableRendering {
             html += `<tr style="background: ${bgColor};">`;
             data.columns.forEach(col => {
                 const value = row[col];
-                const displayValue = typeof value === 'number' ? value.toFixed(4) : value;
-                html += `<td style="padding: 6px 8px; border-bottom: 1px solid var(--border-muted);">${displayValue}</td>`;
+                const displayValue = value;
+                html += `<td style="padding: 6px 8px; border-bottom: 1px solid var(--border-muted);">${escapeHtml(displayValue)}</td>`;
             });
             html += '</tr>';
         });
@@ -321,8 +322,8 @@ export class TableRendering {
                 const isIndexCol = this.firstColIsIndex && colIndex === 0;
                 const cellClass = isIndexCol ? 'index-col' : 'data-cell';
                 // Escape value for title attribute and wrap in span for truncation
-                const escapedValue = String(value).replace(/"/g, '&quot;');
-                tbodyHTML += `<td data-row="${rowIndex}" data-col="${colIndex}" tabindex="0" class="${cellClass}" title="${escapedValue}"><span class="cell-text">${value}</span></td>`;
+                const escapedValue = escapeHtml(value);
+                tbodyHTML += `<td data-row="${rowIndex}" data-col="${colIndex}" tabindex="0" class="${cellClass}" title="${escapedValue}"><span class="cell-text">${escapedValue}</span></td>`;
             });
             tbodyHTML += '</tr>';
         }

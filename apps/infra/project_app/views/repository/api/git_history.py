@@ -12,15 +12,17 @@ from __future__ import annotations
 
 import logging
 
-from django.contrib.auth.models import User
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_http_methods
 
-from ....models import Project
+from apps.infra.project_app.services import project_git
+
+from ....services.failed_answer import FILE_NOT_FOUND, failed_json
 from ....services.git_ref_validation import END_OF_OPTIONS, is_valid_git_ref
-from .git_utils import get_project_path, run_git_command
-from .permissions import check_project_read_access
+from ....services.git_words import git_failed, git_words
+from ....services.hidden_files import closed_to, git_paths_left_out, hidden_left_out
+from .file_ops_utils import err_json, get_project_context
+from .git_utils import run_git_command
 
 logger = logging.getLogger(__name__)
 
@@ -37,26 +39,38 @@ logger = logging.getLogger(__name__)
 _is_valid_git_ref = is_valid_git_ref
 
 
+def _why_not(stderr: str, project, what: str):
+    """The answer to a read that failed; None for a project that is only files.
+
+    Nothing is broken in a project without a commit, nor in one whose repository
+    the Hub does not open, so these are no server error: the sentence says what
+    to do.
+    """
+    if stderr.startswith(project_git.NO_REPOSITORY):
+        return None
+    known = (project_git.REFUSED, "does not have any commits")
+    return JsonResponse(
+        {"success": False, "error": git_failed(stderr, project, what=what)},
+        status=409 if any(words in stderr for words in known) else 500,
+    )
+
+
 @require_http_methods(["GET"])
 def api_git_history(request, username, slug):
     """Get git history for a file or directory."""
     try:
-        user = get_object_or_404(User, username=username)
-        project = get_object_or_404(Project, slug=slug, owner=user)
-
-        if not check_project_read_access(request, project):
-            return JsonResponse(
-                {"success": False, "error": "Permission denied"}, status=403
-            )
+        project, project_path, error = get_project_context(
+            request, username, slug, change=False
+        )
+        if error:
+            return error
 
         path = request.GET.get("path", "")
-        limit = min(int(request.GET.get("limit", 20)), 100)
-
-        project_path = get_project_path(project)
-        if not project_path or not project_path.exists():
+        if closed_to(request.user, project, path):
             return JsonResponse(
-                {"success": False, "error": "Project directory not found"}, status=404
+                {"success": False, "error": FILE_NOT_FOUND}, status=404
             )
+        limit = min(int(request.GET.get("limit", 20)), 100)
 
         # Build git log command
         # Format: hash|author|date|subject
@@ -64,19 +78,13 @@ def api_git_history(request, username, slug):
         args = ["log", f"--format={log_format}", f"-{limit}"]
 
         if path:
-            args.extend(["--", path])
+            args.extend(["--", path, *hidden_left_out(request.user, project)])
 
         success, stdout, stderr = run_git_command(project_path, args)
-        if not success:
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": f"Failed to get history: {stderr.strip()}",
-                },
-                status=500,
-            )
+        if not success and (answer := _why_not(stderr, project, "log")):
+            return answer
 
-        commits = []
+        commits = []  # and none for a project that is only files
         for line in stdout.strip().split("\n"):
             if not line:
                 continue
@@ -102,25 +110,21 @@ def api_git_history(request, username, slug):
         )
 
     except ValueError:
-        return JsonResponse(
-            {"success": False, "error": "Invalid limit parameter"}, status=400
-        )
-    except Exception as e:
-        logger.error(f"Error getting history: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+        return err_json()
+    except Exception:
+        logger.exception("Error getting history")
+        return failed_json()
 
 
 @require_http_methods(["GET"])
 def api_git_diff(request, username, slug):
     """Get diff for a file or between commits."""
     try:
-        user = get_object_or_404(User, username=username)
-        project = get_object_or_404(Project, slug=slug, owner=user)
-
-        if not check_project_read_access(request, project):
-            return JsonResponse(
-                {"success": False, "error": "Permission denied"}, status=403
-            )
+        project, project_path, error = get_project_context(
+            request, username, slug, change=False
+        )
+        if error:
+            return error
 
         path = request.GET.get("path", "")
         commit1 = request.GET.get("from", "")  # e.g., "HEAD~1" or specific hash
@@ -133,15 +137,12 @@ def api_git_diff(request, username, slug):
         for ref in (commit1, commit2):
             if ref and not _is_valid_git_ref(ref):
                 return JsonResponse(
-                    {"success": False, "error": "Invalid commit reference"},
+                    {
+                        "success": False,
+                        "error": git_words("bad revision"),
+                    },
                     status=400,
                 )
-
-        project_path = get_project_path(project)
-        if not project_path or not project_path.exists():
-            return JsonResponse(
-                {"success": False, "error": "Project directory not found"}, status=404
-            )
 
         # Build diff command. User-supplied revs are placed AFTER
         # ``--end-of-options`` so git can never parse a ``-``-leading value as
@@ -158,16 +159,14 @@ def api_git_diff(request, username, slug):
 
         if path:
             args.extend(["--", path])
+        if left_out := git_paths_left_out(request.user, project):
+            args.extend([] if path else ["--"])
+            args.extend(left_out)
 
         success, stdout, stderr = run_git_command(project_path, args, timeout=10)
         if not success and stderr:
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": f"Failed to get diff: {stderr.strip()}",
-                },
-                status=500,
-            )
+            if answer := _why_not(stderr, project, "diff"):
+                return answer
 
         # Parse diff to get stats
         stat_args = args.copy()
@@ -185,9 +184,9 @@ def api_git_diff(request, username, slug):
             }
         )
 
-    except Exception as e:
-        logger.error(f"Error getting diff: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": str(e)}, status=500)
+    except Exception:
+        logger.exception("Error getting diff")
+        return failed_json()
 
 
 # EOF

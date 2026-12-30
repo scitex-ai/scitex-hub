@@ -10,7 +10,7 @@
                     data-pause-label="{% trans 'Pause automatic screenshots' %}"
                     data-resume-label="{% trans 'Resume automatic screenshots' %}"
                     aria-label="{% trans 'Pause automatic screenshots' %}">
-                <span data-carousel-status aria-live="off">1 / 11</span>
+                <span data-carousel-status aria-live="off">1 / 10</span>
                 <i class="fa-solid fa-pause" data-carousel-rotation-icon aria-hidden="true"></i>
             </button>
             <button type="button" data-carousel-next aria-label="{% trans 'Next screenshot' %}">→</button>
@@ -19,7 +19,7 @@
     <div class="landing-v2-carousel-track" data-carousel-track>
         <figure id="landing-app-slide-hub" aria-labelledby="landing-app-tab-hub"
                 data-carousel-slide role="tabpanel" aria-roledescription="slide"
-                aria-label="{% trans '1 of 11: Hub' %}">
+                aria-label="{% trans '1 of 10: Hub' %}">
             <picture>
                 <source type="image/webp"
                         srcset="{% static 'public_app/images/landing-v2/hub-20261102-768.webp' %} 768w, {% static 'public_app/images/landing-v2/hub-20261102-1200.webp' %} 1200w"
@@ -32,7 +32,7 @@
         </figure>
         <figure id="landing-app-slide-sdk" aria-labelledby="landing-app-tab-sdk"
                 data-carousel-slide role="tabpanel" aria-roledescription="slide"
-                aria-label="{% trans '2 of 11: SDK' %}" hidden>
+                aria-label="{% trans '2 of 10: SDK' %}" hidden>
             <picture>
                 <source type="image/webp"
                         srcset="{% static 'public_app/images/landing-v2/sdk-20261102-768.webp' %} 768w, {% static 'public_app/images/landing-v2/sdk-20261102-1200.webp' %} 1200w"
@@ -43,22 +43,9 @@
             </picture>
             <figcaption><strong><a href="/apps/sdk/">SDK</a></strong> — {% trans "App creation workspace with four starter templates; development capture. 2026-11-02." %}</figcaption>
         </figure>
-        <figure id="landing-app-slide-agent-container" aria-labelledby="landing-app-tab-agent-container"
-                data-carousel-slide role="tabpanel" aria-roledescription="slide"
-                aria-label="{% trans '3 of 11: Agent Container' %}" hidden>
-            <picture>
-                <source type="image/webp"
-                        srcset="{% static 'public_app/images/landing-v2/agent-container-20261102-768.webp' %} 768w, {% static 'public_app/images/landing-v2/agent-container-20261102-1200.webp' %} 1200w"
-                        sizes="(max-width: 900px) 100vw, 54vw" />
-                <img src="{% static 'public_app/images/landing-v2/agent-container-20261102-1200.jpg' %}"
-                     width="1200" height="750" loading="lazy"
-                     alt="{% trans 'Agent Container — Agent overview with cached runtime inventory; development capture.' %}" />
-            </picture>
-            <figcaption><strong><a href="/apps/agent-container/">Agent Container</a></strong> — {% trans "Agent overview with cached runtime inventory; development capture. 2026-11-02." %}</figcaption>
-        </figure>
         <figure id="landing-app-slide-cards" aria-labelledby="landing-app-tab-cards"
                 data-carousel-slide role="tabpanel" aria-roledescription="slide"
-                aria-label="{% trans '4 of 11: Cards' %}" hidden>
+                aria-label="{% trans '3 of 10: Cards' %}" hidden>
             <picture>
                 <source type="image/webp"
                         srcset="{% static 'public_app/images/landing-v2/cards-board-mnist-20261103-768.webp' %} 768w, {% static 'public_app/images/landing-v2/cards-board-mnist-20261103-1200.webp' %} 1200w"
@@ -71,7 +58,7 @@
         </figure>
         <figure id="landing-app-slide-storage" aria-labelledby="landing-app-tab-storage"
                 data-carousel-slide role="tabpanel" aria-roledescription="slide"
-                aria-label="{% trans '5 of 11: Storage' %}" hidden>
+                aria-label="{% trans '4 of 10: Storage' %}" hidden>
             <picture>
                 <source type="image/webp"
                         srcset="{% static 'public_app/images/landing-v2/storage-20261102-768.webp' %} 768w, {% static 'public_app/images/landing-v2/storage-20261102-1200.webp' %} 1200w"
@@ -84,7 +71,7 @@
         </figure>
         <figure id="landing-app-slide-scholar" aria-labelledby="landing-app-tab-scholar"
                 data-carousel-slide role="tabpanel" aria-roledescription="slide"
-                aria-label="{% trans '6 of 11: Scholar' %}" hidden>
+                aria-label="{% trans '5 of 10: Scholar' %}" hidden>
             <picture>
                 <source type="image/webp"
                         srcset="{% static 'public_app/images/landing-v2/scholar-20261102-768.webp' %} 768w, {% static 'public_app/images/landing-v2/scholar-20261102-1200.webp' %} 1200w"
@@ -97,7 +84,7 @@
         </figure>
         <figure id="landing-app-slide-stats" aria-labelledby="landing-app-tab-stats"
                 data-carousel-slide role="tabpanel" aria-roledescription="slide"
-                aria-label="{% trans '7 of 11: Stats' %}" hidden>
+                aria-label="{% trans '6 of 10: Stats' %}" hidden>
             <picture>
                 <source type="image/webp"
                         srcset="{% static 'public_app/images/landing-v2/stats-20261102-768.webp' %} 768w, {% static 'public_app/images/landing-v2/stats-20261102-1200.webp' %} 1200w"
@@ -110,7 +97,7 @@
         </figure>
         <figure id="landing-app-slide-figrecipe" aria-labelledby="landing-app-tab-figrecipe"
                 data-carousel-slide role="tabpanel" aria-roledescription="slide"
-                aria-label="{% trans '8 of 11: FigRecipe' %}" hidden>
+                aria-label="{% trans '7 of 10: FigRecipe' %}" hidden>
             <picture>
                 <source type="image/webp"
                         srcset="{% static 'public_app/images/landing-v2/figrecipe-20261103-scene-768.webp' %} 768w, {% static 'public_app/images/landing-v2/figrecipe-20261103-scene-1200.webp' %} 1200w"
@@ -123,7 +110,7 @@
         </figure>
         <figure id="landing-app-slide-writer" aria-labelledby="landing-app-tab-writer"
                 data-carousel-slide role="tabpanel" aria-roledescription="slide"
-                aria-label="{% trans '9 of 11: Writer' %}" hidden>
+                aria-label="{% trans '8 of 10: Writer' %}" hidden>
             <picture>
                 <source type="image/webp"
                         srcset="{% static 'public_app/images/landing-v2/writer-20261102-768.webp' %} 768w, {% static 'public_app/images/landing-v2/writer-20261102-1200.webp' %} 1200w"
@@ -136,7 +123,7 @@
         </figure>
         <figure id="landing-app-slide-live-paper" aria-labelledby="landing-app-tab-live-paper"
                 data-carousel-slide role="tabpanel" aria-roledescription="slide"
-                aria-label="{% trans '10 of 11: Live Paper' %}" hidden>
+                aria-label="{% trans '9 of 10: Live Paper' %}" hidden>
             <picture>
                 <source type="image/webp"
                         srcset="{% static 'public_app/images/landing-v2/live-paper-20261102-768.webp' %} 768w, {% static 'public_app/images/landing-v2/live-paper-20261102-1200.webp' %} 1200w"
@@ -149,7 +136,7 @@
         </figure>
         <figure id="landing-app-slide-agentic-journal" aria-labelledby="landing-app-tab-agentic-journal"
                 data-carousel-slide role="tabpanel" aria-roledescription="slide"
-                aria-label="{% trans '11 of 11: Agentic Journal' %}" hidden>
+                aria-label="{% trans '10 of 10: Agentic Journal' %}" hidden>
             <picture>
                 <source type="image/webp"
                         srcset="{% static 'public_app/images/landing-v2/agentic-journal-20261102-768.webp' %} 768w, {% static 'public_app/images/landing-v2/agentic-journal-20261102-1200.webp' %} 1200w"

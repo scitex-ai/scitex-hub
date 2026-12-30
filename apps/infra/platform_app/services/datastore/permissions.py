@@ -130,7 +130,7 @@ def _is_project_member_by_project(project, user) -> bool:
     if project.owner_id == user.pk:
         return True
     # Project model uses a ManyToMany collaborators field (standard pattern)
-    return project.collaborators.filter(pk=user.pk).exists()
+    return project.has_member(user)
 
 
 def _is_collaborator(record: AppData, user) -> bool:

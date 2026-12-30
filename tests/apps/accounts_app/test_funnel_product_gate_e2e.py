@@ -32,12 +32,23 @@ import pytest
 from django.test import Client
 from django.urls import Resolver404, get_resolver, resolve, reverse
 
+from tests.mfa_session import force_login_with_mfa
+
 from apps.infra.accounts_app.funnel import (
     EXEMPT_MOUNTS,
     GATED_MOUNTS,
     payment_step_url,
     request_is_gated,
 )
+
+
+@pytest.fixture(autouse=True)
+def _subscriptions_flag_on(settings):
+    """This module covers the subscription funnel, which runs only with
+    SCITEX_HUB_SUBSCRIPTIONS_ENABLED (off by default since the operator's
+    2026-11-29 Free plan + prepaid credits direction)."""
+    settings.SUBSCRIPTIONS_ENABLED = True
+
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -83,6 +94,11 @@ _CONVERTER_VALUES = {
 #: helper and the ``__reload__`` SSE route under ``if settings.DEBUG``): the
 #: audit must not call them dead when they are simply absent.
 _DEBUG_ONLY_MOUNTS = frozenset({"static", "__reload__"})
+
+#: Mounts only an explicitly opted-in deployment adds (``config/urls.py``:
+#: ``/dev/`` exists only when ``DEV_TOOLS_ENABLED``). Declared on the gated
+#: side for when they are mounted; absent from the test URLconf otherwise.
+_OPT_IN_MOUNTS = frozenset({"dev"})
 
 
 def _segment(route: str) -> str:
@@ -269,7 +285,13 @@ def _create_user(username, *, in_funnel=True, staff=False):
 
 def _login(user):
     client = Client()
-    client.force_login(user)
+    if user.is_staff or user.is_superuser:
+        # Staff sessions must have completed MFA, or the staff two-factor gate
+        # answers first and a "not sent to the payment step" assertion would
+        # pass vacuously.
+        force_login_with_mfa(client, user)
+    else:
+        client.force_login(user)
     return client
 
 
@@ -598,7 +620,12 @@ class TestTheGateIsAuditedAgainstTheRealResolverTree:
             "the mounts only a DEBUG URLconf adds must still be declared: "
             f"{sorted(_DEBUG_ONLY_MOUNTS - (EXEMPT_MOUNTS | GATED_MOUNTS))}"
         )
-        dead = (EXEMPT_MOUNTS | GATED_MOUNTS) - realized - _DEBUG_ONLY_MOUNTS
+        dead = (
+            (EXEMPT_MOUNTS | GATED_MOUNTS)
+            - realized
+            - _DEBUG_ONLY_MOUNTS
+            - _OPT_IN_MOUNTS
+        )
         assert not dead, (
             "these mounts are declared on one side of the product gate but no "
             f"route in the URLconf realizes them: {sorted(dead)}"

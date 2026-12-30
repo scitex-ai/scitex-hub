@@ -31,6 +31,18 @@ def hub_package_metadata():
     return get_hub_package_metadata()
 
 
+@register.simple_tag
+def hub_release_stage():
+    """The Hub's release stage and its copy (one setting: SCITEX_HUB_RELEASE_STAGE).
+
+    A tag rather than a context processor so standalone header fragments and
+    partials rendered with ``render_to_string`` read the same single source.
+    """
+    from config.release_stage import get_release_stage
+
+    return get_release_stage()
+
+
 def _detail_from_context(context, path=""):
     """Extract the page-level detail (project name / username), or None.
 
@@ -96,7 +108,7 @@ def page_title(context):
     path = getattr(request, "path", "") or ""
 
     app = branding.app_for_path(path)
-    if path in branding.EXACT_PAGE_NAMES:
+    if path in branding.EXACT_PAGE_NAMES or app in branding.TRANSLATED_LABELS:
         app = gettext(app)
 
     return branding.page_title(

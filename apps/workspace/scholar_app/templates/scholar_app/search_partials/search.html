@@ -1,9 +1,9 @@
 {% load static i18n %}
 
-<!-- Literature Search - Full Width Layout (Controls in Right Panel) -->
+{# Literature Search - Full Width Layout (Controls in Right Panel) #}
 <div class="search-container-full-width">
     <form id="literatureSearchForm" onsubmit="event.preventDefault();">
-        <!-- Search Input (Full Width) -->
+        {# Search Input (Full Width) #}
         <div class="input-group input-group-lg mb-4">
             {# Multi-line so the full example shows; Enter submits, Shift+Enter adds a line (scitex-search.ts). #}
             <textarea name="q"
@@ -91,14 +91,14 @@
                 </div>
             </div>
         </div>
-        <!-- Search Results Area (Full Width) -->
+        {# Search Results Area (Full Width) #}
         <div id="scitex-results-container">
-            <!-- Results Header - Always visible -->
+            {# Results Header - Always visible #}
             <div class="results-header" id="resultsHeader">
                 <div class="results-toolbar">
-                    <!-- Actions Group (Left) -->
+                    {# Actions Group (Left) #}
                     <div class="toolbar-actions">
-                        <!-- Select all rendered results (same as Ctrl+A) -->
+                        {# Select all rendered results (same as Ctrl+A) #}
                         <button type="button"
                                 class="toolbar-btn"
                                 id="selectAllResultsBtn"
@@ -106,7 +106,7 @@
                                 aria-pressed="false">
                             Select all
                         </button>
-                        <!-- Save to Library (checked results → project bibliography) -->
+                        {# Save to Library (checked results → project bibliography) #}
                         <button type="button"
                                 class="toolbar-btn toolbar-btn--primary"
                                 id="saveSelectedBtn"
@@ -114,7 +114,7 @@
                                 disabled>
                             <i class="fas fa-bookmark"></i> {% trans "Save to Library" %}
                         </button>
-                        <!-- Download (BibTeX/JSON/Text) -->
+                        {# Download (BibTeX/JSON/Text) #}
                         <button type="button"
                                 class="toolbar-btn toolbar-btn--primary"
                                 id="exportSelectedBibtex"
@@ -122,7 +122,7 @@
                                 disabled>
                             <i class="fas fa-download"></i> Download <i class="fas fa-caret-down icon-caret-sm"></i>
                         </button>
-                        <!-- Open URLs -->
+                        {# Open URLs #}
                         <button type="button"
                                 class="toolbar-btn"
                                 id="openUrlsBtn"
@@ -130,7 +130,7 @@
                                 disabled>
                             <i class="fas fa-external-link-alt"></i> Open URLs
                         </button>
-                        <!-- Download PDFs -->
+                        {# Download PDFs #}
                         <button type="button"
                                 class="toolbar-btn toolbar-btn--pdf"
                                 id="downloadSelectedPdfs"
@@ -139,11 +139,11 @@
                             <i class="fas fa-file-pdf"></i> PDFs
                         </button>
                     </div>
-                    <!-- Status Group (Right) -->
+                    {# Status Group (Right) #}
                     <div class="toolbar-status">
-                        <!-- Search Statistics (populated by JS) -->
+                        {# Search Statistics (populated by JS) #}
                         <span class="search-stats" id="searchStats"></span>
-                        <!-- Search Progress Stepper -->
+                        {# Search Progress Stepper #}
                         <span class="search-stepper" id="searchStepper">
                             <span class="stepper-circle active" id="step1">1</span><span class="stepper-text">Ready</span>
                             <span class="stepper-line" id="line1"></span>
@@ -152,7 +152,7 @@
                             <span class="stepper-circle" id="step3">3</span><span class="stepper-text" id="stepText3">Done</span>
                             <span class="stepper-timer" id="searchTimer"></span>
                         </span>
-                        <!-- Abstract Display Toggle -->
+                        {# Abstract Display Toggle #}
                         <button type="button"
                                 class="toolbar-btn toolbar-btn--toggle"
                                 id="abstractToggleBtn"
@@ -163,12 +163,12 @@
                 </div>
             </div>
             {% if show_results and query %}
-                <!-- Search Results (all results, no pagination) -->
+                {# Search Results (all results, no pagination) #}
                 {% for result in results %}
                     {% include "scholar_app/search_partials/result_card.html" %}
                 {% endfor %}
             {% elif show_results %}
-                <!-- Empty state when no query -->
+                {# Empty state when no query #}
                 <div class="search-empty-state" id="searchEmptyState">
                     <i class="fas fa-search"></i>
                     <h5>Search literature with abstracts and impact factors</h5>
@@ -176,7 +176,7 @@
                 </div>
             {% endif %}
         </div>
-        <!-- Progressive Results Container (JavaScript populates this) -->
+        {# Progressive Results Container (JavaScript populates this) #}
         <div id="progressiveResults" class="progressive-results"></div>
     </form>
 </div>

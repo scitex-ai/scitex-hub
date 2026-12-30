@@ -8,6 +8,26 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 
+def _reachable_address(typed: str) -> str:
+    """The normalised address, or an error when no code could ever reach it."""
+    from .mail_domain import problem_with
+
+    email = typed.strip().lower()
+    problem = problem_with(email)
+    if problem:
+        raise forms.ValidationError(problem)
+    return email
+
+
+class SignupAddressForm(forms.Form):
+    """The corrected address of a sign-up that waits for its code."""
+
+    email = forms.EmailField()
+
+    def clean_email(self):
+        return _reachable_address(self.cleaned_data["email"])
+
+
 class SignupForm(forms.Form):
     """Form for user registration."""
 
@@ -25,14 +45,20 @@ class SignupForm(forms.Form):
     )
     email = forms.EmailField(
         widget=forms.EmailInput(
-            attrs={"class": "form-control", "autocomplete": "email",
-                "placeholder": "your.email@example.com"}
+            attrs={
+                "class": "form-control",
+                "autocomplete": "email",
+                "placeholder": "your.email@example.com",
+            }
         )
     )
     password = forms.CharField(
         widget=forms.PasswordInput(
-            attrs={"class": "form-control", "autocomplete": "new-password",
-                "placeholder": _("Create a strong password")}
+            attrs={
+                "class": "form-control",
+                "autocomplete": "new-password",
+                "placeholder": _("Create a strong password"),
+            }
         )
     )
     agree_terms = forms.BooleanField(
@@ -56,43 +82,12 @@ class SignupForm(forms.Form):
         if "--" in username:
             raise forms.ValidationError("Username cannot contain consecutive hyphens.")
 
-        # Reserved usernames (like GitHub)
-        reserved_usernames = [
-            "admin",
-            "administrator",
-            "api",
-            "auth",
-            "billing",
-            "blog",
-            "cloud",
-            "code",
-            "core",
-            "dashboard",
-            "dev",
-            "docs",
-            "help",
-            "login",
-            "logout",
-            "project",
-            "projects",
-            "scholar",
-            "signup",
-            "static",
-            "support",
-            "terms",
-            "privacy",
-            "about",
-            "contact",
-            "settings",
-            "user",
-            "users",
-            "viz",
-            "writer",
-            "root",
-            "system",
-            "scitex",
-        ]
-        if username.lower() in reserved_usernames:
+        # Reserved usernames (like GitHub),
+        # and every first path segment of the site: a user of that name would
+        # have no reachable profile.
+        from .validators import get_reserved_usernames
+
+        if username.lower() in get_reserved_usernames():
             raise forms.ValidationError("This username is reserved.")
 
         # NO UNIQUENESS CHECK HERE, deliberately (hub auth lifecycle P0).
@@ -117,7 +112,37 @@ class SignupForm(forms.Form):
         the pending/resume path. See auth_app.pending_signup for the lifecycle
         and for why the answer must not reveal whether an address is known.
         """
-        return self.cleaned_data["email"].strip().lower()
+        return _reachable_address(self.cleaned_data["email"])
+
+    def clean_password(self):
+        """Enforce the password rules the signup page lists, on the SERVER.
+
+        These were checked only in the page's submit handler, and that handler
+        threw before reaching them (UX audit 2026-12-04, m1), so any password,
+        "short" included, was accepted. A browser check is a convenience; the
+        rule has to hold here.
+        """
+        password = self.cleaned_data["password"]
+        missing = [
+            label
+            for label, ok in (
+                (_("at least 8 characters"), len(password) >= 8),
+                (_("at least one lowercase letter"), re.search(r"[a-z]", password)),
+                (_("at least one uppercase letter"), re.search(r"[A-Z]", password)),
+                (_("at least one number"), re.search(r"\d", password)),
+                (
+                    _("at least one special character"),
+                    re.search(r"[^A-Za-z0-9]", password),
+                ),
+            )
+            if not ok
+        ]
+        if missing:
+            raise forms.ValidationError(
+                _("Password must contain %(rules)s.")
+                % {"rules": ", ".join(str(m) for m in missing)}
+            )
+        return password
 
 
 class LoginForm(forms.Form):

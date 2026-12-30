@@ -4,6 +4,8 @@
  * Coordinates between specialized viewer components
  */
 
+import { fileUrl } from "./viewers/file-url.js";
+import { escapeHtml } from "@/utils/escape-html";
 import type { FileType } from "../core/types";
 import type { DataTableManager } from "@/components/data-table/index.js";
 import {
@@ -156,9 +158,9 @@ export class MediaViewerManager {
       <div class="media-viewer-binary-content">
         <i class="fas fa-file-archive media-viewer-binary-icon"></i>
         <h3>Binary File</h3>
-        <p class="media-viewer-binary-filename">${fileName}</p>
+        <p class="media-viewer-binary-filename">${escapeHtml(fileName)}</p>
         <p class="media-viewer-binary-info">
-          This file type (${ext}) cannot be displayed in the editor.
+          This file type (${escapeHtml(ext)}) cannot be displayed in the editor.
         </p>
         <button class="btn-primary media-viewer-download-btn" id="download-binary-btn">
           <i class="fas fa-download"></i> Download
@@ -192,7 +194,7 @@ export class MediaViewerManager {
     toolbar.innerHTML = `
       <div class="media-viewer-toolbar-left">
         <i class="fas ${icon} media-viewer-icon"></i>
-        <span class="media-viewer-filename" title="${filePath}">${fileName}</span>
+        <span class="media-viewer-filename" title="${escapeHtml(filePath)}">${escapeHtml(fileName)}</span>
       </div>
       <div class="media-viewer-toolbar-right">
         <button class="media-viewer-btn" id="media-download-btn" title="Download">
@@ -223,7 +225,7 @@ export class MediaViewerManager {
   private downloadFile(filePath: string): void {
     const projectData = document.getElementById("project-data");
     const projectId = projectData?.dataset.projectId || "";
-    const url = `/code/api/file-content/${filePath}?project_id=${projectId}&raw=true&download=true`;
+    const url = fileUrl(filePath, projectId, { raw: "true", download: "true" });
 
     const a = document.createElement("a");
     a.href = url;
@@ -239,7 +241,7 @@ export class MediaViewerManager {
   private openInNewTab(filePath: string): void {
     const projectData = document.getElementById("project-data");
     const projectId = projectData?.dataset.projectId || "";
-    const url = `/code/api/file-content/${filePath}?project_id=${projectId}&raw=true`;
+    const url = fileUrl(filePath, projectId, { raw: "true" });
     window.open(url, "_blank");
   }
 

@@ -1,0 +1,14 @@
+{
+  "schema": "scitex-live-paper/citation-verification/v1",
+  "pdf": "manuscript.pdf",
+  "pdf_sha256": "ba7e29b636ace25734e641369cddb85f9540a6f561974a78a73388eefee20bb8",
+  "checked_at": "2026-12-24T19:45:19+00:00",
+  "checker": {
+    "name": "scitex-scholar",
+    "state": "checked",
+    "offline": false,
+    "version": "1.33.1",
+    "reason": "no citations"
+  },
+  "citations": {}
+}

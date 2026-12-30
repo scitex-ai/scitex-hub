@@ -3,6 +3,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderMedia } from "@/components/_global-ai-chat/media-renderer";
+import { installCanvasTextMetrics } from "../_helpers/canvas-text-metrics";
 
 const nativeFetch = globalThis.fetch;
 let server: Server;
@@ -10,8 +11,11 @@ let fixtureOrigin: string;
 let requestedPaths: string[];
 let objects: Map<string, Blob>;
 let revoked: string[];
+let restoreCanvas: () => void;
 
 beforeAll(async () => {
+  // Graphviz >= 1.32 measures label text with Canvas 2D, which jsdom lacks.
+  restoreCanvas = installCanvasTextMetrics();
   server = createServer((request, response) => {
     requestedPaths.push(request.url!);
     response.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
@@ -21,6 +25,7 @@ beforeAll(async () => {
   fixtureOrigin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 afterAll(async () => {
+  restoreCanvas();
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
 });
 beforeEach(() => {

@@ -2,6 +2,7 @@
  * Hub About — inline edit for project description + topics in repo header.
  * Owner sees a pencil icon; clicking reveals input fields.
  */
+import { escapeHtml } from "@/utils/escape-html";
 
 function getCsrfToken(): string {
   return (
@@ -131,7 +132,7 @@ function updateDisplay(
 
   if (topicsList.length > 0) {
     const html = topicsList
-      .map((t: string) => `<span class="topic-tag">${t}</span>`)
+      .map((t: string) => `<span class="topic-tag">${escapeHtml(t)}</span>`)
       .join("");
     if (topicsEl) {
       topicsEl.innerHTML = html;

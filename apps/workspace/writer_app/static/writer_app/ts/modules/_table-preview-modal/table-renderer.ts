@@ -4,6 +4,7 @@
  */
 
 
+import { escapeHtml } from "@/utils/escape-html";
 import { TableData } from "./types";
 import { TableStateManager } from "./table-state";
 
@@ -39,9 +40,9 @@ export class TableRenderer {
           <div class="table-column-header">
             <div class="table-column-name">
               <input type="text"
-                     value="${this.escapeHtml(displayName)}"
+                     value="${escapeHtml(displayName)}"
                      data-col-index="${colIndex}"
-                     data-original-name="${this.escapeHtml(col)}"
+                     data-original-name="${escapeHtml(col)}"
                      class="column-name-input"
                      title="Click to rename column">
             </div>
@@ -78,10 +79,10 @@ export class TableRenderer {
         html += `
           <td class="${isModified ? "modified" : ""}">
             <input type="text"
-                   value="${this.escapeHtml(String(displayValue))}"
+                   value="${escapeHtml(String(displayValue))}"
                    data-row="${rowIndex}"
                    data-col="${colIndex}"
-                   data-original="${this.escapeHtml(String(value))}">
+                   data-original="${escapeHtml(String(value))}">
           </td>
         `;
       });
@@ -166,9 +167,4 @@ export class TableRenderer {
     `;
   }
 
-  private escapeHtml(text: string): string {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
-  }
 }

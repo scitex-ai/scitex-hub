@@ -1,0 +1,9 @@
+{% load i18n %}
+{# Which version a piece shows and when it was made; nothing where neither is known. #}
+{% if piece.shows or piece.made %}
+    <span class="watch-made">
+        {% if piece.shows %}<span>{{ piece.shows }}</span>{% endif %}
+        {% if piece.made %}<span>{% blocktrans with date=piece.made %}made {{ date }}{% endblocktrans %}</span>{% endif %}
+        {% if piece.older %}<span class="watch-older">{% trans "older version" %}</span>{% endif %}
+    </span>
+{% endif %}

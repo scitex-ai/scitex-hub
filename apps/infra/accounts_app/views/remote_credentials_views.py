@@ -1,14 +1,24 @@
 """Remote SSH credentials management views."""
 
+import logging
 import subprocess
 import tempfile
 from pathlib import Path
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext, ngettext
 
 from apps.infra.project_app.models import RemoteCredential
+from apps.infra.project_app.services.failed_answer import ssh_did_not_work, told
+from apps.infra.project_app.ssh_host_key import (
+    fingerprint,
+    read_host_key,
+    ssh_failed,
+)
 from apps.infra.project_app.ssh_safety import (
     minimal_ssh_env,
     ssh_copy_id_argv,
@@ -17,13 +27,24 @@ from apps.infra.project_app.ssh_safety import (
     validate_ssh_username,
 )
 
+logger = logging.getLogger(__name__)
+
+
+def _possible_ports() -> str:
+    """Which ports a person's computer may have (the operator's list)."""
+    ports = settings.SCITEX_HUB_SSH_PORTS
+    return ngettext(
+        "Only port %(ports)s is possible here.",
+        "Only these ports are possible here: %(ports)s.",
+        len(ports),
+    ) % {"ports": ", ".join(map(str, ports))}
+
 
 def _get_user_ssh_dir(username):
     """Get the .ssh directory inside user's workspace."""
-    from django.conf import settings
+    from config.data_roots import user_data_dir
 
-    user_data_root = Path(getattr(settings, "USER_DATA_ROOT", "/app/data/users"))
-    return user_data_root / username / ".ssh"
+    return user_data_dir(username) / ".ssh"
 
 
 def _sanitize_key_name(name):
@@ -124,7 +145,8 @@ def generate_ssh_key_fingerprint(ssh_public_key):
         return fingerprint
 
     except Exception as e:
-        raise ValueError(f"Invalid SSH public key: {str(e)}") from e
+        logger.warning("ssh-keygen refused a public key: %s", e)
+        raise ValueError(gettext("This is not an SSH public key.")) from e
 
 
 def test_remote_credential_connection(credential, runner=subprocess.run):
@@ -145,6 +167,7 @@ def test_remote_credential_connection(credential, runner=subprocess.run):
         ssh_key=ssh_key_path,
         ssh_user=credential.ssh_username,
         ssh_host=credential.ssh_host,
+        host_key=credential.host_key,
         remote_command="echo OK",
     )
 
@@ -174,19 +197,20 @@ def handle_add_remote_credential(request):
 
     # Validate common inputs
     if not all([name, ssh_host, ssh_username]):
-        messages.error(request, "Name, host, and username are required")
+        messages.error(request, gettext("Name, host, and username are required"))
         return False
 
     try:
         ssh_port = int(ssh_port)
     except ValueError:
-        messages.error(request, "Invalid SSH port number")
+        messages.error(request, gettext("Invalid SSH port number"))
+        return False
+    if ssh_port not in settings.SCITEX_HUB_SSH_PORTS:
+        messages.error(request, _possible_ports())
         return False
 
     # SECURITY: reject argument-injection-prone host/username BEFORE any
     # key generation or ORM write (SSH arg-injection → host RCE). Fail loud.
-    from django.core.exceptions import ValidationError
-
     try:
         validate_ssh_username(ssh_username)
         validate_ssh_host(ssh_host)
@@ -201,7 +225,11 @@ def handle_add_remote_credential(request):
                 request.user.username, name
             )
         except Exception as e:
-            messages.error(request, f"Failed to generate key pair: {e}")
+            logger.exception("handle_add_remote_credential failed")
+            messages.error(
+                request,
+                told(e),
+            )
             return False
     else:
         # Upload mode: paste or file
@@ -212,7 +240,7 @@ def handle_add_remote_credential(request):
             )
 
         if not private_key_content:
-            messages.error(request, "Private key content is required")
+            messages.error(request, gettext("Private key content is required"))
             return False
 
         try:
@@ -220,7 +248,8 @@ def handle_add_remote_credential(request):
                 request.user.username, name, private_key_content
             )
         except Exception as e:
-            messages.error(request, f"Failed to save private key: {e}")
+            logger.exception("handle_add_remote_credential failed")
+            messages.error(request, told(e))
             return False
 
         public_key = request.POST.get("ssh_public_key", "").strip()
@@ -251,19 +280,22 @@ def handle_add_remote_credential(request):
             request.session["new_credential_id"] = credential.id
             messages.success(
                 request,
-                f"Key pair generated for '{name}'. "
-                "Copy the public key below to your remote system's "
-                "~/.ssh/authorized_keys.",
+                gettext(
+                    "Key pair generated for '%(name)s'. Copy the public key below to your remote system's ~/.ssh/authorized_keys."
+                )
+                % {"name": name},
             )
         else:
             messages.success(
                 request,
-                f"Remote credential '{name}' added. Key saved to: {private_key_path}",
+                gettext("Remote credential '%(name)s' added. Key saved to: %(path)s")
+                % {"name": name, "path": Path(private_key_path).name},
             )
         return True
 
     except Exception as e:
-        messages.error(request, f"Failed to add credential: {str(e)}")
+        logger.exception("handle_add_remote_credential failed")
+        messages.error(request, told(e))
         return False
 
 
@@ -281,12 +313,63 @@ def handle_delete_remote_credential(request):
             key_path.unlink()
 
         credential.delete()
-        messages.success(request, f"Remote credential '{credential_name}' deleted")
+        messages.success(
+            request,
+            gettext("Remote credential '%(name)s' deleted") % {"name": credential_name},
+        )
         return True
 
     except RemoteCredential.DoesNotExist:
-        messages.error(request, "Credential not found")
+        messages.error(request, gettext("Credential not found"))
         return False
+
+
+def _computer_is_known(request, credential) -> bool:
+    """Whether the computer's key is stored; otherwise it is read, stored and shown.
+
+    The person compares it and presses the button again. Until then neither the
+    password nor a sign-in has been sent.
+    """
+    if credential.host_key:
+        return True
+    try:
+        key = read_host_key(credential.ssh_host, credential.ssh_port)
+    except ValidationError as refused:
+        messages.error(request, told(refused))
+        return False
+    credential.host_key = key
+    credential.save(update_fields=["host_key"])
+    messages.warning(
+        request,
+        gettext(
+            "%(host)s shows the key %(fingerprint)s. Neither a password nor your key "
+            "was sent yet. Compare it with the key its administrator names, then "
+            "press the button again. If it is another one, delete this credential."
+        )
+        % {"host": credential.ssh_host, "fingerprint": fingerprint(key)},
+    )
+    return False
+
+
+def handle_renew_host_key(request):
+    """Remove the stored key of a computer; the next test shows its key anew."""
+    credential = RemoteCredential.objects.filter(
+        id=request.POST.get("credential_id"), user=request.user
+    ).first()
+    if credential is None:
+        messages.error(request, gettext("Credential not found"))
+        return False
+    credential.host_key = ""
+    credential.save(update_fields=["host_key"])
+    messages.success(
+        request,
+        gettext(
+            "The stored key of %(host)s was removed. Test the connection to see the "
+            "key it shows now."
+        )
+        % {"host": credential.ssh_host},
+    )
+    return True
 
 
 def handle_test_remote_credential(request):
@@ -295,26 +378,34 @@ def handle_test_remote_credential(request):
 
     try:
         credential = RemoteCredential.objects.get(id=credential_id, user=request.user)
+        if not _computer_is_known(request, credential):
+            return False
 
         try:
             success, error = test_remote_credential_connection(credential)
 
             if success:
-                messages.success(request, f"Connection successful to {credential.name}")
-            else:
-                messages.error(
-                    request, f"Connection failed to {credential.name}: {error}"
+                messages.success(
+                    request,
+                    gettext("Connection successful to %(name)s")
+                    % {"name": credential.name},
                 )
+            else:
+                logger.warning("ssh to credential %s failed: %s", credential.pk, error)
+                messages.error(request, ssh_failed(credential.ssh_host, error))
 
+        except ValidationError as refused:
+            messages.error(request, told(refused))
         except subprocess.TimeoutExpired:
-            messages.error(request, "Connection timeout")
+            messages.error(request, ssh_did_not_work(credential.ssh_host))
         except Exception as e:
-            messages.error(request, f"Connection test failed: {str(e)}")
+            logger.exception("handle_test_remote_credential failed")
+            messages.error(request, told(e))
 
         return True
 
     except RemoteCredential.DoesNotExist:
-        messages.error(request, "Credential not found")
+        messages.error(request, gettext("Credential not found"))
         return False
 
 
@@ -332,6 +423,7 @@ def run_ssh_copy_id(credential, ssh_password, pub_key_path, runner=subprocess.ru
         ssh_port=credential.ssh_port,
         ssh_user=credential.ssh_username,
         ssh_host=credential.ssh_host,
+        host_key=credential.host_key,
     )
     return runner(
         cmd,
@@ -348,7 +440,7 @@ def handle_ssh_copy_id(request):
     ssh_password = request.POST.get("ssh_password", "")
 
     if not ssh_password:
-        messages.error(request, "Password is required for ssh-copy-id")
+        messages.error(request, gettext("Password is required for ssh-copy-id"))
         return False
 
     try:
@@ -356,7 +448,16 @@ def handle_ssh_copy_id(request):
         pub_key_path = credential.private_key_path + ".pub"
 
         if not Path(pub_key_path).exists():
-            messages.error(request, f"Public key not found: {pub_key_path}")
+            messages.error(
+                request,
+                gettext("Public key not found: %(path)s")
+                % {"path": Path(pub_key_path).name},
+            )
+            return False
+
+        if not _computer_is_known(request, credential):
+            # The form for the password stands beside the new key: show it again.
+            request.session["new_credential_id"] = credential.id
             return False
 
         result = run_ssh_copy_id(credential, ssh_password, pub_key_path)
@@ -364,28 +465,36 @@ def handle_ssh_copy_id(request):
         if result.returncode == 0:
             messages.success(
                 request,
-                f"Public key installed on {credential.name}! "
-                "You can now test the connection.",
+                gettext(
+                    "Public key installed on %(name)s! You can now test the connection."
+                )
+                % {"name": credential.name},
             )
         else:
-            error = result.stderr.strip()
+            logger.warning(
+                "ssh-copy-id for credential %s failed: %s", credential.pk, result.stderr
+            )
             messages.error(
-                request,
-                f"ssh-copy-id failed: {error}",
+                request, ssh_failed(credential.ssh_host, result.stderr)
             )
 
         return True
 
     except RemoteCredential.DoesNotExist:
-        messages.error(request, "Credential not found")
+        messages.error(request, gettext("Credential not found"))
+        return False
+    except ValidationError as refused:
+        messages.error(request, told(refused))
         return False
     except subprocess.TimeoutExpired:
-        messages.error(request, "ssh-copy-id timed out")
+        messages.error(request, ssh_did_not_work(credential.ssh_host))
         return False
     except FileNotFoundError:
         messages.error(
             request,
-            "sshpass not installed. Please install it or copy the public key manually.",
+            gettext(
+                "sshpass not installed. Please install it or copy the public key manually."
+            ),
         )
         return False
 
@@ -408,6 +517,8 @@ def remote_credentials(request):
             handle_test_remote_credential(request)
         elif action == "ssh_copy_id":
             handle_ssh_copy_id(request)
+        elif action == "renew_host_key":
+            handle_renew_host_key(request)
 
         return redirect("accounts_app:remote_credentials")
 
@@ -420,6 +531,8 @@ def remote_credentials(request):
     context = {
         "credentials": credentials,
         "new_credential": new_credential,
+        "ssh_ports": settings.SCITEX_HUB_SSH_PORTS,
+        "possible_ports": _possible_ports(),
     }
 
     return render(request, "accounts_app/remote_credentials.html", context)

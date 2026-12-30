@@ -13,7 +13,8 @@
  *
  *   #demo-video                        the video element
  *     data-languages='[...]'           JSON: one entry per rendition,
- *                                      {code,label,src,captions,ui_locale,note}
+ *                                      {code,label,src,captions,
+ *                                      captionsBurnedIn,ui_locale,note}
  *   button[data-demo-lang="<code>"]    one control per rendition
  *   #demo-video-language-status        aria-live region for the switch
  *
@@ -73,6 +74,21 @@
       var language = (element && element.language) || '';
       track.mode = language === code && code ? 'showing' : 'disabled';
     }
+  }
+
+  function captionsAreShowing(video) {
+    return Array.prototype.some.call(video.textTracks || [], function (track) {
+      return track.mode === 'showing';
+    });
+  }
+
+  // Captions that are already in the picture are not shown a second time as a
+  // track, unless the viewer had turned the track on.
+  function captionsAfterChoosing(target, wereShowing) {
+    if (target.captionsBurnedIn && !wereShowing) {
+      return '';
+    }
+    return target.captionCode || target.code;
   }
 
   function markButtons(code) {
@@ -135,10 +151,11 @@
       if (!target) {
         return Promise.resolve(state());
       }
+      var captions = captionsAfterChoosing(target, captionsAreShowing(video));
       if (code === activeRendition(video)) {
         // Same file, different captions: the position is already right, only the
         // subtitle track has to move.
-        showCaptionsFor(video, target.captionCode || code);
+        showCaptionsFor(video, captions);
         markButtons(code);
         return Promise.resolve(state());
       }
@@ -153,7 +170,7 @@
         var wanted = duration ? Math.min(position, Math.max(duration - 0.25, 0)) : position;
         video.currentTime = wanted;
         video.playbackRate = rate;
-        showCaptionsFor(video, target.captionCode || code);
+        showCaptionsFor(video, captions);
         if (wasPlaying) {
           var played = video.play();
           if (played && typeof played.catch === 'function') {
@@ -260,7 +277,7 @@
     markButtons(initial);
     // Captions stay off unless the page says which language to start with (the
     // visitor's site language, when a matching file exists); picking a language
-    // always switches its captions on.
+    // switches its captions on unless they are already in the picture.
     showCaptionsFor(video, video.dataset.defaultCaptions || '');
 
     return {

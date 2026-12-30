@@ -1,0 +1,68 @@
+{% extends 'global_base.html' %}
+{% block title %}Errors - Staff - SciTeX Hub{% endblock %}
+{% block extra_css %}
+<style>
+  .err-wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  .err-filters { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0 16px; font-size: 0.9rem; }
+  .err-filters a { text-decoration: none; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--color-border-default, #d0d7de); }
+  .err-filters a.on { background: var(--color-accent-subtle, #ddf4ff); font-weight: 600; }
+  .err-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .err-table th, .err-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--color-border-muted, #d8dee4); vertical-align: top; }
+  .err-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .err-sub { color: var(--color-fg-muted, #57606a); font-size: 0.8rem; overflow-wrap: anywhere; }
+  .err-badge { font-size: 0.75rem; padding: 0 6px; border-radius: 10px; border: 1px solid currentColor; }
+  .err-table-scroll { overflow-x: auto; }
+  /* Phones: one card per group instead of a sideways-scrolling table. */
+  @media (max-width: 639.98px) {
+    .err-table thead { display: none; }
+    .err-table, .err-table tbody, .err-table tr, .err-table td { display: block; width: 100%; }
+    .err-table tr { border: 1px solid var(--color-border-muted, #d8dee4); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+    .err-table td { border: 0; padding: 2px 0; text-align: left; }
+    .err-table td.num, .err-table td.when { display: inline-block; width: auto; margin-right: 14px; font-size: 0.8rem; color: var(--color-fg-muted, #57606a); }
+    .err-table td[data-label]::before { content: attr(data-label) " "; font-weight: 600; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="err-wrap">
+  <h1>Errors</h1>
+  <div class="err-filters" aria-label="Filters">
+    <span>Status:</span>
+    {% for s in statuses %}<a href="?status={{ s }}&sort={{ sort }}&source={{ source }}" class="{% if s == status %}on{% endif %}">{{ s }}</a>{% endfor %}
+    <span>Sort:</span>
+    {% for s in sorts %}<a href="?status={{ status }}&sort={{ s }}&source={{ source }}" class="{% if s == sort %}on{% endif %}">{{ s }}</a>{% endfor %}
+    <span>Source:</span>
+    <a href="?status={{ status }}&sort={{ sort }}" class="{% if not source %}on{% endif %}">all</a>
+    {% for s in sources %}<a href="?status={{ status }}&sort={{ sort }}&source={{ s }}" class="{% if s == source %}on{% endif %}">{{ s }}</a>{% endfor %}
+  </div>
+  <div class="err-table-scroll">
+  <table class="err-table">
+    <thead><tr><th>Error</th><th>Count</th><th>Users</th><th>Last seen</th><th>First seen</th></tr></thead>
+    <tbody>
+    {% for g in page %}
+      <tr>
+        <td>
+          <a href="{% url 'errors_app:detail' g.pk %}">{{ g.title }}</a>
+          {% if g.regressed_at %}<span class="err-badge">regressed</span>{% endif %}
+          <div class="err-sub">{{ g.source }} · {{ g.culprit }} · {{ g.status }}</div>
+        </td>
+        <td class="num" data-label="Count">{{ g.count }}</td>
+        <td class="num" data-label="Users">{% if g.has_request %}{{ g.user_count }}{% else %}—{% endif %}</td>
+        <td class="when" data-label="Last"><time datetime="{{ g.last_seen|date:'c' }}">{{ g.last_seen|timesince }} ago</time></td>
+        <td class="when" data-label="First"><time datetime="{{ g.first_seen|date:'c' }}">{{ g.first_seen|date:'Y-m-d H:i' }}</time></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5">No errors here.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if page.has_other_pages %}
+  <p>
+    {% if page.has_previous %}<a href="?status={{ status }}&sort={{ sort }}&source={{ source }}&page={{ page.previous_page_number }}">Newer</a>{% endif %}
+    Page {{ page.number }} of {{ page.paginator.num_pages }}
+    {% if page.has_next %}<a href="?status={{ status }}&sort={{ sort }}&source={{ source }}&page={{ page.next_page_number }}">Older</a>{% endif %}
+  </p>
+  {% endif %}
+</div>
+{% endblock %}

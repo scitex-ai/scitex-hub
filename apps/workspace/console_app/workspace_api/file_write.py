@@ -10,15 +10,27 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from apps.infra.project_app.models import Project
+from apps.infra.project_app.services import keys_in_changes
+from apps.infra.project_app.services.failed_answer import (
+    INCOMPLETE_REQUEST,
+    NO_PERMISSION,
+    PATH_NOT_ALLOWED,
+    PROJECT_NOT_FOUND,
+    failed_json,
+)
 from apps.infra.project_app.services.filesystem.permissions import (
+    in_vcs_metadata,
+    names_vcs_metadata,
     validate_path_in_project,
 )
+from apps.infra.spend_app.decorators import storage_write
 
 logger = logging.getLogger(__name__)
 
 
 @login_required
 @require_http_methods(["POST"])
+@storage_write
 def api_save_file(request):
     """Save file content (supports both local and remote projects)."""
     try:
@@ -28,13 +40,19 @@ def api_save_file(request):
         content = data.get("content")
 
         if not project_id or not file_path or content is None:
-            return JsonResponse({"error": "Missing required fields"}, status=400)
+            return JsonResponse({"error": INCOMPLETE_REQUEST}, status=400)
 
-        project = Project.objects.select_related("owner").get(id=project_id)
+        # Also for a project on another host, whose links we cannot follow here.
+        if names_vcs_metadata(file_path):
+            return JsonResponse({"error": PATH_NOT_ALLOWED}, status=400)
+
+        project = Project.objects.for_user(request.user).filter(id=project_id).first()
+        if project is None:  # not there, or not for this person: one answer
+            return JsonResponse({"error": PROJECT_NOT_FOUND}, status=404)
 
         # Write access: owner or collaborator with write/admin permission_level
         if not project.can_edit(request.user):
-            return JsonResponse({"error": "Unauthorized"}, status=403)
+            return JsonResponse({"error": NO_PERMISSION}, status=403)
 
         # TRIP projects: on-demand SSH file access
         if (
@@ -67,9 +85,12 @@ def api_save_file(request):
 
         # Security check
         # Component-wise containment, not a string prefix match.
-        if not validate_path_in_project(project_path, file_full_path):
-            return JsonResponse({"error": "Invalid file path"}, status=400)
+        if not validate_path_in_project(
+            project_path, file_full_path
+        ) or in_vcs_metadata(project_path, file_path):
+            return JsonResponse({"error": PATH_NOT_ALLOWED}, status=400)
 
+        keys_in_changes.check_save(file_full_path, content)
         file_full_path.parent.mkdir(parents=True, exist_ok=True)
 
         with open(file_full_path, "w", encoding="utf-8") as f:
@@ -87,9 +108,11 @@ def api_save_file(request):
             }
         )
 
+    except keys_in_changes.KeysInChange as stopped:
+        return stopped.as_json()
     except Exception as e:
         logger.error(f"Error saving file: {e}", exc_info=True)
-        return JsonResponse({"error": str(e)}, status=500)
+        return failed_json()
 
 
 # EOF

@@ -69,6 +69,7 @@ EXPECTED_ENV_KEYS = {
     "LOGNAME",
     "PATH",
     "TERM",
+    "ORT_DISABLE_TELEMETRY",
     "SCITEX_HUB_CODE_WORKSPACE",
     "SCITEX_HUB_CODE_BACKEND",
     "SCITEX_HUB_CODE_SESSION_ID",
@@ -133,6 +134,10 @@ class _StubProject:
         self.owner = owner
         self.git_clone_path = str(git_clone_path)
         self.collaborators = _StubCollaborators()
+
+    def can_edit(self, user):
+        """As the model answers for a project without members."""
+        return user == self.owner
 
 
 class _StubProjectManager:

@@ -1,0 +1,7 @@
+{% extends "allauth/layouts/base.html" %}
+{% load i18n %}
+{% block content %}{% endblock %}
+{% block after_content %}
+{% url 'mfa_activate_totp' as setup %}
+{% if user.is_authenticated and request.path != setup %}<p><a href="{% url 'mfa_index' %}">{% trans "Back to settings" %}</a></p>{% endif %}
+{% endblock %}

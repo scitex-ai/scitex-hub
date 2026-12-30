@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{% static 'shared/css/common.css' %}" />
     <link rel="stylesheet" href="{% static 'project_app/css/create_landing.css' %}" />
     <link rel="stylesheet" href="{% static 'project_app/css/create_remote.css' %}" />
+    <link rel="stylesheet" href="{% static 'project_app/css/create_progress.css' %}?v={{ build_id }}" />
     <link rel="stylesheet" href="{% static 'project_app/css/create_mobile.css' %}" />
 {% endblock %}
 {% block content %}
@@ -15,6 +16,28 @@
          data-ai-hint="Project creation form with tabbed options: SciTeX Minimal, Full, App, Import, Remote, TRIP, Blank">
         {% include 'project_app/projects/create_partials/create_breadcrumb.html' %}
         <h1 class="create-title">{% trans "Create new project" %}</h1>
+        {% if next_app %}
+            <p class="create-next-app" data-next-app="true">
+                {% if next_app_needs_project %}{% blocktrans with app=next_app %}{{ app }} needs a project. Once you make one, {{ app }} opens.{% endblocktrans %}{% else %}{% blocktrans with app=next_app %}Once the project is made, {{ app }} opens.{% endblocktrans %}{% endif %}
+            </p>
+        {% endif %}
+        {% if account_is_full %}
+            <p class="create-bring" data-account-is-full>
+                <a href="/apps/my-projects/" target="_blank" rel="noopener">{% trans "Open the list of your projects to delete one" %}</a>
+                {% trans "It opens beside this page; what you typed stays here." %}
+            </p>
+        {% endif %}
+        {# Where it leads is decided in views/projects/bring_paper.py. #}
+        <p class="create-bring" data-bring-paper>
+            <i class="fas fa-file-import" aria-hidden="true"></i>
+            {% if brings_paper %}
+                {% trans "Create a project for your paper. You add its files on the next page." %}
+            {% else %}
+                {% trans "You have a paper already?" %}
+                <a href="{% url 'bring_paper' %}">{% trans "Bring its files and folders with you" %}</a>
+            {% endif %}
+            <small class="create-bring-note" data-which-files>{% include "project_app/projects/create_partials/which_files_become_a_paper.html" %}</small>
+        </p>
         <div class="create-two-col">
             {% comment %}
             PHONES (<=768px): the tab column below kept its 220px desktop width
@@ -34,7 +57,7 @@
                     <option value="blank">{% trans "Blank Project" %}</option>
                 </select>
             </div>
-            <!-- Left: Menu -->
+            {# Left: Menu #}
             <nav class="create-sidebar" role="tablist">
                 <button type="button"
                         class="create-menu-item active"
@@ -73,7 +96,7 @@
                         data-tab="blank"
                         aria-selected="false">{% trans "Blank Project" %}</button>
             </nav>
-            <!-- Right: Form -->
+            {# Right: Form #}
             <div class="create-main">
                 <form method="post"
                       action="{% url 'project_create' %}"
@@ -84,7 +107,11 @@
                     <input type="hidden" name="init_type" id="hidden-init-type" value="template" />
                     <input type="hidden" name="project_type" id="hidden-project-type" value="local" />
                     <input type="hidden" name="template_type" id="hidden-template-type" value="minimal" />
-                    <!-- Import: repo URL (before name) -->
+                    {% if next_url %}
+                        {# The app this creation started from; /new/ returns there with the project open. #}
+                        <input type="hidden" name="next" id="create-next" value="{{ next_url }}" />
+                    {% endif %}
+                    {# Import: repo URL (before name) #}
                     <div class="tab-fields" data-for-tab="import" style="display: none">
                         <div class="form-group">
                             <label class="form-label" for="git_url">
@@ -105,7 +132,10 @@
                             </p>
                         </div>
                     </div>
-                    <!-- Shared: Name + Description -->
+                    <p class="tab-fields help-text" data-for-tab="minimal" id="minimal-writer-guide">
+                        {% trans "Writing a paper? Name your project here. SciTeX Minimal includes Writer, where you can set the paper title. No existing repository is needed." %}
+                    </p>
+                    {# Shared: Name + Description #}
                     {% include 'project_app/projects/create_partials/create_name_field.html' %}
                     <div class="form-group">
                         <label class="form-label form-label-optional" for="description">
@@ -128,7 +158,7 @@
                                     <div class="option-label">
                                         <i class="fas fa-lock" aria-hidden="true"></i> {% trans "Private" %}
                                     </div>
-                                    <div class="option-description">{% trans "Only you and collaborators you add can see this project." %}</div>
+                                    <div class="option-description">{% trans "Not open to the public. You can add collaborators." %}</div>
                                 </div>
                             </label>
                             <label class="option-item">
@@ -145,7 +175,7 @@
                             </label>
                         </div>
                     </fieldset>
-                    <!-- ===== SciTeX Minimal ===== -->
+                    {# ===== SciTeX Minimal ===== #}
                     <div class="tab-fields" data-for-tab="minimal">
                         <input type="hidden" name="init_scitex" value="true" />
                         <div class="form-group">
@@ -156,7 +186,7 @@
                             {% if template_map.minimal.tree %}<pre class="template-tree">{{ template_map.minimal.tree }}</pre>{% endif %}
                         </div>
                     </div>
-                    <!-- ===== SciTeX Full ===== -->
+                    {# ===== SciTeX Full ===== #}
                     <div class="tab-fields" data-for-tab="full" style="display: none">
                         <input type="hidden" name="init_scitex" value="true" disabled />
                         <div class="form-group">
@@ -166,7 +196,7 @@
                             {% if template_map.research.tree %}<pre class="template-tree">{{ template_map.research.tree }}</pre>{% endif %}
                         </div>
                     </div>
-                    <!-- ===== SciTeX App ===== -->
+                    {# ===== SciTeX App ===== #}
                     <div class="tab-fields"
                          data-for-tab="app"
                          style="display: none"
@@ -177,14 +207,14 @@
                                 {% trans template_map.app.description|default:"Pip-installable Python package for building reusable SciTeX workspace modules" %}
                             </p>
                         </div>
-                        <!-- Optional settings (collapsed by default — most set by App Maker AI) -->
+                        {# Optional settings (collapsed by default — most set by App Maker AI) #}
                         <details class="app-optional-details">
                             <summary class="app-optional-summary">
                                 <i class="fas fa-sliders-h"></i> {% trans "Optional Settings" %}
                                 <span class="app-optional-hint">{% trans "Auto-configured by App Maker" %}</span>
                             </summary>
                             <div class="app-optional-fields">
-                                <!-- Icon -->
+                                {# Icon #}
                                 <div class="form-group"
                                      data-ai-hint="Font Awesome icon selector for the app module tab">
                                     <label class="form-label form-label-optional" for="app_icon">
@@ -421,7 +451,7 @@
                                         <a href="https://fontawesome.com/icons?d=gallery&s=solid" target="_blank">{% trans "Browse icons" %}</a>
                                     </p>
                                 </div>
-                                <!-- Subtitle -->
+                                {# Subtitle #}
                                 <div class="form-group" data-ai-hint="Short tagline for the app">
                                     <label class="form-label form-label-optional" for="app_subtitle">{% trans "Subtitle" %}</label>
                                     <input type="text"
@@ -432,7 +462,7 @@
                                            maxlength="80"
                                            disabled />
                                 </div>
-                                <!-- About -->
+                                {# About #}
                                 <div class="form-group" data-ai-hint="One-line description of what the app does">
                                     <label class="form-label form-label-optional" for="app_about">
                                         {% trans "Summary" %} <span class="label-hint">{% trans "(1 line)" %}</span>
@@ -445,7 +475,7 @@
                                            maxlength="200"
                                            disabled />
                                 </div>
-                                <!-- License -->
+                                {# License #}
                                 <div class="form-group" data-ai-hint="License selection, AGPL-3.0 by default">
                                     <label class="form-label form-label-optional" for="app_license">{% trans "License" %}</label>
                                     <select name="app_license" id="app_license" class="form-control" disabled>
@@ -459,7 +489,7 @@
                                         <option value="Proprietary">Proprietary</option>
                                     </select>
                                 </div>
-                                <!-- Capabilities / Skills -->
+                                {# Capabilities / Skills #}
                                 <div class="form-group"
                                      data-ai-hint="Capabilities for agents and humans, comma-separated skills">
                                     <label class="form-label form-label-optional" for="app_capabilities">
@@ -474,7 +504,7 @@
                                               disabled></textarea>
                                     <p class="help-text">{% trans "Comma-separated list of what this app can do." %}</p>
                                 </div>
-                                <!-- Supported Filetypes -->
+                                {# Supported Filetypes #}
                                 <div class="form-group"
                                      data-ai-hint="Optional file extension filter for the workspace file tree">
                                     <label class="form-label form-label-optional" for="app_filetypes">{% trans "Supported Filetypes" %}</label>
@@ -486,7 +516,7 @@
                                            disabled />
                                     <p class="help-text">{% trans "Comma-separated extensions. If set, the file tree filters to these types." %}</p>
                                 </div>
-                                <!-- WIP State -->
+                                {# WIP State #}
                                 <div class="form-group" data-ai-hint="Mark app as work-in-progress">
                                     <label class="option-item" style="margin:0">
                                         <input type="checkbox" name="app_wip" value="true" checked disabled />
@@ -496,7 +526,7 @@
                                         </div>
                                     </label>
                                 </div>
-                                <!-- JSON/YAML Paste -->
+                                {# JSON/YAML Paste #}
                                 <div class="form-group"
                                      data-ai-hint="Paste JSON or YAML manifest to auto-fill all fields">
                                     <label class="form-label form-label-optional">
@@ -531,7 +561,7 @@
                             </div>
                         </details>
                     </div>
-                    <!-- ===== Import from GitHub/GitLab ===== -->
+                    {# ===== Import from GitHub/GitLab ===== #}
                     <div class="tab-fields" data-for-tab="import" style="display: none">
                         <div class="form-group">
                             <label class="form-label" for="github_token">
@@ -568,7 +598,7 @@
                             </div>
                         </div>
                     </div>
-                    <!-- ===== Remote (HPC / Server) ===== -->
+                    {# ===== Remote (HPC / Server) ===== #}
                     <div class="tab-fields tab-fields-hidden" data-for-tab="remote">
                         {% if remote_credentials %}
                             <div class="form-group">
@@ -620,12 +650,33 @@
                             </div>
                         {% endif %}
                     </div>
-                    <!-- ===== Blank Project ===== -->
+                    {# ===== Blank Project ===== #}
                     <div class="tab-fields" data-for-tab="blank" style="display: none"></div>
-                    <!-- Form Actions -->
+                    {# Form Actions #}
                     <div class="form-actions">
-                        <a href="/{{ user.username }}/projects/" class="btn btn-secondary">{% trans "Cancel" %}</a>
-                        <button type="submit" class="btn btn-primary" id="create-submit-btn">{% trans "Create project" %}</button>
+                        <a href="{% url 'my_projects_app:index' %}" class="btn btn-secondary">{% trans "Cancel" %}</a>
+                        <button type="submit"
+                                class="btn btn-primary"
+                                id="create-submit-btn"
+                                data-busy-label="{% trans "Creating your project…" %}">{% trans "Create project" %}</button>
+                    </div>
+                    <div class="create-progress"
+                         id="create-progress"
+                         role="status"
+                         aria-live="polite"
+                         data-steps="{% trans "Setting up the repository…" %}|{% trans "Copying the template…" %}|{% trans "Saving the first version…" %}|{% trans "Almost ready…" %}"
+                         data-step-seconds="3"
+                         data-slow-after-seconds="20"
+                         data-slow-message="{% trans "This is taking longer than usual. Please keep waiting: if creation fails, nothing is kept and you will be brought back here with your entries." %}"
+                         hidden>
+                        <span class="create-progress-spinner" aria-hidden="true"></span>
+                        <div>
+                            <strong>{% trans "Creating your project…" %}</strong>
+                            <p id="create-progress-detail">{% trans "Setting up the repository…" %}</p>
+                            <p>
+                                <span id="create-progress-seconds">0</span> {% trans "seconds" %} · {% trans "Please keep this page open." %}
+                            </p>
+                        </div>
                     </div>
                 </form>
                 <div class="create-help-text">
@@ -690,6 +741,7 @@
             templateTypeEl.value = config.templateType;
             submitBtn.textContent = config.label;
             submitBtn.disabled = name === "remote" && !hasCreds;
+            form.dataset.missingCredentials = String(submitBtn.disabled);
 
             // Update name placeholder per tab
             var nameEl = document.getElementById("name");
@@ -700,6 +752,7 @@
                     remote: "remote-project"
                 };
                 nameEl.placeholder = placeholders[name] || "my-research-project";
+                nameEl.dispatchEvent(new Event("input"));
             }
 
             history.replaceState(null, "", "?type=" + name);
@@ -716,6 +769,12 @@
             });
         }
 
+        function showIcon(cls) {
+            var icon = document.createElement("i");
+            icon.className = cls;
+            iconPreview.replaceChildren(icon);
+        }
+
         // Live icon preview for SciTeX App tab
         var iconInput = document.getElementById("app_icon");
         var iconPreview = document.getElementById("app-icon-preview");
@@ -723,7 +782,7 @@
             iconInput.addEventListener("input", function () {
                 var cls = this.value.trim();
                 if (cls) {
-                    iconPreview.innerHTML = '<i class="' + cls + '"></i>';
+                    showIcon(cls);
                 } else {
                     iconPreview.innerHTML = '<i class="fas fa-puzzle-piece"></i>';
                 }
@@ -742,7 +801,7 @@
                 });
                 btn.classList.add("active");
                 iconInput.value = cls;
-                iconPreview.innerHTML = '<i class="' + cls + '"></i>';
+                showIcon(cls);
             });
         }
 
@@ -812,7 +871,7 @@
                 }
                 // Update icon preview + grid
                 if (data.icon && iconPreview) {
-                    iconPreview.innerHTML = '<i class="' + data.icon + '"></i>';
+                    showIcon(data.icon);
                     if (iconGrid) {
                         iconGrid.querySelectorAll(".app-icon-btn").forEach(function (b) {
                             b.classList.toggle("active", b.dataset.icon === data.icon);

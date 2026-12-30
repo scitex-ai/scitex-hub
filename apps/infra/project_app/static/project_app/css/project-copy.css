@@ -1,0 +1,94 @@
+/* Copy a project: the form and the progress page.
+   Templates: project_app/projects/copy.html, copy_status.html */
+
+.project-copy {
+  box-sizing: border-box;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 24px 16px 160px;
+}
+
+.project-copy h1 {
+  margin: 0 0 8px;
+  font-size: 1.4rem;
+  overflow-wrap: anywhere;
+}
+
+.project-copy-crumb a {
+  color: var(--color-accent-fg, inherit);
+}
+
+.project-copy-lede,
+.project-copy-count {
+  color: var(--text-secondary, #5b6475);
+  font-size: 0.92rem;
+}
+
+.project-copy-error {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border-left: 3px solid #d14b3c;
+  background: var(--bg-secondary, rgba(209, 75, 60, 0.08));
+}
+
+.project-copy-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.project-copy-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.project-copy-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color, rgba(0, 0, 0, 0.2));
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+
+.project-copy-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.project-copy-primary {
+  min-height: 40px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--stx-navy-900, #1a2a40);
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.project-copy-bar {
+  height: 10px;
+  margin: 16px 0 8px;
+  border-radius: 5px;
+  background: var(--bg-secondary, rgba(0, 0, 0, 0.08));
+  overflow: hidden;
+}
+
+.project-copy-bar span {
+  display: block;
+  height: 100%;
+  background: var(--stx-accent, #b8956a);
+  transition: width 0.4s ease;
+}
+
+.project-copy-skipped ul {
+  padding-left: 18px;
+  font-size: 0.85rem;
+}

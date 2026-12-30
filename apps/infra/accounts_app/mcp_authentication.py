@@ -7,6 +7,8 @@ from django.db import DatabaseError
 from django.utils import timezone
 from scitex_logging import getLogger
 
+from apps.client_ip import get_scope_client_ip
+
 from .auth import resolve_api_key
 from .models import APIKey
 
@@ -35,14 +37,14 @@ async def authorize_host_mcp(scope) -> MCPAuthorization:
     if not auth.startswith("Bearer ") or not auth[7:].strip():
         return MCPAuthorization(401, "An active operator API key is required.")
 
-    return await _authorize_key(auth[7:].strip())
+    return await _authorize_key(auth[7:].strip(), get_scope_client_ip(scope))
 
 
 @database_sync_to_async
-def _authorize_key(raw_key: str) -> MCPAuthorization:
+def _authorize_key(raw_key: str, client_ip: str) -> MCPAuthorization:
     """Complete database work with Channels' connection-lifecycle cleanup."""
     try:
-        key, _reason = resolve_api_key(raw_key)
+        key, _reason = resolve_api_key(raw_key, client_ip)
         if key is None:
             return MCPAuthorization(
                 401, "The API key is invalid, expired, or inactive."

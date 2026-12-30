@@ -206,19 +206,6 @@ def index_view(request):
     ))
 
 
-def file_slice(path, start: int, end: int, block: int = 64 * 1024):
-    """Yield exactly the bytes in ``[start, end]``, in bounded blocks."""
-    remaining = end - start + 1
-    with open(path, "rb") as handle:
-        handle.seek(start)
-        while remaining > 0:
-            chunk = handle.read(min(block, remaining))
-            if not chunk:
-                return
-            remaining -= len(chunk)
-            yield chunk
-
-
 def media_view(request, name):
     """Serve one library file to staff, and never from a public path.
 
@@ -245,7 +232,7 @@ def media_view(request, name):
     elif isinstance(bounds, tuple):
         start, end = bounds
         response = StreamingHttpResponse(
-            file_slice(path, start, end), status=206, content_type=content_type
+            demo_library.file_slice(path, start, end), status=206, content_type=content_type
         )
         response["Content-Range"] = f"bytes {start}-{end}/{size}"
         response["Content-Length"] = str(end - start + 1)

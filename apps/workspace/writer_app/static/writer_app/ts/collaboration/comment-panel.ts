@@ -11,6 +11,7 @@
  * - Resolve comment threads
  * - Real-time updates via WebSocket
  */
+import { escapeHtml } from "@/utils/escape-html";
 
 // ---------------------------------------------------------------
 // Types
@@ -147,7 +148,7 @@ function statusBadge(status: string): string {
     closed: "#868e96",
   };
   const color = colors[status] || "#868e96";
-  return `<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;background:${color}22;color:${color};text-transform:capitalize;">${status}</span>`;
+  return `<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;background:${color}22;color:${color};text-transform:capitalize;">${escapeHtml(status)}</span>`;
 }
 
 function renderCommentCard(c: CommentData): string {
@@ -167,30 +168,24 @@ function renderCommentCard(c: CommentData): string {
     <div class="comment-card" data-comment-id="${c.id}" style="background:var(--workspace-bg-secondary);border:1px solid var(--workspace-border-default);border-radius:6px;padding:10px 12px;margin-bottom:8px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
         <div>
-          <strong style="font-size:13px;color:var(--workspace-text-primary);">${c.author.username}</strong>
+          <strong style="font-size:13px;color:var(--workspace-text-primary);">${escapeHtml(c.author.username)}</strong>
           <span style="font-size:11px;color:var(--workspace-text-tertiary);margin-left:6px;">${formatTimestamp(c.created_at)}</span>
           ${replyInfo}
         </div>
         ${statusBadge(c.status)}
       </div>
       <div style="font-size:12px;color:var(--workspace-text-secondary);margin-bottom:4px;">
-        <code style="font-size:11px;background:var(--workspace-bg-tertiary,#2a2a2a);padding:1px 4px;border-radius:3px;">${c.section_id}</code>
+        <code style="font-size:11px;background:var(--workspace-bg-tertiary,#2a2a2a);padding:1px 4px;border-radius:3px;">${escapeHtml(c.section_id)}</code>
         L${c.line_start}${c.line_end !== c.line_start ? "-L" + c.line_end : ""}
       </div>
       <div style="font-size:13px;color:var(--workspace-text-primary);line-height:1.5;white-space:pre-wrap;">${escapeHtml(c.text)}</div>
       <div style="display:flex;align-items:center;margin-top:8px;gap:4px;">
         ${resolveBtn}
         ${deleteBtn}
-        <button class="comment-reply-btn" data-comment-id="${c.id}" data-section="${c.section_id}" data-line-start="${c.line_start}" data-line-end="${c.line_end}" style="background:none;border:1px solid var(--workspace-border-default);color:var(--workspace-text-secondary);padding:2px 8px;border-radius:4px;font-size:11px;cursor:pointer;margin-left:auto;">Reply</button>
+        <button class="comment-reply-btn" data-comment-id="${c.id}" data-section="${escapeHtml(c.section_id)}" data-line-start="${c.line_start}" data-line-end="${c.line_end}" style="background:none;border:1px solid var(--workspace-border-default);color:var(--workspace-text-secondary);padding:2px 8px;border-radius:4px;font-size:11px;cursor:pointer;margin-left:auto;">Reply</button>
       </div>
     </div>
   `;
-}
-
-function escapeHtml(text: string): string {
-  const div = document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
 }
 
 function renderPanel(): void {

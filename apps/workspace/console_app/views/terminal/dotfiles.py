@@ -4,11 +4,23 @@ Creates and manages user dotfiles repository with default configurations
 """
 
 import logging
-import os
-import subprocess as sp
 from pathlib import Path
 
+from apps.infra.project_app.services import project_git
+from apps.infra.project_app.services.project_git import bring
+
+from .ai_programs import install_step
+
 logger = logging.getLogger(__name__)
+
+#: The files of a home that lead into ``~/proj/dotfiles``.
+HOME_LINKS = {
+    ".bashrc": "bashrc",
+    ".bash_profile": "bash_profile",
+    ".vimrc": "vimrc",
+    ".gitconfig": "gitconfig",
+    ".screenrc": "screenrc",
+}
 
 
 def create_dotfiles_repo(dotfiles_dir: Path, username: str):
@@ -29,29 +41,11 @@ export HISTCONTROL=ignoredups:erasedups
 # Prompt: {username}@scitex:~/path $
 PS1='\\[\\033[01;32m\\]{username}@scitex\\[\\033[00m\\]:\\[\\033[01;34m\\]\\w\\[\\033[00m\\] \\$ '
 
-# AI CLI tools (npm global prefix + nvm)
+# Programs you install with npm yourself (npm global prefix + nvm)
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 export PATH="$HOME/.npm-global/bin:$PATH"
-
-# Auto-install AI CLI tools on first login (one-time setup)
-if ! command -v claude &>/dev/null && ! [ -f "$HOME/.ai-cli-installed" ]; then
-    echo -e "\\033[0;90m[SciTeX] Installing AI CLI tools (one-time setup)...\\033[0m"
-    if ! command -v node &>/dev/null; then
-        curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
-        export NVM_DIR="$HOME/.nvm"
-        [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
-        nvm install 20 --lts 2>/dev/null
-    fi
-    if command -v npm &>/dev/null; then
-        mkdir -p "$HOME/.npm-global"
-        npm config set prefix "$HOME/.npm-global"
-        npm install -g @anthropic-ai/claude-code @openai/codex @google/gemini-cli github:ywatanabe1989/agents 2>/dev/null
-        touch "$HOME/.ai-cli-installed"
-        echo -e "\\033[0;90m[SciTeX] AI CLI tools installed: claude, codex, gemini, agents\\033[0m"
-    fi
-fi
-
+{install_step()}
 # Sync MCP config to all AI tools on login
 if command -v agents &>/dev/null && [ -d ".agents" ]; then
     agents sync --quiet 2>/dev/null
@@ -271,6 +265,17 @@ git add -A
 git commit -m "Updated bashrc aliases"
 ```
 
+## Programs of your own
+
+Nothing is installed here without you. An AI program for the terminal, for
+example Claude Code, comes with:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+source ~/.bashrc && nvm install --lts
+npm install -g @anthropic-ai/claude-code
+```
+
 ## Sync to Local Machine
 
 ```bash
@@ -296,14 +301,13 @@ Thumbs.db
 
     # Initialize git repo
     try:
-        sp.run(["git", "init"], cwd=dotfiles_dir, capture_output=True)
-        sp.run(["git", "add", "-A"], cwd=dotfiles_dir, capture_output=True)
-        sp.run(
+        bring.create(dotfiles_dir)
+        project_git.run(["git", "add", "-A"], cwd=dotfiles_dir, capture_output=True)
+        project_git.run(
             ["git", "commit", "-m", "Initial dotfiles setup"],
             cwd=dotfiles_dir,
             capture_output=True,
             env={
-                **os.environ,
                 "GIT_AUTHOR_NAME": username,
                 "GIT_AUTHOR_EMAIL": f"{username}@scitex.ai",
                 "GIT_COMMITTER_NAME": username,
@@ -316,17 +320,8 @@ Thumbs.db
 
 def create_dotfiles_symlinks(user_data_dir: Path, dotfiles_dir: Path):
     """Create symlinks from ~/ to ~/proj/dotfiles/"""
-    symlinks = {
-        ".bashrc": "bashrc",
-        ".bash_profile": "bash_profile",
-        ".vimrc": "vimrc",
-        ".gitconfig": "gitconfig",
-        ".screenrc": "screenrc",
-    }
-
-    for target, source in symlinks.items():
+    for target, source in HOME_LINKS.items():
         target_path = user_data_dir / target
-        source_path = dotfiles_dir / source
 
         # Remove existing file/symlink
         if target_path.exists() or target_path.is_symlink():

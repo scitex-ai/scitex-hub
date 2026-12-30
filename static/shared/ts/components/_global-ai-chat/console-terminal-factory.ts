@@ -7,7 +7,14 @@
 
 import { registerZoomZone } from "../context-zoom";
 import { uploadFiles } from "../../utils/file-upload";
+import { showMediaOverlay } from "./console-osc-handler";
 import { speakText } from "./speech";
+import {
+  nextReconnectDelay,
+  startOnEnter,
+  stoppedReconnectMessage,
+  WORKSPACE_STOPPED_CLOSE_CODE,
+} from "./console-reconnect-policy";
 
 export interface TerminalInstance {
   terminal: any;
@@ -16,6 +23,10 @@ export interface TerminalInstance {
   connected: boolean;
   resizeObserver: ResizeObserver | null;
   resizeTimeout: ReturnType<typeof setTimeout> | null;
+  /** Consecutive failed reconnects since the last successful open. */
+  reconnectAttempt?: number;
+  reconnectTimer?: ReturnType<typeof setTimeout>;
+  manualSession?: { projectId: string; name: string };
 }
 
 // @xterm/xterm >= 5.5 keeps its font-measurement container inside the
@@ -24,11 +35,11 @@ export interface TerminalInstance {
 // document.scrollWidth to 50000px on every page with a terminal
 // (the workspace-wide horizontal-overflow bug).
 const XTERM_JS_URL =
-  "https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js";
+  "/static/vendor/libs/xterm-xterm/5-5-0/xterm.js";
 const XTERM_CSS_URL =
-  "https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css";
+  "/static/vendor/libs/xterm-xterm/5-5-0/xterm.css";
 const FIT_ADDON_URL =
-  "https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js";
+  "/static/vendor/libs/xterm-addon-fit/0-10-0/addon-fit.js";
 
 let cachedTerminal: any = null;
 let cachedFitAddon: any = null;
@@ -92,6 +103,7 @@ export function createTerminalInstance(
   container: HTMLElement,
   TerminalClass: any,
   FitAddonClass: any,
+  manualSession?: TerminalInstance["manualSession"],
 ): TerminalInstance | null {
   if (!TerminalClass) return null;
 
@@ -112,6 +124,7 @@ export function createTerminalInstance(
     connected: false,
     resizeObserver: null,
     resizeTimeout: null,
+    manualSession,
   };
 
   if (FitAddonClass) {
@@ -138,8 +151,10 @@ export function createTerminalInstance(
     if (inst.ws?.readyState === WebSocket.OPEN) inst.ws.send(data);
   });
 
-  setupDropHandlers(container, inst);
-  setupRightClickHandler(container, inst);
+  if (!manualSession) {
+    setupDropHandlers(container, inst);
+    setupRightClickHandler(container, inst);
+  }
   setupClipboardHandler(terminal, inst);
   setupZoom(container, inst);
 
@@ -152,20 +167,28 @@ export function connectInstance(
   onStatusChange?: (
     state: "connecting" | "connected" | "disconnected" | "error",
   ) => void,
+  start = false,
 ): void {
-  if (inst.connected || !inst.terminal) return;
+  if (inst.ws || !inst.terminal) return;
   onStatusChange?.("connecting");
 
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
   const projectId =
-    document.querySelector<HTMLElement>(".project-selector-btn")?.dataset
-      .activeProjectId || "0";
-  const url = `${proto}//${window.location.host}/ws/console/terminal/?project_id=${projectId}`;
+    inst.manualSession?.projectId ??
+    (document.querySelector<HTMLElement>(".project-selector-btn")?.dataset
+      .activeProjectId ||
+      "0");
+  const params = new URLSearchParams({ project_id: projectId });
+  if (inst.manualSession) params.set("session", inst.manualSession.name);
+  // Only the user's explicit start (Enter on a stopped workspace) starts it.
+  if (start) params.set("start", "1");
+  const url = `${proto}//${window.location.host}/ws/console/terminal/?${params}`;
 
   inst.ws = new WebSocket(url);
 
   inst.ws.onopen = () => {
     inst.connected = true;
+    inst.reconnectAttempt = 0;
     onStatusChange?.("connected");
     sendResizeForInstance(inst);
   };
@@ -175,7 +198,7 @@ export function connectInstance(
   let writeRaf = 0;
   inst.ws.onmessage = (ev) => {
     const data: string = ev.data;
-    const processed = handleOscEscapes(data, inst);
+    const processed = inst.manualSession ? data : handleOscEscapes(data, inst);
     if (processed) {
       writeBuf += processed;
       if (!writeRaf) {
@@ -192,12 +215,29 @@ export function connectInstance(
 
   inst.ws.onclose = (ev) => {
     inst.connected = false;
+    inst.ws = null;
     onStatusChange?.(ev.code === 1000 ? "disconnected" : "error");
-    // Always reconnect — broker keeps shells alive and replays scrollback
-    setTimeout(
-      () => connectInstance(inst, onStatusChange),
-      ev.code === 1000 ? 1000 : 3000,
-    );
+    // The broker keeps shells alive and replays scrollback, so transient
+    // closes reconnect with backoff; permanent declines stop here.
+    const attempt = inst.reconnectAttempt ?? 0;
+    const delay = nextReconnectDelay(ev.code, attempt);
+    if (delay === null) {
+      inst.terminal?.write(
+        `\r\n\x1b[1;33m${stoppedReconnectMessage(ev.code)}\x1b[0m\r\n`,
+      );
+      if (ev.code === WORKSPACE_STOPPED_CLOSE_CODE && inst.terminal) {
+        startOnEnter(inst.terminal, () => {
+          inst.reconnectAttempt = 0;
+          connectInstance(inst, onStatusChange, true);
+        });
+      }
+      return;
+    }
+    inst.reconnectAttempt = attempt + 1;
+    inst.reconnectTimer = setTimeout(() => {
+      inst.reconnectTimer = undefined;
+      connectInstance(inst, onStatusChange);
+    }, delay);
   };
 
   // Project switch handled by console-mode.ts via setupProjectSwitchHandler
@@ -220,10 +260,25 @@ export function sendResizeForInstance(inst: TerminalInstance): void {
   }
 }
 
+export function disconnectInstance(inst: TerminalInstance): void {
+  if (inst.reconnectTimer) clearTimeout(inst.reconnectTimer);
+  inst.reconnectTimer = undefined;
+  inst.reconnectAttempt = 0;
+  if (inst.ws) {
+    inst.ws.onclose = null;
+    inst.ws.onmessage = null;
+    inst.ws.onerror = null;
+    inst.ws.onopen = null;
+    inst.ws.close();
+    inst.ws = null;
+  }
+  inst.connected = false;
+}
+
 export function destroyInstance(inst: TerminalInstance): void {
   inst.resizeObserver?.disconnect();
   if (inst.resizeTimeout) clearTimeout(inst.resizeTimeout);
-  inst.ws?.close();
+  disconnectInstance(inst);
   inst.terminal?.dispose();
 }
 
@@ -352,7 +407,7 @@ function handleOscEscapes(data: string, inst: TerminalInstance): string | null {
   remaining = extractOsc(remaining, "\x1b]9998;media:", (b64) => {
     try {
       const ref = JSON.parse(atob(b64));
-      showMediaOverlay(ref, inst);
+      showMediaOverlay(ref, inst.terminal?.element?.parentElement ?? null);
     } catch {
       /* ignore */
     }
@@ -372,39 +427,4 @@ function extractOsc(
   if (end === -1) return data;
   handler(data.slice(start, end));
   return data.slice(0, idx) + data.slice(end + 1);
-}
-
-function showMediaOverlay(
-  ref: { type: string; path: string; url?: string },
-  inst: TerminalInstance,
-): void {
-  const container = inst.terminal?.element?.parentElement;
-  if (!container) return;
-  const overlay = document.createElement("div");
-  overlay.className = "scitex-terminal-media-overlay";
-  const closeBtn = document.createElement("button");
-  closeBtn.className = "scitex-terminal-media-close";
-  closeBtn.innerHTML = "&times;";
-  closeBtn.onclick = () => overlay.remove();
-  overlay.appendChild(closeBtn);
-
-  const url = ref.url || ref.path;
-  if (ref.type === "image") {
-    const img = document.createElement("img");
-    img.src = url;
-    img.style.maxWidth = "100%";
-    img.style.maxHeight = "80%";
-    overlay.appendChild(img);
-  } else {
-    const link = document.createElement("a");
-    link.href = url;
-    link.target = "_blank";
-    link.textContent = ref.path.split("/").pop() || ref.path;
-    link.style.color = "var(--color-accent-fg, #58a6ff)";
-    overlay.appendChild(link);
-  }
-
-  container.style.position = "relative";
-  container.appendChild(overlay);
-  setTimeout(() => overlay.remove(), 15000);
 }

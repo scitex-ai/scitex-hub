@@ -178,13 +178,25 @@
                                 <td>sessionid</td>
                                 <td>{% trans "Essential" %}</td>
                                 <td>{% trans "Used to identify your session and maintain login status" %}</td>
-                                <td>{% trans "Session" %}</td>
+                                <td>{% trans "Until the browser is closed. 14 days if you choose “Remember me”. Up to 1 day when the sign-in page is not used (for example as a guest, or right after signing up)" %}</td>
                             </tr>
                             <tr>
                                 <td>csrftoken</td>
-                                <td>Essential</td>
+                                <td>{% trans "Essential" %}</td>
                                 <td>{% trans "Helps protect against Cross-Site Request Forgery attacks" %}</td>
-                                <td>Session</td>
+                                <td>{% trans "About 1 year" %}</td>
+                            </tr>
+                            <tr>
+                                <td>django_language</td>
+                                <td>{% trans "Essential" %}</td>
+                                <td>{% trans "Used to remember the display language you choose at the bottom of the page" %}</td>
+                                <td>{% trans "Until the browser is closed" %}</td>
+                            </tr>
+                            <tr>
+                                <td>scitex_link_language</td>
+                                <td>{% trans "Essential" %}</td>
+                                <td>{% trans "Used to remember the display language given by a link you opened (for example ?lang=ja)" %}</td>
+                                <td>{% trans "Until the browser is closed" %}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -207,7 +219,7 @@
                     </p>
                     <h3>{% trans "Research Functionality" %}</h3>
                     <p>
-                        {% trans "We remember your preferences (such as theme and recent research context) using your browser's local storage, not cookies. This is stored only on your device, does not track you across websites, and is never sent to our servers." %}
+                        {% trans "We remember your preferences in your browser's local storage, not in cookies. If you are signed in, some of them, such as the theme, are also saved in your account. They do not track you across websites." %}
                     </p>
                     <h2 id="cookie-controls">{% trans "Your Cookie Choices and Control" %}</h2>
                     <p>
@@ -314,7 +326,7 @@
             <div class="policy-meta">
                 <p>
                     <strong>{% trans "Last Updated:" %}</strong>
-                    <time datetime="2026-01-29">{% trans "January 29, 2026" %}</time>
+                    <time datetime="2026-12-25">{% trans "December 25, 2026" %}</time>
                 </p>
             </div>
         </div>

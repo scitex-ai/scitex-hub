@@ -8,6 +8,8 @@ Common helper functions used across multiple features.
 
 import logging
 
+from apps.infra.project_app.services import project_git
+
 logger = logging.getLogger(__name__)
 
 
@@ -23,9 +25,8 @@ def get_git_commit_info(project_path, file_path):
         dict: Commit info with author, time_ago, message, hash
     """
     try:
-        import subprocess
 
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "log", "-1", "--format=%an|%ar|%s|%h", "--", str(file_path)],
             cwd=project_path,
             capture_output=True,
@@ -74,7 +75,6 @@ def get_available_branches(project_path):
     Returns:
         tuple: (branches list, current_branch)
     """
-    import subprocess
 
     branches = []
     current_branch = "develop"
@@ -83,7 +83,7 @@ def get_available_branches(project_path):
         return branches, current_branch
 
     try:
-        result = subprocess.run(
+        result = project_git.run(
             ["git", "branch", "-a"],
             cwd=project_path,
             capture_output=True,

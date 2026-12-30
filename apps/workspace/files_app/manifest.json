@@ -28,6 +28,14 @@
     {"type": "filesystem", "scope": "user", "reason": "Read/write files in the user's own workspace"}
   ],
   "builtin": true,
+  "actions": [
+    {"id": "browse-files", "title": "Browse a folder", "description": "List the files and folders of a project directory.", "operation": "hub.files.list"},
+    {"id": "open-file", "title": "Open or download a file", "description": "Get a file's details and a download link.", "operation": "hub.files.get"},
+    {"id": "upload-file", "title": "Upload a file", "description": "Add a file to a project.", "operation": "hub.uploads.create"},
+    {"id": "new-file", "title": "Create a file or folder", "description": "Start a new file or folder in a project.", "operation": "hub.files.create"},
+    {"id": "move-file", "title": "Move or rename", "description": "Move a file or folder, or give it a new name.", "operation": "hub.files.move"},
+    {"id": "delete-file", "title": "Delete", "description": "Remove a file or folder.", "operation": "hub.files.delete"}
+  ],
   "dependencies": {
     "python": [],
     "system": [],

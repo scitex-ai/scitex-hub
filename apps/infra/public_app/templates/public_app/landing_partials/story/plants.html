@@ -1,0 +1,17 @@
+{% load l10n %}{# Two seedlings, drawn from their mean heights: one unit is one mm. #}
+<svg class="story__plants" viewBox="0 0 128 100" aria-hidden="true" focusable="false">
+    {% with top=story.plants.a|unlocalize %}
+    <path class="p-lamp" d="M31 4a6 6 0 0 1 3 11v3h-6v-3a6 6 0 0 1 3-11z"/>
+    <path class="p-stem" d="M31 {{ story.plants.ground }}V{{ top }}"/>
+    <g transform="translate(31 {{ top }})"><path class="p-leaf" d="M0 2C-3-5-11-6-15-3C-13 3-6 6 0 2zM0 2C3-5 11-6 15-3C13 3 6 6 0 2zM0 26C-4 18-13 17-18 21C-14 28-6 30 0 26zM0 26C4 18 13 17 18 21C14 28 6 30 0 26z"/></g>
+    {% endwith %}
+    {% with top=story.plants.b|unlocalize %}
+    <path class="p-lamp p-lamp--b" d="M81 4a6 6 0 0 1 3 11v3h-6v-3a6 6 0 0 1 3-11z"/>
+    <path class="p-stem" d="M81 {{ story.plants.ground }}V{{ top }}"/>
+    <g transform="translate(81 {{ top }})"><path class="p-leaf" d="M0 2C-3-5-11-6-15-3C-13 3-6 6 0 2zM0 2C3-5 11-6 15-3C13 3 6 6 0 2zM0 29C-4 21-13 20-18 24C-14 31-6 33 0 29zM0 29C4 21 13 20 18 24C14 31 6 33 0 29z"/></g>
+    {% endwith %}
+    <path class="p-level" d="M49 {{ story.plants.a|unlocalize }}H112M99 {{ story.plants.b|unlocalize }}H112"/>
+    <path class="p-gap" d="M112 {{ story.plants.a|unlocalize }}V{{ story.plants.b|unlocalize }}"/>
+    <path class="p-pot" d="M21 80h20l-3 14h-14zM71 80h20l-3 14h-14z"/>
+    <text x="50" y="94">A</text><text x="100" y="94">B</text>
+</svg>

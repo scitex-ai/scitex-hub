@@ -1,7 +1,7 @@
-<!-- ========================================
+{% comment %} ========================================
      PROGRAMMATIC COMPONENT LIBRARY
      Auto-generated from components.json
-     ======================================== -->
+     ======================================== {% endcomment %}
 {% if total_components > 0 %}
     <section id="components" class="design-section component-section">
         <div class="section-header">
@@ -21,7 +21,7 @@
             below or use the sidebar navigation to explore component details, variants,
             states, and usage guidelines.
         </p>
-        <!-- Flattened Components List -->
+        {# Flattened Components List #}
         <ul style="list-style: none; padding: 0; margin: 0">
             {% for component in components %}
                 <li style="margin-bottom: 0.75rem">
@@ -54,4 +54,4 @@
     </section>
     <hr class="component-section-divider" />
 {% endif %}
-<!-- End Programmatic Components -->
+{# End Programmatic Components #}

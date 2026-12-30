@@ -1,0 +1,30 @@
+{% load i18n %}
+<details id="cv-recipe" hidden>
+    <summary>Python · scitex-cv</summary>
+    <p>{% trans "Use the last preview settings on a local file. The original stays unchanged." %}</p>
+    <pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code>pip install scitex-cv
+python {{ operation }}.py input.png output.png</code></pre>
+    <button type="button" class="btn" id="cv-download">{{ operation }}.py ↓</button>
+    <pre id="cv-code" style="white-space: pre-wrap; overflow-wrap: anywhere">from pathlib import Path
+import sys
+import scitex_cv as cv
+
+source, target = map(Path, sys.argv[1:])
+if target.suffix.lower() != ".png" or target.exists() or target.is_symlink():
+    raise ValueError("Choose a new PNG output path")
+image = cv.load(source, alpha=True)
+<span id="cv-transform"></span>
+cv.save(result, target)
+</pre>
+</details>
+<script>
+  document.getElementById('cv-download').addEventListener('click', () => {
+    const code = document.getElementById('cv-code').textContent;
+    const url = URL.createObjectURL(new Blob([code], {type: 'text/plain;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = '{{ operation }}.py';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+</script>
