@@ -1,7 +1,8 @@
 # Watch page (`/demos/library/`)
 
 Videos, pictures and articles in one grid, on the development site only
-(`settings.SCITEX_ENV`); every other site answers 404. The demo videos of
+(`settings.WATCH_PAGE_OPEN`, true only where `SCITEX_HUB_ENV` names development);
+every other site, and one where the variable is missing, answers 404. The demo videos of
 `/demos/` are always in it (`apps/infra/public_app/data/watch_demos.json`).
 
 ## Add a piece
@@ -34,7 +35,9 @@ No release and no restart: the next page load shows it.
 
 - `id`, `kind`, `category`, `title` and `file` are required. `id` is the address
   of the piece: letters, digits, dots and hyphens.
-- `kind`: `video` (MP4), `picture`, or `article` (a Markdown file).
+- `kind`: `video` (`.mp4`), `picture` (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`,
+  `.avif`; no `.svg`, which can hold a script), or `article` (`.md`). Captions
+  are `.vtt`. An entry with another file is named on the page and left out.
 - `category`: `guides`, `stories`, `ai-agents`, `hub`, `python`, `pictures`,
   `articles`, or one of your own, named under `categories`.
 - `title`, `description`, `file` and `captions`: one value, or one per language.

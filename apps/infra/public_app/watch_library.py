@@ -26,6 +26,15 @@ from apps.infra.platform_app.services.paths import resolve_within
 FOLDER = "videos/watch"
 LIST_NAME = "pieces.json"
 KINDS = ("video", "picture", "article")
+# What may be linked, by file name ending. The media folder is served from the
+# site's own address, so a page or an SVG with a script in it would run there.
+PICTURE_ENDINGS = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif")
+ENDINGS = {
+    "video": (".mp4",),
+    "picture": PICTURE_ENDINGS,
+    "article": (".md",),
+}
+CAPTION_ENDINGS = (".vtt",)
 # Plain words such as "Articles" are also names of apps and folders elsewhere on the site:
 # with their own context the Japanese of this page cannot change another page.
 WORDS_OF = "watch page"
@@ -41,7 +50,7 @@ CATEGORIES = {
 DEMOS_PATH = Path(__file__).parent / "data" / "watch_demos.json"
 NEXT_LIMIT = 12
 # The version of the page itself, shown on it. Raise it with every change.
-PAGE_VERSION = {"version": "v01", "date": "2026-12-30"}
+PAGE_VERSION = {"version": "v02", "date": "2026-12-31"}
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 # "figrecipe 0.14.0", "SciTeX Hub v0.11.5": a name, then its version.
 _SHOWN = re.compile(r"(.+?)\s+v?(\d[\w.]*)")
@@ -89,8 +98,10 @@ def is_older(shows: str) -> bool:
         return False
 
 
-def _address(name: str, root: Path) -> str:
-    """The web address of one file of the folder, which must be there."""
+def _address(name: str, root: Path, endings: tuple[str, ...]) -> str:
+    """The web address of one file of the folder: there, and of an allowed kind."""
+    if not name.lower().endswith(endings):
+        raise PieceError(f"the file {name} must end in: {', '.join(endings)}")
     target = resolve_within(root, name)
     if target is None or not target.is_file():
         raise PieceError(f"the file {name} is not in {FOLDER}")
@@ -116,7 +127,8 @@ def _added(entry, root: Path, categories: dict) -> dict:
     """One entry of the list, checked, in the form the pages use."""
     _check(entry, categories)
     files = per_language(entry["file"])
-    addresses = {key: _address(name, root) for key, name in files.items()}
+    endings = ENDINGS[entry["kind"]]
+    addresses = {key: _address(name, root, endings) for key, name in files.items()}
     piece = {
         key: entry.get(key, "")
         for key in ("id", "kind", "title", "category", "length", "description")
@@ -124,7 +136,9 @@ def _added(entry, root: Path, categories: dict) -> dict:
     piece["shows"] = str(entry.get("shows") or "")
     piece["made"] = str(entry.get("made") or "")
     picture = entry.get("picture")
-    piece["picture"] = _address(str(picture), root) if picture else ""
+    piece["picture"] = (
+        _address(str(picture), root, PICTURE_ENDINGS) if picture else ""
+    )
     if piece["kind"] == "picture":
         piece["picture"] = piece["picture"] or in_language(addresses, "en")
         piece["shown"] = addresses
@@ -132,7 +146,7 @@ def _added(entry, root: Path, categories: dict) -> dict:
         piece["texts"] = {key: root / name for key, name in files.items()}
     else:
         captions = {
-            key: _address(name, root)
+            key: _address(name, root, CAPTION_ENDINGS)
             for key, name in per_language(entry.get("captions")).items()
         }
         piece["speed"] = 1

@@ -29,8 +29,11 @@ SPEEDS = (1, 1.5, 2, 4, 8)
 
 
 def is_open() -> bool:
-    """Only the development site; settings_prod and settings_staging say otherwise."""
-    return settings.SCITEX_ENV == branding.ENV_DEVELOPMENT
+    """Only a site that says it is the development site; anything missing is shut."""
+    return (
+        getattr(settings, "WATCH_PAGE_OPEN", False) is True
+        and getattr(settings, "SCITEX_ENV", None) == branding.ENV_DEVELOPMENT
+    )
 
 
 def _site_language() -> str:

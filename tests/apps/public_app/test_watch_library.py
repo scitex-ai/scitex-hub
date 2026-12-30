@@ -3,9 +3,11 @@
 import json
 
 import pytest
-from django.test import Client, override_settings
+from django.http import Http404
+from django.test import Client, RequestFactory, override_settings
 
 from apps.infra.public_app import watch_library
+from apps.infra.public_app.views import watch_library as watch_library_view
 from config import branding
 
 pytestmark = pytest.mark.django_db
@@ -24,6 +26,7 @@ def media(tmp_path, settings):
     (folder / "story.md").write_text("# Hello\n\n<script>bad()</script>\n\nSome words.")
     settings.MEDIA_ROOT = str(tmp_path)
     settings.SCITEX_ENV = branding.ENV_DEVELOPMENT
+    settings.WATCH_PAGE_OPEN = True
     settings.ALLOWED_HOSTS = ["testserver"]
     write(folder, PIECES)
     return folder
@@ -73,6 +76,44 @@ def test_other_sites_answer_not_found(media, env, address):
 @pytest.mark.parametrize("address", [GRID, DEMO])
 def test_the_development_site_shows_it(media, address):
     assert page(address).status_code == 200
+
+
+@pytest.mark.parametrize("address", [GRID, DEMO])
+def test_a_site_without_the_setting_answers_not_found(media, settings, address):
+    del settings.WATCH_PAGE_OPEN
+    assert page(address).status_code == 404
+
+
+# Without SCITEX_ENV no page of the site can be drawn, not even "not found":
+# so the views are asked directly.
+@pytest.mark.parametrize("missing", ["SCITEX_ENV", "WATCH_PAGE_OPEN"])
+@pytest.mark.parametrize(
+    "view, words",
+    [
+        (watch_library_view.watch_grid, {}),
+        (watch_library_view.watch_piece, {"piece_id": "film"}),
+    ],
+)
+def test_without_either_setting_the_views_refuse(media, settings, missing, view, words):
+    delattr(settings, missing)
+    with pytest.raises(Http404):
+        view(RequestFactory().get(GRID), **words)
+
+
+@pytest.mark.parametrize(
+    "value, opens",
+    [
+        ("development", True),
+        ("dev", True),
+        (None, False),
+        ("", False),
+        ("developmnet", False),
+        ("prod", False),
+        ("staging", False),
+    ],
+)
+def test_only_a_named_development_environment_opens_it(value, opens):
+    assert branding.names_env(value, branding.ENV_DEVELOPMENT) is opens
 
 
 def test_the_demos_page_links_to_it_on_the_development_site(media):
@@ -166,6 +207,28 @@ def test_a_wrong_entry_is_named_and_the_others_stay(media, change, reason):
     write(media, [PIECES[1], {**PIECES[0], **change}])
     pieces, problems, _ = watch_library.load()
     assert (pieces[0]["id"], len(problems), reason in problems[0]) == ("map", 1, True)
+
+
+@pytest.mark.parametrize("name", ["page.html", "drawing.svg", "page.xhtml", "map.png.html"])
+@pytest.mark.parametrize("field", ["file", "picture"])
+@pytest.mark.parametrize("piece", PIECES, ids=lambda piece: piece["kind"])
+def test_a_file_that_can_run_a_script_is_never_linked(media, piece, field, name):
+    (media / name).write_text("<script>bad()</script>", encoding="utf-8")
+    write(media, [{**piece, field: name}])
+    html = text(GRID)
+    assert (len(watch_library.load()[1]), f"/media/videos/watch/{name}" in html) == (1, False)
+
+
+def test_captions_must_be_a_caption_file(media):
+    (media / "words.html").write_text("x", encoding="utf-8")
+    write(media, [{**PIECES[0], "captions": {"en": "words.html"}}])
+    assert "words.html" in watch_library.load()[1][0]
+
+
+def test_an_ending_in_capitals_is_fine(media):
+    (media / "MAP.PNG").write_bytes(b"x")
+    write(media, [{**PIECES[1], "file": "MAP.PNG"}])
+    assert watch_library.load()[1] == []
 
 
 def test_a_broken_list_is_said_on_the_page(media):

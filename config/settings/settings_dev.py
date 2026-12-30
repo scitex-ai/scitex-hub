@@ -28,6 +28,10 @@ from .settings_shared import *
 # Environment identity -- drives the tab title marker "(dev)" and the GREEN
 # favicon. Literal, not env-var derived: running settings_dev IS development.
 SCITEX_ENV = branding.ENV_DEVELOPMENT
+# /demos/library/: only where the environment was named, not where it was left out.
+WATCH_PAGE_OPEN = branding.names_env(
+    os.environ.get("SCITEX_HUB_ENV"), branding.ENV_DEVELOPMENT
+)
 install_templatetag_autoreload()
 
 # Deployment contract (card hub-cards-internal-entitlement-20260913,
