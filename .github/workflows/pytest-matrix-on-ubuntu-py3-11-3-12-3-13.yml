@@ -47,20 +47,28 @@ concurrency:
 
 jobs:
   test:
+    # GitHub's machines have 4 cores instead of 8 and took 50 min for the whole
+    # job on 2026-12-24 (measured on develop). 150 = three times that: room for
+    # the unsplit suite and a slow start, and a hang ends without holding a
+    # machine for GitHub's default of 6 hours.
+    timeout-minutes: 150
     name: pytest-matrix-on-ubuntu-py${{ matrix.python-version }}
     # Same-repo runs: scitex-docker runners (scitex-compute-03/04), inside a
     # throwaway job container so the suite never sees the runner host's $HOME
     # or fleet credentials, and postgres is reached by service name (no host
-    # port, so parallel jobs on one host cannot collide). Fork PRs: hosted VM,
-    # no container, postgres on a random localhost port.
+    # port, so parallel jobs on one host cannot collide). Fork PRs and pull
+    # requests into main: hosted VM, no container, postgres on a random
+    # localhost port.
     runs-on: >-
-      ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+      ${{ ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+           || (github.event_name == 'pull_request' && github.base_ref == 'main'))
           && fromJSON('["ubuntu-latest"]')
           || fromJSON('["scitex-docker"]') }}
     container:
       image: >-
-        ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
-            && '' || 'buildpack-deps:noble' }}
+        ${{ !((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+              || (github.event_name == 'pull_request' && github.base_ref == 'main'))
+            && 'buildpack-deps:noble' || '' }}
       # uid 1000 = the runner user on both hosts (and `ubuntu` in the image), so
       # workspace files stay removable by the runner and root-bypass of file
       # permissions cannot mask a test.
@@ -87,7 +95,10 @@ jobs:
     # e2e-mobile.yml and screenshots.yml, which already do this.
     services:
       postgres:
-        image: postgres:16
+        # Official image via Google's Docker Hub mirror: pulls need no Docker Hub
+        # login (hosted-runner pulls from Docker Hub failed with an auth error,
+        # 2026-12-16).
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_DB: scitex_test
           POSTGRES_USER: scitex
@@ -261,14 +272,9 @@ jobs:
           # order unchanged), visitor_pool as one. Each worker gets its own test
           # database from pytest-django.
           .venv/bin/python -m pytest tests/ -n "$PYTEST_XDIST_WORKERS" --dist loadgroup --cov=src/scitex_hub --cov-report=xml --cov-report=term
-      - name: Upload coverage to Codecov
-        if: always() && matrix.python-version == '3.12'
-        uses: codecov/codecov-action@v5
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./coverage.xml
-          fail_ci_if_error: false
-
+      # No upload to Codecov here: a job that names a secret may receive it, even
+      # when the step is skipped, and pull requests into main run on GitHub's
+      # machines (see runs-on above). The coverage table stays in the log.
       - name: Restore workspace ownership (self-hosted cleanup guard)
         # Persistent runners reuse the work dir: any root-owned leftover
         # breaks the NEXT job's checkout cleanup with EACCES. Best-effort
