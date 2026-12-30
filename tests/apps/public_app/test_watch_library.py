@@ -128,7 +128,11 @@ def test_the_video_starts_in_the_visitors_language(media):
 def test_the_next_pieces_start_with_the_same_category(media):
     pieces, *_ = watch_library.load()
     following = watch_library.next_pieces(pieces, "film")
-    assert [piece["id"] for piece in following[:2]] == ["story", "map"]
+    assert [piece["id"] for piece in following[:3]] == [
+        "story",
+        "clew-concept-clip",
+        "map",
+    ]
 
 
 def test_a_picture_is_shown_as_a_picture(media):
