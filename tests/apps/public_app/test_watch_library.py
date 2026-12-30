@@ -52,7 +52,9 @@ def write(folder, pieces):
 
 
 def page(address, language="en"):
-    return Client(HTTP_ACCEPT_LANGUAGE=language).get(address)
+    client = Client()
+    client.cookies["django_language"] = language  # what the footer switch sets
+    return client.get(address)
 
 
 def text(address, language="en"):
