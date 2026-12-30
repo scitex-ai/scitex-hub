@@ -155,6 +155,19 @@ def normalize_env(value):
     return key
 
 
+def names_env(value, env):
+    """Whether *value* itself names *env*; a missing or unknown one names nothing.
+
+    For what must stay shut unless somebody asked for this environment: an
+    unset ``SCITEX_HUB_ENV`` selects the development settings, and that is a
+    default, not a request.
+    """
+    try:
+        return normalize_env(value) == env
+    except ValueError:
+        return False
+
+
 # ---------------------------------------------------------------------------
 # App mode: hub-embedded vs standalone
 # ---------------------------------------------------------------------------

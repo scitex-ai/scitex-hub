@@ -184,7 +184,11 @@ def services(request):
 
 def demos(request):
     """SciTeX demos page - architecture diagram, videos, and repository links."""
-    return render(request, "public_app/pages/demos.html")
+    from .watch_library import is_open
+
+    return render(
+        request, "public_app/pages/demos.html", {"watch_page_open": is_open()}
+    )
 
 
 def video_player(request, video_id):

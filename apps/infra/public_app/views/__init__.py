@@ -41,6 +41,9 @@ from .billing import (
 # the index is staff-gated inside the view, and the media route serves the same
 # directory so internal recordings never need a public static URL.
 from .internal_demos import internal_demo_media, internal_demos
+
+# Watch page, development site only
+from .watch_library import watch_grid, watch_piece
 from .landing import index, premium_subscription
 
 # Legal pages
@@ -105,6 +108,8 @@ __all__ = [
     "video_player",
     "internal_demos",
     "internal_demo_media",
+    "watch_grid",
+    "watch_piece",
     "publications",
     "fundraising",
     "funding_manifest",

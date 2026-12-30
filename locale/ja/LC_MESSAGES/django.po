@@ -21474,3 +21474,97 @@ msgid "The open page is outside the filter."
 msgstr "開いているページは絞り込みの対象外です。"
 msgid "This name is not available for an app. Choose another name."
 msgstr "この名前はアプリに使えません。別の名前を選んでください。"
+
+#: apps/infra/public_app/templates/public_app/pages/watch_grid.html
+msgid "Watch SciTeX"
+msgstr "SciTeX を見る"
+
+#: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
+msgid "Guides"
+msgstr "ガイド"
+
+#: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
+msgid "Stories"
+msgstr "物語"
+
+#: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
+msgid "AI agents"
+msgstr "AI エージェント"
+
+#: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
+msgid "SciTeX Hub"
+msgstr "SciTeX Hub"
+
+#: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
+msgid "Python packages"
+msgstr "Python パッケージ"
+
+#: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
+msgid "Pictures"
+msgstr "画像"
+
+#: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
+msgid "Articles"
+msgstr "記事"
+
+#: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
+msgid "Video"
+msgstr "動画"
+
+#: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
+msgid "Picture"
+msgstr "画像"
+
+#: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
+msgid "Article"
+msgstr "記事"
+
+#: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
+msgid "Speed"
+msgstr "再生速度"
+
+#: apps/infra/public_app/watch_library.py
+msgid "Watch next"
+msgstr "次に見る"
+
+#: apps/infra/public_app/watch_library.py
+msgid "All pieces"
+msgstr "すべての作品"
+
+#: apps/infra/public_app/watch_library.py
+msgid "These pieces could not be shown:"
+msgstr "次の作品は表示できませんでした："
+
+#: apps/infra/public_app/watch_library.py
+msgid "Turn the sound on"
+msgstr "音を出す"
+
+#: apps/infra/public_app/watch_library.py
+#, python-format
+msgid "%(version)s · %(date)s"
+msgstr "%(version)s・%(date)s"
+
+#: apps/infra/public_app/watch_library.py
+#, python-format
+msgid "%(category)s: %(number)s of %(total)s"
+msgstr "%(category)s: %(number)s 件（全 %(total)s 件）"
+
+#: apps/infra/public_app/watch_library.py
+#, python-format
+msgid "made %(date)s"
+msgstr "%(date)s 作成"
+
+#: apps/infra/public_app/watch_library.py
+msgid "older version"
+msgstr "旧バージョン"
