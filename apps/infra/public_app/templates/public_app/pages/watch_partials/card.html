@@ -12,11 +12,11 @@
             {% if card.length %}
                 {{ card.length }}
             {% elif card.kind == 'video' %}
-                {% trans "Video" %}
+                {% trans "Video" context "watch page" %}
             {% elif card.kind == 'picture' %}
-                {% trans "Picture" %}
+                {% trans "Picture" context "watch page" %}
             {% else %}
-                {% trans "Article" %}
+                {% trans "Article" context "watch page" %}
             {% endif %}
         </span>
     </span>

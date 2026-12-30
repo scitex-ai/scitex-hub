@@ -18,7 +18,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from django.conf import settings
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 from packaging.version import InvalidVersion, Version
 
 from apps.infra.platform_app.services.paths import resolve_within
@@ -26,14 +26,17 @@ from apps.infra.platform_app.services.paths import resolve_within
 FOLDER = "videos/watch"
 LIST_NAME = "pieces.json"
 KINDS = ("video", "picture", "article")
+# Plain words such as "Articles" are also names of apps and folders elsewhere on the site:
+# with their own context the Japanese of this page cannot change another page.
+WORDS_OF = "watch page"
 CATEGORIES = {
-    "guides": _("Guides"),
-    "stories": _("Stories"),
-    "ai-agents": _("AI agents"),
-    "hub": _("SciTeX Hub"),
-    "python": _("Python packages"),
-    "pictures": _("Pictures"),
-    "articles": _("Articles"),
+    "guides": pgettext_lazy(WORDS_OF, "Guides"),
+    "stories": pgettext_lazy(WORDS_OF, "Stories"),
+    "ai-agents": pgettext_lazy(WORDS_OF, "AI agents"),
+    "hub": pgettext_lazy(WORDS_OF, "SciTeX Hub"),
+    "python": pgettext_lazy(WORDS_OF, "Python packages"),
+    "pictures": pgettext_lazy(WORDS_OF, "Pictures"),
+    "articles": pgettext_lazy(WORDS_OF, "Articles"),
 }
 DEMOS_PATH = Path(__file__).parent / "data" / "watch_demos.json"
 NEXT_LIMIT = 12

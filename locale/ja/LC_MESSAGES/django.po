@@ -21480,46 +21480,57 @@ msgid "Watch SciTeX"
 msgstr "SciTeX を見る"
 
 #: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
 msgid "Guides"
 msgstr "ガイド"
 
 #: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
 msgid "Stories"
 msgstr "物語"
 
 #: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
 msgid "AI agents"
 msgstr "AI エージェント"
 
 #: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
 msgid "SciTeX Hub"
 msgstr "SciTeX Hub"
 
 #: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
 msgid "Python packages"
 msgstr "Python パッケージ"
 
 #: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
 msgid "Pictures"
 msgstr "画像"
 
 #: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
 msgid "Articles"
 msgstr "記事"
 
 #: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
 msgid "Video"
 msgstr "動画"
 
 #: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
 msgid "Picture"
 msgstr "画像"
 
 #: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
 msgid "Article"
 msgstr "記事"
 
 #: apps/infra/public_app/watch_library.py
+msgctxt "watch page"
 msgid "Speed"
 msgstr "再生速度"
 
