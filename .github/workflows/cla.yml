@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   call:
-    uses: scitex-ai/.github/.github/workflows/cla.yml@main
+    uses: scitex-ai/.github/.github/workflows/cla.yml@d743699bed7ae67977fc878c95f80e65004f5b73
     with:
       # PIN THE DESTINATION EXPLICITLY. Measured 2026-08-09 by reading the
       # callee: `runs_on` defaults to
@@ -53,9 +53,10 @@ jobs:
       # job an outsider can trigger. Everything else here belongs on hardware
       # we own.
       runs_on: '["ubuntu-latest"]'
+      ledger_app_id: "6165505"
     # ONE SECRET, NOT ALL OF THEM. `secrets: inherit` forwarded EVERY secret
     # this repo holds into a job an outsider can start. The callee declares
     # this single secret precisely so callers need not do that; it is the only
     # one the CLA assistant uses.
     secrets:
-      GH_PERSONAL_ACCESS_TOKEN: ${{ secrets.GH_PERSONAL_ACCESS_TOKEN }}
+      CLA_LEDGER_APP_PRIVATE_KEY: ${{ secrets.CLA_LEDGER_APP_PRIVATE_KEY }}
