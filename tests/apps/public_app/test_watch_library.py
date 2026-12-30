@@ -1,0 +1,165 @@
+"""The watch page: every SciTeX piece in one grid, on the development site only."""
+
+import json
+
+import pytest
+from django.test import Client, override_settings
+
+from apps.infra.public_app import watch_library
+from config import branding
+
+pytestmark = pytest.mark.django_db
+
+GRID = "/demos/library/"
+DEMO = "/demos/library/guide-draft-in-writer/"
+
+
+@pytest.fixture
+def media(tmp_path, settings):
+    """A media folder with one piece of every kind, on a development site."""
+    folder = tmp_path / "videos" / "watch"
+    folder.mkdir(parents=True)
+    for name in ("film.en.mp4", "film.ja.mp4", "film.jpg", "map.png"):
+        (folder / name).write_bytes(b"x")
+    (folder / "story.md").write_text("# Hello\n\n<script>bad()</script>\n\nSome words.")
+    settings.MEDIA_ROOT = str(tmp_path)
+    settings.SCITEX_ENV = branding.ENV_DEVELOPMENT
+    settings.ALLOWED_HOSTS = ["testserver"]
+    write(folder, PIECES)
+    return folder
+
+
+PIECES = [
+    {
+        "id": "film",
+        "kind": "video",
+        "title": {"en": "A short film", "ja": "短い映像"},
+        "category": "stories",
+        "length": "1:20",
+        "file": {"en": "film.en.mp4", "ja": "film.ja.mp4"},
+        "picture": "film.jpg",
+    },
+    {"id": "map", "kind": "picture", "title": "A map", "category": "pictures",
+     "file": "map.png"},
+    {"id": "story", "kind": "article", "title": "A story", "category": "stories",
+     "file": "story.md"},
+]
+
+
+def write(folder, pieces):
+    (folder / "pieces.json").write_text(json.dumps(pieces), encoding="utf-8")
+
+
+def page(address, language="en"):
+    return Client(HTTP_ACCEPT_LANGUAGE=language).get(address)
+
+
+def text(address, language="en"):
+    return page(address, language).content.decode()
+
+
+@pytest.mark.parametrize("address", [GRID, DEMO])
+@pytest.mark.parametrize("env", [branding.ENV_PRODUCTION, branding.ENV_STAGING])
+def test_other_sites_answer_not_found(media, env, address):
+    with override_settings(SCITEX_ENV=env):
+        assert page(address).status_code == 404
+
+
+@pytest.mark.parametrize("address", [GRID, DEMO])
+def test_the_development_site_shows_it(media, address):
+    assert page(address).status_code == 200
+
+
+def test_the_demos_page_links_to_it_on_the_development_site(media):
+    assert f"href=\"{GRID}\"" in text("/demos/")
+
+
+def test_the_demos_page_does_not_link_to_it_on_production(media):
+    with override_settings(SCITEX_ENV=branding.ENV_PRODUCTION):
+        assert GRID not in text("/demos/")
+
+
+def test_every_existing_demo_is_in_the_grid(media):
+    from apps.infra.public_app.views.pages_data import VIDEO_CATALOG
+
+    html = text(GRID)
+    assert [key for key in VIDEO_CATALOG if f"{GRID}{key}/" not in html] == []
+
+
+def test_added_pieces_come_first(media):
+    pieces, _ = watch_library.load()
+    assert [piece["id"] for piece in pieces[:3]] == ["film", "map", "story"]
+
+
+def test_a_card_shows_title_category_and_length(media):
+    html = text(GRID)
+    assert all(word in html for word in ("A short film", "Stories", "1:20"))
+
+
+def test_titles_follow_the_language(media):
+    assert "短い映像" in text(GRID, "ja")
+
+
+def test_the_page_itself_is_japanese_too(media):
+    assert "すべて" in text(GRID, "ja")
+
+
+def test_the_category_filter_keeps_only_that_category(media):
+    html = text(GRID + "?category=pictures")
+    assert (f"{GRID}map/" in html, f"{GRID}film/" in html) == (True, False)
+
+
+def test_an_unknown_category_is_not_found(media):
+    assert page(GRID + "?category=nothing").status_code == 404
+
+
+def test_the_video_starts_in_the_visitors_language(media):
+    assert "<source src=\"/media/videos/watch/film.ja.mp4\"" in text(GRID + "film/", "ja")
+
+
+def test_the_next_pieces_start_with_the_same_category(media):
+    pieces, _ = watch_library.load()
+    following = watch_library.next_pieces(pieces, "film")
+    assert [piece["id"] for piece in following[:2]] == ["story", "map"]
+
+
+def test_a_picture_is_shown_as_a_picture(media):
+    assert "src=\"/media/videos/watch/map.png\"" in text(GRID + "map/")
+
+
+def test_an_article_is_shown_without_its_scripts(media):
+    html = text(GRID + "story/")
+    assert ("Some words." in html, "bad()" in html) == (True, False)
+
+
+def test_an_unknown_piece_is_not_found(media):
+    assert page(GRID + "nothing/").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "change, reason",
+    [
+        ({"file": "missing.mp4"}, "missing.mp4"),
+        ({"file": "../../secret.mp4"}, "secret.mp4"),
+        ({"kind": "song"}, "kind"),
+        ({"title": ""}, "title"),
+        ({"id": "not a name"}, "id"),
+        ({"category": "nowhere"}, "category"),
+        ({"id": "map"}, "twice"),
+    ],
+)
+def test_a_wrong_entry_is_named_and_the_others_stay(media, change, reason):
+    write(media, [PIECES[1], {**PIECES[0], **change}])
+    pieces, problems = watch_library.load()
+    assert (pieces[0]["id"], len(problems), reason in problems[0]) == ("map", 1, True)
+
+
+def test_a_broken_list_is_said_on_the_page(media):
+    (media / "pieces.json").write_text("[{", encoding="utf-8")
+    assert "pieces.json" in text(GRID)
+
+
+def test_without_a_list_the_demos_are_shown(media):
+    (media / "pieces.json").unlink()
+    pieces, problems = watch_library.load()
+    assert (len(pieces) > 5, problems) == (True, [])
