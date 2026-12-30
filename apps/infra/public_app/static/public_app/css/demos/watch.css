@@ -89,7 +89,8 @@
   z-index: 1;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  /* The whole picture: a figure that is not 16:9 keeps its labels */
+  object-fit: contain;
 }
 
 /* Seen when a piece has no picture; over the picture while pointed at */
