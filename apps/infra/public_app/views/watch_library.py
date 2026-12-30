@@ -47,6 +47,7 @@ def _card(piece: dict, categories: dict, language: str) -> dict:
         "title": library.in_language(piece["title"], language),
         "description": library.in_language(piece["description"], language),
         "category_label": category,
+        "older": library.is_older(piece.get("shows", "")),
     }
 
 
@@ -59,7 +60,12 @@ def watch_grid(request):
     pieces, problems, categories = library.load()
     cards = [_card(piece, categories, language) for piece in pieces]
     chosen = request.GET.get("category", "")
-    filters = {card["category"]: card["category_label"] for card in cards}
+    filters = {}
+    for card in cards:
+        entry = filters.setdefault(
+            card["category"], {"label": card["category_label"], "count": 0}
+        )
+        entry["count"] += 1
     if chosen and chosen not in filters:
         raise Http404
     return render(
@@ -69,7 +75,10 @@ def watch_grid(request):
             "cards": [c for c in cards if chosen in ("", c["category"])],
             "filters": filters,
             "chosen": chosen,
+            "chosen_filter": filters.get(chosen),
+            "total": len(cards),
             "problems": problems,
+            "page_version": library.PAGE_VERSION,
         },
     )
 
@@ -97,6 +106,7 @@ def watch_piece(request, piece_id):
     if piece is None:
         raise Http404
     context = {
+        "page_version": library.PAGE_VERSION,
         "piece": _card(piece, categories, language),
         "following": [
             _card(item, categories, language)

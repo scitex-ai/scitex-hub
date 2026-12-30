@@ -23,5 +23,6 @@
     <span class="watch-card-words">
         <span class="watch-card-title">{{ card.title }}</span>
         <span class="watch-card-category">{{ card.category_label }}</span>
+        {% include "public_app/pages/watch_partials/version.html" with piece=card %}
     </span>
 </a>

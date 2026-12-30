@@ -38,6 +38,8 @@ PIECES = [
         "length": "1:20",
         "file": {"en": "film.en.mp4", "ja": "film.ja.mp4"},
         "picture": "film.jpg",
+        "shows": "thing 1.0",
+        "made": "2026-11-03",
     },
     {"id": "map", "kind": "picture", "title": "A map", "category": "pictures",
      "file": "map.png"},
@@ -175,3 +177,101 @@ def test_without_a_list_the_demos_are_shown(media):
     (media / "pieces.json").unlink()
     pieces, problems, _ = watch_library.load()
     assert (len(pieces) > 5, problems) == (True, [])
+
+
+def version_line(language):
+    mark = {"en": " · ", "ja": "・"}[language]
+    return mark.join(watch_library.PAGE_VERSION[key] for key in ("version", "date"))
+
+
+@pytest.mark.parametrize("address", [GRID, DEMO])
+@pytest.mark.parametrize("language", ["en", "ja"])
+def test_the_page_shows_its_own_version(media, address, language):
+    assert version_line(language) in text(address, language)
+
+
+@pytest.mark.parametrize("address", [GRID, GRID + "film/"])
+def test_a_piece_says_what_it_shows_and_when_it_was_made(media, address):
+    html = text(address)
+    assert ("thing 1.0" in html, "made 2026-11-03" in html) == (True, True)
+
+
+def test_the_date_is_japanese_too(media):
+    assert "2026-11-03 作成" in text(GRID, "ja")
+
+
+@pytest.mark.parametrize("address", [GRID + "?category=pictures", GRID + "map/"])
+def test_a_piece_without_them_shows_no_empty_label(media, address):
+    write(media, [PIECES[1]])
+    html = text(address)
+    shown = html.split('class="watch-next"')[0] if address.endswith("map/") else html
+    assert ("watch-made" in shown, "made " in shown) == (False, False)
+
+
+def test_a_demo_says_the_version_in_its_title_and_the_date_of_the_list(media):
+    html = text(GRID + "figrecipe/")
+    assert ("figrecipe 0.14.0" in html, "made 2026-01-22" in html) == (True, True)
+
+
+@pytest.mark.parametrize(
+    "shows, current, older",
+    [
+        ("thing 1.0", "2.3.1", True),
+        ("thing v1.9", "1.10", True),
+        ("thing 2.3.1", "2.3.1", False),
+        ("thing 3.0", "2.3.1", False),
+        ("thing 1.0", "", False),
+        ("thing 1.0", "not a version", False),
+        ("a film", "2.3.1", False),
+        ("", "2.3.1", False),
+    ],
+)
+def test_older_is_said_only_when_it_can_be_told(monkeypatch, shows, current, older):
+    monkeypatch.setattr(watch_library, "current_version", lambda name: current)
+    assert watch_library.is_older(shows) is older
+
+
+def test_a_package_that_is_not_here_has_no_current_version():
+    assert watch_library.current_version("no-such-package-anywhere") == ""
+
+
+def test_the_hub_knows_its_own_version(settings):
+    settings.SCITEX_HUB_VERSION = "9.9.9"
+    assert watch_library.current_version("SciTeX Hub") == "9.9.9"
+
+
+@pytest.mark.parametrize("current, marked", [("2.0", True), ("", False)])
+def test_an_older_piece_is_marked_on_the_card(media, monkeypatch, current, marked):
+    monkeypatch.setattr(watch_library, "current_version", lambda name: current)
+    assert ("older version" in text(GRID + "?category=stories")) is marked
+
+
+def test_the_mark_is_japanese_too(media, monkeypatch):
+    monkeypatch.setattr(watch_library, "current_version", lambda name: "2.0")
+    assert "旧バージョン" in text(GRID, "ja")
+
+
+def count(number):
+    return f'<span class="watch-count">{number}</span>'
+
+
+def test_every_filter_button_says_how_many_it_holds(media):
+    pieces, *_ = watch_library.load()
+    stories = sum(piece["category"] == "stories" for piece in pieces)
+    html = text(GRID)
+    assert (f"All {count(len(pieces))}" in html, f"Stories {count(stories)}" in html) == (
+        True,
+        True,
+    )
+
+
+@pytest.mark.parametrize(
+    "language, line", [("en", "Pictures: 1 of {}"), ("ja", "画像: 1 件（全 {} 件）")]
+)
+def test_a_chosen_category_says_how_many_of_all_are_shown(media, language, line):
+    pieces, *_ = watch_library.load()
+    assert line.format(len(pieces)) in text(GRID + "?category=pictures", language)
+
+
+def test_without_a_chosen_category_no_such_line_is_shown(media):
+    assert "watch-shown" not in text(GRID)

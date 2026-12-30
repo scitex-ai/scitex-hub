@@ -5,7 +5,7 @@
 
 {% block title %}{{ piece.title }} - SciTeX{% endblock %}
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'public_app/css/demos/watch.css' %}?v=20261230" />
+    <link rel="stylesheet" href="{% static 'public_app/css/demos/watch.css' %}?v=20261230b" />
 {% endblock %}
 {% block content %}
     <div class="watch-page watch-page-piece">
@@ -41,6 +41,7 @@
                 <a href="{% url 'public_app:watch_grid' %}?category={{ piece.category|urlencode }}">{{ piece.category_label }}</a>
                 {% if piece.length %}<span>{{ piece.length }}</span>{% endif %}
             </p>
+            {% include "public_app/pages/watch_partials/version.html" %}
             {% if piece.kind == 'video' %}
                 <div class="watch-choices">
                     {% if renditions|length > 1 %}
@@ -73,6 +74,9 @@
                 {% include "public_app/pages/watch_partials/card.html" %}
             {% endfor %}
             <a class="watch-choice" href="{% url 'public_app:watch_grid' %}">{% trans "All pieces" %}</a>
+            <p class="watch-version">
+            {% blocktrans with version=page_version.version date=page_version.date %}{{ version }} · {{ date }}{% endblocktrans %}
+        </p>
         </aside>
     </div>
     {% if piece.kind == 'video' %}

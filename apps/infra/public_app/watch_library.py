@@ -13,11 +13,13 @@ from __future__ import annotations
 
 import json
 import re
+from importlib import metadata
 from pathlib import Path
 from urllib.parse import quote
 
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
+from packaging.version import InvalidVersion, Version
 
 from apps.infra.platform_app.services.paths import resolve_within
 
@@ -35,7 +37,11 @@ CATEGORIES = {
 }
 DEMOS_PATH = Path(__file__).parent / "data" / "watch_demos.json"
 NEXT_LIMIT = 12
+# The version of the page itself, shown on it. Raise it with every change.
+PAGE_VERSION = {"version": "v01", "date": "2026-12-30"}
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+# "figrecipe 0.14.0", "SciTeX Hub v0.11.5": a name, then its version.
+_SHOWN = re.compile(r"(.+?)\s+v?(\d[\w.]*)")
 
 
 class PieceError(ValueError):
@@ -53,6 +59,31 @@ def in_language(value, language: str) -> str:
     """The text for *language*, else the English one, else any."""
     words = per_language(value)
     return words.get(language) or words.get("en") or next(iter(words.values()), "")
+
+
+def current_version(name: str) -> str:
+    """The version of *name* this site runs, or "" when it cannot be told."""
+    if name.lower() == "scitex hub":
+        return str(getattr(settings, "SCITEX_HUB_VERSION", "") or "")
+    try:
+        return metadata.version(name)
+    except (metadata.PackageNotFoundError, ValueError):
+        return ""
+
+
+def is_older(shows: str) -> bool:
+    """Whether a piece shows a version before the one this site runs.
+
+    False whenever that cannot be told: no mark is better than a wrong one.
+    """
+    match = _SHOWN.fullmatch(str(shows).strip())
+    if not match:
+        return False
+    try:
+        current = current_version(match[1].strip())
+        return bool(current) and Version(match[2]) < Version(current)
+    except InvalidVersion:
+        return False
 
 
 def _address(name: str, root: Path) -> str:
@@ -87,6 +118,8 @@ def _added(entry, root: Path, categories: dict) -> dict:
         key: entry.get(key, "")
         for key in ("id", "kind", "title", "category", "length", "description")
     }
+    piece["shows"] = str(entry.get("shows") or "")
+    piece["made"] = str(entry.get("made") or "")
     picture = entry.get("picture")
     piece["picture"] = _address(str(picture), root) if picture else ""
     if piece["kind"] == "picture":
@@ -121,6 +154,8 @@ def _demos() -> list[dict]:
             "title": {"en": VIDEO_CATALOG[key]["title"], "ja": detail["ja"]},
             "category": detail["category"],
             "length": detail["length"],
+            "shows": detail.get("shows", ""),
+            "made": detail.get("made") or VIDEO_CATALOG[key].get("date", ""),
             "description": {
                 "en": VIDEO_CATALOG[key]["description"],
                 "ja": detail["about_ja"],
