@@ -272,18 +272,9 @@ jobs:
           # order unchanged), visitor_pool as one. Each worker gets its own test
           # database from pytest-django.
           .venv/bin/python -m pytest tests/ -n "$PYTEST_XDIST_WORKERS" --dist loadgroup --cov=src/scitex_hub --cov-report=xml --cov-report=term
-      - name: Upload coverage to Codecov
-        # Not for pull requests into main: those run on GitHub's machine (see
-        # runs-on above), and the upload token stays off that machine.
-        if: >-
-          always() && matrix.python-version == '3.12'
-          && !(github.event_name == 'pull_request' && github.base_ref == 'main')
-        uses: codecov/codecov-action@v5
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./coverage.xml
-          fail_ci_if_error: false
-
+      # No upload to Codecov here: a job that names a secret may receive it, even
+      # when the step is skipped, and pull requests into main run on GitHub's
+      # machines (see runs-on above). The coverage table stays in the log.
       - name: Restore workspace ownership (self-hosted cleanup guard)
         # Persistent runners reuse the work dir: any root-owned leftover
         # breaks the NEXT job's checkout cleanup with EACCES. Best-effort
