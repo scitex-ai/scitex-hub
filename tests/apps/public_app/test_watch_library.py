@@ -47,7 +47,8 @@ PIECES = [
 
 
 def write(folder, pieces):
-    (folder / "pieces.json").write_text(json.dumps(pieces), encoding="utf-8")
+    listing = {"categories": {"nature": {"en": "Nature", "ja": "自然"}}, "pieces": pieces}
+    (folder / "pieces.json").write_text(json.dumps(listing), encoding="utf-8")
 
 
 def page(address, language="en"):
@@ -87,7 +88,7 @@ def test_every_existing_demo_is_in_the_grid(media):
 
 
 def test_added_pieces_come_first(media):
-    pieces, _ = watch_library.load()
+    pieces, *_ = watch_library.load()
     assert [piece["id"] for piece in pieces[:3]] == ["film", "map", "story"]
 
 
@@ -109,6 +110,11 @@ def test_the_category_filter_keeps_only_that_category(media):
     assert (f"{GRID}map/" in html, f"{GRID}film/" in html) == (True, False)
 
 
+def test_the_list_can_bring_its_own_category(media):
+    write(media, [{**PIECES[1], "category": "nature"}])
+    assert "自然" in text(GRID + "?category=nature", "ja")
+
+
 def test_an_unknown_category_is_not_found(media):
     assert page(GRID + "?category=nothing").status_code == 404
 
@@ -118,7 +124,7 @@ def test_the_video_starts_in_the_visitors_language(media):
 
 
 def test_the_next_pieces_start_with_the_same_category(media):
-    pieces, _ = watch_library.load()
+    pieces, *_ = watch_library.load()
     following = watch_library.next_pieces(pieces, "film")
     assert [piece["id"] for piece in following[:2]] == ["story", "map"]
 
@@ -150,7 +156,7 @@ def test_an_unknown_piece_is_not_found(media):
 )
 def test_a_wrong_entry_is_named_and_the_others_stay(media, change, reason):
     write(media, [PIECES[1], {**PIECES[0], **change}])
-    pieces, problems = watch_library.load()
+    pieces, problems, _ = watch_library.load()
     assert (pieces[0]["id"], len(problems), reason in problems[0]) == ("map", 1, True)
 
 
@@ -161,5 +167,5 @@ def test_a_broken_list_is_said_on_the_page(media):
 
 def test_without_a_list_the_demos_are_shown(media):
     (media / "pieces.json").unlink()
-    pieces, problems = watch_library.load()
+    pieces, problems, _ = watch_library.load()
     assert (len(pieces) > 5, problems) == (True, [])

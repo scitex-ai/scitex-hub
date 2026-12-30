@@ -1,0 +1,71 @@
+{
+  "guide-create-first-project": {
+    "category": "guides", "length": "0:38",
+    "ja": "最初のプロジェクトを作る",
+    "about_ja": "プロジェクトを作成し、ファイルを開いて、リポジトリの画面を見ます。日本語と英語のナレーション付きです。"
+  },
+  "guide-draft-in-writer": {
+    "category": "guides", "length": "0:53",
+    "ja": "Writer で原稿を書く",
+    "about_ja": "Writer で要旨を書き、PDF で確認します。日本語と英語のナレーション付きです。"
+  },
+  "clew-concept-clip": {
+    "category": "stories", "length": "1:13",
+    "ja": "Clew：証拠をたどる糸",
+    "about_ja": "迷宮から抜け出すためのアリアドネの糸。SciTeX Clew は、すべての主張を根拠につなぎます。英語のナレーション付きです。"
+  },
+  "scitex-automated-research": {
+    "category": "ai-agents", "length": "43:33",
+    "ja": "AI エージェントによる自動研究（scitex v2.10）",
+    "about_ja": "文献検索、実験、解析、作図、論文執筆、改訂まで、AI エージェントが研究の流れを通して行います。"
+  },
+  "figrecipe": {
+    "category": "ai-agents", "length": "10:39",
+    "ja": "AI エージェントによる作図（figrecipe v0.14.0）",
+    "about_ja": "AI エージェントが、論文に使える図を再現可能な手順で作ります。"
+  },
+  "crossref-local": {
+    "category": "ai-agents", "length": "15:23",
+    "ja": "AI エージェントによる文献検索（crossref-local v0.3.1）",
+    "about_ja": "AI エージェントが、手元のデータベースにある 1 億 6700 万件以上の文献を検索します。"
+  },
+  "scitex-writer": {
+    "category": "ai-agents", "length": "28:07",
+    "ja": "AI エージェントによる論文執筆（scitex-writer v2.2.0）",
+    "about_ja": "AI エージェントが、文献の引用、LaTeX の組版、改訂の記録をしながら論文を書きます。"
+  },
+  "scitex-hub-v0.11.5": {
+    "category": "hub", "length": "12:30",
+    "ja": "SciTeX Hub v0.11.5 の紹介",
+    "about_ja": "AI パネルの 2 つのモード（チャットとコンソール）、複数のターミナル、プロジェクトの概要欄を紹介します。"
+  },
+  "scitex-hub": {
+    "category": "hub", "length": "5:24",
+    "ja": "SciTeX Hub v0.9.3 の紹介",
+    "about_ja": "自分のサーバーで動かせる研究プラットフォームです。Scholar、Writer、Console、Visualizer を 1 つの画面で使えます。"
+  },
+  "scholar-module": {
+    "category": "python", "length": "3:24",
+    "ja": "scitex.scholar の紹介",
+    "about_ja": "文献を探し、情報を補います。所属機関の権限で PDF を自動で取得できます。",
+    "picture": "/static/public_app/videos/landing/thumbnails/scholar-demo.jpg"
+  },
+  "writer-module": {
+    "category": "python", "length": "0:38",
+    "ja": "scitex.writer の紹介",
+    "about_ja": "LaTeX の原稿を書き、自動で組版します。BibTeX の文献管理に対応しています。",
+    "picture": "/static/public_app/videos/landing/thumbnails/writer-demo.jpg"
+  },
+  "console-module": {
+    "category": "python", "length": "0:29",
+    "ja": "scitex.{session,plt,io} の紹介",
+    "about_ja": "再現できる実験の記録、論文に使える図、あらゆる形式のファイルの読み書きを紹介します。",
+    "picture": "/static/public_app/videos/landing/thumbnails/console-demo.jpg"
+  },
+  "visualizer-module": {
+    "category": "python", "length": "0:05",
+    "ja": "scitex.plt の紹介",
+    "about_ja": "論文に使える図を再現可能な手順で作り、データも CSV で保存します。",
+    "picture": "/static/public_app/videos/landing/thumbnails/visualizer-demo.jpg"
+  }
+}

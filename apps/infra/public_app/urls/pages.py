@@ -43,6 +43,9 @@ urlpatterns = [
     path("open-source/", views.open_source, name="open_source"),
     path("demos/", views.demos, name="demos"),
     path("demos/watch/<str:video_id>/", views.video_player, name="video_player"),
+    # Development site only (404 elsewhere): views/watch_library.py
+    path("demos/library/", views.watch_grid, name="watch_grid"),
+    path("demos/library/<str:piece_id>/", views.watch_piece, name="watch_piece"),
     # path("vision/", views.vision, name="vision"),
     path("publications/", views.publications, name="publications"),
     path("contributors/", views.contributors, name="contributors"),

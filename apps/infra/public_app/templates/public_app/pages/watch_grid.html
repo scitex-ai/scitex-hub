@@ -1,0 +1,34 @@
+{% extends "global_base.html" %}
+{% load i18n %}
+{% load static %}
+
+{% block title %}{% trans "Watch SciTeX" %}{% endblock %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'public_app/css/demos/watch.css' %}?v=20261230" />
+{% endblock %}
+{% block content %}
+    <div class="watch-page">
+        <h1 class="watch-heading">{% trans "Watch SciTeX" %}</h1>
+        {% if problems %}
+            <div class="watch-problems" role="status">
+                <p>{% trans "These pieces could not be shown:" %}</p>
+                <ul>
+                    {% for problem in problems %}<li>{{ problem }}</li>{% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+        <nav class="watch-filter" aria-label="{% trans 'Category' %}">
+            <a href="{% url 'public_app:watch_grid' %}"
+               {% if not chosen %}aria-current="page"{% endif %}>{% trans "All" %}</a>
+            {% for key, label in filters.items %}
+                <a href="{% url 'public_app:watch_grid' %}?category={{ key|urlencode }}"
+                   {% if chosen == key %}aria-current="page"{% endif %}>{{ label }}</a>
+            {% endfor %}
+        </nav>
+        <div class="watch-grid">
+            {% for card in cards %}
+                {% include "public_app/pages/watch_partials/card.html" %}
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

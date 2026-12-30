@@ -20,6 +20,9 @@
         <header class="minimal-hero">
             <h1 class="minimal-hero-title">Demo Videos</h1>
             <p class="minimal-hero-subtitle">SciTeX ecosystem demo videos.</p>
+            {% if watch_page_open %}
+                <p><a href="{% url 'public_app:watch_grid' %}">Watch SciTeX</a></p>
+            {% endif %}
         </header>
         {# Tab Navigation #}
         <div class="demos-tabs">
