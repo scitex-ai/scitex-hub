@@ -291,6 +291,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A page opened while the front end is being built no longer answers 500. The build replaces
+  `.vite/manifest.json` in one step (`vite.atomic-manifest.ts`); before, Django could read half of it.
 - The filter field of the documentation is in the reader's language. The
   line numbers beside code on the skills pages have no table lines around them.
 - The AI Setup page (`/ai-setup/skills/`, no account needed) listed the skills of every installed package. It

@@ -1,4 +1,5 @@
 import react from "@vitejs/plugin-react";
+import { atomicManifest } from "./vite.atomic-manifest";
 import { monacoSanitizerBoundary } from "./vite.monaco-sanitizer";
 import { defineConfig, Plugin } from "vite";
 import { resolve } from "path";
@@ -283,6 +284,7 @@ export default defineConfig(({ command }) => ({
     }),
     resolveStaticPaths(),
     resolveBridgedBareImports(),
+    atomicManifest(),
   ],
   // A BUILT bundle must reference its siblings under STATIC_URL, not the site
   // root. Output goes to staticfiles/vite/ (see build.outDir below) and Django
