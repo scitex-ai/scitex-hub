@@ -28,6 +28,9 @@ The tunnel preview uses prebuilt assets: the preview action in
 Django container. A source edit alone does not establish that those public
 assets have changed.
 
+`vite.atomic-manifest.ts` writes the manifest beside the old one and renames it, so
+a page rendered during a build reads the old or the new manifest, never a part.
+
 Production uses the verified frontend baked into its qualified image. Follow
 [the baked frontend contract](../../../../docs/deployment/baked-frontends.md)
 and [the deployment runbook](12_deployment-production.md) for publication.
